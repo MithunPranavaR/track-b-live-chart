@@ -11,7 +11,8 @@ export type NseSwingTabKey =
   | 'rejections'
   | 'plans_paper'
   | 'ingestion'
-  | 'backtest';
+  | 'backtest'
+  | 'my_workspace';
 
 export interface TabGuideSpec {
   key: NseSwingTabKey;
@@ -485,7 +486,66 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
       'Historical 2024–2026 corporate event blackout archives are unavailable in backtests.',
     ],
   },
+  my_workspace: {
+    key: 'my_workspace',
+    tabNumber: 11,
+    title: 'My Swing Workspace',
+    subtitle: 'Unified 1–5 session Watchlist, Paper/External Portfolio Tracking, Daily Action Plan & Stop Alerts',
+    purpose:
+      'Manages your personal 5-trading-session watchlist, simulated paper trades and manually recorded external holdings (tracking-only), daily action checklist, and deduplicated stop-loss/target/thesis alerts — with ZERO live broker orders.',
+    metrics: [
+      { name: 'Session X / 5 NSE Counter', meaning: 'Counts official NSE trading sessions since entry (skipping weekends & holidays). Session 5 triggers mandatory TIME_EXIT_DUE.' },
+      { name: 'External vs Paper Separation', meaning: 'MANUALLY_RECORDED_EXTERNAL_HOLDING (tracking-only real-world fills/charges) stays strictly separated from PAPER_POSITION simulations.' },
+      { name: 'Daily Portfolio Intelligence (11 Statuses)', meaning: 'Evaluates HOLD_SETUP_INTACT, STOP_APPROACHING, STOP_BREACHED, TARGET_REACHED, NEWS_EVENT_RISK, THESIS_INVALIDATED, TIME_EXIT_DUE, DATA_STALE, etc.' },
+      { name: 'STOP_MONITORING_IMPAIRED Banner', meaning: 'Explicitly discloses whenever live intraday feed is unavailable, market is closed, or evaluation runs on EOD close fallback.' },
+    ],
+    calculations: [
+      'Max Hold Date = add_trading_sessions(entry_date, 4) using NSE exchange calendar (Entry Day = Session 1, Session 5 = +4 trading days).',
+      'Unrealized & Realized Net P&L deducts exact effective-dated Indian equity delivery statutory charges (STT, Stamp, NSE Txn, IPFT, SEBI, Brokerage, DP, 18% GST).',
+      'Hard Risk Guards: averaging down into a losing/invalidated holding and stop widening below original structural stop are both blocked at API & UI levels.',
+    ],
+    dataSourcesAndFreshness: [
+      'Watchlist, holdings, event log, and deduplicated alerts persist in PostgreSQL 16 (Migration v12 tables).',
+      'Live quote check runs only through authorized Upstox adapter when market is open; otherwise transparently discloses EOD_CLOSE_FALLBACK.',
+    ],
+    statusesAndBadges: [
+      { badge: 'HOLD_SETUP_INTACT', tone: 'green', meaning: 'Breakout structure, stop distance, and session count remain healthy.' },
+      { badge: 'STOP_MONITORING_IMPAIRED', tone: 'amber', meaning: 'EOD fallback price in use — always verify live broker quotes for active stops.' },
+      { badge: 'STOP_BREACHED / TIME_EXIT_DUE', tone: 'red', meaning: 'Urgent exit review required (ZERO live broker orders ever sent automatically).' },
+    ],
+    filtersAndActions: [
+      'Switch across Daily Action Plan, My Watchlist, My Portfolio, and Stop-Loss & Alerts.',
+      'Promote watchlist names into holdings, record partial exits, scale intact winners, or trail stops upward.',
+    ],
+    buttonBehaviors: [
+      { button: 'Evaluate Alerts Now', effect: 'Checks open holdings & active watchlist levels, persists deduplicated alerts, and returns alert counts.', writesOrNetwork: 'DB_AND_API' },
+      { button: 'Partial / Exit / Trail Stop / Add Winner', effect: 'Updates PostgreSQL portfolio event ledger while enforcing anti-averaging-down and anti-stop-widening guards.', writesOrNetwork: 'PAPER_SIM' },
+    ],
+    passVsFail: {
+      pass: ['Respect structural stops without widening, scale only intact winners, and exit remaining shares cleanly by NSE Trading Session 5.'],
+      fail: ['Averaging down below entry price or holding past Session 5 without closing.'],
+    },
+    whatToDoNext: 'Use + Watchlist / + Portfolio from any Stock Research Terminal, review Daily Action Plan each morning, and keep stops tight.',
+    limitationsAndTroubleshooting: [
+      'Zero live broker execution exists anywhere; external holdings must be closed manually in your broker terminal.',
+    ],
+  },
 };
+
+const TWELVE_METHOD_GUIDE = [
+  { id: 'M01', name: 'Breakout Trading', role: 'ACTIVE_PRIMARY', cat: 'Price Action', desc: 'Buys confirmed daily closes clearing 20D/50D/52W/Range highs with 0.10% buffer and <=2.0% no-chase limit, followed by next-session 15m ORB+VWAP confirmation.' },
+  { id: 'M02', name: 'Pullback Trading', role: 'DISABLED_BY_POLICY', cat: 'Price Action', desc: 'Explicitly disabled (0 points, 0 signals) to avoid catching falling dips during tight 1–5 trading session swings.' },
+  { id: 'M03', name: 'Momentum Trading', role: 'ACTIVE_SUPPORTING', cat: 'Price Action', desc: 'Measures 1D–50D compounded returns, ROC(5/20), RSI(14), and MACD histogram acceleration/deceleration.' },
+  { id: 'M04', name: 'Volume Expansion', role: 'ACTIVE_PRIMARY', cat: 'Volume & Flows', desc: 'Compares session volume strictly against prior 20D average (excluding today); requires >=1.50x plus >=₹5 Cr 20D median turnover.' },
+  { id: 'M05', name: 'Delivery Buying', role: 'ACTIVE_PRIMARY', cat: 'Volume & Flows', desc: 'Compares official NSE delivery % against the stock’s own prior 20D median (missing = NOT_EVALUABLE, never 0, never infers buyer identity).' },
+  { id: 'M06', name: 'Relative Strength', role: 'ACTIVE_PRIMARY', cat: 'Volume & Flows', desc: 'Compares 5D & 10D compounded excess performance vs Nifty 50 and primary sector/peer benchmark.' },
+  { id: 'M07', name: 'Trend & Moving Averages', role: 'ACTIVE_PRIMARY', cat: 'Technical Analysis', desc: 'Uses 9/20/50 EMA, 200 SMA (when >=200d available), rising 20 EMA slope, and non-overlapping 5D HH/HL structure.' },
+  { id: 'M08', name: 'Support & Resistance', role: 'CONTEXT_ONLY', cat: 'Technical Analysis', desc: 'Maps prior highs/lows & overhead resistance to enforce >=1.50R headroom; NEVER generates standalone entries or score bonuses.' },
+  { id: 'M09', name: 'Volatility & ATR', role: 'DISABLED_BY_POLICY', cat: 'Technical Analysis', desc: 'ZERO ATR computed anywhere by policy lock. Structural risk is bounded strictly via breakout/ORL invalidation between 0.35% and 2.50%.' },
+  { id: 'M10', name: 'News & Catalysts', role: 'ACTIVE_GATE_AND_SCORING', cat: 'Market Intelligence', desc: 'Checks point-in-time verified NSE filings & earnings blackouts; holds setups at PROVISIONAL while BSE_CORPORATE_FILINGS is NOT_CONFIGURED.' },
+  { id: 'M11', name: 'F&O & Institutional Activity', role: 'ACTIVE_SUPPORTING', cat: 'Market Intelligence', desc: 'Evaluates stock-specific futures OI/basis & bulk deals fairly (no penalty for cash-only equities) and isolates market-wide FII/DII macro stats.' },
+  { id: 'M12', name: 'Sector Rotation', role: 'ACTIVE_PRIMARY', cat: 'Market Intelligence', desc: 'Ranks all 10 Nifty indices and peer baskets so breakouts come from leading sectors with broad participation.' },
+];
 
 const WORKFLOW_STEPS = [
   {
@@ -522,7 +582,7 @@ const WORKFLOW_STEPS = [
 
 interface Props {
   tabKey: NseSwingTabKey;
-  initialMode?: 'tab_guide' | 'workflow';
+  initialMode?: 'tab_guide' | 'workflow' | 'methods_reference';
   onClose: () => void;
   onSwitchTab?: (k: NseSwingTabKey) => void;
 }
@@ -544,7 +604,7 @@ const badgeCls = (tone: 'green' | 'amber' | 'red' | 'sky' | 'slate') => {
 
 export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = 'tab_guide', onClose, onSwitchTab }) => {
   const [activeKey, setActiveKey] = useState<NseSwingTabKey>(tabKey);
-  const [mode, setMode] = useState<'tab_guide' | 'workflow'>(initialMode);
+  const [mode, setMode] = useState<'tab_guide' | 'workflow' | 'methods_reference'>(initialMode);
   const guide = TAB_GUIDES[activeKey];
 
   return (
@@ -564,14 +624,14 @@ export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = '
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  TAB {guide.tabNumber} OF 10
+                  TAB {guide.tabNumber} OF 11
                 </span>
                 <h2 className="text-sm font-bold text-white">{guide.title} — Guide &amp; How to Use</h2>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">{guide.subtitle}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setMode('tab_guide')}
@@ -585,6 +645,13 @@ export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = '
               className={`px-2.5 py-1 rounded text-xs font-mono border ${mode === 'workflow' ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/50' : 'bg-slate-800/60 text-slate-400 border-slate-700'}`}
             >
               <span>Daily 5-Step Walkthrough</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('methods_reference')}
+              className={`px-2.5 py-1 rounded text-xs font-mono border ${mode === 'methods_reference' ? 'bg-indigo-500/20 text-indigo-200 border-indigo-500/50' : 'bg-slate-800/60 text-slate-400 border-slate-700'}`}
+            >
+              <span>12 Methods, Patterns &amp; Timeframes Reference</span>
             </button>
             <button
               type="button"
@@ -619,7 +686,47 @@ export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = '
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
-          {mode === 'workflow' ? (
+          {mode === 'methods_reference' ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-lg bg-indigo-500/10 border border-indigo-500/35 space-y-1.5">
+                <h3 className="text-xs font-bold uppercase text-indigo-300">Complete 12-Method Framework (Long-Only 1–5 NSE Sessions)</h3>
+                <p className="text-slate-200 leading-relaxed">
+                  Every constituent of the 10-index universe is diagnosed across all 12 methods in 4 categories. <strong>M02 Pullback</strong> &amp; <strong>M09 ATR</strong> are strictly <strong>DISABLED_BY_POLICY</strong> (zero ATR, zero dips); <strong>M08 Support &amp; Resistance</strong> is strictly <strong>CONTEXT_ONLY</strong>.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {TWELVE_METHOD_GUIDE.map((m) => (
+                  <div key={m.id} className="p-3 rounded-lg bg-[#0d1424] border border-slate-800 space-y-1">
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <strong className="text-white">{m.id} · {m.name} ({m.cat})</strong>
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] border ${m.role === 'DISABLED_BY_POLICY' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : m.role === 'CONTEXT_ONLY' ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'}`}>
+                        {m.role}
+                      </span>
+                    </div>
+                    <p className="text-slate-300 leading-snug">{m.desc}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-lg bg-[#0d1424] border border-slate-800 space-y-1.5">
+                  <h4 className="font-bold uppercase text-sky-300">Multi-Timeframe Discipline (Weekly → Daily → 1H → 15m)</h4>
+                  <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                    <li><strong>Weekly:</strong> Macro trend alignment &amp; structural context.</li>
+                    <li><strong>Daily:</strong> Primary stock screening &amp; 5-session breakout detection.</li>
+                    <li><strong>1-Hour:</strong> Setup structure aggregated from genuine 15m bars.</li>
+                    <li><strong>15-Minute:</strong> Next-session 09:15–09:30 ORH + cumulative VWAP continuation. <em>A daily breakout does not automatically imply an intraday entry.</em></li>
+                  </ul>
+                </div>
+                <div className="p-3.5 rounded-lg bg-[#0d1424] border border-slate-800 space-y-1.5">
+                  <h4 className="font-bold uppercase text-amber-300">Breakout Patterns &amp; Workspace Rules</h4>
+                  <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                    <li><strong>Patterns Detected:</strong> HISTORY_ATH, HIGH_52W, HIGH_50D, HIGH_20D, PREV_WEEK_HIGH, RANGE_5_20D, BULL_FLAG_STRUCTURAL, CUP_AND_HANDLE_STRUCTURAL, ORB_15M. Zero candlestick patterns.</li>
+                    <li><strong>My Watchlist &amp; Portfolio:</strong> Zero averaging down, zero stop widening, 5 NSE trading session exit rule, and honest <code>STOP_MONITORING_IMPAIRED</code> disclosure whenever live quotes are absent.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          ) : mode === 'workflow' ? (
             <div className="space-y-4">
               <div className="p-4 rounded-lg bg-sky-500/10 border border-sky-500/30 space-y-1.5">
                 <div className="text-xs font-bold uppercase text-sky-300 flex items-center gap-1.5">

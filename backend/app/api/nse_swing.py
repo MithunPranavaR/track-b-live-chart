@@ -11,7 +11,7 @@ from __future__ import annotations
 import csv
 import io
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, Response
@@ -21,7 +21,7 @@ from sqlalchemy import desc, func, select
 from app import config
 from app.services.nse_swing.adapters import UpstoxMarketDataAdapter
 from app.services.nse_swing.backtester import run_historical_parity_backtest
-from app.services.nse_swing.calendar_service import default_calendar
+from app.services.nse_swing.calendar_service import IST, REGULAR_CLOSE_IST, default_calendar
 from app.services.nse_swing.config_loader import load_swing_config
 from app.services.nse_swing.ingestion_orchestrator import (
     IngestionOrchestrator,
@@ -29,8 +29,11 @@ from app.services.nse_swing.ingestion_orchestrator import (
 )
 from app.services.nse_swing.models import (
     NseSwingBacktestRun,
+    NseSwingDailyDelivery,
+    NseSwingDailyIndexBar,
     NseSwingDailyStockBar,
     NseSwingDataQualityEvent,
+    NseSwingIndexDefinition,
     NseSwingIngestionRun,
     NseSwingInstrument,
     NseSwingIntradayBar,
@@ -40,13 +43,45 @@ from app.services.nse_swing.models import (
     NseSwingStockResult,
     NseSwingTradePlan,
 )
-from app.services.nse_swing.scan_orchestrator import ScanOrchestrator
+from app.services.nse_swing.rejection_funnel import (
+    compute_rejection_funnel,
+    run_threshold_sensitivity_diagnostic,
+)
+from app.services.nse_swing.scan_orchestrator import (
+    ScanOrchestrator,
+    _load_delivery_bulk,
+    _load_index_bars,
+    _load_intraday_15m_bulk,
+    _load_phase4_research_bulk,
+    _load_stock_bars_bulk,
+)
+from app.services.nse_swing.stock_intelligence import (
+    STOCK_INTELLIGENCE_VERSION,
+    build_complete_stock_intelligence,
+)
 from app.services.nse_swing.trade_plan_and_paper import (
     _serialize_paper_trade,
     close_paper_trade,
     record_paper_entry,
 )
 from app.services.nse_swing.universe_service import get_active_universe_members, get_universe_summary
+from app.services.nse_swing.workspace_service import (
+    add_to_holding,
+    add_to_watchlist,
+    build_daily_action_plan,
+    create_portfolio_holding,
+    delete_portfolio_holding,
+    delete_watchlist_item,
+    evaluate_workspace_alerts,
+    get_portfolio_intelligence,
+    list_watchlist,
+    list_workspace_alerts,
+    promote_watchlist_to_portfolio,
+    record_partial_exit,
+    update_alert_status,
+    update_holding_stop,
+    update_watchlist_item,
+)
 from app.storage.database import SessionLocal, ping_database
 
 router = APIRouter()
@@ -565,12 +600,13 @@ def api_stock_insight_detail(run_id: str, symbol: str) -> dict[str, Any]:
                 NseSwingRuleResult.instrument_id == rec.instrument_id,
             )
         ).all()
-        bars = s.scalars(
-            select(NseSwingDailyStockBar)
-            .where(NseSwingDailyStockBar.instrument_id == rec.instrument_id, NseSwingDailyStockBar.interval == "1d")
-            .order_by(NseSwingDailyStockBar.trade_date.desc())
-            .limit(120)
-        ).all()
+        bar_q = select(NseSwingDailyStockBar).where(
+            NseSwingDailyStockBar.instrument_id == rec.instrument_id,
+            NseSwingDailyStockBar.interval == "1d",
+        )
+        if scan_run is not None:
+            bar_q = bar_q.where(NseSwingDailyStockBar.trade_date <= scan_run.trade_date)
+        bars = s.scalars(bar_q.order_by(NseSwingDailyStockBar.trade_date.desc()).limit(120)).all()
         bars = list(reversed(bars))
         plan = s.scalar(
             select(NseSwingTradePlan).where(
@@ -579,7 +615,73 @@ def api_stock_insight_detail(run_id: str, symbol: str) -> dict[str, Any]:
             )
         )
 
-    insight_rep = json.loads(rec.insight_report_json or "{}")
+        insight_rep = json.loads(rec.insight_report_json or "{}")
+        if "twelve_method_matrix" not in insight_rep and scan_run is not None:
+            td = scan_run.trade_date
+            iid = rec.instrument_id
+            idx_bars = _load_index_bars(s, td)
+            s_bars = _load_stock_bars_bulk(s, [iid], td) if iid else {}
+            delivs = _load_delivery_bulk(s, [iid], td) if iid else {}
+            m15 = _load_intraday_15m_bulk(s, [iid], td) if iid else {}
+            p4 = _load_phase4_research_bulk(s, [iid], td) if iid else {
+                "source_items": {}, "event_clusters": {}, "calendar": {}, "deals": {}, "fno": {}, "participant_context": []
+            }
+            feat = json.loads(rec.features_json or "{}")
+            sb_obj = json.loads(rec.score_breakdown_json or "{}")
+            mkt_rep = json.loads(scan_run.market_report_json or "{}")
+            src_h = json.loads(scan_run.source_health_json or "{}")
+            intel_v2 = build_complete_stock_intelligence(
+                member={
+                    "symbol": rec.symbol,
+                    "company_name": rec.company_name,
+                    "isin": instr.isin if instr else None,
+                    "series": instr.series if instr else "EQ",
+                    "security_type": instr.security_type if instr else "MAINBOARD_EQUITY",
+                    "memberships": json.loads(rec.index_memberships_json or "[]"),
+                    "industry": rec.industry,
+                },
+                bars=s_bars.get(iid, []),
+                delivery_records=delivs.get(iid, []),
+                intraday_bars=m15.get(iid, []),
+                nifty_bars=idx_bars.get("NIFTY_50", []),
+                features=feat,
+                benchmark_mapping={
+                    "primary_benchmark_id": rec.primary_benchmark_id,
+                    "benchmark_type": rec.benchmark_type,
+                },
+                market_report=mkt_rep,
+                score_breakdown=sb_obj,
+                rules=[
+                    {
+                        "rule_id": rr.rule_id,
+                        "category": rr.category,
+                        "severity": rr.severity,
+                        "passed": rr.passed,
+                        "observed_value": rr.observed_value,
+                        "threshold": rr.threshold_value,
+                        "unit": rr.unit,
+                        "message": rr.message,
+                        "reconsider_when": rr.reconsider_when,
+                    }
+                    for rr in rules
+                ],
+                state=rec.state,
+                decision_summary=rec.decision_summary,
+                trade_date=td,
+                source_items=p4["source_items"].get(iid, []),
+                event_clusters=p4["event_clusters"].get(iid, []),
+                calendar_events=p4["calendar"].get(iid, []),
+                legacy_events=(insight_rep.get("news_and_corporate_catalysts") or {}).get("events") or [],
+                deals=p4["deals"].get(iid, []) or (insight_rep.get("fno_and_institutional_context") or {}).get("bulk_block_deals") or [],
+                derivatives=p4["fno"].get(iid) or insight_rep.get("fno_and_institutional_context"),
+                participant_context=p4["participant_context"],
+                trade_plan_preview=insight_rep.get("risk_plan_and_entry") if plan else None,
+                verified_corp_feeds=src_h.get("verified_corporate_feeds") or [],
+                missing_corp_feeds=src_h.get("missing_corporate_feeds") or [],
+                feed_run_ids=src_h.get("corporate_feed_run_ids") or {},
+            )
+            insight_rep.update(intel_v2)
+            insight_rep.setdefault("data_lineage_and_versions", {})["stock_intelligence_version"] = STOCK_INTELLIGENCE_VERSION
     hdr = insight_rep.setdefault("header_and_decision", {})
     hdr.setdefault("run_id", run_id)
     if scan_run is not None:
@@ -757,6 +859,26 @@ def api_rejection_ledger(
         "rule_frequency": dict(sorted(rule_freq.items(), key=lambda x: x[1], reverse=True)),
         "items": items[start : start + page_size],
     }
+
+
+@router.get("/scans/{run_id}/rejection-funnel")
+def api_rejection_funnel(run_id: str) -> dict[str, Any]:
+    """15-bucket failure breakdown, 11-stage waterfall, pairwise intersections, and near-miss diagnostics."""
+    with SessionLocal() as s:
+        try:
+            return compute_rejection_funnel(s, run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/scans/{run_id}/sensitivity-audit")
+def api_sensitivity_audit(run_id: str) -> dict[str, Any]:
+    """Non-destructive counterfactual gate-threshold diagnostic (production config & holdout untouched)."""
+    with SessionLocal() as s:
+        try:
+            return run_threshold_sensitivity_diagnostic(s, run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.get("/scans/{run_id}/export.csv")
@@ -970,3 +1092,226 @@ def api_get_backtest(backtest_id: str) -> dict[str, Any]:
         if rec is None:
             raise HTTPException(status_code=404, detail=f"Backtest {backtest_id} not found")
         return json.loads(rec.report_json or "{}")
+
+
+# =============================================================================
+# 5. My Swing Workspace (Watchlist, Paper/Manual External Portfolio & Alerts)
+# =============================================================================
+
+
+class WatchlistCreateIn(BaseModel):
+    symbol: str
+    scan_run_id: str | None = None
+    research_run_id: str | None = None
+    intended_entry_trigger: float | None = Field(default=None, gt=0)
+    invalidation_level: float | None = Field(default=None, gt=0)
+    priority: str = Field(default="MEDIUM")
+    status: str = Field(default="WATCHING")
+    user_notes: str = Field(default="")
+
+
+class WatchlistPatchIn(BaseModel):
+    status: str | None = None
+    priority: str | None = None
+    user_notes: str | None = None
+    intended_entry_trigger: float | None = Field(default=None, gt=0)
+    invalidation_level: float | None = Field(default=None, gt=0)
+
+
+class PortfolioHoldingCreateIn(BaseModel):
+    symbol: str
+    holding_type: str = Field(default="MANUALLY_RECORDED_EXTERNAL_HOLDING")
+    entry_price: float = Field(..., gt=0)
+    initial_qty: int = Field(..., ge=1)
+    structural_stop: float = Field(..., gt=0)
+    target_1: float = Field(..., gt=0)
+    target_2: float = Field(..., gt=0)
+    entry_date: date | None = None
+    entry_charges_inr: float | None = Field(default=None, ge=0)
+    breakout_type: str | None = None
+    breakout_level: float | None = None
+    strategy_thesis: str | None = None
+    scan_run_id: str | None = None
+    notes: str = Field(default="")
+
+
+class PromoteWatchlistIn(BaseModel):
+    holding_type: str = Field(default="MANUALLY_RECORDED_EXTERNAL_HOLDING")
+    entry_price: float = Field(..., gt=0)
+    initial_qty: int = Field(..., ge=1)
+    structural_stop: float = Field(..., gt=0)
+    target_1: float = Field(..., gt=0)
+    target_2: float = Field(..., gt=0)
+    entry_date: date | None = None
+    entry_charges_inr: float | None = Field(default=None, ge=0)
+    notes: str = Field(default="")
+
+
+class PortfolioPartialExitIn(BaseModel):
+    exit_qty: int = Field(..., ge=1)
+    exit_price: float = Field(..., gt=0)
+    exit_date: date | None = None
+    exit_charges_inr: float | None = Field(default=None, ge=0)
+    reason: str = Field(default="MANUAL_PARTIAL_EXIT")
+
+
+class PortfolioAddIn(BaseModel):
+    add_qty: int = Field(..., ge=1)
+    add_price: float = Field(..., gt=0)
+    add_date: date | None = None
+    charges_inr: float | None = Field(default=None, ge=0)
+    reason: str = Field(default="SCALE_IN_WINNER")
+
+
+class PortfolioStopUpdateIn(BaseModel):
+    new_stop: float = Field(..., gt=0)
+    reason: str = Field(default="TRAIL_STOP")
+
+
+class WorkspaceAlertsEvaluateIn(BaseModel):
+    allow_live_quotes: bool = True
+    price_overrides: dict[str, float] | None = None
+    as_of_date: date | None = None
+
+
+@router.get("/workspace/watchlist")
+def api_ws_list_watchlist(
+    status: str | None = Query(None),
+    priority: str | None = Query(None),
+    search: str | None = Query(None),
+    allow_live_quotes: bool = Query(False),
+) -> dict[str, Any]:
+    with SessionLocal() as s:
+        return list_watchlist(s, status=status, priority=priority, search=search, allow_live_quotes=allow_live_quotes)
+
+
+@router.post("/workspace/watchlist")
+def api_ws_add_watchlist(payload: WatchlistCreateIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return add_to_watchlist(s, payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.patch("/workspace/watchlist/{item_id}")
+def api_ws_patch_watchlist(item_id: str, payload: WatchlistPatchIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return update_watchlist_item(s, item_id, payload.model_dump(exclude_unset=True))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/workspace/watchlist/{item_id}")
+def api_ws_delete_watchlist(item_id: str) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return delete_watchlist_item(s, item_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/workspace/watchlist/{item_id}/promote")
+def api_ws_promote_watchlist(item_id: str, payload: PromoteWatchlistIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return promote_watchlist_to_portfolio(s, item_id, payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/workspace/portfolio")
+def api_ws_get_portfolio(
+    allow_live_quotes: bool = Query(False),
+    symbol: str | None = Query(None),
+    as_of_date: date | None = Query(None),
+) -> dict[str, Any]:
+    with SessionLocal() as s:
+        return get_portfolio_intelligence(s, allow_live_quotes=allow_live_quotes, symbol_filter=symbol, as_of_date=as_of_date)
+
+
+@router.post("/workspace/portfolio/holdings")
+def api_ws_create_holding(payload: PortfolioHoldingCreateIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return create_portfolio_holding(s, payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/workspace/portfolio/holdings/{holding_id}/partial-exit")
+def api_ws_partial_exit(holding_id: str, payload: PortfolioPartialExitIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return record_partial_exit(s, holding_id, payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/workspace/portfolio/holdings/{holding_id}/add")
+def api_ws_add_to_holding(holding_id: str, payload: PortfolioAddIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return add_to_holding(s, holding_id, payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.patch("/workspace/portfolio/holdings/{holding_id}/stop")
+def api_ws_update_stop(holding_id: str, payload: PortfolioStopUpdateIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return update_holding_stop(s, holding_id, payload.new_stop, payload.reason)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/workspace/portfolio/holdings/{holding_id}")
+def api_ws_delete_holding(holding_id: str) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return delete_portfolio_holding(s, holding_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/workspace/alerts")
+def api_ws_list_alerts(status: str | None = Query(None)) -> dict[str, Any]:
+    with SessionLocal() as s:
+        return list_workspace_alerts(s, status=status)
+
+
+@router.post("/workspace/alerts/evaluate")
+def api_ws_evaluate_alerts(payload: WorkspaceAlertsEvaluateIn) -> dict[str, Any]:
+    with SessionLocal() as s:
+        return evaluate_workspace_alerts(
+            s,
+            allow_live_quotes=payload.allow_live_quotes,
+            price_overrides=payload.price_overrides,
+            as_of_date=payload.as_of_date,
+        )
+
+
+@router.post("/workspace/alerts/{alert_id}/acknowledge")
+def api_ws_ack_alert(alert_id: str) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return update_alert_status(s, alert_id, "ACKNOWLEDGED")
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/workspace/alerts/{alert_id}/resolve")
+def api_ws_resolve_alert(alert_id: str) -> dict[str, Any]:
+    with SessionLocal() as s:
+        try:
+            return update_alert_status(s, alert_id, "RESOLVED")
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/workspace/daily-action-plan")
+def api_ws_daily_action_plan(allow_live_quotes: bool = Query(False)) -> dict[str, Any]:
+    with SessionLocal() as s:
+        return build_daily_action_plan(s, allow_live_quotes=allow_live_quotes)

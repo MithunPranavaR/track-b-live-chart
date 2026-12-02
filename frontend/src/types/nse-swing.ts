@@ -273,8 +273,13 @@ export interface NseSwingTradePlan {
 
 export interface NseSwingStockDetailResponse {
   run_id: string;
+  trade_date?: string;
+  market_regime?: string | null;
   symbol: string;
   instrument_id: string;
+  isin?: string | null;
+  series?: string | null;
+  security_type?: string | null;
   state: string;
   score: number;
   rank: number | null;
@@ -358,4 +363,273 @@ export interface NseSwingBacktestReport {
   experimental_modules_status: { gap_fill_enabled: boolean; mean_reversion_enabled: boolean; note: string };
   equity_curve: Array<{ trade_date: string; equity: number; drawdown_pct: number }>;
   trades: Array<Record<string, any>>;
+}
+
+export interface FiveSessionActivityRow {
+  trade_date: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  abs_change: number | null;
+  pct_change: number | null;
+  volume: number;
+  prior_20d_avg_volume: number | null;
+  relative_volume: number | null;
+  turnover_inr: number;
+  deliverable_quantity: number | null;
+  delivery_pct: number | null;
+  own_20d_delivery_median_pct: number | null;
+  delivery_expansion_ratio: number | null;
+  delivery_status: 'AVAILABLE' | 'NOT_EVALUABLE';
+  interpretation: string;
+}
+
+export interface TwelveMethodEntry {
+  method_id: string;
+  method_name: string;
+  category: string;
+  policy_status: 'ACTIVE' | 'CONTEXT_ONLY' | 'DISABLED_BY_POLICY';
+  engine_role: string;
+  evaluation_status: string;
+  signal_direction: string;
+  key_metrics: Record<string, any>;
+  thresholds_checked: Record<string, any>;
+  score_contribution: number;
+  passed_conditions: string[];
+  failed_conditions: string[];
+  plain_english_summary: string;
+  five_session_relevance: string;
+  data_lineage: string;
+}
+
+export interface RejectionFunnelResponse {
+  run_id: string;
+  trade_date: string;
+  universe_total_stocks: number;
+  unique_excluded_stocks: number;
+  total_failed_rule_evaluations: number;
+  state_counts: Record<string, number>;
+  failure_buckets: Array<{
+    bucket_id: string;
+    label: string;
+    rule_ids: string[];
+    unique_failing_stocks: number;
+    total_rule_failures: number;
+    passing_stocks: number;
+    pass_rate_pct: number;
+    fail_rate_pct: number;
+    sample_symbols: Array<{
+      symbol: string;
+      state: string;
+      score: number;
+      rule_id: string;
+      observed_value: string | null;
+      threshold_value: string | null;
+    }>;
+  }>;
+  waterfall_stages: Array<{
+    stage: number;
+    stage_name: string;
+    criteria: string;
+    gate_rule_ids: string[];
+    entering_count: number;
+    passing_count: number;
+    dropped_count: number;
+    stage_pass_rate_pct: number;
+    cumulative_pass_rate_pct: number;
+    sample_dropped_symbols: string[];
+  }>;
+  pairwise_intersections: Array<{
+    rule_a: string;
+    rule_b: string;
+    co_occurring_stocks: number;
+    pct_of_universe: number;
+  }>;
+  near_miss_diagnostics: Array<{
+    symbol: string;
+    company_name: string;
+    state: string;
+    ranking_score: number;
+    technical_failed_count: number;
+    hard_eligibility_passed: boolean;
+    technical_setup_passed: boolean;
+    risk_execution_passed: boolean;
+    corporate_clearance_passed: boolean;
+    failed_rules: Array<{
+      rule_id: string;
+      severity: string;
+      observed_value: string | null;
+      threshold_value: string | null;
+      message: string;
+    }>;
+  }>;
+}
+
+export interface SensitivityAuditResponse {
+  run_id: string;
+  trade_date: string;
+  mode: string;
+  holdout_status: string;
+  production_config_hash: string;
+  warning: string;
+  universe_total_stocks: number;
+  scenarios: Array<{
+    scenario_id: string;
+    title: string;
+    counterfactual_change: string;
+    baseline_pass_count: number;
+    counterfactual_pass_count: number;
+    delta_count: number;
+    newly_passing_symbols: string[];
+    caveat: string;
+  }>;
+}
+
+export interface WatchlistItem {
+  id: string;
+  instrument_id: string | null;
+  symbol: string;
+  company_name: string;
+  isin: string | null;
+  index_memberships: string[];
+  scan_run_id: string;
+  research_run_id: string | null;
+  score: number;
+  detected_strategies: string[];
+  breakout_type: string | null;
+  breakout_level: number | null;
+  intended_entry_trigger: number | null;
+  invalidation_level: number | null;
+  current_price: number | null;
+  price_source: string | null;
+  distance_to_trigger_pct: number | null;
+  distance_to_invalidation_pct: number | null;
+  relevant_news_summary: string;
+  user_notes: string;
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  status: string;
+  added_at: string;
+  expires_at: string | null;
+  updated_at: string;
+}
+
+export interface PortfolioHoldingIntelligence {
+  id: string;
+  holding_type: 'PAPER_POSITION' | 'MANUALLY_RECORDED_EXTERNAL_HOLDING';
+  tracking_only: boolean;
+  symbol: string;
+  company_name: string;
+  sector_benchmark: string | null;
+  strategy_thesis: string;
+  breakout_type: string | null;
+  breakout_level: number | null;
+  entry_date: string;
+  entry_price: number;
+  initial_qty: number;
+  remaining_qty: number;
+  entry_charges_inr: number;
+  exit_charges_inr: number;
+  structural_stop: number;
+  original_structural_stop: number;
+  target_1: number;
+  target_2: number;
+  max_hold_date: string;
+  sessions_held: number;
+  sessions_remaining: number;
+  session_label: string;
+  status: string;
+  thesis_invalidated: boolean;
+  intelligence_status: string;
+  status_reasons: string[];
+  guidance: string;
+  current_price: number | null;
+  price_source: string | null;
+  price_as_of: string | null;
+  unrealized_gross_pnl: number;
+  estimated_exit_charges: number;
+  unrealized_net_pnl: number;
+  unrealized_pnl_pct: number;
+  realized_gross_pnl: number;
+  realized_net_pnl: number;
+  r_multiple: number;
+  distance_to_stop_pct: number;
+  distance_to_t1_pct: number;
+  distance_to_t2_pct: number;
+  scan_deltas: Record<string, any>;
+  notes: string;
+  events: Array<{
+    id: number;
+    event_type: string;
+    event_date: string;
+    qty: number;
+    price: number;
+    charges_inr: number;
+    realized_pnl_inr: number;
+    reason: string;
+  }>;
+}
+
+export interface PortfolioIntelligenceResponse {
+  as_of_date: string;
+  execution_mode: string;
+  stop_monitoring_status: string;
+  monitoring_warning: string | null;
+  summary: {
+    open_holdings_count: number;
+    total_holdings_count: number;
+    paper_count: number;
+    external_tracking_count: number;
+    open_exposure_inr: number;
+    open_stop_risk_inr: number;
+    unrealized_net_pnl_inr: number;
+    realized_net_pnl_inr: number;
+  };
+  items: PortfolioHoldingIntelligence[];
+}
+
+export interface WorkspaceAlert {
+  id: string;
+  dedupe_key: string;
+  target_type: string;
+  target_id: string | null;
+  symbol: string | null;
+  alert_type: string;
+  severity: 'URGENT' | 'WARNING' | 'INFO';
+  title: string;
+  message: string;
+  reference_price: number | null;
+  trigger_level: number | null;
+  feed_source: string;
+  feed_timestamp: string | null;
+  status: 'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED';
+  delivery_channels: Record<string, any>;
+  created_at: string;
+}
+
+export interface DailyActionPlanResponse {
+  as_of_date: string;
+  scan_run_id: string | null;
+  scan_trade_date: string | null;
+  stop_monitoring_status: string;
+  monitoring_warning: string | null;
+  urgent_active_alerts: number;
+  phases: Array<{ phase_id: string; window_ist: string; title: string; tasks: string[] }>;
+  continuing_holdings: PortfolioHoldingIntelligence[];
+  invalidated_theses: PortfolioHoldingIntelligence[];
+  new_signals_and_watchlist: {
+    cleared_candidate_count: number;
+    provisional_pending_research_count: number;
+    watchlist_items: WatchlistItem[];
+    scan_candidates: Array<{
+      symbol: string;
+      company_name: string;
+      state: string;
+      score: number;
+      breakout_type: string | null;
+      last_close: number | null;
+      decision_summary: string;
+    }>;
+    clearance_note: string;
+  };
 }

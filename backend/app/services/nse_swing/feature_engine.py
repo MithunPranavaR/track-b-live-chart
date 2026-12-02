@@ -71,20 +71,39 @@ def _rsi_series(closes: list[float], period: int = 14) -> list[float | None]:
     return out
 
 
-def _macd_histogram(closes: list[float]) -> tuple[float | None, float | None, float | None]:
+def _macd_series(closes: list[float]) -> tuple[list[float | None], list[float | None], list[float | None]]:
+    n = len(closes)
     ema12 = _ema_series(closes, 12)
     ema26 = _ema_series(closes, 26)
-    macd_vals: list[float] = []
-    for a, b in zip(ema12, ema26):
-        if a is not None and b is not None:
-            macd_vals.append(a - b)
-    if len(macd_vals) < 9:
-        return (macd_vals[-1] if macd_vals else None), None, None
-    sig_series = _ema_series(macd_vals, 9)
-    macd_line = macd_vals[-1]
-    sig_line = sig_series[-1]
-    hist = (macd_line - sig_line) if sig_line is not None else None
-    return round(macd_line, 4), (round(sig_line, 4) if sig_line is not None else None), (round(hist, 4) if hist is not None else None)
+    macd_line_s: list[float | None] = [
+        (a - b) if (a is not None and b is not None) else None
+        for a, b in zip(ema12, ema26)
+    ]
+    valid_vals = [v for v in macd_line_s if v is not None]
+    sig_compact = _ema_series(valid_vals, 9) if len(valid_vals) >= 9 else [None] * len(valid_vals)
+    sig_line_s: list[float | None] = [None] * n
+    hist_s: list[float | None] = [None] * n
+    vi = 0
+    for i in range(n):
+        if macd_line_s[i] is not None:
+            sv = sig_compact[vi] if vi < len(sig_compact) else None
+            sig_line_s[i] = sv
+            if sv is not None:
+                hist_s[i] = macd_line_s[i] - sv
+            vi += 1
+    return macd_line_s, sig_line_s, hist_s
+
+
+def _macd_histogram(closes: list[float]) -> tuple[float | None, float | None, float | None]:
+    macd_s, sig_s, hist_s = _macd_series(closes)
+    ml = macd_s[-1] if macd_s else None
+    sl = sig_s[-1] if sig_s else None
+    hl = hist_s[-1] if hist_s else None
+    return (
+        round(ml, 4) if ml is not None else None,
+        round(sl, 4) if sl is not None else None,
+        round(hl, 4) if hl is not None else None,
+    )
 
 
 def _obv_series(closes: list[float], volumes: list[int]) -> list[int]:
@@ -400,6 +419,7 @@ def compute_stock_features(
     ret_5d = _ret(5)
     ret_10d = _ret(10)
     ret_20d = _ret(20)
+    ret_50d = _ret(50)
 
     # Relative strength excess returns
     nifty_5d = (nifty_returns or {}).get("5d")
@@ -565,8 +585,18 @@ def compute_stock_features(
     # 7. Supporting Momentum Indicators + OBV/RSI Divergence
     rsi_s = _rsi_series(closes, 14)
     rsi_14 = round(rsi_s[-1], 2) if rsi_s and rsi_s[-1] is not None else None
+    roc_5 = round(ret_5d * 100.0, 2) if ret_5d is not None else None
     roc_10 = round(ret_10d * 100.0, 2) if ret_10d is not None else None
-    macd_line, macd_signal, macd_hist = _macd_histogram(closes)
+    roc_20 = round(ret_20d * 100.0, 2) if ret_20d is not None else None
+    macd_s, sig_s, hist_s = _macd_series(closes)
+    macd_line = round(macd_s[-1], 4) if macd_s and macd_s[-1] is not None else None
+    macd_signal = round(sig_s[-1], 4) if sig_s and sig_s[-1] is not None else None
+    macd_hist = round(hist_s[-1], 4) if hist_s and hist_s[-1] is not None else None
+    macd_hist_prev = round(hist_s[-2], 4) if len(hist_s) >= 2 and hist_s[-2] is not None else None
+    macd_accel = (
+        "ACCELERATING" if (macd_hist is not None and macd_hist_prev is not None and macd_hist > macd_hist_prev)
+        else ("DECELERATING" if (macd_hist is not None and macd_hist_prev is not None and macd_hist < macd_hist_prev) else "FLAT_OR_UNAVAILABLE")
+    )
 
     obv_float: list[float | None] = [float(v) for v in obv_s]
     obv_div = _detect_divergence(dates, closes, obv_float, "OBV")
@@ -620,6 +650,7 @@ def compute_stock_features(
             "5d": ret_5d,
             "10d": ret_10d,
             "20d": ret_20d,
+            "50d": ret_50d,
         },
         "relative_strength": {
             "rs_vs_nifty_5d": rs_vs_nifty_5d,
@@ -697,10 +728,14 @@ def compute_stock_features(
         },
         "supporting_momentum": {
             "rsi_14": rsi_14,
+            "roc_5_pct": roc_5,
             "roc_10_pct": roc_10,
+            "roc_20_pct": roc_20,
             "macd_line": macd_line,
             "macd_signal": macd_signal,
             "macd_histogram": macd_hist,
+            "macd_histogram_prev": macd_hist_prev,
+            "macd_momentum_direction": macd_accel,
             "obv_divergence": obv_div,
             "rsi_divergence": rsi_div,
         },

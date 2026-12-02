@@ -12,13 +12,13 @@ from __future__ import annotations
 import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.services.nse_swing.calendar_service import default_calendar
+from app.services.nse_swing.calendar_service import IST, REGULAR_CLOSE_IST, default_calendar
 from app.services.nse_swing.config_loader import ALLOWED_INDICES, load_swing_config
 from app.services.nse_swing.feature_engine import compute_stock_features
 from app.services.nse_swing.market_regime import compute_market_regime_and_breadth
@@ -31,6 +31,7 @@ from app.services.nse_swing.models import (
     NseSwingDerivativesDaily,
     NseSwingIndexDefinition,
     NseSwingInstrument,
+    NseSwingIntradayBar,
     NseSwingPaperTrade,
     NseSwingRuleResult,
     NseSwingScanCheckpoint,
@@ -40,7 +41,16 @@ from app.services.nse_swing.models import (
     NseSwingSurveillanceDaily,
     NseSwingTradePlan,
 )
-from app.research.models import ResearchCorporateCalendar, ResearchRun, ResearchSourceFetchRun
+from app.research.models import (
+    ResearchBulkBlockDeal,
+    ResearchCorporateCalendar,
+    ResearchEventCluster,
+    ResearchFnoContractObservation,
+    ResearchParticipantDerivativesContext,
+    ResearchRun,
+    ResearchSourceFetchRun,
+    ResearchSourceItem,
+)
 from app.market_features.models import FeatureCalculationRun
 from app.screening.models import ScreeningRun
 from app.services.nse_swing.feature_engine import FEATURE_ENGINE_VERSION
@@ -48,6 +58,10 @@ from app.services.nse_swing.models import NseSwingIndexSnapshot, NseSwingIngesti
 from app.services.nse_swing.screening_and_scoring import (
     compute_universe_percentiles,
     evaluate_stock_and_build_report,
+)
+from app.services.nse_swing.stock_intelligence import (
+    STOCK_INTELLIGENCE_VERSION,
+    build_complete_stock_intelligence,
 )
 from app.services.nse_swing.trade_plan_and_paper import build_trade_plan_preview
 from app.services.nse_swing.universe_service import (
@@ -161,6 +175,213 @@ def _load_delivery_bulk(
     return out
 
 
+def _load_intraday_15m_bulk(
+    session: Session,
+    instrument_ids: list[str],
+    trade_date: date,
+    lookback_days: int = 8,
+) -> dict[str, list[dict[str, Any]]]:
+    """Load persisted 15m intraday candles strictly <= trade_date 15:30 IST using `bar_start`."""
+    if not instrument_ids:
+        return {}
+    start_dt = datetime.combine(trade_date - timedelta(days=lookback_days), time(0, 0), tzinfo=IST).astimezone(timezone.utc)
+    end_dt = datetime.combine(trade_date, REGULAR_CLOSE_IST, tzinfo=IST).astimezone(timezone.utc)
+    rows = session.scalars(
+        select(NseSwingIntradayBar)
+        .where(
+            NseSwingIntradayBar.instrument_id.in_(instrument_ids),
+            NseSwingIntradayBar.interval == "15m",
+            NseSwingIntradayBar.bar_start >= start_dt,
+            NseSwingIntradayBar.bar_start <= end_dt,
+        )
+        .order_by(NseSwingIntradayBar.bar_start.asc())
+    ).all()
+    out: dict[str, list[dict[str, Any]]] = {iid: [] for iid in instrument_ids}
+    for r in rows:
+        out[r.instrument_id].append({
+            "bar_start": r.bar_start,
+            "open": float(r.open),
+            "high": float(r.high),
+            "low": float(r.low),
+            "close": float(r.close),
+            "volume": int(r.volume or 0),
+            "vwap": float(r.vwap) if r.vwap is not None else None,
+            "vwap_source": r.vwap_source,
+        })
+    return out
+
+
+def _load_phase4_research_bulk(
+    session: Session,
+    instrument_ids: list[str],
+    trade_date: date,
+) -> dict[str, Any]:
+    """Batch-load Phase 4 verified disclosures, calendar, F&O, deals, and market-wide participant OI strictly <= trade_date."""
+    source_items_map: dict[str, list[dict[str, Any]]] = {}
+    event_clusters_map: dict[str, list[dict[str, Any]]] = {}
+    calendar_map: dict[str, list[dict[str, Any]]] = {}
+    res_deals_map: dict[str, list[dict[str, Any]]] = {}
+    res_fno_map: dict[str, dict[str, Any]] = {}
+    participant_ctx: list[dict[str, Any]] = []
+    if not instrument_ids:
+        return {
+            "source_items": source_items_map,
+            "event_clusters": event_clusters_map,
+            "calendar": calendar_map,
+            "deals": res_deals_map,
+            "fno": res_fno_map,
+            "participant_context": participant_ctx,
+        }
+
+    cutoff_eod_utc = datetime.combine(trade_date, time(23, 59, 59), tzinfo=IST).astimezone(timezone.utc)
+    recent_start_utc = datetime.combine(trade_date - timedelta(days=30), time(0, 0), tzinfo=IST).astimezone(timezone.utc)
+
+    try:
+        for it in session.scalars(
+            select(ResearchSourceItem).where(
+                ResearchSourceItem.security_id.in_(instrument_ids),
+                ResearchSourceItem.ingested_at <= cutoff_eod_utc,
+            ).order_by(desc(ResearchSourceItem.exchange_broadcast_at), desc(ResearchSourceItem.ingested_at))
+        ).all():
+            if not it.security_id:
+                continue
+            lst = source_items_map.setdefault(it.security_id, [])
+            if len(lst) < 12:
+                lst.append({
+                    "source_code": it.source_code,
+                    "source_tier": it.source_tier,
+                    "title": it.title,
+                    "raw_category": it.raw_category,
+                    "source_url": it.source_url,
+                    "exchange_broadcast_at": it.exchange_broadcast_at,
+                    "source_published_at": it.source_published_at,
+                    "ingested_at": it.ingested_at,
+                })
+    except Exception:
+        pass
+
+    try:
+        for cl in session.scalars(
+            select(ResearchEventCluster).where(
+                ResearchEventCluster.security_id.in_(instrument_ids),
+                ResearchEventCluster.published_at >= recent_start_utc,
+                ResearchEventCluster.published_at <= cutoff_eod_utc,
+            ).order_by(desc(ResearchEventCluster.published_at))
+        ).all():
+            lst = event_clusters_map.setdefault(cl.security_id, [])
+            if len(lst) < 12:
+                lst.append({
+                    "event_type": cl.event_type,
+                    "headline": cl.headline,
+                    "occurred_at": cl.occurred_at,
+                    "published_at": cl.published_at,
+                    "direction": cl.direction,
+                    "materiality": cl.materiality,
+                    "impact_horizon": cl.impact_horizon,
+                    "source_tier": cl.source_tier,
+                    "corroborated_by_primary": cl.corroborated_by_primary,
+                })
+    except Exception:
+        pass
+
+    try:
+        for cal in session.scalars(
+            select(ResearchCorporateCalendar).where(
+                ResearchCorporateCalendar.security_id.in_(instrument_ids),
+                ResearchCorporateCalendar.scheduled_date >= trade_date - timedelta(days=3),
+                ResearchCorporateCalendar.scheduled_date <= trade_date + timedelta(days=20),
+                ResearchCorporateCalendar.calendar_status == "SCHEDULED",
+            ).order_by(ResearchCorporateCalendar.scheduled_date.asc())
+        ).all():
+            calendar_map.setdefault(cal.security_id, []).append({
+                "source_code": cal.source_code,
+                "event_type": cal.event_type,
+                "purpose": cal.purpose,
+                "scheduled_date": cal.scheduled_date,
+                "scheduled_time_ist": cal.scheduled_time_ist,
+                "effective_exposed_session": cal.effective_exposed_session,
+                "source_url": cal.source_url,
+            })
+    except Exception:
+        pass
+
+    try:
+        for dl in session.scalars(
+            select(ResearchBulkBlockDeal).where(
+                ResearchBulkBlockDeal.security_id.in_(instrument_ids),
+                ResearchBulkBlockDeal.trade_date >= trade_date - timedelta(days=15),
+                ResearchBulkBlockDeal.trade_date <= trade_date,
+                ResearchBulkBlockDeal.is_current.is_(True),
+            ).order_by(desc(ResearchBulkBlockDeal.trade_date))
+        ).all():
+            res_deals_map.setdefault(dl.security_id, []).append({
+                "trade_date": dl.trade_date.isoformat(),
+                "deal_type": dl.deal_type,
+                "buyer": dl.client_name_exact if dl.side == "BUY" else None,
+                "seller": dl.client_name_exact if dl.side == "SELL" else None,
+                "client_name_exact": dl.client_name_exact,
+                "side": dl.side,
+                "quantity": int(dl.quantity),
+                "price": float(dl.price),
+                "turnover_inr": float(dl.turnover_inr),
+            })
+    except Exception:
+        pass
+
+    try:
+        for fno in session.scalars(
+            select(ResearchFnoContractObservation).where(
+                ResearchFnoContractObservation.security_id.in_(instrument_ids),
+                ResearchFnoContractObservation.session_date <= trade_date,
+            ).order_by(ResearchFnoContractObservation.session_date.asc(), desc(ResearchFnoContractObservation.expiry_tier))
+        ).all():
+            res_fno_map[fno.security_id] = {
+                "fno_applicable": True,
+                "futures_close": float(fno.futures_close),
+                "spot_close": float(fno.spot_close),
+                "futures_oi": int(fno.open_interest_units),
+                "oi_change": int(fno.oi_change_units) if fno.oi_change_units is not None else None,
+                "futures_basis_pct": float(fno.basis_pct) if fno.basis_pct is not None else None,
+                "quadrant": fno.quadrant,
+                "ban_flag": False,
+            }
+    except Exception:
+        pass
+
+    try:
+        latest_part_date = session.scalar(
+            select(ResearchParticipantDerivativesContext.session_date)
+            .where(ResearchParticipantDerivativesContext.session_date <= trade_date)
+            .order_by(desc(ResearchParticipantDerivativesContext.session_date))
+            .limit(1)
+        )
+        if latest_part_date:
+            for p in session.scalars(
+                select(ResearchParticipantDerivativesContext).where(
+                    ResearchParticipantDerivativesContext.session_date == latest_part_date
+                )
+            ).all():
+                participant_ctx.append({
+                    "session_date": p.session_date.isoformat(),
+                    "participant_category": p.participant_category,
+                    "product_family": p.product_family,
+                    "net_contracts": int(p.net_contracts),
+                    "net_change_dod": int(p.net_change_dod) if p.net_change_dod is not None else None,
+                    "scope": p.scope,
+                })
+    except Exception:
+        pass
+
+    return {
+        "source_items": source_items_map,
+        "event_clusters": event_clusters_map,
+        "calendar": calendar_map,
+        "deals": res_deals_map,
+        "fno": res_fno_map,
+        "participant_context": participant_ctx,
+    }
+
+
 class ScanOrchestrator:
     """Runs daily full-universe scans with partition checkpointing and deterministic persistence."""
 
@@ -255,6 +476,8 @@ class ScanOrchestrator:
             valid_iids = [m["instrument_id"] for m in members if m.get("instrument_id")]
             stock_bars = _load_stock_bars_bulk(s, valid_iids, trade_date)
             delivery_map = _load_delivery_bulk(s, valid_iids, trade_date)
+            intraday_15m_map = _load_intraday_15m_bulk(s, valid_iids, trade_date)
+            phase4_bulk = _load_phase4_research_bulk(s, valid_iids, trade_date)
 
             surv_map = {
                 r.instrument_id: {
@@ -502,6 +725,34 @@ class ScanOrchestrator:
                         missing_corporate_feeds=missing_corporate_feeds,
                         corporate_feed_run_ids=corporate_feed_run_ids,
                     )
+                    intel_v2 = build_complete_stock_intelligence(
+                        member=m,
+                        bars=stock_bars.get(iid, []) if iid else [],
+                        delivery_records=delivery_map.get(iid, []) if iid else [],
+                        intraday_bars=intraday_15m_map.get(iid, []) if iid else [],
+                        nifty_bars=nifty_bars,
+                        features=feat,
+                        benchmark_mapping=bmap,
+                        market_report=market_report,
+                        score_breakdown=res["score_breakdown"],
+                        rules=res["rules"],
+                        state=res["state"],
+                        decision_summary=res["decision_summary"],
+                        trade_date=trade_date,
+                        source_items=phase4_bulk["source_items"].get(iid, []) if iid else [],
+                        event_clusters=phase4_bulk["event_clusters"].get(iid, []) if iid else [],
+                        calendar_events=phase4_bulk["calendar"].get(iid, []) if iid else [],
+                        legacy_events=evts,
+                        deals=dls if dls else (phase4_bulk["deals"].get(iid, []) if iid else []),
+                        derivatives=deriv if deriv else (phase4_bulk["fno"].get(iid) if iid else None),
+                        participant_context=phase4_bulk["participant_context"],
+                        trade_plan_preview=plan_prev,
+                        verified_corp_feeds=verified_corporate_feeds,
+                        missing_corp_feeds=missing_corporate_feeds,
+                        feed_run_ids=corporate_feed_run_ids,
+                    )
+                    res["insight_report"].update(intel_v2)
+                    res["insight_report"].setdefault("data_lineage_and_versions", {})["stock_intelligence_version"] = STOCK_INTELLIGENCE_VERSION
                     batch_evaluated.append((m, res, plan_prev))
                     state_counts[res["state"]] = state_counts.get(res["state"], 0) + 1
                 except Exception as exc:

@@ -657,3 +657,121 @@ class NseSwingBacktestRun(Base):
     data_source_label: Mapped[str] = mapped_column(String(48), default="LIVE_OFFICIAL_HISTORY", nullable=False)
     report_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+# =============================================================================
+# MY SWING WORKSPACE (WATCHLIST, PAPER/EXTERNAL PORTFOLIO & STOP-LOSS ALERTS)
+# =============================================================================
+
+
+class NseSwingWatchlistItem(Base):
+    __tablename__ = "nse_swing_watchlist_items"
+    __table_args__ = (
+        Index("ix_nse_swing_watchlist_status_pri", "status", "priority"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    instrument_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    symbol: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    company_name: Mapped[str] = mapped_column(String(256), default="", nullable=False)
+    isin: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    index_memberships_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    scan_run_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    research_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    detected_strategies_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    breakout_type: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    breakout_level: Mapped[float | None] = mapped_column(Float, nullable=True)
+    intended_entry_trigger: Mapped[float | None] = mapped_column(Float, nullable=True)
+    invalidation_level: Mapped[float | None] = mapped_column(Float, nullable=True)
+    relevant_news_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    user_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    priority: Mapped[str] = mapped_column(String(16), default="MEDIUM", nullable=False)  # HIGH|MEDIUM|LOW
+    alert_conditions_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="WATCHING", nullable=False)
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    expires_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class NseSwingPortfolioHolding(Base):
+    __tablename__ = "nse_swing_portfolio_holdings"
+    __table_args__ = (
+        Index("ix_nse_swing_holding_status_sym", "status", "symbol"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    holding_type: Mapped[str] = mapped_column(String(48), nullable=False)  # PAPER_POSITION|MANUALLY_RECORDED_EXTERNAL_HOLDING
+    paper_trade_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    instrument_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    symbol: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    company_name: Mapped[str] = mapped_column(String(256), default="", nullable=False)
+    isin: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    index_memberships_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    sector_benchmark: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    scan_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    research_run_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    strategy_thesis: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    breakout_type: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    breakout_level: Mapped[float | None] = mapped_column(Float, nullable=True)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    entry_price: Mapped[float] = mapped_column(Float, nullable=False)
+    initial_qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    remaining_qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    entry_charges_inr: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    exit_charges_inr: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    structural_stop: Mapped[float] = mapped_column(Float, nullable=False)
+    original_structural_stop: Mapped[float] = mapped_column(Float, nullable=False)
+    target_1: Mapped[float] = mapped_column(Float, nullable=False)
+    target_2: Mapped[float] = mapped_column(Float, nullable=False)
+    max_hold_date: Mapped[date] = mapped_column(Date, nullable=False)
+    planned_risk_inr: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="OPEN", nullable=False)  # OPEN|PARTIALLY_CLOSED|CLOSED|STOPPED_OUT|TIME_EXITED
+    thesis_invalidated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    realized_gross_pnl: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    realized_net_pnl: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class NseSwingPortfolioEvent(Base):
+    __tablename__ = "nse_swing_portfolio_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    holding_id: Mapped[str] = mapped_column(String(64), ForeignKey("nse_swing_portfolio_holdings.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)  # OPEN|ADD|PARTIAL_EXIT|FULL_EXIT|STOP_UPDATE|THESIS_INVALIDATED
+    event_date: Mapped[date] = mapped_column(Date, nullable=False)
+    event_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    qty: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    price: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    charges_inr: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    realized_pnl_inr: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    metadata_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+
+
+class NseSwingWorkspaceAlert(Base):
+    __tablename__ = "nse_swing_workspace_alerts"
+    __table_args__ = (
+        Index("ix_nse_swing_ws_alert_status_sev", "status", "severity", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    dedupe_key: Mapped[str] = mapped_column(String(192), unique=True, nullable=False, index=True)
+    target_type: Mapped[str] = mapped_column(String(24), nullable=False)  # HOLDING|WATCHLIST|SYSTEM
+    target_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    symbol: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    alert_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)  # URGENT|WARNING|INFO
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    reference_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    trigger_level: Mapped[float | None] = mapped_column(Float, nullable=True)
+    feed_source: Mapped[str] = mapped_column(String(64), default="EOD_FALLBACK", nullable=False)
+    feed_timestamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="ACTIVE", nullable=False)  # ACTIVE|ACKNOWLEDGED|RESOLVED
+    delivery_channels_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

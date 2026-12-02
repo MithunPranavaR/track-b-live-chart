@@ -1041,6 +1041,17 @@ def _run_schema_migrations(active_engine) -> None:
                 conn.commit()
         _record_migration_version(active_engine, 11, "011_dq_lifecycle_and_provenance_columns")
 
+        # Migration v12: My Swing Workspace (Watchlist, Paper/Manual External Portfolio & Stop-Loss Alerts)
+        import app.services.nse_swing.models as nse_models  # noqa: F401
+        for tbl in (
+            nse_models.NseSwingWatchlistItem.__table__,
+            nse_models.NseSwingPortfolioHolding.__table__,
+            nse_models.NseSwingPortfolioEvent.__table__,
+            nse_models.NseSwingWorkspaceAlert.__table__,
+        ):
+            tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 12, "012_swing_workspace_watchlist_portfolio_alerts")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

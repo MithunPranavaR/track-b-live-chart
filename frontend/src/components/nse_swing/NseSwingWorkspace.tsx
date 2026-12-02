@@ -37,6 +37,7 @@ import {
   listNseSwingPaperTrades,
   listNseSwingPlans,
   listNseSwingScans,
+  listWorkspaceAlerts,
   runNseSwingBacktest,
   triggerNseSwingIngestion,
   triggerNseSwingScan,
@@ -53,12 +54,14 @@ import type {
   NseSwingTradePlan,
   NseSwingUniverseSummary,
 } from '../../types/nse-swing';
+import { MySwingWorkspaceView } from './MySwingWorkspaceView';
 import { NseSwingStockDetailModal } from './NseSwingStockDetailModal';
 import { NseSwingTabGuideModal, TAB_GUIDES, TabGuideButton, type NseSwingTabKey } from './NseSwingTabGuideModal';
 import { Phase23ScreeningView } from './Phase23ScreeningView';
 import { Phase4ResearchView } from './Phase4ResearchView';
 import { Phase5PaperTradingView } from './Phase5PaperTradingView';
 import { Phase6PlatformHubView } from './Phase6PlatformHubView';
+import { RejectionFunnelPanel } from './RejectionFunnelPanel';
 import './nse-swing.css';
 
 type SubView =
@@ -71,7 +74,8 @@ type SubView =
   | 'rejections'
   | 'plans_paper'
   | 'ingestion'
-  | 'backtest';
+  | 'backtest'
+  | 'my_workspace';
 
 const TEN_INDICES = [
   'NIFTY_50',
@@ -135,8 +139,10 @@ export const NseSwingWorkspace: React.FC = () => {
     total: number;
   }>({ active: 0, blocking: 0, quarantined: 0, resolved: 0, superseded: 0, currentUnresolved: 0, historical: 0, total: 0 });
 
-  // Guide Modal (Available on ALL 10 tabs!)
-  const [guideModal, setGuideModal] = useState<{ tab: NseSwingTabKey; initialMode?: 'tab_guide' | 'workflow' } | null>(null);
+  // Guide Modal (Available on ALL 11 tabs!)
+  const [guideModal, setGuideModal] = useState<{ tab: NseSwingTabKey; initialMode?: 'tab_guide' | 'workflow' | 'methods_reference' } | null>(null);
+  const [wsUrgentCount, setWsUrgentCount] = useState(0);
+  const [rejViewMode, setRejViewMode] = useState<'list' | 'funnel'>('list');
 
   // Ledger & Rejections
   const [ledgerRows, setLedgerRows] = useState<NseSwingLedgerRow[]>([]);
@@ -264,7 +270,7 @@ export const NseSwingWorkspace: React.FC = () => {
   const refreshCore = useCallback(async () => {
     setLoading(true);
     try {
-      const [uRes, hRes, sRes, histRes, irRes, dqRes, ptRes, btRes] = await Promise.all([
+      const [uRes, hRes, sRes, histRes, irRes, dqRes, ptRes, btRes, wsAlertRes] = await Promise.all([
         getNseSwingUniverseSummary().catch(() => null),
         getNseSwingIngestionHealth().catch(() => null),
         getLatestNseSwingScan().catch(() => ({ has_scan: false, scan: null })),
@@ -273,7 +279,9 @@ export const NseSwingWorkspace: React.FC = () => {
         listNseSwingDataQuality(1, 120, { include_historical: true }).catch(() => ({ total: 0, items: [] as NseSwingDataQualityEvent[] })),
         listNseSwingPaperTrades().catch(() => null),
         listNseSwingBacktests().catch(() => ({ count: 0, items: [] })),
+        listWorkspaceAlerts('ACTIVE').catch(() => ({ urgent_active_count: 0 })),
       ]);
+      if (wsAlertRes) setWsUrgentCount(wsAlertRes.urgent_active_count ?? 0);
       if (uRes) setUniverse(uRes);
       if (hRes) setHealth(hRes);
       setScanHistory((histRes.items || []).filter((x) => (x.processed_instruments ?? 0) > 0));
@@ -616,6 +624,7 @@ export const NseSwingWorkspace: React.FC = () => {
           { id: 'plans_paper', label: `Cleared Plans (${plans.length})`, icon: Briefcase },
           { id: 'ingestion', label: 'Universe & Ops (P1)', icon: Database },
           { id: 'backtest', label: 'Calibration Lab', icon: TrendingUp },
+          { id: 'my_workspace', label: `My Swing Workspace${wsUrgentCount > 0 ? ` (${wsUrgentCount}!)` : ''}`, icon: Compass },
         ] as Array<{ id: SubView; label: string; icon: typeof Activity }>).map((tab) => {
           const Icon = tab.icon;
           const active = subView === tab.id;
@@ -635,11 +644,11 @@ export const NseSwingWorkspace: React.FC = () => {
         })}
       </div>
 
-      {/* Persistent Tab Context, Historical Scan Selector & Guide Bar (Available on ALL 10 Tabs) */}
+      {/* Persistent Tab Context, Historical Scan Selector & Guide Bar (Available on ALL 11 Tabs) */}
       <div className="px-4 py-2 bg-[#090f1d] border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0">
-            TAB {activeTabGuide.tabNumber}/10
+            TAB {activeTabGuide.tabNumber}/11
           </span>
           <span className="font-semibold text-slate-200 shrink-0">{activeTabGuide.title}</span>
           <span className="text-slate-500 hidden md:inline">—</span>
@@ -1154,10 +1163,31 @@ export const NseSwingWorkspace: React.FC = () => {
         )}
 
         {/* ================================================================= */}
-        {/* SUB-VIEW 3: REJECTION & EXCLUSION AUDIT LEDGER                    */}
+        {/* SUB-VIEW 3: REJECTION & EXCLUSION AUDIT LEDGER + FUNNEL AUDIT     */}
         {/* ================================================================= */}
         {subView === 'rejections' && (
           <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <button
+                type="button"
+                onClick={() => setRejViewMode('list')}
+                className={`px-3 py-1.5 rounded border ${rejViewMode === 'list' ? 'bg-rose-600/25 text-rose-200 border-rose-500/50 font-bold' : 'bg-[#0b111e] text-slate-300 border-slate-800'}`}
+              >
+                <span>Excluded Securities List ({rejectionMeta.uniqueExcluded})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRejViewMode('funnel')}
+                className={`px-3 py-1.5 rounded border ${rejViewMode === 'funnel' ? 'bg-indigo-600/25 text-indigo-200 border-indigo-500/50 font-bold' : 'bg-[#0b111e] text-slate-300 border-slate-800'}`}
+              >
+                <span>Rejection Funnel &amp; Sensitivity Audit</span>
+              </button>
+            </div>
+
+            {rejViewMode === 'funnel' && scan ? (
+              <RejectionFunnelPanel runId={scan.run_id} onInspectStock={handleOpenDetail} />
+            ) : (
+            <div className="space-y-3">
             <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1263,6 +1293,8 @@ export const NseSwingWorkspace: React.FC = () => {
                 </div>
               ))}
             </div>
+            </div>
+            )}
           </div>
         )}
 
@@ -1717,6 +1749,13 @@ export const NseSwingWorkspace: React.FC = () => {
         {subView === 'phase4_research' && <Phase4ResearchView />}
         {subView === 'phase5_paper' && <Phase5PaperTradingView />}
         {subView === 'phase6_hub' && <Phase6PlatformHubView />}
+        {subView === 'my_workspace' && (
+          <MySwingWorkspaceView
+            scanRunId={scan?.run_id}
+            onInspectStock={handleOpenDetail}
+            onUrgentAlertCountChange={(cnt) => setWsUrgentCount(cnt)}
+          />
+        )}
       </div>
 
       {/* Stock Detail Insight Modal */}
@@ -1725,6 +1764,9 @@ export const NseSwingWorkspace: React.FC = () => {
           detail={selectedDetail}
           onClose={() => setSelectedDetail(null)}
           onEnterPaper={handleEnterPaper}
+          onWorkspaceMutated={() => {
+            listWorkspaceAlerts('ACTIVE').then((r) => setWsUrgentCount(r.urgent_active_count ?? 0)).catch(() => {});
+          }}
         />
       )}
 

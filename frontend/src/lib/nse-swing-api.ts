@@ -1,4 +1,5 @@
 import type {
+  DailyActionPlanResponse,
   NseSwingBacktestReport,
   NseSwingDataQualityEvent,
   NseSwingIngestionHealth,
@@ -9,6 +10,12 @@ import type {
   NseSwingStockDetailResponse,
   NseSwingTradePlan,
   NseSwingUniverseSummary,
+  PortfolioHoldingIntelligence,
+  PortfolioIntelligenceResponse,
+  RejectionFunnelResponse,
+  SensitivityAuditResponse,
+  WatchlistItem,
+  WorkspaceAlert,
 } from '../types/nse-swing';
 
 const BASE = '/api/nse-swing';
@@ -237,3 +244,166 @@ export const getNseSwingBacktestDetail = (backtestId: string) =>
 
 export const getNseSwingBacktest = (backtestId: string) =>
   apiFetch<NseSwingBacktestReport>(`${BASE}/backtests/${encodeURIComponent(backtestId)}`);
+
+// =============================================================================
+// Rejection-Funnel Audit & Non-Destructive Sensitivity
+// =============================================================================
+
+export const getNseSwingRejectionFunnel = (runId: string) =>
+  apiFetch<RejectionFunnelResponse>(`${BASE}/scans/${encodeURIComponent(runId)}/rejection-funnel`);
+
+export const runNseSwingSensitivityAudit = (runId: string) =>
+  apiFetch<SensitivityAuditResponse>(`${BASE}/scans/${encodeURIComponent(runId)}/sensitivity-audit`, {
+    method: 'POST',
+  });
+
+// =============================================================================
+// My Swing Workspace (Watchlist, Paper & Manual External Portfolio, Alerts)
+// =============================================================================
+
+export const listWorkspaceWatchlist = (params: { status?: string; priority?: string; search?: string; allow_live_quotes?: boolean } = {}) => {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set('status', params.status);
+  if (params.priority) qs.set('priority', params.priority);
+  if (params.search) qs.set('search', params.search);
+  if (params.allow_live_quotes) qs.set('allow_live_quotes', 'true');
+  return apiFetch<{ total: number; stop_monitoring_status: string; items: WatchlistItem[] }>(
+    `${BASE}/workspace/watchlist${qs.toString() ? `?${qs}` : ''}`
+  );
+};
+
+export const addWorkspaceWatchlist = (payload: {
+  symbol: string;
+  scan_run_id?: string | null;
+  intended_entry_trigger?: number | null;
+  invalidation_level?: number | null;
+  priority?: 'HIGH' | 'MEDIUM' | 'LOW';
+  status?: string;
+  user_notes?: string;
+}) =>
+  apiFetch<WatchlistItem>(`${BASE}/workspace/watchlist`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const patchWorkspaceWatchlist = (
+  itemId: string,
+  payload: { status?: string; priority?: 'HIGH' | 'MEDIUM' | 'LOW'; user_notes?: string; intended_entry_trigger?: number; invalidation_level?: number }
+) =>
+  apiFetch<WatchlistItem>(`${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteWorkspaceWatchlist = (itemId: string) =>
+  apiFetch<{ deleted: boolean; id: string; symbol: string }>(`${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+  });
+
+export const promoteWorkspaceWatchlist = (
+  itemId: string,
+  payload: {
+    holding_type: 'PAPER_POSITION' | 'MANUALLY_RECORDED_EXTERNAL_HOLDING';
+    entry_price: number;
+    initial_qty: number;
+    structural_stop: number;
+    target_1: number;
+    target_2: number;
+    entry_date?: string;
+    entry_charges_inr?: number;
+    notes?: string;
+  }
+) =>
+  apiFetch<{ watchlist_item_id: string; holding: PortfolioHoldingIntelligence }>(
+    `${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}/promote`,
+    { method: 'POST', body: JSON.stringify(payload) }
+  );
+
+export const getWorkspacePortfolio = (params: { allow_live_quotes?: boolean; symbol?: string } = {}) => {
+  const qs = new URLSearchParams();
+  if (params.allow_live_quotes) qs.set('allow_live_quotes', 'true');
+  if (params.symbol) qs.set('symbol', params.symbol);
+  return apiFetch<PortfolioIntelligenceResponse>(
+    `${BASE}/workspace/portfolio${qs.toString() ? `?${qs}` : ''}`
+  );
+};
+
+export const createWorkspaceHolding = (payload: {
+  symbol: string;
+  holding_type: 'PAPER_POSITION' | 'MANUALLY_RECORDED_EXTERNAL_HOLDING';
+  entry_price: number;
+  initial_qty: number;
+  structural_stop: number;
+  target_1: number;
+  target_2: number;
+  entry_date?: string;
+  entry_charges_inr?: number;
+  breakout_type?: string | null;
+  breakout_level?: number | null;
+  strategy_thesis?: string;
+  scan_run_id?: string | null;
+  notes?: string;
+}) =>
+  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const partialExitWorkspaceHolding = (
+  holdingId: string,
+  payload: { exit_qty: number; exit_price: number; exit_date?: string; exit_charges_inr?: number; reason?: string }
+) =>
+  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/partial-exit`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const addWorkspaceHolding = (
+  holdingId: string,
+  payload: { add_qty: number; add_price: number; add_date?: string; charges_inr?: number; reason?: string }
+) =>
+  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/add`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const updateWorkspaceHoldingStop = (holdingId: string, payload: { new_stop: number; reason?: string }) =>
+  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/stop`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+
+export const deleteWorkspaceHolding = (holdingId: string) =>
+  apiFetch<{ deleted: boolean; id: string; symbol: string }>(
+    `${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}`,
+    { method: 'DELETE' }
+  );
+
+export const listWorkspaceAlerts = (status?: string) =>
+  apiFetch<{ total: number; active_count: number; urgent_active_count: number; items: WorkspaceAlert[] }>(
+    `${BASE}/workspace/alerts${status ? `?status=${encodeURIComponent(status)}` : ''}`
+  );
+
+export const evaluateWorkspaceAlerts = (payload: { allow_live_quotes?: boolean; price_overrides?: Record<string, number>; as_of_date?: string } = {}) =>
+  apiFetch<{
+    evaluated_date: string;
+    created_count: number;
+    deduplicated_existing_count: number;
+    stop_monitoring_status: string;
+    total: number;
+    active_count: number;
+    urgent_active_count: number;
+    items: WorkspaceAlert[];
+  }>(`${BASE}/workspace/alerts/evaluate`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const acknowledgeWorkspaceAlert = (alertId: string) =>
+  apiFetch<WorkspaceAlert>(`${BASE}/workspace/alerts/${encodeURIComponent(alertId)}/acknowledge`, { method: 'POST' });
+
+export const resolveWorkspaceAlert = (alertId: string) =>
+  apiFetch<WorkspaceAlert>(`${BASE}/workspace/alerts/${encodeURIComponent(alertId)}/resolve`, { method: 'POST' });
+
+export const getWorkspaceDailyActionPlan = (allowLiveQuotes = false) =>
+  apiFetch<DailyActionPlanResponse>(`${BASE}/workspace/daily-action-plan${allowLiveQuotes ? '?allow_live_quotes=true' : ''}`);
