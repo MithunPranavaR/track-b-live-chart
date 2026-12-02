@@ -1,0 +1,255 @@
+# Phase 4 research/catalyst/F&O configuration.
+# Source coverage, materiality and point allocations must be versioned.
+version: 4.0.0
+model_name: ten_index_long_only_breakout_research
+owner_phase: 4
+timezone: Asia/Kolkata
+universe:
+  inherit_phase3_universe: true
+  allow_universe_expansion: false
+  include_rejected_stocks_in_research: true
+  holding_horizon_sessions: 5
+
+sources:
+  official_nse:
+    enabled: true
+    tier: A1
+    required_for_clearance: true
+    source_codes:
+      - NSE_ANNOUNCEMENTS
+      - NSE_FINANCIAL_RESULTS
+      - NSE_BOARD_MEETINGS
+      - NSE_CORPORATE_ACTIONS
+      - NSE_FO_UDIFF_BHAVCOPY
+      - NSE_FO_PARTICIPANT_OI
+      - NSE_FO_FII_DERIVATIVES_STATS
+      - NSE_MWPL_BAN_LIST
+      - NSE_BULK_BLOCK_DEALS
+  official_bse:
+    enabled: true
+    tier: A2
+    required_for_clearance: true
+    # If no permitted adapter is configured, source must be NOT_CONFIGURED; it must not be treated as checked.
+  issuer_investor_relations:
+    enabled: true
+    tier: A3
+    required_for_clearance: false
+  licensed_secondary_news:
+    enabled: false
+    tier: B
+    required_for_clearance: false
+    licensed_only: true
+  social_unverified:
+    ingestion_enabled: false
+    score_eligible: false
+    clearance_eligible: false
+  freshness_minutes:
+    intraday_announcement_poll: 15
+    after_close_refresh: 180
+    derivatives_eod_report: 360
+    mwpl_ban_for_next_session: 720
+    secondary_news: 60
+  retries:
+    max_attempts: 5
+    base_delay_seconds: 2
+    max_delay_seconds: 120
+    jitter: true
+  rate_limits:
+    per_host_concurrency: 2
+    requests_per_second_default: 1
+    honor_provider_retry_after: true
+  licensing:
+    require_redistribution_policy: true
+    store_full_secondary_article_text: false
+    allow_licensed_content_export_only_when_permitted: true
+
+news_processing:
+  event_taxonomy_version: 1.0.0
+  deduplicate_exact_ids: true
+  deduplicate_attachment_hashes: true
+  cluster_cross_exchange_reposts: true
+  ambiguous_entity_mapping: NEEDS_REVIEW
+  require_evidence_for_extracted_facts: true
+  ai_assisted_extraction_enabled: true
+  ai_extraction_is_source_of_truth: false
+  ai_can_write_scores: false
+  ai_can_trigger_tools: false
+  require_human_review_for:
+    - HIGH
+    - CRITICAL
+    - CONTRADICTORY
+    - LOW_CONFIDENCE
+  min_ai_confidence_for_auto_structuring: 0.85
+  secondary_source_score_points_allowed: 0.5
+  unverified_social_score_points: 0
+
+calendar:
+  forward_trading_sessions: 5
+  backward_trading_sessions: 5
+  results_within_holding_window:
+    action: BLOCK_NEW_LONG
+    buffer_sessions_before: 1
+    buffer_sessions_after: 1
+  board_meeting_without_results_or_high_risk_agenda:
+    action: WARN
+  uncertain_event_date:
+    action: REVIEW_REQUIRED
+  corporate_action_unverified:
+    action: DATA_INCOMPLETE
+  high_critical_event_requires_human_review: true
+
+catalyst_positioning_score:
+  max_points: 10
+  components:
+    verified_catalyst:
+      max_points: 4
+      subcomponents:
+        source_verification: 1.0
+        materiality: 1.0
+        direction_and_horizon: 1.0
+        novelty_and_corroboration: 1.0
+      complete_no_relevant_catalyst_points: 2.0
+      negative_high_critical_can_block: true
+    event_calendar:
+      max_points: 2
+      subcomponents:
+        source_and_calendar_completeness: 1.0
+        holding_window_safety: 1.0
+      result_inside_holding_window_points: 0
+      incomplete_calendar_is_unknown: true
+    fno_positioning:
+      max_points: 2
+      subcomponents:
+        same_contract_futures_positioning: 1.2
+        basis_and_option_context: 0.8
+      quadrant_points:
+        LONG_BUILDUP: 1.2
+        SHORT_COVERING: 0.9
+        NEUTRAL_OR_AMBIGUOUS: 0.6
+        LONG_UNWINDING: 0.3
+        SHORT_BUILDUP: 0.0
+      min_price_change_pct: 0.50
+      min_open_interest_change_pct: 5.00
+      contract_roll_comparison: SAME_CONTRACT_ONLY
+      non_fno_security_status: NOT_APPLICABLE
+      non_fno_redistribution:
+        enabled: true
+        scope: SAME_CATEGORY_ONLY
+        effective_weights:
+          verified_catalyst: 5.0
+          event_calendar: 2.5
+          bulk_block_deals: 2.5
+        profile_id: FNO_NA_REDISTRIBUTED_V1
+      missing_fno_data_for_eligible_stock: UNKNOWN_NO_REDISTRIBUTION
+      fno_ban_cash_equity: WARN_ONLY
+      market_wide_fii_stock_attribution: PROHIBITED
+    bulk_block_deals:
+      max_points: 2
+      subcomponents:
+        disclosed_net_deal_direction: 1.0
+        deal_significance_and_quality: 1.0
+      complete_no_reported_deal_points: 1.0
+      default_lookback_sessions: 5
+      history_display_sessions: 20
+      do_not_infer_institutional_identity: true
+  final_score_requires_all_applicable_components_resolved: true
+  do_not_assign_zero_for_unknown: true
+  do_not_rescale_score: true
+  score_type: DECIMAL_FIXED_WEIGHT
+
+fno:
+  price_oi_interpretation: CONVENTIONAL_NOT_GUARANTEED
+  option_chain:
+    enabled_when_source_available: true
+    same_expiry_only: true
+    atm_strikes_each_side: 5
+    minimum_data_quality_required: true
+    oichange_levels_are_context_not_guaranteed_support_resistance: true
+  basis:
+    formula: "(futures_price / spot_price - 1) * 100"
+    annualize_when_days_to_expiry_positive: true
+    annualization_days: 365
+  participant_reports:
+    enabled_when_published: true
+    scope: MARKET_WIDE_ONLY
+    can_add_stock_specific_points: false
+  mwpl_ban:
+    official_list_is_operational_truth: true
+    conventional_threshold_pct: 95
+    affects_derivatives_only: true
+
+bulk_block_deals:
+  enabled_when_official_source_available: true
+  preserve_revisions: true
+  exact_buyer_seller_text: true
+  infer_institutional_identity: false
+  compare_to_security_own_median_volume: true
+
+chart_insights:
+  score_contribution: 0
+  anchored_vwap:
+    enabled: true
+    preferred_interval: 5m
+    fallback_interval: 15m
+    fallback_label: BAR_APPROXIMATION_15M
+    anchors:
+      - MATERIAL_EVENT_SESSION
+      - RESULTS_SESSION
+      - CONFIRMED_BREAKOUT_SESSION
+      - PHASE2_STRUCTURAL_SWING
+  volume_profile:
+    enabled: true
+    preferred_interval: 5m
+    price_basis: TYPICAL_PRICE_PER_BAR
+    value_area_pct: 70
+    label: ESTIMATED_BAR_VOLUME_PROFILE
+    true_market_by_price_claim_allowed: false
+  fibonacci_extensions:
+    enabled: true
+    ratios: [1.272, 1.618]
+    contextual_only: true
+  obv_divergence:
+    enabled: true
+    contextual_only: true
+  rsi_divergence:
+    enabled: true
+    contextual_only: true
+  support_resistance:
+    consume_phase2_levels: true
+    contextual_only: true
+  atr_enabled: false
+  candlestick_pattern_strategies_enabled: false
+
+clearance:
+  states:
+    - CLEARED
+    - CLEARED_WITH_WARNINGS
+    - REVIEW_REQUIRED
+    - BLOCKED_NEW_LONG
+    - DATA_INCOMPLETE
+    - NOT_APPLICABLE_WITH_REDISTRIBUTION
+  high_score_overrides_block: false
+  fno_ban_blocks_cash_equity: false
+  incomplete_required_source_blocks_final_clearance: true
+  no_event_requires_complete_calendar_sources: true
+  no_deal_requires_complete_deal_source: true
+
+reports:
+  every_universe_stock_requires_terminal_state: true
+  include_rejected_stocks: true
+  persist_immutable_snapshots: true
+  include_source_coverage: true
+  include_evidence_links: true
+  include_score_component_ledger: true
+  show_final_score_only_when_resolved: true
+
+run_policy:
+  idempotent: true
+  resumable: true
+  isolate_source_failures: true
+  bounded_concurrency: true
+  durable_queue_required: true
+  preserve_raw_source_checksums: true
+  preserve_superseded_snapshots: true
+  partial_run_must_not_appear_completed: true
+  redact_secrets_from_logs: true

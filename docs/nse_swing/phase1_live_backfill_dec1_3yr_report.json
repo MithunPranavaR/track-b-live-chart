@@ -1,0 +1,345 @@
+{
+  "generated_at_utc": "2026-12-01T17:32:04.664609+00:00",
+  "data_provenance": "LIVE_OFFICIAL_SOURCES",
+  "run_report": {
+    "run_id": "6c87a662a4754843a925f035ab604183",
+    "idempotency_key": "INITIAL_BACKFILL:2026-12-01:765:live:39dc5751",
+    "run_type": "INITIAL_BACKFILL",
+    "target_trade_date": "2026-12-01",
+    "window_sessions": 765,
+    "dry_run": false,
+    "status": "COMPLETED",
+    "started_at": "2026-12-01T17:25:53.795958+00:00",
+    "finished_at": "2026-12-01T17:32:04.356668+00:00",
+    "last_heartbeat": "2026-12-01T17:32:04.356671+00:00",
+    "expected_count": 508,
+    "completed_count": 508,
+    "failed_count": 0,
+    "skipped_count": 0,
+    "unresolved_count": 3,
+    "source_coverage": {
+      "calendar_version": "nse_eq_calendar_2024_2026_v1",
+      "membership": {
+        "configured_index_count": 10,
+        "succeeded_count": 10,
+        "failed_indices": [],
+        "dry_run": false,
+        "results": {
+          "NIFTY_50": {
+            "index_code": "NIFTY_50",
+            "snapshot_id": "b83fbc30629a446d9502d21a8392f961",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 50
+          },
+          "NIFTY_BANK": {
+            "index_code": "NIFTY_BANK",
+            "snapshot_id": "fecc43219e9c46559acb0e97a18515ca",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 14
+          },
+          "NIFTY_FINANCIAL_SERVICES": {
+            "index_code": "NIFTY_FINANCIAL_SERVICES",
+            "snapshot_id": "bcc76eca88b741ff8030ee91a72f60e7",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 20
+          },
+          "NIFTY_NEXT_50": {
+            "index_code": "NIFTY_NEXT_50",
+            "snapshot_id": "65eb675b081c4bb7b91017540555f6d8",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 50
+          },
+          "NIFTY_MIDCAP_150": {
+            "index_code": "NIFTY_MIDCAP_150",
+            "snapshot_id": "63bf0e0840324a2ea6724574e83c1f7e",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 150
+          },
+          "NIFTY_SMALLCAP_250": {
+            "index_code": "NIFTY_SMALLCAP_250",
+            "snapshot_id": "2e91d841e6e94337b74aa30fec294981",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 251
+          },
+          "NIFTY_IT": {
+            "index_code": "NIFTY_IT",
+            "snapshot_id": "5c332f9464514bbaab880ffa16a091e9",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 10
+          },
+          "NIFTY_AUTO": {
+            "index_code": "NIFTY_AUTO",
+            "snapshot_id": "2677b3e214a44acf866e0fa96b676bae",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 15
+          },
+          "NIFTY_PHARMA": {
+            "index_code": "NIFTY_PHARMA",
+            "snapshot_id": "b56b20c1ad004591935494ccfd5258d7",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 20
+          },
+          "NIFTY_METAL": {
+            "index_code": "NIFTY_METAL",
+            "snapshot_id": "539408e44e7f4547abb333b41f845857",
+            "status": "UNCHANGED_CHECKSUM",
+            "row_count_accepted": 15
+          }
+        }
+      },
+      "master_mapping": {
+        "provider": "upstox",
+        "master_checksum": "e07c118ed9ed1e67",
+        "indices_mapped": 10,
+        "indices_total": 10,
+        "stocks_resolved": 498,
+        "stocks_ambiguous": 0,
+        "stocks_unresolved": 0
+      },
+      "index_bars": {
+        "expected": 10,
+        "completed": 10,
+        "failed": 0
+      },
+      "stock_bars": {
+        "expected": 498,
+        "completed": 498,
+        "failed": 0,
+        "skipped_unresolved": 3
+      },
+      "delivery": {
+        "dates_attempted": 25,
+        "dates_succeeded": 25,
+        "dates_missing": 0
+      },
+      "auxiliary": {
+        "surveillance": {
+          "status": "OK",
+          "matched_universe": 498,
+          "checksum": "0845f3f8f6a422af"
+        },
+        "fo_ban": {
+          "status": "OK",
+          "banned_count": 2,
+          "banned_in_universe": [
+            "APLAPOLLO",
+            "MANAPPURAM"
+          ]
+        },
+        "derivatives": {
+          "status": "OK",
+          "fno_stocks_covered": 217,
+          "universe_rows_saved": 498
+        },
+        "deals": {
+          "status": "OK",
+          "files": [
+            {
+              "deal_type": "BULK",
+              "url": "https://nsearchives.nseindia.com/content/equities/bulk.csv",
+              "checksum": "ec23242bc63b3aea9e7e0a0e9940aeabfa64b73c2481d705cfd522dbe7d3aa13",
+              "matched_rows": 14
+            },
+            {
+              "deal_type": "BLOCK",
+              "url": "https://nsearchives.nseindia.com/content/equities/block.csv",
+              "checksum": "3c789b435fdb02b441310dab118cb785de9867f1837c68cbd8ff866463b9dd24",
+              "matched_rows": 0
+            }
+          ],
+          "total_matched_deals": 14
+        }
+      },
+      "session_info": {
+        "trade_date": "2026-12-01",
+        "is_trading_day": true,
+        "session_type": "REGULAR"
+      },
+      "date_window": {
+        "start_date": "2023-11-10",
+        "end_date": "2026-12-01",
+        "sessions": 765
+      }
+    },
+    "error_summary": null,
+    "failed_tasks_sample": []
+  },
+  "universe_summary": {
+    "configured_index_count": 10,
+    "active_snapshots_count": 10,
+    "raw_membership_rows": 595,
+    "deduplicated_unique_count": 501,
+    "resolved_provider_count": 498,
+    "unresolved_count": 3,
+    "multi_index_overlap_count": 89,
+    "indices": [
+      {
+        "index_code": "NIFTY_50",
+        "display_name": "Nifty 50",
+        "index_kind": "BROAD_MARKET",
+        "provider_instrument_key": "NSE_INDEX|Nifty 50",
+        "has_active_snapshot": true,
+        "snapshot_id": "b83fbc30629a446d9502d21a8392f961",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:04.869834+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "f5ba4027d935ae72",
+        "constituent_count": 50,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_BANK",
+        "display_name": "Nifty Bank",
+        "index_kind": "SECTOR",
+        "provider_instrument_key": "NSE_INDEX|Nifty Bank",
+        "has_active_snapshot": true,
+        "snapshot_id": "fecc43219e9c46559acb0e97a18515ca",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:05.384348+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "eac5d4d5a1d9cfdb",
+        "constituent_count": 14,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_FINANCIAL_SERVICES",
+        "display_name": "Nifty Financial Services",
+        "index_kind": "SECTOR",
+        "provider_instrument_key": "NSE_INDEX|Nifty Fin Service",
+        "has_active_snapshot": true,
+        "snapshot_id": "bcc76eca88b741ff8030ee91a72f60e7",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:05.756825+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "2940005fd8c544b7",
+        "constituent_count": 20,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_NEXT_50",
+        "display_name": "Nifty Next 50",
+        "index_kind": "BROAD_MARKET",
+        "provider_instrument_key": "NSE_INDEX|Nifty Next 50",
+        "has_active_snapshot": true,
+        "snapshot_id": "65eb675b081c4bb7b91017540555f6d8",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:06.074102+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "b05337532e755953",
+        "constituent_count": 50,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_MIDCAP_150",
+        "display_name": "Nifty Midcap 150",
+        "index_kind": "BROAD_MARKET",
+        "provider_instrument_key": "NSE_INDEX|NIFTY MIDCAP 150",
+        "has_active_snapshot": true,
+        "snapshot_id": "63bf0e0840324a2ea6724574e83c1f7e",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:06.578289+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "c99b7ef386cd421c",
+        "constituent_count": 150,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_SMALLCAP_250",
+        "display_name": "Nifty Smallcap 250",
+        "index_kind": "BROAD_MARKET",
+        "provider_instrument_key": "NSE_INDEX|NIFTY SMLCAP 250",
+        "has_active_snapshot": true,
+        "snapshot_id": "2e91d841e6e94337b74aa30fec294981",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:07.534844+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "0b0fcf96c6f2967e",
+        "constituent_count": 251,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_IT",
+        "display_name": "Nifty IT",
+        "index_kind": "SECTOR",
+        "provider_instrument_key": "NSE_INDEX|Nifty IT",
+        "has_active_snapshot": true,
+        "snapshot_id": "5c332f9464514bbaab880ffa16a091e9",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:08.793687+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "22d3781a4d27ac42",
+        "constituent_count": 10,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_AUTO",
+        "display_name": "Nifty Auto",
+        "index_kind": "SECTOR",
+        "provider_instrument_key": "NSE_INDEX|Nifty Auto",
+        "has_active_snapshot": true,
+        "snapshot_id": "2677b3e214a44acf866e0fa96b676bae",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:09.155901+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "6dd41b7a227ceb08",
+        "constituent_count": 15,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_PHARMA",
+        "display_name": "Nifty Pharma",
+        "index_kind": "SECTOR",
+        "provider_instrument_key": "NSE_INDEX|Nifty Pharma",
+        "has_active_snapshot": true,
+        "snapshot_id": "b56b20c1ad004591935494ccfd5258d7",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:09.496813+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "9013c84ddc85388d",
+        "constituent_count": 20,
+        "status": "IMPORTED"
+      },
+      {
+        "index_code": "NIFTY_METAL",
+        "display_name": "Nifty Metal",
+        "index_kind": "SECTOR",
+        "provider_instrument_key": "NSE_INDEX|Nifty Metal",
+        "has_active_snapshot": true,
+        "snapshot_id": "539408e44e7f4547abb333b41f845857",
+        "as_of_date": "2026-12-01",
+        "observed_at": "2026-12-01T15:30:09.849850+00:00",
+        "source_name": "niftyindices_official_csv",
+        "checksum": "44e0ab7b8278fdd4",
+        "constituent_count": 15,
+        "status": "IMPORTED"
+      }
+    ]
+  },
+  "history_completeness": {
+    "deduplicated_universe_count": 501,
+    "stocks_ge_200_sessions": 490,
+    "stocks_ge_253_sessions": 487,
+    "stocks_ge_300_sessions": 473,
+    "stocks_insufficient_history": 8,
+    "stocks_missing_history": 3,
+    "stocks_with_delivery_data": 495,
+    "delivery_coverage_pct": 98.8,
+    "indices_with_history": 10,
+    "indices_configured": 10,
+    "latest_stock_bar_date": "2026-12-01",
+    "latest_index_bar_date": "2026-12-01",
+    "latest_delivery_date": "2026-12-01"
+  },
+  "provider_rate_limiter": {
+    "total_requests": 1016,
+    "total_429_count": 0,
+    "cooldown_remaining_s": 0.0,
+    "auth_broken": false,
+    "circuit_open": false,
+    "ceilings": {
+      "per_second": 4,
+      "per_minute": 200,
+      "per_30_min": 1500
+    }
+  }
+}

@@ -1,0 +1,113 @@
+# Phase 6 release and production-hardening configuration.
+# Initial engineering targets. Validate against actual environment; do not claim achieved until measured.
+version: "6.0.0"
+owner_phase: 6
+timezone: "Asia/Kolkata"
+market: "NSE_CASH"
+universe:
+  inherit_configured_ten_index_union: true
+  allow_expansion: false
+  require_point_in_time_membership: true
+orchestration:
+  one_daily_run_per_session_config_version: true
+  idempotent: true
+  resumable: true
+  persist_terminal_state_for_every_security: true
+  require_all_expected_security_terminal_states_for_completed_run: true
+  partial_run_must_not_be_marked_complete: true
+  final_score_requires_resolved_phase4_category: true
+  source_finality_wait_is_separate_from_processing_time: true
+ui:
+  all_universe_rows_visible_through_server_pagination: true
+  show_rejected_and_data_incomplete: true
+  show_score_and_reason_evidence: true
+  show_source_freshness_and_coverage: true
+  show_config_and_snapshot_versions: true
+  paper_only_banner: true
+  live_order_controls: false
+api:
+  version_prefix: "/api/v1"
+  server_side_pagination_required: true
+  max_page_size: 200
+  require_authentication_for_mutations: true
+  audit_mutations: true
+  redact_secrets: true
+backtesting:
+  enabled: true
+  point_in_time_universe_required: true
+  point_in_time_news_and_event_time_required: true
+  no_lookahead_tests_required: true
+  chronological_splits_required: true
+  walk_forward_required: true
+  untouched_holdout_required: true
+  embargo_sessions_minimum: 5
+  fill_fidelity_levels:
+    - TICK_OR_TRADE_REPLAY
+    - ONE_MINUTE_BAR_REPLAY
+    - FIFTEEN_MINUTE_BAR_REPLAY
+    - DAILY_BAR_SELECTION_ONLY
+  daily_bar_only_can_validate_intraday_entry: false
+  stop_target_same_bar_policy: STOP_FIRST
+  include_all_applicable_costs: true
+  cost_schedule_must_be_effective_dated: true
+  unverified_cost_model_label: COST_MODEL_UNVERIFIED
+  preserve_all_experiments: true
+paper_validation:
+  minimum_exchange_sessions_for_review: 60
+  minimum_closed_trades_for_review: 100
+  if_minimum_not_met: EXTEND_OBSERVATION
+  thresholds_are_profitability_guarantee: false
+  live_order_execution_enabled: false
+performance_targets:
+  load_factor_over_current_unique_universe: 2.0
+  eod_processing_target_minutes_after_mandatory_source_finality: 30
+  api_cached_read_p95_ms: 500
+  stock_research_read_p95_ms: 1000
+  screener_page_p95_ms: 1000
+  targets_are_initial_and_must_be_measured: true
+resilience:
+  durable_queue_or_equivalent: true
+  bounded_concurrency: true
+  token_bucket_per_provider: true
+  bounded_retry_with_jitter: true
+  dead_letter_queue: true
+  per_security_failure_isolation: true
+  worker_restart_tests_required: true
+  database_down_blocks_new_paper_fills: true
+  in_memory_fallback_for_paper_ledger: false
+security:
+  secrets_in_frontend: false
+  live_order_credentials_required: false
+  live_order_api_enabled: false
+  role_based_access_control: true
+  audit_all_mutations: true
+  dependency_and_secret_scans_required: true
+  untrusted_news_content_sanitized: true
+licensing:
+  source_register_required: true
+  entitlement_and_terms_review_required: true
+  public_access_does_not_imply_redistribution_permission: true
+backup_recovery:
+  encrypted_backups_required: true
+  restore_drill_required_before_release: true
+  proposed_rpo_minutes: 15
+  proposed_rto_hours: 4
+  targets_must_be_validated: true
+release:
+  all_critical_acceptance_gates_must_pass: true
+  critical_open_defects_allow_go: false
+  go_live_order_execution: false
+  release_requires_evidence_bundle: true
+scope_guards:
+  pullback_strategy_enabled: false
+  retest_entry_enabled: false
+  atr_enabled: false
+  volatility_analysis_enabled: false
+  candlestick_pattern_signals_enabled: false
+  standalone_support_resistance_strategy_enabled: false
+  gap_fill_strategy_enabled: false
+  mean_reversion_strategy_enabled: false
+  derivatives_trading_enabled: false
+  short_selling_enabled: false
+  leverage_enabled: false
+  live_order_execution_enabled: false

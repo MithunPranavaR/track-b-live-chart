@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: marketlab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketlab}
+      POSTGRES_USER: ${POSTGRES_USER:-marketlab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketlab_local_only}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - marketlab_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-marketlab} -d ${POSTGRES_DB:-marketlab}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  marketlab_postgres:

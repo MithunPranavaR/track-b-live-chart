@@ -1,0 +1,18 @@
+Track B — Milestone 3 patch (Upstox Feed V3 WebSocket)
+
+Apply this patch to your existing project root: C:\Repository\track-b-live-chart\track-b-live-chart
+Extract with relative paths preserved and allow source files to be overwritten.
+This patch intentionally excludes backend/.env, root .env, database files/volumes, .venv, and frontend/node_modules.
+
+After extraction:
+1. In backend terminal press Ctrl+C to stop Uvicorn.
+2. Run: .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+3. Start backend: .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+4. Restart Vite (Ctrl+C, then npm run dev from frontend) because vite.config.ts adds the /ws WebSocket proxy.
+5. Run backend tests: .\.venv\Scripts\python.exe -m pytest -q
+6. Run frontend checks: npm run typecheck and npm run build
+
+Keep MARKET_DATA_MODE=upstox and UPSTOX_ACCESS_TOKEN in backend/.env. Never share the token.
+When successful, the UI reports Live updates received only after decoding an actual Upstox live_feed Protobuf message. A socket that only connects or receives an initial snapshot is not labelled live.
+
+Scope: read-only data only. No strategy signals or orders. Automatic reconnect and REST gap reconciliation remain Milestone 4; real-data session levels remain the session-overlay milestone.

@@ -1,0 +1,335 @@
+# Phase 3 screening configuration. This file is the single source of truth.
+# Thresholds are starting hypotheses and must be versioned and backtested.
+version: 3.0.0
+model_name: ten_index_long_only_breakout_screen
+universe:
+  index_codes:
+    - NIFTY_50
+    - NIFTY_BANK
+    - NIFTY_FINANCIAL_SERVICES
+    - NIFTY_NEXT_50
+    - NIFTY_MIDCAP_150
+    - NIFTY_SMALLCAP_250
+    - NIFTY_IT
+    - NIFTY_AUTO
+    - NIFTY_PHARMA
+    - NIFTY_METAL
+  deduplicate_by: canonical_security_id
+  preserve_all_memberships: true
+  allow_universe_expansion: false
+  history_min_sessions: 200
+  breakout_52w_lookback_sessions: 252
+  breakout_52w_required_observations: 253
+  percentile_population: all_valid_point_in_time_union_constituents
+
+hard_gates:
+  min_median_traded_value_20d_inr: 50000000
+  max_spread_pct: 0.20
+  spread_required_for_strict_candidate: true
+  min_history_sessions: 200
+  results_blackout_sessions_before: 1
+  results_blackout_sessions_after: 1
+  allowed_security_types: [EQUITY]
+  allowed_series: [EQ]
+  exclude_sme: true
+  exclude_suspended: true
+  exclude_delisted: true
+  exclude_trade_to_trade: true
+  restriction_policy:
+    asm: REVIEW_STAGE_AND_ACTION
+    gsm: BLOCK_WHEN_CONFIGURED_SEVERITY_BLOCKS_ORDERLY_EXIT
+    esm: REVIEW_STAGE_AND_ACTION
+    periodic_call_auction: BLOCK
+    suspension: BLOCK
+    trade_to_trade: BLOCK
+    repeated_circuit_lock_risk: BLOCK
+    fno_ban_cash_equity: WARN_ONLY
+    fno_ban_derivatives: BLOCK_DERIVATIVES_ONLY
+
+freshness:
+  require_final_eod_candles: true
+  candle_session_must_match_scan_session: true
+  index_session_must_match_scan_session: true
+  delivery_session_must_match_scan_session: true
+  membership_effective_on_scan_session: true
+  quote_max_age_seconds: 300
+  minimum_market_breadth_coverage_pct: 90
+  strict_candidate_requires_delivery: true
+  stale_is_unknown_not_zero: true
+
+setup_filters:
+  positive_5d_return_required: true
+  positive_5d_rs_vs_nifty_required: true
+  sector_or_peer_outperform_nifty_required: true
+  synthetic_peer_min_count: 3
+  parent_index_proxy_can_be_strict_candidate: false
+  close_above_ema20_required: true
+  ema20_rising_lookback_sessions: 5
+  ema20_rising_required: true
+  breakout_volume_min_ratio: 1.5
+  breakout_volume_baseline_sessions: 20
+  delivery_baseline_sessions: 20
+  delivery_above_own_median_required: true
+  delivery_full_points_ratio: 1.20
+  higher_high_required: true
+  higher_low_required: true
+  breakout_buffer_pct: 0.10
+  pre_breakout_watchlist_max_distance_pct: 2.0
+  no_chase_max_distance_pct: 2.0
+  failed_breakout_blocks_current_setup: true
+  allowed_breakout_types: [RANGE_5_20D, HIGH_20D, HIGH_50D, HIGH_52W]
+
+market_score:
+  max_points: 10
+  nifty50_trend:
+    max_points: 4
+    points_by_regime:
+      STRONG_UPTREND: 4
+      BROAD_RECOVERY: 3
+      SIDEWAYS_MIXED: 2
+      WEAK_MARKET: 0
+      RISK_OFF: 0
+  breadth:
+    max_points: 4
+    full_points_above_20ema_pct: 60
+    full_points_ad_ratio: 1.5
+    partial_points_above_20ema_pct: 50
+    partial_points_ad_ratio: 1.0
+    zero_points_below_20ema_pct: 40
+    zero_points_ad_ratio: 0.67
+  cross_index_confirmation:
+    max_points: 2
+    full_points_indices_above_rising_20ema: 6
+    partial_points_indices_above_rising_20ema: 4
+    total_indices: 10
+  weak_market_suppresses_candidate: true
+  risk_off_suppresses_candidate: true
+
+sector_peer_score:
+  max_points: 15
+  benchmark_excess_5d:
+    max_points: 7
+    percentile_method: average_rank_pct
+    top_quartile_points: 7
+    second_quartile_points: 5
+    positive_below_median_points: 3
+    nonpositive_points: 0
+  benchmark_trend:
+    max_points: 4
+    above_rising_20ema_and_50ema_points: 4
+    one_condition_points: 2
+    neither_points: 0
+  peer_participation:
+    max_points: 4
+    full_points_above_rising_20ema_pct: 60
+    partial_points_above_rising_20ema_pct: 50
+    partial_points: 2
+    below_partial_points: 0
+  parent_index_proxy_max_category_points: 8
+  parent_proxy_blocks_strict_sector_gate: true
+
+stock_relative_strength_score:
+  max_points: 15
+  excess_5d_vs_nifty:
+    max_points: 7
+    percentile_method: average_rank_pct
+    top_quartile_points: 7
+    second_quartile_points: 5
+    positive_below_median_points: 3
+    nonpositive_points: 0
+  excess_5d_vs_primary_benchmark:
+    max_points: 5
+    positive_top_half_points: 5
+    positive_lower_half_points: 3
+    nonpositive_points: 0
+  momentum_consistency_3d_10d:
+    max_points: 3
+    both_positive_points: 3
+    one_positive_points: 1
+    neither_positive_points: 0
+
+trend_breakout_score:
+  max_points: 25
+  breakout_quality:
+    max_points: 10
+    high_50d_or_52w_points: 10
+    high_20d_or_range_points: 8
+    pre_breakout_points: 0
+  close_acceptance:
+    max_points: 5
+    full_points_buffer_confirmed_and_close_location_min: 0.70
+    full_points: 5
+    partial_points_close_location_min: 0.50
+    partial_points: 3
+    marginal_points: 1
+    below_level_points: 0
+  ema20:
+    max_points: 4
+    above_rising_points: 4
+    above_flat_points: 2
+    otherwise_points: 0
+  ema50:
+    max_points: 3
+    above_rising_points: 3
+    above_flat_points: 1
+    otherwise_points: 0
+  higher_high_higher_low:
+    max_points: 3
+    both_positive_points: 3
+    one_positive_points: 1
+    neither_points: 0
+
+volume_delivery_score:
+  max_points: 15
+  breakout_relative_volume:
+    max_points: 8
+    full_points_min_ratio: 2.0
+    full_points: 8
+    strong_points_min_ratio: 1.5
+    strong_points: 6
+    moderate_points_min_ratio: 1.2
+    moderate_points: 3
+    below_points: 0
+  delivery_vs_prior_median:
+    max_points: 5
+    full_points_min_ratio: 1.2
+    full_points_with_positive_price: 5
+    baseline_points_min_ratio: 1.0
+    baseline_points_with_positive_price: 3
+    otherwise_points: 0
+  obv:
+    max_points: 2
+    rising_points: 2
+    flat_points: 1
+    falling_points: 0
+  missing_delivery_is_unknown: true
+  na_redistribution_same_category_only: true
+
+liquidity_risk_score:
+  max_points: 10
+  median_traded_value_20d:
+    max_points: 4
+    bands_inr:
+      - {min: 200000000, points: 4}
+      - {min: 100000000, points: 3}
+      - {min: 50000000, points: 2}
+  spread:
+    max_points: 2
+    full_points_max_pct: 0.10
+    full_points: 2
+    partial_points_max_pct: 0.20
+    partial_points: 1
+    above_max_points: 0
+  preliminary_structural_stop_distance:
+    max_points: 2
+    min_pct: 0.35
+    max_pct: 2.50
+    in_range_points: 2
+    borderline_points: 1
+  preliminary_reward_risk:
+    max_points: 2
+    full_points_min_R: 2.0
+    full_points: 2
+    minimum_candidate_R: 1.5
+    minimum_candidate_points: 1
+    below_minimum_blocks_candidate: true
+  use_atr: false
+  final_stop_loss_calculated_in_phase: 5
+  final_position_sizing_calculated_in_phase: 5
+
+catalyst_positioning_score:
+  max_points: 10
+  owner_phase: 4
+  components:
+    verified_catalyst: {max_points: 4, pre_phase4_status: PENDING_PHASE_4}
+    event_calendar: {max_points: 2, pre_phase4_status: PENDING_PHASE_4}
+    fno_positioning: {max_points: 2, pre_phase4_status: PENDING_PHASE_4}
+    bulk_block_deals: {max_points: 2, pre_phase4_status: PENDING_PHASE_4}
+  do_not_assume_no_news: true
+  do_not_assume_no_event: true
+  do_not_assume_zero_oi: true
+  market_wide_fii_is_not_stock_specific: true
+
+provisional_ranking:
+  phase3_points_available_default: 90
+  technical_discovery_threshold_points: 60
+  show_score_as_points_out_of_available: true
+  normalize_to_100: false
+  final_score_bands_enabled: false
+  final_trade_candidate_enabled: false
+  final_score_owner_phase: 4
+  rank_only_comparable_profiles: true
+  preserve_all_rejected_results: true
+
+final_score_bands:
+  enabled_after_phase4_clearance: true
+  strong_candidate_min: 85
+  good_candidate_min: 75
+  watchlist_min: 60
+  below_watchlist_label: LOW_PRIORITY
+
+candidate_policy:
+  strict_candidate_status_before_phase4: PROVISIONAL_CANDIDATE
+  strict_candidate_status_after_phase4: TRADE_CANDIDATE
+  parent_proxy_strict_candidate_allowed: false
+  weak_market_new_candidate_allowed: false
+  risk_off_new_candidate_allowed: false
+  pre_breakout_has_entry_plan: false
+  rejected_stock_kept_in_ledger: true
+  all_stocks_require_terminal_result: true
+
+run_policy:
+  completion_requires_all_expected_securities_terminal: true
+  idempotent: true
+  immutable_input_snapshot_bundle: true
+  preserve_superseded_runs: true
+  per_security_error_isolation: true
+  bounded_retries: true
+  partial_run_must_not_appear_completed: true
+  max_page_size: 200
+
+strategy_extensions:
+  registry_enabled: true
+  gap_fill:
+    registered: true
+    signal_generation_enabled: false
+    independent_score_required: true
+    independent_backtest_required: true
+  mean_reversion:
+    registered: true
+    signal_generation_enabled: false
+    independent_score_required: true
+    independent_backtest_required: true
+  gap_up_continuation:
+    registry_enabled: true
+    evaluation_owner_phase: 5
+  anchored_vwap:
+    insight_owner_phase: 4
+  volume_profile:
+    insight_owner_phase: 4
+  fibonacci_extensions:
+    insight_owner_phase: 4
+  obv_rsi_divergence:
+    insight_owner_phase: 4
+  vwap_reclaim_and_opening_range:
+    entry_confirmation_owner_phase: 5
+  shared_core_breakout_score_accepts_experimental_signals: false
+
+strategy_scope:
+  long_only: true
+  breakout_enabled: true
+  momentum_enabled: true
+  relative_strength_enabled: true
+  volume_confirmation_enabled: true
+  delivery_confirmation_enabled: true
+  sector_rotation_enabled: true
+  pullback_enabled: false
+  mean_reversion_enabled: false  # experimental module registered; signal generation remains disabled
+  gap_fill_enabled: false  # experimental module registered; signal generation remains disabled
+  candlestick_pattern_strategies_enabled: false
+  atr_analysis_enabled: false
+  volatility_analysis_enabled: false
+  volatility_contraction_enabled: false
+  standalone_support_resistance_strategy_enabled: false
+  india_vix_enabled: false
+  live_order_execution_enabled: false

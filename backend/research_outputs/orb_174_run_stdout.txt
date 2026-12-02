@@ -1,0 +1,46 @@
+Verified v0.2 & v2.2 SHA-256 immutability + source provenance hashes.
+Loaded NIFTY 50 candles: 15m=30022, 30m=15570 (1.95s)
+[001/169] CTRL-V02           | Trades=800 | Net=INR  101455.75 | WR=34.75% | PF=1.06 | FB+NFT=63.50% | ExpR=+0.010R
+[002/169] CTRL-V22           | Trades=272 | Net=INR  155655.00 | WR=39.71% | PF=1.32 | FB+NFT=63.60% | ExpR=+0.070R
+[003/169] S1-BASE            | Trades= 86 | Net=INR  213888.75 | WR=53.49% | PF=2.87 | FB+NFT=48.84% | ExpR=+0.290R
+[020/169] BUF-C              | Trades= 84 | Net=INR  218082.50 | WR=54.76% | PF=2.98 | FB+NFT=47.62% | ExpR=+0.300R
+[040/169] S2-BASE            | Trades=169 | Net=INR  215528.00 | WR=50.89% | PF=1.55 | FB+NFT=36.69% | ExpR=+0.140R
+[060/169] BE-D               | Trades=169 | Net=INR  230694.00 | WR=48.52% | PF=1.56 | FB+NFT=36.69% | ExpR=+0.150R
+[077/169] S3-BASE            | Trades=105 | Net=INR  217508.25 | WR=49.52% | PF=2.39 | FB+NFT=54.29% | ExpR=+0.240R
+[080/169] DT-B               | Trades=114 | Net=INR  224658.25 | WR=49.12% | PF=2.27 | FB+NFT=54.39% | ExpR=+0.230R
+[100/169] DT-LONG            | Trades= 62 | Net=INR  137121.25 | WR=54.84% | PF=2.70 | FB+NFT=51.61% | ExpR=+0.250R
+[105/169] S4-BASE            | Trades=150 | Net=INR  242066.00 | WR=47.33% | PF=2.02 | FB+NFT=54.67% | ExpR=+0.180R
+[120/169] PREV-A             | Trades=336 | Net=INR  194948.50 | WR=40.48% | PF=1.28 | FB+NFT=58.93% | ExpR=+0.070R
+[140/169] CF-TIME-1100       | Trades=108 | Net=INR  179069.25 | WR=50.00% | PF=2.09 | FB+NFT=53.70% | ExpR=+0.180R
+[142/169] V23-A              | Trades= 72 | Net=INR  232857.00 | WR=56.94% | PF=2.66 | FB+NFT=31.94% | ExpR=+0.360R
+[160/169] PRO-B              | Trades= 72 | Net=INR  224373.50 | WR=56.94% | PF=2.60 | FB+NFT=31.94% | ExpR=+0.350R
+[CAND] S1-CANDIDATE       | FailedBreakouts WF Candidate (FB-G+BUF-C) | Trades= 78 | Net=INR  192745.75 | WR=53.85% | PF=2.89 | FB+NFT=48.72% | 2026_Holdout_R=+0.343R | PortCF_Exec=459 (NetSaved=INR -48200.25)
+[CAND] S2-CANDIDATE       | ChartReveals WF Candidate (WD-NONE) | Trades=169 | Net=INR  273689.25 | WR=46.75% | PF=1.62 | FB+NFT=42.01% | 2026_Holdout_R=-0.060R | PortCF_Exec=540 (NetSaved=INR +59439.00)
+[CAND] S3-CANDIDATE       | DirectionalTiming WF Candidate (EMA-C) | Trades= 76 | Net=INR  204928.25 | WR=56.58% | PF=3.30 | FB+NFT=47.37% | 2026_Holdout_R=+0.243R | PortCF_Exec=520 (NetSaved=INR -7254.50)
+[CAND] S4-CANDIDATE       | CodeFixes WF Candidate (Retain S4-BASE) | Trades=150 | Net=INR  242066.00 | WR=47.33% | PF=2.02 | FB+NFT=54.67% | 2026_Holdout_R=-0.029R | PortCF_Exec=538 (NetSaved=INR +51843.25)
+[CAND] S5-CANDIDATE       | ORB v2.3 WF Candidate (Prune(V23-B)+Prune(V23-G)) | Trades= 79 | Net=INR  245490.50 | WR=54.43% | PF=2.47 | FB+NFT=34.18% | 2026_Holdout_R=+0.384R | PortCF_Exec=537 (NetSaved=INR +29358.00)
+
+--- Gate 0 Completed-HTF 30m EMA Bucket Alignment Audit ---
+S3 (exchange_clock) | Parity=True | Trades=76 | Net=INR  204928.25 | PF=3.30 | MaxDD=1.38% | FB+NFT=47.37% | 22-23=+0.180R, 24=+0.492R, 25=+0.655R, 26=+0.243R
+S3 (orb_anchored  ) | Parity=True | Trades=70 | Net=INR  168620.75 | PF=3.00 | MaxDD=1.38% | FB+NFT=47.14% | 22-23=+0.126R, 24=+0.565R, 25=+0.622R, 26=+0.243R
+
+--- Statutory Futures Cost Robustness Check (nifty_futures vs synthetic_index) ---
+CTRL-V02        | SynNet=INR  101455.75 (PF 1.06) | FutNet=INR -243326.90 (PF 0.87, Charges=INR 376782.65)
+CTRL-V22        | SynNet=INR  155655.00 (PF 1.32) | FutNet=INR   30465.37 (PF 1.05, Charges=INR 136069.63)
+S1-BASE         | SynNet=INR  213888.75 (PF 2.87) | FutNet=INR  172941.26 (PF 2.30, Charges=INR  44387.49)
+S1-CANDIDATE    | SynNet=INR  192745.75 (PF 2.89) | FutNet=INR  155890.69 (PF 2.31, Charges=INR  39975.06)
+S2-BASE         | SynNet=INR  215528.00 (PF 1.55) | FutNet=INR   88271.39 (PF 1.19, Charges=INR 134016.61)
+S2-CANDIDATE    | SynNet=INR  273689.25 (PF 1.62) | FutNet=INR  146422.08 (PF 1.29, Charges=INR 134027.17)
+S3-BASE         | SynNet=INR  217508.25 (PF 2.39) | FutNet=INR  167099.95 (PF 1.92, Charges=INR  54608.30)
+S3-CANDIDATE    | SynNet=INR  204928.25 (PF 3.30) | FutNet=INR  168327.35 (PF 2.61, Charges=INR  39640.90)
+S4-BASE         | SynNet=INR  242066.00 (PF 2.02) | FutNet=INR  167257.78 (PF 1.60, Charges=INR  80808.22)
+S4-CANDIDATE    | SynNet=INR  242066.00 (PF 2.02) | FutNet=INR  167257.78 (PF 1.60, Charges=INR  80808.22)
+V23-A           | SynNet=INR  232857.00 (PF 2.66) | FutNet=INR  178405.88 (PF 2.09, Charges=INR  57331.12)
+S5-CANDIDATE    | SynNet=INR  245490.50 (PF 2.47) | FutNet=INR  186322.85 (PF 1.96, Charges=INR  62327.65)
+
+Completed 174 experiments (169 baseline/ablation + 5 WF candidates) + 12 statutory futures runs in 190.50s.
+Exported orb_experiment_configurations.json -> D:\Repository\track-b-live-chart\backend\research_outputs\orb_experiment_configurations.json
+Exported orb_ablation_matrix.csv -> D:\Repository\track-b-live-chart\backend\research_outputs\orb_ablation_matrix.csv
+Exported orb_counterfactual_rejections.csv -> D:\Repository\track-b-live-chart\backend\research_outputs\orb_counterfactual_rejections.csv
+Exported orb_benchmark_trades_candidates.csv -> D:\Repository\track-b-live-chart\backend\research_outputs\orb_benchmark_trades_candidates.csv
+Exported orb_174_run_stdout.txt -> D:\Repository\track-b-live-chart\backend\research_outputs\orb_174_run_stdout.txt

@@ -1,0 +1,5 @@
+tax_regime_id,start_date,end_date,brokerage_per_order_inr,futures_stt_sell_pct,nse_futures_exchange_txn_pct,sebi_turnover_pct,stamp_duty_buy_pct,gst_pct_on_brok_exch_sebi,statutory_reference,verification_status
+FY22_FY23_PRE_APR2023,2022-01-03,2023-03-31,20.0,0.01,0.0019,0.0001,0.002,18.0,Finance Act pre-FY24 (Futures STT 0.01% on sell); NSE Futures transaction tariff 0.0019%; Indian Stamp Act Futures 0.002% on buy,VERIFIED
+FY24_APR2023_SEP2024,2023-04-01,2024-09-30,20.0,0.0125,0.00188,0.0001,0.002,18.0,Finance Act 2023 effective 01-Apr-2023 (Futures STT raised from 0.01% to 0.0125% on sell); NSE Futures tariff 0.00188%,VERIFIED
+FY25_OCT2024_MAR2026,2024-10-01,2026-03-31,20.0,0.02,0.00173,0.0001,0.002,18.0,Finance (No. 2) Act 2024 effective 01-Oct-2024 (Futures STT raised from 0.0125% to 0.02% on sell); NSE True-to-Label single slab 0.00173%,VERIFIED
+FY27_APR2026_OCT2026,2026-04-01,2026-10-30,20.0,0.05,0.00173,0.0001,0.002,18.0,FY2026-27 Statutory Schedule effective 01-Apr-2026 (Futures STT 0.05% on sell notional); NSE Futures tariff 0.00173%,VERIFIED

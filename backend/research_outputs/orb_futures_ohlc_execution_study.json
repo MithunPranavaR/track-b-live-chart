@@ -1,0 +1,433 @@
+{
+  "provider_historical_futures_note": "Upstox API V2 `/v2/expired-instruments/expiries` returns HTTP 401 (`UDAPI1149`, Upstox Plus subscription required for expired futures contracts prior to Aug 2026). Active NSE_FO contracts (`NSE_FO|61466` BANKNIFTY FUT 23 NOV 26 and `NSE_FO|61471` NIFTY FUT 23 NOV 26) serve full 15m & 30m traded OHLC + contract volume via Upstox V3 and are evaluated directly below alongside full 2022-2026 statutory futures cost & lot-size stress tests.",
+  "contracts": {
+    "BANKNIFTY_NOV26_FUT": {
+      "futures_instrument_key": "NSE_FO|61466",
+      "futures_symbol": "BANKNIFTY FUT 23 NOV 26",
+      "spot_instrument_key": "NSE_INDEX|Nifty Bank",
+      "lot_size": 30,
+      "shared_liquid_window_start": "2026-08-26",
+      "shared_liquid_window_end": "2026-11-06",
+      "shared_liquid_sessions_count": 50,
+      "futures_15m_candles": 1300,
+      "futures_30m_candles": 650,
+      "avg_0915_futures_minus_spot_basis_pts": 591.8,
+      "min_0915_basis_pts": -401.8,
+      "max_0915_basis_pts": 1177.15,
+      "avg_0915_or_width_futures_minus_spot_pts": -34.25,
+      "strategy_comparisons": {
+        "S1-BASE": {
+          "actual_futures_ohlc": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": []
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S1-CANDIDATE": {
+          "actual_futures_ohlc": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": []
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S3-BASE": {
+          "actual_futures_ohlc": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 47,
+            "trade_dates": []
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 50,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S3-CANDIDATE": {
+          "actual_futures_ohlc": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 47,
+            "trade_dates": []
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 50,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "V23-A": {
+          "actual_futures_ohlc": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 47,
+            "trade_dates": []
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 50,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S5-CANDIDATE": {
+          "actual_futures_ohlc": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 47,
+            "trade_dates": []
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 50,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        }
+      }
+    },
+    "NIFTY_NOV26_FUT": {
+      "futures_instrument_key": "NSE_FO|61471",
+      "futures_symbol": "NIFTY FUT 23 NOV 26",
+      "spot_instrument_key": "NSE_INDEX|Nifty 50",
+      "lot_size": 65,
+      "shared_liquid_window_start": "2026-08-26",
+      "shared_liquid_window_end": "2026-11-06",
+      "shared_liquid_sessions_count": 50,
+      "futures_15m_candles": 1300,
+      "futures_30m_candles": 650,
+      "avg_0915_futures_minus_spot_basis_pts": 195.88,
+      "min_0915_basis_pts": -88.2,
+      "max_0915_basis_pts": 422.85,
+      "avg_0915_or_width_futures_minus_spot_pts": 3.14,
+      "strategy_comparisons": {
+        "S1-BASE": {
+          "actual_futures_ohlc": {
+            "trades": 2,
+            "net_pnl": -2294.11,
+            "win_rate_pct": 50.0,
+            "profit_factor": 0.52,
+            "expectancy_r": -0.09,
+            "total_charges": 1202.11,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": [
+              "2026-09-01",
+              "2026-09-07"
+            ]
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 1,
+            "net_pnl": 1958.52,
+            "win_rate_pct": 100.0,
+            "profit_factor": 99.0,
+            "expectancy_r": 0.23,
+            "total_charges": 413.98,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": [
+              "2026-08-27"
+            ]
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 1,
+            "net_pnl": 2697.5,
+            "expectancy_r": 0.28
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S1-CANDIDATE": {
+          "actual_futures_ohlc": {
+            "trades": 2,
+            "net_pnl": -2294.11,
+            "win_rate_pct": 50.0,
+            "profit_factor": 0.52,
+            "expectancy_r": -0.09,
+            "total_charges": 1202.11,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": [
+              "2026-09-01",
+              "2026-09-07"
+            ]
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 1,
+            "net_pnl": 1958.52,
+            "win_rate_pct": 100.0,
+            "profit_factor": 99.0,
+            "expectancy_r": 0.23,
+            "total_charges": 413.98,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 0,
+            "trade_dates": [
+              "2026-08-27"
+            ]
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 1,
+            "net_pnl": 2697.5,
+            "expectancy_r": 0.28
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S3-BASE": {
+          "actual_futures_ohlc": {
+            "trades": 4,
+            "net_pnl": 5899.39,
+            "win_rate_pct": 75.0,
+            "profit_factor": 2.24,
+            "expectancy_r": 0.23,
+            "total_charges": 2024.11,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 14,
+            "trade_dates": [
+              "2026-08-27",
+              "2026-09-01",
+              "2026-09-07",
+              "2026-09-24"
+            ]
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 1,
+            "net_pnl": 2627.16,
+            "win_rate_pct": 100.0,
+            "profit_factor": 99.0,
+            "expectancy_r": 0.48,
+            "total_charges": 408.34,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 14,
+            "trade_dates": [
+              "2026-09-07"
+            ]
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 1,
+            "net_pnl": 4630.0,
+            "expectancy_r": 0.55
+          },
+          "shared_executed_dates_futures_vs_spot": [
+            "2026-09-07"
+          ]
+        },
+        "S3-CANDIDATE": {
+          "actual_futures_ohlc": {
+            "trades": 4,
+            "net_pnl": 5899.39,
+            "win_rate_pct": 75.0,
+            "profit_factor": 2.24,
+            "expectancy_r": 0.23,
+            "total_charges": 2024.11,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 14,
+            "trade_dates": [
+              "2026-08-27",
+              "2026-09-01",
+              "2026-09-07",
+              "2026-09-24"
+            ]
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 1,
+            "net_pnl": 2627.16,
+            "win_rate_pct": 100.0,
+            "profit_factor": 99.0,
+            "expectancy_r": 0.48,
+            "total_charges": 408.34,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 14,
+            "trade_dates": [
+              "2026-09-07"
+            ]
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 1,
+            "net_pnl": 4630.0,
+            "expectancy_r": 0.55
+          },
+          "shared_executed_dates_futures_vs_spot": [
+            "2026-09-07"
+          ]
+        },
+        "V23-A": {
+          "actual_futures_ohlc": {
+            "trades": 2,
+            "net_pnl": -2147.09,
+            "win_rate_pct": 50.0,
+            "profit_factor": 0.7,
+            "expectancy_r": -0.06,
+            "total_charges": 1939.09,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 12,
+            "trade_dates": [
+              "2026-09-01",
+              "2026-09-07"
+            ]
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 12,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        },
+        "S5-CANDIDATE": {
+          "actual_futures_ohlc": {
+            "trades": 2,
+            "net_pnl": -2147.09,
+            "win_rate_pct": 50.0,
+            "profit_factor": 0.7,
+            "expectancy_r": -0.06,
+            "total_charges": 1939.09,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 12,
+            "trade_dates": [
+              "2026-09-01",
+              "2026-09-07"
+            ]
+          },
+          "spot_ohlc_with_futures_lot_and_costs": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "win_rate_pct": 0.0,
+            "profit_factor": 0.0,
+            "expectancy_r": 0.0,
+            "total_charges": 0,
+            "risk_budget_skips": 0,
+            "or_too_wide_rejections": 12,
+            "trade_dates": []
+          },
+          "spot_ohlc_synthetic_lot25_reference": {
+            "trades": 0,
+            "net_pnl": 0.0,
+            "expectancy_r": 0.0
+          },
+          "shared_executed_dates_futures_vs_spot": []
+        }
+      }
+    }
+  }
+}

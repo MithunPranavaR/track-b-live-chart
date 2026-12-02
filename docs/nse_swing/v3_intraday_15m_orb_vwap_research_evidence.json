@@ -1,0 +1,950 @@
+{
+  "generated_at_utc": "2026-12-01T21:10:18.170659+00:00",
+  "strategy_config_hash": "2e3cb081cd7e6e95",
+  "backfill_summary": {
+    "total_signals": 1328,
+    "unique_instruments": 425,
+    "merged_windows": 1051,
+    "windows_cached": 703,
+    "windows_fetched": 348,
+    "rows_upserted_attempted": 105164,
+    "bars_inserted": 103664,
+    "total_15m_bars_in_db": 316487,
+    "signals_with_entry_session_15m": 1318,
+    "entry_session_coverage_pct": 99.25,
+    "error_count": 0,
+    "errors": []
+  },
+  "comparison": {
+    "V1_FROZEN_EOD": {
+      "backtest_id": null,
+      "target_model_version": "v1_frozen_eod",
+      "execution_granularity": "DAILY_BAR_APPROXIMATION",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 971,
+      "total_trades": 258,
+      "signal_to_entry_conversion_pct": 26.57,
+      "win_rate_pct": 29.46,
+      "avg_win_r": 1.881,
+      "avg_loss_r": -1.878,
+      "expectancy_r": -0.77,
+      "expectancy_inr": -461.98,
+      "profit_factor": 0.433,
+      "max_drawdown_pct": 39.81,
+      "max_drawdown_inr": 119433.26,
+      "raw_gross_pnl": -45512.49,
+      "slippage_inr": 26226.95,
+      "statutory_costs": 47451.85,
+      "statutory_breakdown": {
+        "brokerage": 10320.0,
+        "stt": 26227.66,
+        "exchange_charges": 789.0,
+        "ipft_charges": 19.76,
+        "sebi_charges": 26.25,
+        "stamp_duty": 1972.45,
+        "dp_charges": 6088.8,
+        "gst": 2007.93
+      },
+      "net_pnl": -119191.45,
+      "identity_residual_inr": 0.16,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 161,
+        "win_rate_pct": 28.57,
+        "net_pnl": -84282.24,
+        "expectancy_r": -0.811
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 97,
+        "win_rate_pct": 30.93,
+        "net_pnl": -34909.21,
+        "expectancy_r": -0.703
+      },
+      "dev_pre_holdout": {
+        "trades": 161,
+        "win_rate_pct": 28.57,
+        "net_pnl": -84282.24,
+        "expectancy_r": -0.811
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 46,
+        "win_rate_pct": 30.43,
+        "net_pnl": -16761.5,
+        "expectancy_r": -0.676
+      }
+    },
+    "V2_DAILY_POST_COST": {
+      "backtest_id": "5b673710975c49629a4a91f21cc38b06",
+      "target_model_version": "v2_post_cost_recalc",
+      "execution_granularity": "DAILY_BAR_APPROXIMATION",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 690,
+      "total_trades": 276,
+      "signal_to_entry_conversion_pct": 40.0,
+      "win_rate_pct": 30.07,
+      "avg_win_r": 1.405,
+      "avg_loss_r": -1.255,
+      "expectancy_r": -0.455,
+      "expectancy_inr": -368.32,
+      "profit_factor": 0.478,
+      "max_drawdown_pct": 34.06,
+      "max_drawdown_inr": 102194.64,
+      "raw_gross_pnl": -31339.62,
+      "slippage_inr": 24033.09,
+      "statutory_costs": 46284.6,
+      "statutory_breakdown": {
+        "brokerage": 11040.0,
+        "stt": 24033.68,
+        "exchange_charges": 725.0,
+        "ipft_charges": 16.57,
+        "sebi_charges": 24.05,
+        "stamp_duty": 1806.63,
+        "dp_charges": 6513.6,
+        "gst": 2125.07
+      },
+      "net_pnl": -101657.25,
+      "identity_residual_inr": -0.06,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 165,
+        "win_rate_pct": 29.7,
+        "net_pnl": -68571.95,
+        "expectancy_r": -0.489
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 111,
+        "win_rate_pct": 30.63,
+        "net_pnl": -33085.3,
+        "expectancy_r": -0.405
+      },
+      "dev_pre_holdout": {
+        "trades": 165,
+        "win_rate_pct": 29.7,
+        "net_pnl": -68571.95,
+        "expectancy_r": -0.489
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 54,
+        "win_rate_pct": 25.93,
+        "net_pnl": -22546.69,
+        "expectancy_r": -0.573
+      }
+    },
+    "V3_INTRADAY_15M_ORB_VWAP": {
+      "backtest_id": "72b1793267724b19a46f412643ae409c",
+      "target_model_version": "v3_intraday_15m_orb_vwap",
+      "execution_granularity": "INTRADAY_15M_VALIDATED",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 1328,
+      "total_trades": 109,
+      "signal_to_entry_conversion_pct": 8.21,
+      "win_rate_pct": 22.94,
+      "avg_win_r": 1.353,
+      "avg_loss_r": -1.029,
+      "expectancy_r": -0.483,
+      "expectancy_inr": -443.47,
+      "profit_factor": 0.394,
+      "max_drawdown_pct": 16.11,
+      "max_drawdown_inr": 48337.87,
+      "raw_gross_pnl": -16713.39,
+      "slippage_inr": 11442.72,
+      "statutory_costs": 20181.72,
+      "statutory_breakdown": {
+        "brokerage": 4360.0,
+        "stt": 11200.95,
+        "exchange_charges": 338.15,
+        "ipft_charges": 7.77,
+        "sebi_charges": 11.2,
+        "stamp_duty": 842.15,
+        "dp_charges": 2572.4,
+        "gst": 849.1
+      },
+      "net_pnl": -48337.83,
+      "identity_residual_inr": 0.0,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 63,
+        "win_rate_pct": 19.05,
+        "net_pnl": -34398.39,
+        "expectancy_r": -0.592
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 46,
+        "win_rate_pct": 28.26,
+        "net_pnl": -13939.44,
+        "expectancy_r": -0.333
+      },
+      "dev_pre_holdout": {
+        "trades": 91,
+        "win_rate_pct": 21.98,
+        "net_pnl": -42457.61,
+        "expectancy_r": -0.508
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 18,
+        "win_rate_pct": 27.78,
+        "net_pnl": -5880.22,
+        "expectancy_r": -0.353
+      }
+    }
+  },
+  "v3_signal_outcome_funnel": {
+    "EXPIRED_NO_TRIGGER:ORH_NOT_BROKEN": 535,
+    "EXPIRED_NO_TRIGGER:BREAKOUT_NOT_BROKEN": 327,
+    "SKIP_NO_CHASE_TRIGGER": 268,
+    "TRIGGERED_EXECUTED": 109,
+    "EXPIRED_NO_TRIGGER:STOD_RVOL_FAILED": 34,
+    "NO_TRADE_PORTFOLIO_LIMIT": 18,
+    "SKIP_NO_CHASE_GAP": 17,
+    "DUPLICATE_OPEN_POSITION": 9,
+    "NO_TRADE_REWARD_RISK:POST_COST_TARGET_BLOCKED_BY_RESISTANCE": 8,
+    "DATA_INCOMPLETE_INTRADAY": 3
+  },
+  "v3_breakdowns": {
+    "by_market_regime": {
+      "BROAD_RECOVERY": {
+        "trades": 19,
+        "win_rate_pct": 26.32,
+        "net_pnl": -8306.68,
+        "avg_r": -0.481
+      },
+      "SIDEWAYS_MIXED": {
+        "trades": 54,
+        "win_rate_pct": 22.22,
+        "net_pnl": -23455.02,
+        "avg_r": -0.48
+      },
+      "STRONG_UPTREND": {
+        "trades": 30,
+        "win_rate_pct": 23.33,
+        "net_pnl": -12967.0,
+        "avg_r": -0.468
+      },
+      "WEAK_MARKET": {
+        "trades": 6,
+        "win_rate_pct": 16.67,
+        "net_pnl": -3609.13,
+        "avg_r": -0.587
+      }
+    },
+    "by_sector_benchmark": {
+      "NIFTY_AUTO": {
+        "trades": 3,
+        "win_rate_pct": 0.0,
+        "net_pnl": -2570.28,
+        "avg_r": -1.002
+      },
+      "NIFTY_BANK": {
+        "trades": 4,
+        "win_rate_pct": 0.0,
+        "net_pnl": -3762.62,
+        "avg_r": -1.002
+      },
+      "NIFTY_FINANCIAL_SERVICES": {
+        "trades": 4,
+        "win_rate_pct": 25.0,
+        "net_pnl": -1303.48,
+        "avg_r": -0.386
+      },
+      "NIFTY_IT": {
+        "trades": 3,
+        "win_rate_pct": 0.0,
+        "net_pnl": -3738.3,
+        "avg_r": -1.482
+      },
+      "NIFTY_METAL": {
+        "trades": 2,
+        "win_rate_pct": 50.0,
+        "net_pnl": 515.36,
+        "avg_r": 0.249
+      },
+      "NIFTY_PHARMA": {
+        "trades": 9,
+        "win_rate_pct": 11.11,
+        "net_pnl": -5943.63,
+        "avg_r": -0.725
+      },
+      "PEER_BASKET:AUTOMOBILE_AND_AUTO_COMPONENTS": {
+        "trades": 5,
+        "win_rate_pct": 40.0,
+        "net_pnl": -848.61,
+        "avg_r": -0.167
+      },
+      "PEER_BASKET:CAPITAL_GOODS": {
+        "trades": 15,
+        "win_rate_pct": 33.33,
+        "net_pnl": -2547.73,
+        "avg_r": -0.173
+      },
+      "PEER_BASKET:CHEMICALS": {
+        "trades": 6,
+        "win_rate_pct": 16.67,
+        "net_pnl": -3566.65,
+        "avg_r": -0.585
+      },
+      "PEER_BASKET:CONSTRUCTION": {
+        "trades": 2,
+        "win_rate_pct": 0.0,
+        "net_pnl": -1536.66,
+        "avg_r": -1.001
+      },
+      "PEER_BASKET:CONSTRUCTION_MATERIALS": {
+        "trades": 1,
+        "win_rate_pct": 100.0,
+        "net_pnl": 1563.36,
+        "avg_r": 1.5
+      },
+      "PEER_BASKET:CONSUMER_DURABLES": {
+        "trades": 3,
+        "win_rate_pct": 0.0,
+        "net_pnl": -3048.0,
+        "avg_r": -1.001
+      },
+      "PEER_BASKET:CONSUMER_SERVICES": {
+        "trades": 3,
+        "win_rate_pct": 0.0,
+        "net_pnl": -2800.03,
+        "avg_r": -1.005
+      },
+      "PEER_BASKET:FAST_MOVING_CONSUMER_GOODS": {
+        "trades": 4,
+        "win_rate_pct": 75.0,
+        "net_pnl": 2025.79,
+        "avg_r": 0.557
+      },
+      "PEER_BASKET:FINANCIAL_SERVICES": {
+        "trades": 17,
+        "win_rate_pct": 23.53,
+        "net_pnl": -7880.14,
+        "avg_r": -0.492
+      },
+      "PEER_BASKET:HEALTHCARE": {
+        "trades": 5,
+        "win_rate_pct": 20.0,
+        "net_pnl": -3403.36,
+        "avg_r": -0.685
+      },
+      "PEER_BASKET:INFORMATION_TECHNOLOGY": {
+        "trades": 4,
+        "win_rate_pct": 0.0,
+        "net_pnl": -3726.6,
+        "avg_r": -1.002
+      },
+      "PEER_BASKET:MEDIA_ENTERTAINMENT_PUBLICATION": {
+        "trades": 1,
+        "win_rate_pct": 0.0,
+        "net_pnl": -894.45,
+        "avg_r": -1.0
+      },
+      "PEER_BASKET:METALS_MINING": {
+        "trades": 1,
+        "win_rate_pct": 0.0,
+        "net_pnl": -978.29,
+        "avg_r": -1.002
+      },
+      "PEER_BASKET:OIL_GAS_CONSUMABLE_FUELS": {
+        "trades": 3,
+        "win_rate_pct": 33.33,
+        "net_pnl": -303.83,
+        "avg_r": -0.17
+      },
+      "PEER_BASKET:POWER": {
+        "trades": 3,
+        "win_rate_pct": 66.67,
+        "net_pnl": 1845.8,
+        "avg_r": 0.666
+      },
+      "PEER_BASKET:REALTY": {
+        "trades": 7,
+        "win_rate_pct": 28.57,
+        "net_pnl": -1846.11,
+        "avg_r": -0.286
+      },
+      "PEER_BASKET:SERVICES": {
+        "trades": 2,
+        "win_rate_pct": 0.0,
+        "net_pnl": -1808.21,
+        "avg_r": -1.002
+      },
+      "PEER_BASKET:TELECOMMUNICATION": {
+        "trades": 2,
+        "win_rate_pct": 0.0,
+        "net_pnl": -1781.16,
+        "avg_r": -1.007
+      }
+    },
+    "by_breakout_type": {
+      "HIGH_20D": {
+        "trades": 20,
+        "win_rate_pct": 20.0,
+        "net_pnl": -11074.7,
+        "avg_r": -0.61
+      },
+      "HIGH_50D": {
+        "trades": 55,
+        "win_rate_pct": 23.64,
+        "net_pnl": -23248.54,
+        "avg_r": -0.453
+      },
+      "HIGH_52W": {
+        "trades": 28,
+        "win_rate_pct": 25.0,
+        "net_pnl": -9652.97,
+        "avg_r": -0.377
+      },
+      "RANGE_5_20D": {
+        "trades": 6,
+        "win_rate_pct": 16.67,
+        "net_pnl": -4361.62,
+        "avg_r": -0.825
+      }
+    },
+    "by_exit_reason": {
+      "GAP_THROUGH_STOP": {
+        "trades": 3,
+        "win_rate_pct": 0.0,
+        "net_pnl": -5117.13,
+        "avg_r": -1.954
+      },
+      "STRUCTURAL_STOP": {
+        "trades": 80,
+        "win_rate_pct": 0.0,
+        "net_pnl": -74346.98,
+        "avg_r": -1.002
+      },
+      "TARGET_HIT": {
+        "trades": 21,
+        "win_rate_pct": 100.0,
+        "net_pnl": 29302.65,
+        "avg_r": 1.5
+      },
+      "TIME_EXIT_5_SESSIONS": {
+        "trades": 5,
+        "win_rate_pct": 80.0,
+        "net_pnl": 1823.63,
+        "avg_r": 0.389
+      }
+    },
+    "by_rvol_source": {
+      "STOD_RVOL_5D_MEDIAN": {
+        "trades": 109,
+        "win_rate_pct": 22.94,
+        "net_pnl": -48337.83,
+        "avg_r": -0.483
+      }
+    },
+    "by_stop_source": {
+      "BREAKOUT_LEVEL_INVALIDATION": {
+        "trades": 56,
+        "win_rate_pct": 19.64,
+        "net_pnl": -30165.76,
+        "avg_r": -0.59
+      },
+      "OPENING_RANGE_LOW": {
+        "trades": 53,
+        "win_rate_pct": 26.42,
+        "net_pnl": -18172.07,
+        "avg_r": -0.369
+      }
+    },
+    "by_year": {
+      "2024": {
+        "trades": 9,
+        "win_rate_pct": 11.11,
+        "net_pnl": -6017.77,
+        "avg_r": -0.655
+      },
+      "2025": {
+        "trades": 51,
+        "win_rate_pct": 17.65,
+        "net_pnl": -29193.69,
+        "avg_r": -0.63
+      },
+      "2026": {
+        "trades": 49,
+        "win_rate_pct": 30.61,
+        "net_pnl": -13126.37,
+        "avg_r": -0.298
+      }
+    }
+  },
+  "v2_breakdowns": {
+    "by_market_regime": {
+      "BROAD_RECOVERY": {
+        "trades": 65,
+        "win_rate_pct": 38.46,
+        "net_pnl": -8187.23,
+        "avg_r": -0.139
+      },
+      "SIDEWAYS_MIXED": {
+        "trades": 140,
+        "win_rate_pct": 30.71,
+        "net_pnl": -50166.04,
+        "avg_r": -0.428
+      },
+      "STRONG_UPTREND": {
+        "trades": 45,
+        "win_rate_pct": 22.22,
+        "net_pnl": -29128.79,
+        "avg_r": -0.861
+      },
+      "WEAK_MARKET": {
+        "trades": 26,
+        "win_rate_pct": 19.23,
+        "net_pnl": -14175.19,
+        "avg_r": -0.691
+      }
+    },
+    "by_sector_benchmark": {
+      "NIFTY_AUTO": {
+        "trades": 16,
+        "win_rate_pct": 56.25,
+        "net_pnl": 4275.21,
+        "avg_r": 0.435
+      },
+      "NIFTY_BANK": {
+        "trades": 9,
+        "win_rate_pct": 22.22,
+        "net_pnl": -5209.13,
+        "avg_r": -0.868
+      },
+      "NIFTY_FINANCIAL_SERVICES": {
+        "trades": 9,
+        "win_rate_pct": 22.22,
+        "net_pnl": -6206.01,
+        "avg_r": -0.764
+      },
+      "NIFTY_IT": {
+        "trades": 7,
+        "win_rate_pct": 14.29,
+        "net_pnl": -4144.64,
+        "avg_r": -0.696
+      },
+      "NIFTY_METAL": {
+        "trades": 16,
+        "win_rate_pct": 25.0,
+        "net_pnl": -7696.21,
+        "avg_r": -0.597
+      },
+      "NIFTY_PHARMA": {
+        "trades": 23,
+        "win_rate_pct": 13.04,
+        "net_pnl": -15724.55,
+        "avg_r": -0.872
+      },
+      "PEER_BASKET:AUTOMOBILE_AND_AUTO_COMPONENTS": {
+        "trades": 12,
+        "win_rate_pct": 25.0,
+        "net_pnl": -2947.11,
+        "avg_r": -0.339
+      },
+      "PEER_BASKET:CAPITAL_GOODS": {
+        "trades": 32,
+        "win_rate_pct": 34.38,
+        "net_pnl": -8865.59,
+        "avg_r": -0.367
+      },
+      "PEER_BASKET:CHEMICALS": {
+        "trades": 13,
+        "win_rate_pct": 38.46,
+        "net_pnl": -1742.59,
+        "avg_r": -0.186
+      },
+      "PEER_BASKET:CONSTRUCTION": {
+        "trades": 2,
+        "win_rate_pct": 50.0,
+        "net_pnl": 128.4,
+        "avg_r": 0.251
+      },
+      "PEER_BASKET:CONSTRUCTION_MATERIALS": {
+        "trades": 7,
+        "win_rate_pct": 14.29,
+        "net_pnl": -5386.39,
+        "avg_r": -1.037
+      },
+      "PEER_BASKET:CONSUMER_DURABLES": {
+        "trades": 9,
+        "win_rate_pct": 44.44,
+        "net_pnl": -1904.64,
+        "avg_r": -0.212
+      },
+      "PEER_BASKET:CONSUMER_SERVICES": {
+        "trades": 7,
+        "win_rate_pct": 42.86,
+        "net_pnl": -846.75,
+        "avg_r": -0.181
+      },
+      "PEER_BASKET:FAST_MOVING_CONSUMER_GOODS": {
+        "trades": 10,
+        "win_rate_pct": 10.0,
+        "net_pnl": -7480.2,
+        "avg_r": -1.025
+      },
+      "PEER_BASKET:FINANCIAL_SERVICES": {
+        "trades": 32,
+        "win_rate_pct": 21.88,
+        "net_pnl": -22707.44,
+        "avg_r": -0.867
+      },
+      "PEER_BASKET:HEALTHCARE": {
+        "trades": 9,
+        "win_rate_pct": 44.44,
+        "net_pnl": -1078.04,
+        "avg_r": -0.223
+      },
+      "PEER_BASKET:INFORMATION_TECHNOLOGY": {
+        "trades": 8,
+        "win_rate_pct": 37.5,
+        "net_pnl": -458.92,
+        "avg_r": -0.062
+      },
+      "PEER_BASKET:MEDIA_ENTERTAINMENT_PUBLICATION": {
+        "trades": 2,
+        "win_rate_pct": 100.0,
+        "net_pnl": 2252.74,
+        "avg_r": 1.506
+      },
+      "PEER_BASKET:METALS_MINING": {
+        "trades": 5,
+        "win_rate_pct": 60.0,
+        "net_pnl": 2349.1,
+        "avg_r": 0.5
+      },
+      "PEER_BASKET:OIL_GAS_CONSUMABLE_FUELS": {
+        "trades": 6,
+        "win_rate_pct": 33.33,
+        "net_pnl": -818.53,
+        "avg_r": -0.095
+      },
+      "PEER_BASKET:POWER": {
+        "trades": 9,
+        "win_rate_pct": 33.33,
+        "net_pnl": -3699.13,
+        "avg_r": -0.367
+      },
+      "PEER_BASKET:REALTY": {
+        "trades": 11,
+        "win_rate_pct": 45.45,
+        "net_pnl": -405.7,
+        "avg_r": 0.001
+      },
+      "PEER_BASKET:SERVICES": {
+        "trades": 12,
+        "win_rate_pct": 25.0,
+        "net_pnl": -4395.51,
+        "avg_r": -0.405
+      },
+      "PEER_BASKET:TELECOMMUNICATION": {
+        "trades": 6,
+        "win_rate_pct": 16.67,
+        "net_pnl": -4478.94,
+        "avg_r": -1.056
+      },
+      "PEER_BASKET:TEXTILES": {
+        "trades": 4,
+        "win_rate_pct": 0.0,
+        "net_pnl": -4466.68,
+        "avg_r": -1.308
+      }
+    }
+  },
+  "v3_bootstrap_95ci": {
+    "expectancy_r": {
+      "mean": -0.4826,
+      "ci95_low": -0.6664,
+      "ci95_high": -0.2874,
+      "p_gt_zero": 0.0
+    },
+    "net_pnl_per_trade_inr": {
+      "mean": -443.4663,
+      "ci95_low": -618.7513,
+      "ci95_high": -256.8813,
+      "p_gt_zero": 0.0
+    }
+  },
+  "v3_monte_carlo_drawdown": {
+    "dd_pct_p50": 16.49,
+    "dd_pct_p95": 17.52,
+    "dd_pct_p99": 18.16,
+    "prob_neg_end": 1.0
+  },
+  "v3_slippage_sensitivity": {
+    "5_bps": {
+      "backtest_id": null,
+      "target_model_version": "v3_intraday_15m_orb_vwap",
+      "execution_granularity": "INTRADAY_15M_VALIDATED",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 1328,
+      "total_trades": 110,
+      "signal_to_entry_conversion_pct": 8.28,
+      "win_rate_pct": 22.73,
+      "avg_win_r": 1.39,
+      "avg_loss_r": -1.031,
+      "expectancy_r": -0.481,
+      "expectancy_inr": -433.96,
+      "profit_factor": 0.403,
+      "max_drawdown_pct": 15.91,
+      "max_drawdown_inr": 47735.46,
+      "raw_gross_pnl": -20610.96,
+      "slippage_inr": 6169.25,
+      "statutory_costs": 20955.15,
+      "statutory_breakdown": {
+        "brokerage": 4400.0,
+        "stt": 11832.55,
+        "exchange_charges": 357.26,
+        "ipft_charges": 8.2,
+        "sebi_charges": 11.82,
+        "stamp_duty": 889.44,
+        "dp_charges": 2596.0,
+        "gst": 859.89
+      },
+      "net_pnl": -47735.43,
+      "identity_residual_inr": 0.07,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 63,
+        "win_rate_pct": 19.05,
+        "net_pnl": -33268.94,
+        "expectancy_r": -0.584
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 47,
+        "win_rate_pct": 27.66,
+        "net_pnl": -14466.49,
+        "expectancy_r": -0.343
+      },
+      "dev_pre_holdout": {
+        "trades": 92,
+        "win_rate_pct": 21.74,
+        "net_pnl": -41799.57,
+        "expectancy_r": -0.507
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 18,
+        "win_rate_pct": 27.78,
+        "net_pnl": -5935.86,
+        "expectancy_r": -0.347
+      }
+    },
+    "10_bps": {
+      "backtest_id": "72b1793267724b19a46f412643ae409c",
+      "target_model_version": "v3_intraday_15m_orb_vwap",
+      "execution_granularity": "INTRADAY_15M_VALIDATED",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 1328,
+      "total_trades": 109,
+      "signal_to_entry_conversion_pct": 8.21,
+      "win_rate_pct": 22.94,
+      "avg_win_r": 1.353,
+      "avg_loss_r": -1.029,
+      "expectancy_r": -0.483,
+      "expectancy_inr": -443.47,
+      "profit_factor": 0.394,
+      "max_drawdown_pct": 16.11,
+      "max_drawdown_inr": 48337.87,
+      "raw_gross_pnl": -16713.39,
+      "slippage_inr": 11442.72,
+      "statutory_costs": 20181.72,
+      "statutory_breakdown": {
+        "brokerage": 4360.0,
+        "stt": 11200.95,
+        "exchange_charges": 338.15,
+        "ipft_charges": 7.77,
+        "sebi_charges": 11.2,
+        "stamp_duty": 842.15,
+        "dp_charges": 2572.4,
+        "gst": 849.1
+      },
+      "net_pnl": -48337.83,
+      "identity_residual_inr": 0.0,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 63,
+        "win_rate_pct": 19.05,
+        "net_pnl": -34398.39,
+        "expectancy_r": -0.592
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 46,
+        "win_rate_pct": 28.26,
+        "net_pnl": -13939.44,
+        "expectancy_r": -0.333
+      },
+      "dev_pre_holdout": {
+        "trades": 91,
+        "win_rate_pct": 21.98,
+        "net_pnl": -42457.61,
+        "expectancy_r": -0.508
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 18,
+        "win_rate_pct": 27.78,
+        "net_pnl": -5880.22,
+        "expectancy_r": -0.353
+      }
+    },
+    "20_bps": {
+      "backtest_id": null,
+      "target_model_version": "v3_intraday_15m_orb_vwap",
+      "execution_granularity": "INTRADAY_15M_VALIDATED",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 1328,
+      "total_trades": 106,
+      "signal_to_entry_conversion_pct": 7.98,
+      "win_rate_pct": 19.81,
+      "avg_win_r": 1.292,
+      "avg_loss_r": -1.005,
+      "expectancy_r": -0.55,
+      "expectancy_inr": -512.98,
+      "profit_factor": 0.316,
+      "max_drawdown_pct": 18.13,
+      "max_drawdown_inr": 54375.64,
+      "raw_gross_pnl": -16000.43,
+      "slippage_inr": 19911.29,
+      "statutory_costs": 18463.92,
+      "statutory_breakdown": {
+        "brokerage": 4240.0,
+        "stt": 9847.37,
+        "exchange_charges": 297.2,
+        "ipft_charges": 6.98,
+        "sebi_charges": 9.82,
+        "stamp_duty": 741.21,
+        "dp_charges": 2501.6,
+        "gst": 819.74
+      },
+      "net_pnl": -54375.62,
+      "identity_residual_inr": -0.02,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 62,
+        "win_rate_pct": 17.74,
+        "net_pnl": -36182.11,
+        "expectancy_r": -0.609
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 44,
+        "win_rate_pct": 22.73,
+        "net_pnl": -18193.51,
+        "expectancy_r": -0.467
+      },
+      "dev_pre_holdout": {
+        "trades": 90,
+        "win_rate_pct": 20.0,
+        "net_pnl": -47439.39,
+        "expectancy_r": -0.561
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 16,
+        "win_rate_pct": 18.75,
+        "net_pnl": -6936.23,
+        "expectancy_r": -0.489
+      }
+    },
+    "35_bps": {
+      "backtest_id": null,
+      "target_model_version": "v3_intraday_15m_orb_vwap",
+      "execution_granularity": "INTRADAY_15M_VALIDATED",
+      "config_hash": "2e3cb081cd7e6e95",
+      "start_date": "2024-09-02",
+      "end_date": "2026-12-01",
+      "sessions_simulated": 558,
+      "total_signals": 1328,
+      "total_trades": 99,
+      "signal_to_entry_conversion_pct": 7.45,
+      "win_rate_pct": 18.18,
+      "avg_win_r": 1.299,
+      "avg_loss_r": -0.967,
+      "expectancy_r": -0.555,
+      "expectancy_inr": -529.11,
+      "profit_factor": 0.29,
+      "max_drawdown_pct": 17.7,
+      "max_drawdown_inr": 53110.43,
+      "raw_gross_pnl": -8618.28,
+      "slippage_inr": 27924.02,
+      "statutory_costs": 15839.27,
+      "statutory_breakdown": {
+        "brokerage": 3960.0,
+        "stt": 7933.67,
+        "exchange_charges": 239.71,
+        "ipft_charges": 5.45,
+        "sebi_charges": 7.93,
+        "stamp_duty": 597.75,
+        "dp_charges": 2336.4,
+        "gst": 758.36
+      },
+      "net_pnl": -52381.58,
+      "identity_residual_inr": 0.01,
+      "all_trades_reconciled": true,
+      "walk_forward_in_sample_60pct": {
+        "trades": 58,
+        "win_rate_pct": 15.52,
+        "net_pnl": -33400.03,
+        "expectancy_r": -0.592
+      },
+      "walk_forward_oos_40pct": {
+        "trades": 41,
+        "win_rate_pct": 21.95,
+        "net_pnl": -18981.55,
+        "expectancy_r": -0.502
+      },
+      "dev_pre_holdout": {
+        "trades": 83,
+        "win_rate_pct": 18.07,
+        "net_pnl": -44742.88,
+        "expectancy_r": -0.566
+      },
+      "untouched_holdout_20pct": {
+        "start_date": "2026-06-23",
+        "end_date": "2026-12-01",
+        "sessions": 111,
+        "embargo_sessions": 5,
+        "trades": 16,
+        "win_rate_pct": 18.75,
+        "net_pnl": -7638.7,
+        "expectancy_r": -0.497
+      }
+    }
+  }
+}

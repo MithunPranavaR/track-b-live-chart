@@ -1,0 +1,80 @@
+{
+  "applied_at_utc": "2026-12-01T20:27:40.441004+00:00",
+  "demergers": [
+    {
+      "symbol": "VEDL",
+      "isin": "INE205A01025",
+      "ex_date": "2026-04-30",
+      "prev_close_raw": 773.6,
+      "ex_open_raw": 289.5,
+      "spos_factor": 0.3742244054,
+      "pre_ex_adjusted_bars": 611,
+      "prev_day_adjusted_close": 289.5,
+      "ex_date_close": 271.55,
+      "adjusted_continuity_open_vs_prev_adj_close_pct": 0.0,
+      "raw_prices_preserved": true,
+      "source": "NSE_CORPORATE_ACTIONS_AND_BHAVDATA_29042026_30042026"
+    },
+    {
+      "symbol": "HEGAM",
+      "isin": "INE545A01024",
+      "ex_date": "2026-09-07",
+      "prev_close_raw": 728.25,
+      "ex_open_raw": 260.0,
+      "spos_factor": 0.357020254,
+      "pre_ex_adjusted_bars": 700,
+      "prev_day_adjusted_close": 260.0,
+      "ex_date_close": 272.2,
+      "adjusted_continuity_open_vs_prev_adj_close_pct": 0.0,
+      "raw_prices_preserved": true,
+      "source": "NSE_CORPORATE_ACTIONS_AND_BHAVDATA_04092026_07092026"
+    },
+    {
+      "symbol": "SIEMENS",
+      "isin": "INE003A01024",
+      "ex_date": "2025-04-07",
+      "prev_close_raw": 4928.15,
+      "ex_open_raw": 2450.0,
+      "spos_factor": 0.4971439587,
+      "pre_ex_adjusted_bars": 349,
+      "prev_day_adjusted_close": 2450.0,
+      "ex_date_close": 2812.45,
+      "adjusted_continuity_open_vs_prev_adj_close_pct": 0.0,
+      "raw_prices_preserved": true,
+      "source": "NSE_CORPORATE_ACTIONS_AND_BHAVDATA_04042025_07042025"
+    },
+    {
+      "symbol": "TMPV",
+      "isin": "INE155A01022",
+      "ex_date": "2025-10-14",
+      "prev_close_raw": 660.75,
+      "ex_open_raw": 400.0,
+      "spos_factor": 0.6053726826,
+      "pre_ex_adjusted_bars": 478,
+      "prev_day_adjusted_close": 400.0,
+      "ex_date_close": 395.45,
+      "adjusted_continuity_open_vs_prev_adj_close_pct": 0.0,
+      "raw_prices_preserved": true,
+      "source": "NSE_CORPORATE_ACTIONS_AND_BHAVDATA_13102025_14102025"
+    }
+  ],
+  "non_ca_verified": [
+    {
+      "symbol": "POLICYBZR",
+      "trade_date": "2026-09-24",
+      "raw_close": 1207.2,
+      "adjusted_close": 1207.2,
+      "flag": "VERIFIED_REAL_MARKET_MOVE_NO_CA",
+      "source": "NSE_CORPORATE_ACTIONS_EMPTY_AND_ANNOUNCEMENTS_PRICE_MOVEMENT_25SEP2026"
+    }
+  ],
+  "bluestarco_repair": {
+    "symbol": "BLUESTARCO",
+    "trade_date": "2024-07-22",
+    "prior_volume": 0,
+    "repaired_volume": 179659,
+    "quality_status": "VALID",
+    "source": "sec_bhavdata_full_22072024.csv",
+    "source_sha256": "57ef09642fdc4db2351d39368ffa1b1a46091fbe131369fa64932858bb0865ee"
+  }
+}

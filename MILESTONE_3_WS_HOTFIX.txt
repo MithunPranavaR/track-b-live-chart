@@ -1,0 +1,32 @@
+Track B hotfix: local WebSocket handshake 403 + TypeScript time formatter typing
+
+Apply this patch to:
+C:\Repository\track-b-live-chart\track-b-live-chart
+
+Files updated:
+- backend/app/main.py
+- backend/tests/test_market_feed_subscription.py
+- frontend/src/components/MarketChart.tsx
+
+Changes:
+1. The backend WebSocket route now accepts the browser connection before parsing its query values, and returns a status event for an invalid/missing instrument key. This avoids FastAPI pre-handler query validation producing an opaque handshake 403.
+2. Added regression tests for URLSearchParams plus-encoded instrument names and missing instrument_key.
+3. Annotated Lightweight Charts formatter parameters with the library Time type to fix TS7006 implicit-any errors.
+
+No backend/.env, token, database data, virtual environment, or node_modules is included.
+
+After applying:
+1. Stop Uvicorn and Vite with Ctrl+C.
+2. Backend terminal:
+   .\.venv\Scripts\python.exe -m pytest -q
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+3. Frontend terminal:
+   npm run typecheck
+   npm run build
+   npm run dev
+4. Refresh http://127.0.0.1:5173.
+
+Interpretation:
+- The browser socket should no longer be rejected before the route responds.
+- If the next status is auth_failed/error after connect, that is a distinct upstream Upstox authorization/feed issue; use the sanitized status message and backend logs.
+- This does not add automatic reconnect/history reconciliation (Milestone 4).

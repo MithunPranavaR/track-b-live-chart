@@ -1,0 +1,73 @@
+setup_label,strategy_id,setup_timeframe,entry_timeframe,nft_config_label,enable_no_follow_through_exit,no_follow_through_bars,no_follow_through_min_r,holding_minutes_threshold,total_trades,nft_exits_count,nft_exit_share_pct,win_rate_pct,net_pnl_inr,return_pct,max_dd_pct,daily_sharpe_252,calmar_ratio,counterfactual_nft_would_hit_stop_loss,counterfactual_nft_would_hit_target,net_pnl_saved_vs_nft_disabled_inr
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_DISABLED,False,6,0.25,180,461,0,0.0,47.72,393332.5,39.33,6.5,1.334,1.274,0,0,0.0
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_3bars_0.10R,True,3,0.1,90,461,61,13.23,46.2,390878.75,39.09,6.5,1.339,1.266,2,0,-2453.75
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_3bars_0.25R,True,3,0.25,90,461,135,29.28,45.12,329852.5,32.99,6.19,1.191,1.123,5,2,-63480.0
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_3bars_0.50R,True,3,0.5,90,461,257,55.75,52.06,280072.5,28.01,6.34,1.11,0.929,8,5,-113260.0
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_6bars_0.10R,True,6,0.1,180,461,22,4.77,47.29,382491.25,38.25,6.54,1.297,1.231,1,0,-10841.25
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,180,461,56,12.15,46.85,373071.25,37.31,5.96,1.268,1.318,1,0,-20261.25
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_6bars_0.50R,True,6,0.5,180,461,148,32.1,47.29,337893.75,33.79,5.69,1.181,1.251,4,1,-55438.75
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_9bars_0.25R,True,9,0.25,270,461,0,0.0,47.72,393332.5,39.33,6.5,1.334,1.274,0,0,0.0
+MTF 1h -> 30m,strat_orb_version2,1h,30m,NFT_12bars_0.25R,True,12,0.25,360,461,0,0.0,47.72,393332.5,39.33,6.5,1.334,1.274,0,0,0.0
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_DISABLED,False,6,0.25,90,645,0,0.0,42.02,426598.75,42.66,7.58,1.286,1.185,0,0,0.0
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_3bars_0.10R,True,3,0.1,45,645,141,21.86,35.04,318588.75,31.86,8.52,1.022,0.788,4,2,-108010.0
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_3bars_0.25R,True,3,0.25,45,645,292,45.27,35.5,161597.5,16.16,8.83,0.591,0.385,6,10,-265001.25
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_3bars_0.50R,True,3,0.5,45,645,448,69.46,41.4,26390.0,2.64,10.21,0.133,0.054,9,16,-400208.75
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_6bars_0.10R,True,6,0.1,90,645,71,11.01,39.84,435280.0,43.53,7.53,1.328,1.216,2,0,8681.25
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,90,645,159,24.65,39.38,366202.5,36.62,7.95,1.156,0.97,2,1,-60396.25
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_6bars_0.50R,True,6,0.5,90,645,322,49.92,45.58,269005.0,26.9,6.92,0.96,0.819,5,9,-157593.75
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_9bars_0.25R,True,9,0.25,135,645,92,14.26,39.53,395735.0,39.57,8.09,1.211,1.03,1,0,-30863.75
+MTF 1h -> 15m,strat_orb_version2,1h,15m,NFT_12bars_0.25R,True,12,0.25,180,645,61,9.46,40.16,384270.0,38.43,8.18,1.171,0.989,1,0,-42328.75
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_DISABLED,False,6,0.25,90,798,0,0.0,39.22,434472.5,43.45,7.68,1.124,1.191,0,0,0.0
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_3bars_0.10R,True,3,0.1,45,798,132,16.54,33.58,306367.5,30.64,9.41,0.843,0.686,3,4,-128105.0
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_3bars_0.25R,True,3,0.25,45,798,277,34.71,33.58,190658.75,19.07,10.24,0.568,0.392,6,8,-243813.75
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_3bars_0.50R,True,3,0.5,45,798,487,61.03,40.85,126136.25,12.61,9.31,0.431,0.285,8,18,-308336.25
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_6bars_0.10R,True,6,0.1,90,798,63,7.89,37.47,465311.25,46.53,7.49,1.211,1.307,2,0,30838.75
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,90,798,141,17.67,37.72,348352.5,34.84,7.83,0.949,0.936,3,3,-86120.0
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_6bars_0.50R,True,6,0.5,90,798,331,41.48,43.48,344810.0,34.48,8.77,0.998,0.828,4,10,-89662.5
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_9bars_0.25R,True,9,0.25,135,798,76,9.52,37.84,412595.0,41.26,7.46,1.085,1.164,2,0,-21877.5
+MTF 30m -> 15m,strat_orb_version2,30m,15m,NFT_12bars_0.25R,True,12,0.25,180,798,42,5.26,37.97,392342.5,39.23,8.26,1.023,1.0,1,0,-42130.0
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_DISABLED,False,6,0.25,30,932,0,0.0,26.61,-100616.25,-10.06,24.49,-0.216,-0.087,0,0,0.0
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_3bars_0.10R,True,3,0.1,15,932,205,22.0,24.46,-169488.75,-16.95,27.61,-0.441,-0.129,0,7,-68872.5
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_3bars_0.25R,True,3,0.25,15,932,444,47.64,29.51,-249311.25,-24.93,33.4,-0.779,-0.157,3,13,-148695.0
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_3bars_0.50R,True,3,0.5,15,932,656,70.39,40.99,-210381.25,-21.04,26.16,-0.881,-0.169,6,34,-109765.0
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_6bars_0.10R,True,6,0.1,30,932,92,9.87,24.79,-150527.5,-15.05,27.56,-0.356,-0.115,0,2,-49911.25
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,30,932,267,28.65,26.82,-207565.0,-20.76,30.56,-0.573,-0.143,2,6,-106948.75
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_6bars_0.50R,True,6,0.5,30,932,483,51.82,35.19,-273313.75,-27.33,33.5,-0.985,-0.172,5,22,-172697.5
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_9bars_0.25R,True,9,0.25,45,932,184,19.74,25.21,-191358.75,-19.14,29.74,-0.484,-0.135,2,3,-90742.5
+MTF 15m -> 5m,strat_orb_version2,15m,5m,NFT_12bars_0.25R,True,12,0.25,60,932,131,14.06,25.75,-202401.25,-20.24,30.93,-0.507,-0.138,2,2,-101785.0
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_DISABLED,False,6,0.25,360,810,0,0.0,44.81,372312.5,37.23,9.45,0.883,0.83,0,0,0.0
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_3bars_0.10R,True,3,0.1,180,810,19,2.35,44.44,364548.75,36.45,9.25,0.863,0.83,2,0,-7763.75
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_3bars_0.25R,True,3,0.25,180,810,56,6.91,44.44,347601.25,34.76,9.46,0.831,0.774,2,0,-24711.25
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_3bars_0.50R,True,3,0.5,180,810,162,20.0,45.56,335313.75,33.53,8.9,0.807,0.794,3,0,-36998.75
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_6bars_0.10R,True,6,0.1,360,810,0,0.0,44.81,372312.5,37.23,9.45,0.883,0.83,0,0,0.0
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_6bars_0.25R_DEFAULT,True,6,0.25,360,810,0,0.0,44.81,372312.5,37.23,9.45,0.883,0.83,0,0,0.0
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_6bars_0.50R,True,6,0.5,360,810,0,0.0,44.81,372312.5,37.23,9.45,0.883,0.83,0,0,0.0
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_9bars_0.25R,True,9,0.25,540,810,0,0.0,44.81,372312.5,37.23,9.45,0.883,0.83,0,0,0.0
+ORB Baseline 1h,strat_orb_baseline,1h,1h,NFT_12bars_0.25R,True,12,0.25,720,810,0,0.0,44.81,372312.5,37.23,9.45,0.883,0.83,0,0,0.0
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_DISABLED,False,6,0.25,180,944,0,0.0,36.44,210227.5,21.02,16.82,0.454,0.263,0,0,0.0
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_3bars_0.10R,True,3,0.1,90,944,42,4.45,35.38,195446.25,19.54,18.14,0.428,0.227,2,0,-14781.25
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_3bars_0.25R,True,3,0.25,90,944,102,10.81,34.53,156445.0,15.64,17.07,0.359,0.193,4,1,-53782.5
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_3bars_0.50R,True,3,0.5,90,944,257,27.22,37.71,108361.25,10.84,15.79,0.27,0.144,9,6,-101866.25
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_6bars_0.10R,True,6,0.1,180,944,9,0.95,36.33,203486.25,20.35,16.67,0.441,0.257,0,0,-6741.25
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,180,944,24,2.54,36.02,191328.75,19.13,16.16,0.421,0.249,1,0,-18898.75
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_6bars_0.50R,True,6,0.5,180,944,105,11.12,36.65,199655.0,19.97,16.79,0.44,0.25,4,0,-10572.5
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_9bars_0.25R,True,9,0.25,270,944,8,0.85,36.33,212497.5,21.25,16.47,0.459,0.272,1,0,2270.0
+ORB Baseline 30m,strat_orb_baseline,30m,30m,NFT_12bars_0.25R,True,12,0.25,360,944,0,0.0,36.44,210227.5,21.02,16.82,0.454,0.263,0,0,0.0
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_DISABLED,False,6,0.25,90,1024,0,0.0,29.88,219323.75,21.93,10.88,0.498,0.424,0,0,0.0
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_3bars_0.10R,True,3,0.1,45,1024,47,4.59,29.0,186458.75,18.65,13.82,0.43,0.284,0,0,-32865.0
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_3bars_0.25R,True,3,0.25,45,1024,153,14.94,29.1,60423.75,6.04,17.42,0.178,0.073,3,5,-158900.0
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_3bars_0.50R,True,3,0.5,45,1024,384,37.5,35.55,-65775.0,-6.58,24.8,-0.105,-0.056,5,19,-285098.75
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_6bars_0.10R,True,6,0.1,90,1024,14,1.37,29.59,216228.75,21.62,11.41,0.493,0.399,0,0,-3095.0
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,90,1024,66,6.45,29.2,164810.0,16.48,11.87,0.392,0.292,2,1,-54513.75
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_6bars_0.50R,True,6,0.5,90,1024,208,20.31,32.03,19816.25,1.98,18.31,0.091,0.023,3,9,-199507.5
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_9bars_0.25R,True,9,0.25,135,1024,30,2.93,29.3,196717.5,19.67,11.29,0.454,0.367,0,0,-22606.25
+ORB Baseline 15m,strat_orb_baseline,15m,15m,NFT_12bars_0.25R,True,12,0.25,180,1024,12,1.17,29.88,220077.5,22.01,10.26,0.502,0.451,0,0,753.75
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_DISABLED,False,6,0.25,30,1092,0,0.0,18.77,-395292.5,-39.53,44.53,-0.824,-0.187,0,0,0.0
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_3bars_0.10R,True,3,0.1,15,1092,64,5.86,18.41,-438467.5,-43.85,48.05,-0.926,-0.192,0,2,-43175.0
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_3bars_0.25R,True,3,0.25,15,1092,265,24.27,24.08,-342482.5,-34.25,39.79,-0.764,-0.181,3,3,52810.0
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_3bars_0.50R,True,3,0.5,15,1092,525,48.08,36.26,-332527.5,-33.25,37.66,-0.859,-0.186,6,26,62765.0
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_6bars_0.10R,True,6,0.1,30,1092,8,0.73,18.5,-428400.0,-42.84,47.15,-0.896,-0.191,0,0,-33107.5
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_6bars_0.25R_DEFAULT,True,6,0.25,30,1092,105,9.62,20.42,-452577.5,-45.26,49.15,-0.97,-0.194,0,3,-57285.0
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_6bars_0.50R,True,6,0.5,30,1092,291,26.65,27.75,-347651.25,-34.77,38.52,-0.8,-0.19,3,8,47641.25
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_9bars_0.25R,True,9,0.25,45,1092,47,4.3,19.41,-403083.75,-40.31,44.67,-0.851,-0.19,0,2,-7791.25
+ORB Baseline 5m,strat_orb_baseline,5m,5m,NFT_12bars_0.25R,True,12,0.25,60,1092,21,1.92,19.23,-411095.0,-41.11,46.09,-0.864,-0.188,0,1,-15802.5

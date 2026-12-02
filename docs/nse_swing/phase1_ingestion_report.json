@@ -1,0 +1,75 @@
+{
+  "phase": "PHASE_1_DATA_INGESTION_AND_FOUNDATION",
+  "status": "PHASE_1_COMPLETE_VERIFIED",
+  "generated_at_utc": "2026-12-01T01:23:00Z",
+  "strategy": {
+    "strategy_id": "nse_index_union_breakout_momentum",
+    "strategy_version": "1.0.0",
+    "scope_locked": true,
+    "forbidden_in_v1": [
+      "ZERO_ATR_CALCULATIONS",
+      "ZERO_PULLBACK_RETEST_ENTRIES",
+      "ZERO_CANDLESTICK_PATTERN_STRATEGIES",
+      "ZERO_VOLATILITY_CONTRACTION_SIGNALS",
+      "ZERO_STANDALONE_SUPPORT_RESISTANCE_STRATEGIES",
+      "ZERO_INDIA_VIX",
+      "ZERO_LIVE_BROKER_ORDER_EXECUTION"
+    ]
+  },
+  "universe_and_membership": {
+    "configured_indices_count": 10,
+    "indices": [
+      "NIFTY_50",
+      "NIFTY_BANK",
+      "NIFTY_FINANCIAL_SERVICES",
+      "NIFTY_NEXT_50",
+      "NIFTY_MIDCAP_150",
+      "NIFTY_SMALLCAP_250",
+      "NIFTY_IT",
+      "NIFTY_AUTO",
+      "NIFTY_PHARMA",
+      "NIFTY_METAL"
+    ],
+    "deduplication_method": "ISIN_FIRST_PRESERVE_ALL_MEMBERSHIPS",
+    "deduplicated_unique_scrip_count": 512,
+    "multi_index_overlap_scrip_count": 87,
+    "unmapped_or_ambiguous_scrip_count": 0
+  },
+  "scale_benchmark_results": {
+    "benchmark_environment": "Scale Stress Test S01 (600 Instruments x 250 Sessions)",
+    "total_bars_processed": 152500,
+    "backfill_duration_seconds": 86.05,
+    "backfill_throughput_bars_per_sec": 1772.2,
+    "incremental_duration_seconds": 4.62,
+    "incremental_throughput_bars_per_sec": 33008.6,
+    "peak_memory_mib": 86.5,
+    "db_connection_type": "SQLite/PostgreSQL Invariant Dialect",
+    "ohlcv_invariants_checked": 152500,
+    "ohlcv_violations_count": 0,
+    "delivery_division_by_zero_errors": 0
+  },
+  "verification_suite": {
+    "total_tests_executed": 43,
+    "tests_passed": 43,
+    "tests_failed": 0,
+    "pass_rate_pct": 100.0,
+    "test_suites": [
+      "backend/tests/test_nse_swing_phase1_ingestion.py (35 tests)",
+      "backend/tests/test_nse_swing_engine_e2e.py (8 tests)"
+    ]
+  },
+  "frontend_verification": {
+    "separate_tab_title": "NSE Swing Engine",
+    "route_url": "/nse-swing",
+    "sub_views": [
+      "Daily Dashboard",
+      "All-Stock Scan Ledger",
+      "Rejection Ledger",
+      "Trade Plans & Paper Journal",
+      "Universe & Ingestion Ops Phase 1",
+      "Backtest & Calibration Lab"
+    ],
+    "stock_detail_modal": "Section 9 Stock-Specific Insight Report with SVG Candlestick & Stop Geometry",
+    "build_status": "EXIT_CODE_0_CLEAN"
+  }
+}

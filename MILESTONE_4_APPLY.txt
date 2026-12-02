@@ -1,0 +1,33 @@
+Track B Milestone 4 patch
+
+Applies to:
+C:\Repository\track-b-live-chart\track-b-live-chart
+
+Files included:
+- README.md
+- backend/app/main.py
+- backend/app/providers/upstox.py
+- backend/tests/test_market_feed_reliability.py (new)
+- frontend/src/App.tsx
+- frontend/src/lib/live-candles.ts
+- frontend/src/types/market.ts
+
+No .env, token, PostgreSQL volume, .venv, or node_modules is included.
+
+Changes:
+- Upstream Feed V3 reconnect loop with exponential backoff + jitter (1s to 30s).
+- Active-market 60-second provider-message idle detection; closed exchange sessions are not reconnected solely for having no ticks.
+- One-at-a-time current-session REST history reconciliation after reconnect, with a per-instrument/timeframe 60-second cooldown.
+- Browser receives typed reconciliation events; existing candles are retained for empty/deferred/failed reconciliation, and provider history fills/revises overlapping bars without fabricating candles.
+- Authenticated REST request pacing (one request/second), short history cache, and local 429 cooldown enforcement using Retry-After when usable.
+- Added backend regression tests for backoff, rate limiting, history caching, reconciliation cooldown/failure containment and active-market idle detection.
+
+After applying:
+1. Stop Uvicorn and Vite with Ctrl+C.
+2. Backend: .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+3. Backend tests: .\.venv\Scripts\python.exe -m pytest -q
+4. Restart FastAPI: .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+5. Frontend: npm run typecheck; npm run build; npm run dev
+6. Refresh http://127.0.0.1:5173 and test by interrupting the network briefly during NSE hours; watch for reconnecting and a reconciliation status event.
+
+The Analytics Token stays in backend/.env and is not part of this patch.

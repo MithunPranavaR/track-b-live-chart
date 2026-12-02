@@ -1,0 +1,4 @@
+regime_id,start_date,end_date,lot_size,tick_size,approx_span_exposure_margin_pct,regulatory_reference,verification_status,max_affordable_stop_pts_at_10L_1pct,min_capital_for_200pt_stop_at_1pct_inr
+LOT_25_2021_2024,2022-01-03,2024-11-28,25,0.05,12.0,NSE / SEBI F&O contract specification (lot size revised from 50 to 25 effective Jul 2021 expiry; active through 28-Nov-2024 monthly expiry),VERIFIED,396.4,509000.0
+LOT_75_2024_2025,2024-11-29,2025-04-24,75,0.05,12.5,SEBI index derivatives framework / NSE Circular FAOP65065 (new contracts introduced 20-Nov-2024; front-month active 29-Nov-2024 through 24-Apr-2025 monthly expiry),VERIFIED,130.8,1519000.0
+LOT_65_2025_2026,2025-04-25,2026-10-30,65,0.05,12.5,NSE periodic contract value review revising NIFTY 50 futures lot size from 75 to 65 effective 25-Apr-2025 front-month cycle,VERIFIED,151.23,1317000.0

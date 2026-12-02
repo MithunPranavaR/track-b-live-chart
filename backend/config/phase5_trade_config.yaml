@@ -1,0 +1,205 @@
+# Phase 5 trade planning and paper-simulation defaults.
+# All values are initial, configurable research heuristics, not validated profitability claims.
+version: 5.0.0
+owner_phase: 5
+strategy_id: nse_index_union_breakout_momentum
+market: NSE_CASH
+direction: LONG_ONLY
+timezone: Asia/Kolkata
+live_order_execution_enabled: false
+broker_order_api_enabled: false
+paper_trading_enabled: true
+
+universe:
+  inherit_phase3_deduplicated_union: true
+  allow_universe_expansion: false
+  require_current_session_membership_snapshot: true
+
+upstream:
+  phase3_required_state: TRADE_CANDIDATE
+  require_final_score: true
+  minimum_final_score_points: 75
+  final_score_denominator: 100
+  phase4_allowed_clearance_states:
+    - CLEARED
+    - CLEARED_WITH_WARNINGS
+    - NOT_APPLICABLE_WITH_REDISTRIBUTION
+  reject_clearance_states:
+    - REVIEW_REQUIRED
+    - BLOCKED_NEW_LONG
+    - DATA_INCOMPLETE
+  require_confirmed_daily_breakout: true
+  require_resolved_event_calendar: true
+  require_finalized_eod_snapshots: true
+  require_matching_session_and_security_ids: true
+
+session:
+  regular_open: "09:15"
+  regular_close: "15:30"
+  opening_range_minutes: 15
+  opening_range_end: "09:30"
+  entry_cutoff: "14:30"
+  primary_trigger_interval_minutes: 15
+  maximum_holding_sessions: 5
+  one_trigger_per_plan: true
+  rearm_after_failed_trigger: false
+
+entry:
+  strategy: DAILY_BREAKOUT_WITH_ORB_CONFIRMATION
+  entry_trigger_formula: max(ORH + tick_size, breakout_level + tick_size)
+  require_completed_bar: true
+  require_subsequent_bar_after_opening_range: true
+  require_price_above_session_vwap: true
+  require_session_vwap_timestamp_not_after_decision: true
+  vwap_preferred_source: TRADE_OR_TICK_WEIGHTED
+  allow_bar_vwap_approximation_with_label: true
+  same_time_relative_volume:
+    enabled: true
+    method: CUMULATIVE_SAME_ELAPSED_TIME
+    lookback_sessions: 20
+    minimum_valid_observations: 15
+    minimum_ratio: 1.20
+    exclude_current_session_from_baseline: true
+    same_time_slot_comparison_required: true
+  daily_breakout_volume_ratio_min: 1.50
+  gap_up_continuation:
+    enabled: true
+    separate_strategy_score: false
+    requires_same_orb_vwap_rvol_confirmation: true
+  no_chase:
+    max_pct_above_breakout_reference: 2.00
+    max_gap_from_previous_close_pct: 3.00
+    check_expected_executable_fill: true
+  fill_policy:
+    preferred_source_order:
+      - POST_TRIGGER_TRADE_OR_TICK
+      - POST_TRIGGER_1M_BAR
+      - NEXT_15M_OPEN_APPROXIMATION
+    require_post_trigger_observation: true
+    never_fill_at_trigger_bar_high_or_close_without_later_executable_observation: true
+    buy_slippage_rounding: UP_TO_VALID_TICK
+    allow_partial_fills: false
+
+stop:
+  method: STRUCTURAL_BREAKOUT_AND_OPENING_RANGE
+  breakout_buffer_pct: 0.20
+  minimum_buffer_ticks: 2
+  formula: max(breakout_level_minus_buffer, opening_range_low_minus_one_tick)
+  sell_stop_rounding: DOWN_TO_VALID_TICK
+  minimum_stop_distance_pct: 0.35
+  maximum_stop_distance_pct: 2.50
+  atr_enabled: false
+  widen_stop_enabled: false
+  stop_gap_through_policy: FIRST_EXECUTABLE_PRICE_LESS_EXIT_SLIPPAGE
+  ambiguous_ohlc_stop_target_same_bar: STOP_FIRST
+
+targets:
+  target_1_r: 1.50
+  target_2_r: 2.00
+  minimum_realistic_net_reward_r: 1.50
+  target_1_exit_fraction: 0.50
+  target_2_exit_remaining_fraction: 1.00
+  if_quantity_below_two_exit_all_at_target_1: true
+  target_sell_rounding: DOWN_TO_VALID_TICK
+  use_overhead_levels_for_feasibility: true
+  fibonacci_is_context_only: true
+  auto_move_stop_to_breakeven: false
+  trailing_stop_enabled: false
+
+capital_and_risk:
+  reference_capital_inr: 300000
+  minimum_configurable_capital_inr: 100000
+  maximum_configurable_capital_inr: 500000
+  risk_per_trade_pct: 0.35
+  hard_max_risk_per_trade_pct: 0.50
+  max_open_portfolio_risk_pct: 1.00
+  max_concurrent_positions: 3
+  max_capital_deployed_pct: 75.00
+  minimum_cash_reserve_pct: 25.00
+  max_position_capital_pct: 30.00
+  same_sector_new_positions_max: 1
+  max_holding_sessions: 5
+  max_daily_volume_participation_pct: 1.00
+  max_entry_interval_volume_participation_pct: 5.00
+  pairwise_correlation:
+    enabled: true
+    lookback_sessions: 60
+    minimum_overlapping_observations: 40
+    maximum_correlation: 0.85
+    action: BLOCK_NEW_POSITION
+  averaging_down_enabled: false
+  leverage_enabled: false
+  short_selling_enabled: false
+  derivatives_trading_enabled: false
+
+portfolio:
+  atomic_reservations_required: true
+  revalidate_constraints_at_fill: true
+  prevent_duplicate_open_security: true
+  reserve_full_planned_stop_risk: true
+  no_new_entries_if_open_risk_limit_breached: true
+
+cost_model:
+  currency: INR
+  arithmetic: DECIMAL
+  effective_dated_schedules_required: true
+  broker_tariff_id: USER_CONFIGURED_PENDING_VERIFICATION
+  verification_status: NEEDS_VERIFICATION
+  do_not_hardcode_statutory_rates: true
+  components:
+    - brokerage
+    - stt
+    - exchange_transaction_charges
+    - sebi_turnover_fee
+    - gst_on_applicable_charges
+    - stamp_duty
+    - other_applicable_delivery_charges
+    - entry_slippage
+    - exit_slippage
+  show_gross_and_net_pnl: true
+  historical_trades_retain_schedule_version: true
+
+trade_management:
+  exit_on_stop: true
+  exit_on_target_1: true
+  exit_on_target_2: true
+  failed_daily_breakout_exit_enabled: true
+  market_risk_off_new_entries_blocked: true
+  existing_position_risk_off_action: REVIEW_AND_CONFIGURED_PAPER_EXIT
+  negative_event_recheck_enabled: true
+  time_exit_after_completed_sessions: 5
+  do_not_widen_stop: true
+  do_not_average_down: true
+  stop_target_same_ohlc_bar: STOP_FIRST
+  lower_circuit_or_halt:
+    fabricate_fill: false
+    retain_position_until_executable: true
+
+operations:
+  durable_queue_required: true
+  idempotent_plan_generation: true
+  idempotent_trigger_evaluation: true
+  idempotent_fills_and_exits: true
+  checkpoint_per_security_and_bar_watermark: true
+  bounded_retries: true
+  exponential_backoff_with_jitter: true
+  per_security_failure_isolated: true
+  atomic_portfolio_reservations: true
+  database_down_blocks_new_fills: true
+  in_memory_fallback_for_positions: false
+  stale_data_blocks_new_entries: true
+  global_paper_entry_pause_enabled: true
+  audit_all_manual_controls: true
+
+scope:
+  pullback_strategy_enabled: false
+  retest_entry_enabled: false
+  atr_enabled: false
+  volatility_analysis_enabled: false
+  candlestick_pattern_signals_enabled: false
+  standalone_support_resistance_strategy_enabled: false
+  gap_fill_strategy_enabled: false
+  mean_reversion_strategy_enabled: false
+  failed_breakout_is_exit_or_invalidation_only: true
+  gap_up_continuation_is_confirmation_only: true
+  live_order_execution_enabled: false
