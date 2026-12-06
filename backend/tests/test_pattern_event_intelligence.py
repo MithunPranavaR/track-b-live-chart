@@ -338,7 +338,7 @@ def test_event_classifier_across_multiple_groups():
     assert classify_event_to_412(source_code="NSE_CORPORATE_ACTIONS_OFFICIAL", raw_category="CA", headline="Bonus 1:1")[0] == 23
     assert classify_event_to_412(source_code="NSE_CREDIT_RATINGS_OFFICIAL", raw_category="CR", headline="Upgrade")[0] == 133
     assert classify_event_to_412(source_code="NSE_CREDIT_RATINGS_OFFICIAL", raw_category="CR", headline="Downgrade")[0] == 134
-    assert classify_event_to_412(source_code="NSE_INSIDER_PIT_OFFICIAL", raw_category="Promoter Buy", headline="Promoter Market Purchase")[0] == 232
+    assert classify_event_to_412(source_code="NSE_INSIDER_PIT_OFFICIAL", raw_category="Promoter Buy", headline="Promoter Market Purchase")[0] == 225
     assert classify_event_to_412(source_code="NSE_INSIDER_PIT_OFFICIAL", raw_category="Pledge Revoke", headline="Revocation of Pledge")[0] == 228
     assert classify_event_to_412(source_code="NSE_ANNOUNCEMENTS_ARCHIVE", raw_category="Bagging/Receiving of orders/contracts", headline="Order worth Rs 500 Cr")[0] == 140
     assert classify_event_to_412(source_code="NSE_ANNOUNCEMENTS_ARCHIVE", raw_category="Legal", headline="SEBI penalty order received")[0] == 255

@@ -14,11 +14,13 @@ import type {
   PortfolioIntelligenceResponse,
   QuantCostDragMatrix,
   QuantDecileRow,
+  QuantDeliveryCoverageResponse,
   QuantForwardLogRow,
   QuantHypothesisItem,
   QuantLabOverview,
   QuantParityAudit,
   QuantRegimeRow,
+  IntelClassificationV32Audit,
   RejectionFunnelResponse,
   SensitivityAuditResponse,
   StockPatternEventIntelResponse,
@@ -616,3 +618,9 @@ export const getQuantLabForwardLog = (params?: { decile?: number | null; page?: 
 
 export const postQuantLabSnapshotForwardLog = () =>
   apiFetch<Record<string, any>>(`${BASE}/quant-lab/forward-log/snapshot`, { method: 'POST' });
+
+export const getQuantLabDeliveryCoverage = () =>
+  apiFetch<QuantDeliveryCoverageResponse>(`${BASE}/quant-lab/delivery-coverage`);
+
+export const getIntelClassificationAuditV32 = () =>
+  apiFetch<IntelClassificationV32Audit>(`${BASE}/intel/audit/classification-v32`);

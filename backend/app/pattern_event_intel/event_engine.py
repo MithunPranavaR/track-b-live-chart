@@ -220,14 +220,48 @@ _NOISE_ANNOUNCEMENT_DESCS = frozenset({
 })
 
 
-# Ordered deterministic rules across ALL 13 event groups -> (source_event_id, impact_direction, confidence)
+# Credit-rating agency issuer names that must NEVER self-trigger credit_rating_watch_review (Bug 1 Fix!)
+_RATING_AGENCY_ISSUER_SYMBOLS = frozenset({"CRISIL", "ICRA", "CARERATING"})
+_CREDIT_RATING_CONTEXT_MARKERS: tuple[str, ...] = (
+    "credit rating",
+    "rating agency",
+    "credit watch",
+    "rating watch",
+    "rating upgrade",
+    "rating downgrade",
+    "rating outlook",
+    "reaffirmed",
+    "reaffirmation",
+    "long-term rating",
+    "short-term rating",
+    "long term rating",
+    "short term rating",
+    "issuer rating",
+    "ncd rating",
+    "bank loan facilities",
+    "bank facilities rating",
+    "assigned rating",
+    "rating assigned",
+    "rating withdrawn",
+    "withdrawal of rating",
+)
+
+_NON_NEWS_MARKET_SHOCK_CAT: dict[str, Any] = {
+    "source_event_id": 0,
+    "canonical_event_key": "observed_sector_index_move",
+    "source_event_group": "Observed Market / Sector Index Price Shocks (Non-News)",
+    "default_attention_tier": "TIER_2_OR_3_CONTEXT_DEPENDENT",
+}
+
+# Ordered deterministic rules across ALL 13 event groups -> (source_event_id, keywords, impact_direction, confidence)
+# EVERY source_event_id below is verbatim-verified against stock_event_catalogue_412.csv (v3.2 Track C Audit).
 _CLASSIFICATION_RULES: list[tuple[int, tuple[str, ...], str, float]] = [
     # Group 1: Financial results & earnings
     (22, ("auditor qualification", "qualified opinion", "adverse opinion"), "NEGATIVE", 0.95),
     (16, ("restatement of financial", "restated financial"), "NEGATIVE", 0.92),
     (19, ("profit warning", "lower than expected profit"), "NEGATIVE", 0.90),
     (18, ("revenue guidance revision", "revised revenue guidance", "guidance revision"), "MIXED", 0.86),
-    (17, ("earnings guidance", "revenue guidance", "ebitda guidance", "guidance"), "NEUTRAL", 0.82),
+    (17, ("earnings guidance", "revenue guidance", "ebitda guidance", "financial guidance"), "NEUTRAL", 0.82),
     (5, ("monthly business update", "business update", "monthly sales", "monthly production", "operational update", "quarterly update"), "NEUTRAL", 0.88),
     (1, ("q1", "quarter ended june", "june 30", "30-jun", "30 jun"), "NEUTRAL", 0.94),
     (2, ("q2", "quarter ended september", "september 30", "30-sep", "30 sep", "half year ended sep"), "NEUTRAL", 0.94),
@@ -236,7 +270,7 @@ _CLASSIFICATION_RULES: list[tuple[int, tuple[str, ...], str, float]] = [
     (12, ("audited financial result",), "NEUTRAL", 0.90),
     (13, ("unaudited financial result", "financial result updates", "financial results", "integrated filing- financial"), "NEUTRAL", 0.88),
     # Group 2: Corporate actions
-    (23, ("bonus",), "POSITIVE", 0.95),
+    (23, ("bonus issue", "issue of bonus", "bonus shares"), "POSITIVE", 0.95),
     (24, ("stock split", "sub-division", "subdivision", "face value split"), "POSITIVE", 0.95),
     (25, ("consolidation of shares", "share consolidation"), "NEUTRAL", 0.90),
     (28, ("special dividend",), "POSITIVE", 0.95),
@@ -247,114 +281,446 @@ _CLASSIFICATION_RULES: list[tuple[int, tuple[str, ...], str, float]] = [
     (32, ("qualified institutional placement", " qip", "(qip)"), "MIXED", 0.94),
     (31, ("preferential allotment", "preferential issue"), "MIXED", 0.92),
     (34, ("offer for sale", " ofs"), "NEGATIVE", 0.92),
+    (40, ("esop exercise", "exercise of esop", "exercise of stock option", "allotment of shares under esop", "allotment under esop"), "NEUTRAL", 0.90),
     (39, ("esop", "esos", "esps", "employee stock option"), "NEUTRAL", 0.90),
     (41, ("capital reduction", "reduction of capital"), "MIXED", 0.90),
+    (46, ("change in isin", "new isin"), "NEUTRAL", 0.92),
     # Group 3: M&A & restructuring
     (56, ("demerger", "de-merger"), "MIXED", 0.94),
     (57, ("spin-off", "spinoff"), "MIXED", 0.92),
     (48, ("amalgamation",), "MIXED", 0.92),
+    (69, ("merger approval", "approval of merger", "sanctioned the scheme of merger"), "POSITIVE", 0.90),
+    (70, ("merger completion", "completion of merger", "effective date of merger"), "NEUTRAL", 0.90),
     (47, ("merger",), "MIXED", 0.90),
-    (68, ("termination of acquisition", "cancellation of acquisition"), "NEGATIVE", 0.92),
+    (68, ("termination of acquisition", "cancellation of acquisition", "withdrawal of acquisition"), "NEGATIVE", 0.92),
+    (65, ("dissolution of joint venture", "termination of joint venture", "exit from joint venture"), "MIXED", 0.88),
     (64, ("joint venture", "jv agreement", "arrangements for strategic"), "POSITIVE", 0.88),
     (66, ("strategic partnership", "strategic alliance", "tie up", "tie-up"), "POSITIVE", 0.86),
-    (55, ("divestment", "slump sale", "sale of stake", "stake sale", "disposal of"), "MIXED", 0.88),
-    (49, ("acquisition", "acquires", "acquired", "takeover"), "MIXED", 0.90),
+    (62, ("slump sale",), "MIXED", 0.92),
+    (61, ("business transfer agreement", "bta agreement"), "MIXED", 0.90),
+    (63, ("asset sale", "sale of asset", "sale of property", "sale of land", "sale of plant"), "MIXED", 0.88),
+    (54, ("sale of stake", "stake sale", "disposal of stake", "divestment of stake"), "MIXED", 0.88),
+    (55, ("divestment", "disposal of subsidiary", "disposal of undertaking"), "MIXED", 0.88),
+    (52, ("acquisition of subsidiary", "wholly owned subsidiary", "acquires 100%"), "MIXED", 0.88),
+    (53, ("acquisition of stake", "stake acquisition", "equity stake in", "additional stake"), "MIXED", 0.88),
+    (50, ("takeover",), "MIXED", 0.90),
+    (49, ("acquisition", "acquires", "acquired"), "MIXED", 0.88),
     (60, ("scheme of arrangement",), "MIXED", 0.90),
-    (59, ("incorporation", "wholly owned subsidiary", "new subsidiary"), "NEUTRAL", 0.85),
+    (59, ("incorporation of subsidiary", "incorporation of a", "new subsidiary", "corporate restructuring"), "NEUTRAL", 0.85),
     # Group 4: Meetings & entitlements
+    (87, ("outcome of agm", "proceedings of agm", "summary of proceedings of annual general meeting"), "NEUTRAL", 0.92),
+    (88, ("outcome of egm", "proceedings of egm", "summary of proceedings of extraordinary general meeting"), "NEUTRAL", 0.92),
     (79, ("annual general meeting", " agm"), "NEUTRAL", 0.92),
     (80, ("extraordinary general meeting", " egm"), "NEUTRAL", 0.92),
     (81, ("postal ballot",), "NEUTRAL", 0.92),
-    (85, ("voting results",), "NEUTRAL", 0.92),
+    (85, ("voting results", "scrutinizer"), "NEUTRAL", 0.92),
+    (75, ("bonus record date", "record date for bonus"), "NEUTRAL", 0.92),
+    (76, ("split record date", "record date for sub-division", "record date for stock split"), "NEUTRAL", 0.92),
+    (77, ("rights record date", "record date for rights"), "NEUTRAL", 0.92),
+    (78, ("buyback record date", "record date for buyback"), "NEUTRAL", 0.92),
     (71, ("record date",), "NEUTRAL", 0.90),
     (74, ("book closure",), "NEUTRAL", 0.90),
+    (82, ("amendment to aoa", "amendment to moa", "alteration of memorandum", "alteration of articles", "shareholder resolution"), "NEUTRAL", 0.85),
     # Group 5: Fundraising & capital-raising
     (104, ("non-convertible debenture", "ncd", "debenture", "debt securities", "commercial paper", "bond issue"), "NEUTRAL", 0.90),
+    (101, ("conversion of warrant", "warrant conversion"), "MIXED", 0.90),
     (100, ("warrant",), "MIXED", 0.88),
     (94, ("private placement",), "MIXED", 0.88),
-    (95, ("allotment of securities", "allotment of equity"), "NEUTRAL", 0.85),
-    (96, ("fund raising", "raising of funds", "fundraising"), "MIXED", 0.85),
-    (107, ("increase in authorised capital", "authorized capital"), "NEUTRAL", 0.85),
-    # Group 6: Debt & Credit Ratings
-    (129, ("cirp", "insolvency", "ibc", "corporate insolvency"), "NEGATIVE", 0.96),
-    (124, ("defaults on payment", "loan default", "default in payment", "interest default"), "NEGATIVE", 0.96),
-    (133, ("rating upgrade", "upgraded", "credit rating upgrade"), "POSITIVE", 0.94),
-    (134, ("rating downgrade", "downgraded", "credit rating downgrade"), "NEGATIVE", 0.94),
-    (135, ("outlook revised", "outlook changed", "credit rating- revision", "credit rating outlook"), "MIXED", 0.90),
-    (136, ("credit rating", "care rating", "icra", "crisil", "india ratings", "fitch", "moody"), "NEUTRAL", 0.90),
-    (115, ("debt repayment", "prepayment of debt", "repayment of loan", "redemption of"), "POSITIVE", 0.88),
-    (118, ("giving guarantees", "corporate guarantee", "indemnity"), "NEUTRAL", 0.82),
+    (106, ("increase in authorised capital", "increase in authorized capital", "authorised share capital"), "NEUTRAL", 0.88),
+    (107, ("reduction of share capital", "share capital reduction"), "MIXED", 0.88),
+    (110, ("cancellation of fund raising", "withdrawal of fund raising"), "NEGATIVE", 0.88),
+    (109, ("allotment of securities", "allotment of equity", "completion of fund raising"), "NEUTRAL", 0.85),
+    (108, ("fund raising", "raising of funds", "fundraising"), "MIXED", 0.85),
+    # Group 6: Debt & Credit Ratings (NOTE: credit rating rules require explicit rating context — NEVER bare agency name!)
+    (129, ("cirp", "corporate insolvency resolution"), "NEGATIVE", 0.96),
+    (128, ("insolvency", "ibc proceedings", "insolvency petition"), "NEGATIVE", 0.94),
+    (125, ("interest default", "default in payment of interest"), "NEGATIVE", 0.96),
+    (124, ("defaults on payment", "loan default", "default in payment"), "NEGATIVE", 0.96),
+    (130, ("resolution plan approv",), "POSITIVE", 0.92),
+    (138, ("rating withdrawn", "withdrawal of rating", "withdrawal of credit rating"), "NEGATIVE", 0.92),
+    (133, ("rating upgrade", "credit rating upgrade", "upgraded its rating", "upgraded the rating", "rating has been upgraded", "ratings upgraded"), "POSITIVE", 0.94),
+    (134, ("rating downgrade", "credit rating downgrade", "downgraded its rating", "downgraded the rating", "rating has been downgraded", "ratings downgraded"), "NEGATIVE", 0.94),
+    (135, ("outlook revised", "outlook changed", "credit rating- revision", "credit rating outlook", "revision in credit rating"), "MIXED", 0.90),
+    (136, ("credit rating", "rating reaffirmed", "reaffirmation of rating", "rating watch", "credit watch", "bank facilities rating"), "NEUTRAL", 0.90),
+    (115, ("debt repayment", "prepayment of debt", "repayment of loan", "redemption of debenture", "redemption of ncd", "full redemption"), "POSITIVE", 0.88),
+    (117, ("refinancing of debt", "debt refinancing"), "NEUTRAL", 0.86),
+    (123, ("giving guarantees", "corporate guarantee", "credit facility", "credit facilities", "sanction of credit"), "NEUTRAL", 0.84),
     # Group 7: Business operations & orders
-    (142, ("defence order", "defense order", "ministry of defence", "government contract", "psu order"), "POSITIVE", 0.93),
-    (144, ("epc contract", "epc order"), "POSITIVE", 0.92),
+    (142, ("defence order", "defense order", "ministry of defence", "indian army", "indian navy", "indian air force"), "POSITIVE", 0.93),
+    (144, ("epc contract", "epc order", "epc project"), "POSITIVE", 0.92),
+    (141, ("government contract", "psu order", "nhai", "railways order", "ntpc order", "bhel order"), "POSITIVE", 0.91),
+    (143, ("infrastructure project", "highway project", "metro rail project", "road project"), "POSITIVE", 0.90),
+    (145, ("international order", "overseas order", "foreign order"), "POSITIVE", 0.90),
+    (146, ("export order", "export contract"), "POSITIVE", 0.90),
     (148, ("letter of award", " loa"), "POSITIVE", 0.92),
     (147, ("letter of intent", " loi"), "POSITIVE", 0.90),
     (149, ("memorandum of understanding", " mou"), "POSITIVE", 0.88),
     (154, ("order cancellation", "contract cancellation", "termination of contract"), "NEGATIVE", 0.93),
-    (146, ("awarding of order", "awarding of contract"), "NEUTRAL", 0.85),
-    (140, ("bagging/receiving of orders", "major contract", "order worth", "awarded contract", "received order", "work order", "receipt of order", "new order"), "POSITIVE", 0.93),
-    (166, ("commencement of commercial production", "commercial operations", "commissioned"), "POSITIVE", 0.92),
-    (167, ("capacity addition", "capacity expansion", "expansion of capacity", "new plant", "greenfield", "brownfield"), "POSITIVE", 0.91),
+    (152, ("contract extension", "extension of contract"), "POSITIVE", 0.88),
+    (153, ("contract renewal", "renewal of contract"), "POSITIVE", 0.88),
+    (140, ("bagging/receiving of orders", "major contract", "order worth", "awarded contract", "work order", "awarding of order", "awarding of contract"), "POSITIVE", 0.92),
+    (139, ("received order", "receipt of order", "new order", "purchase order", "letter of acceptance"), "POSITIVE", 0.91),
+    (166, ("commencement of commercial production", "commercial operations", "commercial production"), "POSITIVE", 0.92),
+    (165, ("commissioned", "commissioning of"), "POSITIVE", 0.91),
+    (163, ("new plant", "new manufacturing facility", "greenfield plant", "greenfield facility"), "POSITIVE", 0.90),
+    (167, ("capacity addition", "capacity expansion", "expansion of capacity", "brownfield"), "POSITIVE", 0.91),
+    (173, ("maintenance shutdown", "planned shutdown", "scheduled shutdown"), "NEUTRAL", 0.88),
+    (174, ("resumption of operations", "resumption of production", "resumed operations"), "POSITIVE", 0.90),
     (172, ("closure of operations", "shutdown", "plant closure", "strike", "fire incident", "disruption of operations"), "NEGATIVE", 0.92),
-    (177, ("patent granted", "usfda", "anda approval", "drug approval", "key licenses", "regulatory approvals"), "POSITIVE", 0.90),
-    (158, ("new product launch", "adoption of new line", "launches", "product launch", "new line(s) of business"), "POSITIVE", 0.86),
-    (160, ("agreements", "supply agreement", "long-term agreement", "licensing agreement"), "POSITIVE", 0.80),
-    # Group 8: Management & Governance
-    (191, ("appointment of ceo", "ceo appointment", "chief executive officer", "managing director appointed"), "NEUTRAL", 0.92),
-    (192, ("resignation of ceo", "ceo resign", "cessation of managing director"), "NEGATIVE", 0.92),
-    (196, ("appointment of cfo", "cfo appointment", "chief financial officer"), "NEUTRAL", 0.92),
-    (197, ("resignation of cfo", "cfo resign"), "NEGATIVE", 0.92),
-    (207, ("resignation of auditor", "auditor resign"), "NEGATIVE", 0.95),
-    (206, ("change in auditors", "appointment of auditor"), "NEUTRAL", 0.90),
-    (205, ("change in company secretary", "compliance officer"), "NEUTRAL", 0.88),
-    (212, ("demise", "sad demise"), "NEGATIVE", 0.92),
-    (203, ("cessation", "resignation of director", "resignation of kmp", "resignation of independent director", "resignation"), "NEGATIVE", 0.86),
-    (202, ("change in director", "change in management", "appointment"), "NEUTRAL", 0.85),
-    (216, ("related party transaction",), "NEUTRAL", 0.86),
-    (218, ("amendment to aoa", "amendment to moa", "alteration of memorandum"), "NEUTRAL", 0.82),
-    # Group 9: Ownership
+    (177, ("patent granted", "usfda", "anda approval", "drug approval", "eir received", "european patent"), "POSITIVE", 0.91),
+    (158, ("new product launch", "launches", "product launch", "launch of"), "POSITIVE", 0.86),
+    (160, ("adoption of new line", "new line(s) of business", "new business segment"), "POSITIVE", 0.86),
+    (187, ("licensing agreement", "license agreement"), "POSITIVE", 0.86),
+    (184, ("distribution agreement", "supply agreement"), "POSITIVE", 0.85),
+    (150, ("agreements", "long-term agreement", "master service agreement", "power purchase agreement", "ppa signed"), "POSITIVE", 0.82),
+    # Group 8: Management & Governance (exact 412 IDs!)
+    (191, ("appointment of ceo", "ceo appointment", "chief executive officer appointed"), "NEUTRAL", 0.92),
+    (192, ("resignation of ceo", "ceo resign", "cessation of ceo", "cessation of chief executive"), "NEGATIVE", 0.92),
+    (194, ("appointment of managing director", "managing director appointed", "re-appointment of managing director"), "NEUTRAL", 0.91),
+    (195, ("resignation of managing director", "cessation of managing director"), "NEGATIVE", 0.91),
+    (196, ("appointment of cfo", "cfo appointment", "chief financial officer appointed"), "NEUTRAL", 0.92),
+    (197, ("resignation of cfo", "cfo resign", "cessation of cfo", "cessation of chief financial officer"), "NEGATIVE", 0.92),
+    (199, ("resignation of company secretary", "cessation of company secretary", "resignation of compliance officer"), "NEUTRAL", 0.89),
+    (198, ("company secretary", "compliance officer"), "NEUTRAL", 0.88),
+    (200, ("appointment of chairman", "chairman appointed", "appointment of chairperson"), "NEUTRAL", 0.90),
+    (201, ("resignation of chairman", "cessation of chairman", "retirement of chairman"), "NEUTRAL", 0.90),
+    (204, ("appointment of independent director", "re-appointment of independent director"), "NEUTRAL", 0.90),
+    (205, ("resignation of independent director", "cessation of independent director", "completion of tenure of independent director"), "NEUTRAL", 0.88),
+    (207, ("resignation of auditor", "auditor resign", "cessation of statutory auditor"), "NEGATIVE", 0.95),
+    (206, ("change in auditors", "appointment of auditor", "appointment of statutory auditor", "appointment of secretarial auditor"), "NEUTRAL", 0.90),
+    (218, ("whistleblower", "whistle blower", "vigil mechanism complaint"), "NEGATIVE", 0.92),
+    (219, ("internal investigation", "forensic audit"), "NEGATIVE", 0.92),
+    (216, ("related party transaction",), "NEUTRAL", 0.88),
+    (211, ("senior management", "smp"), "NEUTRAL", 0.86),
+    (210, ("key managerial personnel", "key management personnel", "kmp", "demise", "sad demise"), "NEUTRAL", 0.86),
+    (203, ("cessation", "resignation of director", "resignation"), "NEGATIVE", 0.86),
+    (202, ("change in director", "change in management", "appointment of director", "appointment"), "NEUTRAL", 0.84),
+    # Group 9: Ownership (Bug 4 Fix: 232/233 STRICTLY for Reg 31A Reclassification!)
     (229, ("pledge invocation", "invocation of pledge"), "NEGATIVE", 0.95),
     (227, ("pledge creation", "creation of pledge"), "NEGATIVE", 0.93),
     (228, ("pledge release", "release of pledge", "revocation of pledge"), "POSITIVE", 0.93),
-    (243, ("block deal",), "NEUTRAL", 0.94),
-    (244, ("bulk deal",), "NEUTRAL", 0.94),
-    (249, ("open offer",), "POSITIVE", 0.94),
-    (240, ("sebi takeover regulations", "sast", "substantial acquisition"), "NEUTRAL", 0.90),
-    (232, ("promoter buying", "promoter acquisition", "promoter purchase"), "POSITIVE", 0.92),
-    (233, ("promoter selling", "promoter disposal", "promoter sale"), "NEGATIVE", 0.92),
+    (232, ("reclassification of promoter", "promoter reclassification", "regulation 31a", "reg 31a", "re-classification of promoter"), "NEUTRAL", 0.94),
+    (233, ("reclassification of promoter group", "promoter group reclassification"), "NEUTRAL", 0.94),
+    (225, ("promoter open market purchase", "promoter market purchase"), "POSITIVE", 0.94),
+    (226, ("promoter open market sale", "promoter market sale"), "NEGATIVE", 0.94),
+    (223, ("promoter buying", "promoter acquisition", "promoter purchase", "promoter shareholding increase"), "POSITIVE", 0.92),
+    (224, ("promoter selling", "promoter disposal", "promoter sale", "promoter shareholding decrease"), "NEGATIVE", 0.92),
     (234, ("insider buying", "insider purchase"), "POSITIVE", 0.90),
     (235, ("insider selling", "insider sale"), "NEGATIVE", 0.90),
-    # Group 10: Legal & Regulatory
+    (243, ("block deal",), "NEUTRAL", 0.94),
+    (244, ("bulk deal",), "NEUTRAL", 0.94),
+    (251, ("completion of open offer", "open offer completion"), "NEUTRAL", 0.92),
+    (249, ("open offer",), "POSITIVE", 0.94),
+    (246, ("sebi takeover regulations", "substantial acquisition"), "NEUTRAL", 0.88),
+    # Group 10: Legal & Regulatory (Bug 3 Fix: 270 STRICTLY Supreme Court / Apex Court ONLY!)
     (253, ("sebi investigation",), "NEGATIVE", 0.95),
-    (255, ("sebi penalty", "penalty by sebi"), "NEGATIVE", 0.95),
-    (256, ("sebi order", "sebi notice"), "NEGATIVE", 0.93),
-    (257, ("rbi penalty", "rbi restriction", "rbi action"), "NEGATIVE", 0.95),
-    (258, ("rbi approval",), "POSITIVE", 0.93),
-    (262, ("gst notice", "gst demand", "gst order", "tax demand", "income tax", "customs duty"), "NEGATIVE", 0.90),
-    (272, ("nclt approval", "nclt order", "nclat"), "NEUTRAL", 0.90),
-    (269, ("action(s) taken or orders passed", "delay/default in the payment of fines", "penalty", "show cause notice"), "NEGATIVE", 0.88),
-    (270, ("action(s) initiated or orders passed", "litigation", "arbitration", "court order"), "NEGATIVE", 0.86),
-    (280, ("granting/withdrawal/surrender/cancellation/suspension of key licenses",), "MIXED", 0.88),
-    (293, ("cybersecurity", "cyber attack", "ransomware"), "NEGATIVE", 0.93),
-    # Group 11: IR & Communications
+    (255, ("sebi penalty", "penalty by sebi", "sebi imposes penalty", "penalty levied by sebi"), "NEGATIVE", 0.95),
+    (254, ("sebi show cause", "sebi notice", "notice from sebi", "advisory letter from sebi", "warning letter from sebi"), "NEGATIVE", 0.93),
+    (256, ("sebi order", "order passed by sebi", "adjudication order by sebi"), "NEGATIVE", 0.93),
+    (257, ("rbi penalty", "rbi restriction", "rbi action", "monetary penalty by rbi", "penalty imposed by rbi", "reserve bank of india has imposed"), "NEGATIVE", 0.95),
+    (258, ("rbi approval", "approval from rbi", "approval from reserve bank"), "POSITIVE", 0.93),
+    (264, ("enforcement directorate", "directorate of enforcement"), "NEGATIVE", 0.95),
+    (265, ("central bureau of investigation",), "NEGATIVE", 0.95),
+    (267, ("cci approval", "competition commission of india has approved", "approval from competition commission"), "POSITIVE", 0.93),
+    (266, ("cci investigation", "cci penalty", "competition commission"), "NEGATIVE", 0.92),
+    (260, ("income tax search", "income tax survey", "search and seizure", "income tax department conducted search"), "NEGATIVE", 0.94),
+    (261, ("income tax", "assessment order", "u/s 143", "u/s 270a", "tax demand", "direct tax", "cit(a)", "itat"), "NEGATIVE", 0.90),
+    (263, ("gst penalty", "penalty under cgst", "penalty under gst", "gst demand", "cgst", "sgst", "igst", "goods and services tax"), "NEGATIVE", 0.90),
+    (262, ("gst notice", "customs duty", "excise duty", "service tax", "vat demand"), "NEGATIVE", 0.88),
+    (270, ("supreme court", "apex court", "hon'ble supreme court"), "MIXED", 0.95),
+    (271, ("high court", "hon'ble high court"), "MIXED", 0.93),
+    (274, ("nclat",), "NEUTRAL", 0.92),
+    (273, ("nclt reject", "nclt dismiss"), "NEGATIVE", 0.92),
+    (272, ("nclt",), "NEUTRAL", 0.90),
+    (275, ("arbitration", "arbitral award", "arbitral tribunal"), "MIXED", 0.90),
+    (276, ("settlement of litigation", "settlement agreement", "out of court settlement", "litigation settlement", "consent order"), "NEUTRAL", 0.88),
+    (281, ("cancellation of license", "revocation of license", "surrender of license", "withdrawal of license"), "NEGATIVE", 0.90),
+    (280, ("suspension of license", "license suspended"), "NEGATIVE", 0.90),
+    (279, ("grant of license", "granting of license", "received license", "key licenses", "regulatory approvals"), "POSITIVE", 0.88),
+    (282, ("environmental clearance",), "POSITIVE", 0.90),
+    (283, ("environmental violation", "pollution control board", "ngtb", "national green tribunal"), "NEGATIVE", 0.90),
+    (293, ("cybersecurity", "cyber attack", "ransomware", "cyber incident"), "NEGATIVE", 0.93),
+    (294, ("data breach",), "NEGATIVE", 0.93),
+    (292, ("fraud", "embezzlement", "misappropriation"), "NEGATIVE", 0.94),
+    (268, ("pendency of litigation", "litigation(s)/dispute(s)", "writ petition", "lawsuit", "suit filed", "litigation"), "NEGATIVE", 0.85),
+    (269, ("court order", "court judgement", "court judgment", "tribunal order", "cestat"), "MIXED", 0.85),
+    (286, ("action(s) taken or orders passed", "action(s) initiated or orders passed", "delay/default in the payment of fines", "imposition of fine", "show cause notice", "penalty", "regulatory authority"), "NEGATIVE", 0.80),
+    # Group 11: IR & Communications (Bonus fix: removed 316 analyst_recommendation_change pollution!)
     (296, ("outcome of board meeting",), "NEUTRAL", 0.92),
     (295, ("board meeting", "prior intimation"), "NEUTRAL", 0.92),
-    (304, ("investor presentation", "corporate presentation"), "NEUTRAL", 0.92),
+    (305, ("corporate presentation",), "NEUTRAL", 0.92),
+    (304, ("investor presentation",), "NEUTRAL", 0.92),
+    (306, ("investor day", "analyst day", "capital markets day"), "NEUTRAL", 0.92),
     (303, ("transcript",), "NEUTRAL", 0.90),
     (302, ("earnings call", "con. call", "conference call", "audio recording"), "NEUTRAL", 0.90),
-    (299, ("analysts/institutional investor", "analyst meet", "investor meet", "institutional investor"), "NEUTRAL", 0.92),
+    (301, ("institutional investor",), "NEUTRAL", 0.92),
+    (299, ("analyst meet", "analysts/", "analysts meet"), "NEUTRAL", 0.92),
+    (300, ("investor meet",), "NEUTRAL", 0.92),
+    (308, ("sustainability report", "brsr", "business responsibility and sustainability", "esg report"), "NEUTRAL", 0.92),
     (307, ("annual report",), "NEUTRAL", 0.90),
     (313, ("shareholding pattern",), "NEUTRAL", 0.90),
-    (316, ("corrigendum", "clarification", "disclosure of material issue"), "NEUTRAL", 0.78),
+    (315, ("corporate governance report", "regulation 27(2)", "reg 27(2)"), "NEUTRAL", 0.90),
+    (309, ("corrigendum", "clarification", "disclosure of material issue", "press release", "media release", "updates"), "NEUTRAL", 0.72),
     # Group 13: Exchange & Market structure
     (390, ("f&o ban", "mwpl ban", "futures and options ban"), "NEGATIVE", 0.96),
-    (396, ("asm", "additional surveillance"), "NEGATIVE", 0.94),
-    (397, ("gsm", "graded surveillance"), "NEGATIVE", 0.94),
+    (396, ("additional surveillance", "asm stage", "asm framework"), "NEGATIVE", 0.94),
+    (397, ("graded surveillance", "gsm stage"), "NEGATIVE", 0.94),
     (398, ("trade-to-trade", "esm surveillance"), "NEGATIVE", 0.92),
     (393, ("price band",), "NEUTRAL", 0.90),
     (401, ("delisting",), "MIXED", 0.93),
-    (410, ("spurt in volume", "spurt in price", "movement in price"), "NEUTRAL", 0.90),
+    (410, ("spurt in volume", "volume spurt", "sudden delivery"), "NEUTRAL", 0.88),
 ]
+
+
+def _strip_issuer_tokens(text: str, symbol: str | None, company_name: str | None) -> str:
+    """Remove issuer's own symbol / company name tokens so e.g. 'CRISIL Limited' never triggers credit-rating rules."""
+    out = text
+    tokens: list[str] = []
+    if company_name:
+        cn = company_name.strip().lower()
+        if len(cn) >= 4:
+            tokens.append(cn)
+        # Also strip first significant word if it's a known rating agency (CRISIL / ICRA / CARE)
+        first_w = re.split(r"[\s\-]+", cn)[0] if cn else ""
+        if first_w in {"crisil", "icra"}:
+            tokens.append(first_w)
+    if symbol:
+        su = symbol.strip().lower()
+        if su in {"crisil", "icra", "carerating"}:
+            tokens.append(su)
+    for tok in tokens:
+        out = re.sub(rf"\b{re.escape(tok)}\b", " ", out)
+    return out
+
+
+def classify_event_to_412_detailed(
+    *,
+    source_code: str,
+    raw_category: str,
+    headline: str,
+    body: str = "",
+    financial_period_hint: str | None = None,
+    symbol: str | None = None,
+    company_name: str | None = None,
+) -> tuple[int, str, str, float, str, str]:
+    """Deterministically map filing/action/deal/rating/insider/surveillance item to:
+    (source_event_id, direction, status, confidence, event_nature, classification_rule_code).
+
+    v3.2 Track C guarantees:
+    - Bug 1: Issuer name stripped + explicit credit-rating context required (CRISIL Limited announcements never misfire).
+    - Bug 2: Local sector/index moves return source_event_id=0 + event_nature='MARKET_PRICE_SHOCK' (never global_supply_chain_disruption).
+    - Bug 3: source_event_id=270 (supreme_court_judgement) strictly restricted to explicit Supreme Court / Apex Court mentions.
+    - Bug 4: SAST Reg 29 & SEBI PIT promoter acquisitions/sales map to 223/225 & 224/226; 232/233 reserved strictly for Reg 31A reclassification.
+    """
+    text = f"{raw_category} {headline} {body}".lower()
+    src_u = source_code.upper()
+    sym_u = (symbol or "").strip().upper()
+
+    if src_u == "NSE_FINANCIAL_RESULTS_OFFICIAL":
+        fp = (financial_period_hint or text).lower()
+        if "q1" in fp or "jun" in fp:
+            return 1, "NEUTRAL", "ANNOUNCED", 0.98, "NEWS_OR_FILING_EVENT", "V32_FIN_RES_Q1"
+        if "q2" in fp or "sep" in fp:
+            return 2, "NEUTRAL", "ANNOUNCED", 0.98, "NEWS_OR_FILING_EVENT", "V32_FIN_RES_Q2"
+        if "q3" in fp or "dec" in fp:
+            return 3, "NEUTRAL", "ANNOUNCED", 0.98, "NEWS_OR_FILING_EVENT", "V32_FIN_RES_Q3"
+        if "q4" in fp or "mar" in fp or "annual" in fp or "fy" in fp:
+            return 4, "NEUTRAL", "ANNOUNCED", 0.98, "NEWS_OR_FILING_EVENT", "V32_FIN_RES_Q4"
+        return 13, "NEUTRAL", "ANNOUNCED", 0.92, "NEWS_OR_FILING_EVENT", "V32_FIN_RES_UNAUDITED"
+
+    if src_u == "NSE_CORPORATE_ACTIONS_OFFICIAL":
+        if "bonus" in text:
+            return 23, "POSITIVE", "APPROVED", 0.98, "NEWS_OR_FILING_EVENT", "V32_CA_BONUS"
+        if "split" in text or "sub-div" in text or "face value" in text:
+            return 24, "POSITIVE", "APPROVED", 0.98, "NEWS_OR_FILING_EVENT", "V32_CA_SPLIT"
+        if "buyback" in text or "buy-back" in text:
+            return 29, "POSITIVE", "APPROVED", 0.98, "NEWS_OR_FILING_EVENT", "V32_CA_BUYBACK"
+        if "rights" in text or "right" in text:
+            return 30, "MIXED", "APPROVED", 0.98, "NEWS_OR_FILING_EVENT", "V32_CA_RIGHTS"
+        if "demerger" in text or "spin" in text or "arrangement" in text:
+            return 56, "MIXED", "APPROVED", 0.96, "NEWS_OR_FILING_EVENT", "V32_CA_DEMERGER"
+        if "special dividend" in text:
+            return 28, "POSITIVE", "APPROVED", 0.98, "NEWS_OR_FILING_EVENT", "V32_CA_SPEC_DIV"
+        if "interim dividend" in text:
+            return 27, "POSITIVE", "APPROVED", 0.98, "NEWS_OR_FILING_EVENT", "V32_CA_INT_DIV"
+        if "dividend" in text or "distribution" in text:
+            return 26, "POSITIVE", "APPROVED", 0.96, "NEWS_OR_FILING_EVENT", "V32_CA_FINAL_DIV"
+        if "agm" in text or "annual general" in text:
+            return 79, "NEUTRAL", "ANNOUNCED", 0.95, "NEWS_OR_FILING_EVENT", "V32_CA_AGM"
+        if "egm" in text:
+            return 80, "NEUTRAL", "ANNOUNCED", 0.95, "NEWS_OR_FILING_EVENT", "V32_CA_EGM"
+        return 71, "NEUTRAL", "ANNOUNCED", 0.85, "NEWS_OR_FILING_EVENT", "V32_CA_RECORD_DATE"
+
+    if src_u == "NSE_CREDIT_RATINGS_OFFICIAL":
+        if "default" in text and "rating" in text:
+            return 137, "NEGATIVE", "ANNOUNCED", 0.96, "NEWS_OR_FILING_EVENT", "V32_CR_DEFAULT"
+        if "withdraw" in text or "suspend" in text:
+            return 138, "NEGATIVE", "ANNOUNCED", 0.95, "NEWS_OR_FILING_EVENT", "V32_CR_WITHDRAWN"
+        if "upgrade" in text:
+            return 133, "POSITIVE", "ANNOUNCED", 0.97, "NEWS_OR_FILING_EVENT", "V32_CR_UPGRADE"
+        if "downgrade" in text:
+            return 134, "NEGATIVE", "ANNOUNCED", 0.97, "NEWS_OR_FILING_EVENT", "V32_CR_DOWNGRADE"
+        if "outlook" in text or "revision" in text:
+            return 135, "MIXED", "ANNOUNCED", 0.95, "NEWS_OR_FILING_EVENT", "V32_CR_OUTLOOK"
+        return 136, "NEUTRAL", "ANNOUNCED", 0.95, "NEWS_OR_FILING_EVENT", "V32_CR_WATCH_REAFFIRM"
+
+    if src_u == "NSE_INSIDER_PIT_OFFICIAL":
+        if "invoke" in text or "invocation" in text:
+            return 229, "NEGATIVE", "COMPLETED", 0.97, "NEWS_OR_FILING_EVENT", "V32_PIT_PLEDGE_INVOKE"
+        if "revoke" in text or "revocation" in text or "release" in text:
+            return 228, "POSITIVE", "COMPLETED", 0.97, "NEWS_OR_FILING_EVENT", "V32_PIT_PLEDGE_RELEASE"
+        if "pledge" in text:
+            return 227, "NEGATIVE", "COMPLETED", 0.96, "NEWS_OR_FILING_EVENT", "V32_PIT_PLEDGE_CREATE"
+        is_prom = "promoter" in text
+        is_sell = any(w in text for w in ("sell", "sale", "disposal"))
+        is_open_mkt = "market purchase" in text or "market sale" in text or "open market" in text
+        if is_prom:
+            if is_sell:
+                return (
+                    (226 if is_open_mkt else 224),
+                    "NEGATIVE",
+                    "COMPLETED",
+                    0.97,
+                    "NEWS_OR_FILING_EVENT",
+                    "V32_PIT_PROMOTER_OPEN_SALE" if is_open_mkt else "V32_PIT_PROMOTER_DEC",
+                )
+            return (
+                (225 if is_open_mkt else 223),
+                "POSITIVE",
+                "COMPLETED",
+                0.97,
+                "NEWS_OR_FILING_EVENT",
+                "V32_PIT_PROMOTER_OPEN_BUY" if is_open_mkt else "V32_PIT_PROMOTER_INC",
+            )
+        is_dir = "director" in text
+        if is_dir:
+            return (
+                (237 if is_sell else 236),
+                ("NEGATIVE" if is_sell else "POSITIVE"),
+                "COMPLETED",
+                0.96,
+                "NEWS_OR_FILING_EVENT",
+                "V32_PIT_DIRECTOR_SALE" if is_sell else "V32_PIT_DIRECTOR_BUY",
+            )
+        if not is_sell and ("employee" in text or "esop" in text):
+            return 238, "POSITIVE", "COMPLETED", 0.94, "NEWS_OR_FILING_EVENT", "V32_PIT_EMPLOYEE_BUY"
+        return (
+            (235 if is_sell else 234),
+            ("NEGATIVE" if is_sell else "POSITIVE"),
+            "COMPLETED",
+            0.96,
+            "NEWS_OR_FILING_EVENT",
+            "V32_PIT_INSIDER_SELL" if is_sell else "V32_PIT_INSIDER_BUY",
+        )
+
+    if src_u == "NSE_SAST_REG29_OFFICIAL":
+        is_prom = "promoter" in text
+        is_sell = "sale" in text or "disposal" in text
+        is_open_mkt = "open market" in text or "market purchase" in text or "market sale" in text
+        if is_prom:
+            if is_sell:
+                return (
+                    (226 if is_open_mkt else 224),
+                    "NEGATIVE",
+                    "COMPLETED",
+                    0.96,
+                    "NEWS_OR_FILING_EVENT",
+                    "V32_SAST_PROMOTER_SALE" if is_open_mkt else "V32_SAST_PROMOTER_DEC",
+                )
+            return (
+                (225 if is_open_mkt else 223),
+                "POSITIVE",
+                "COMPLETED",
+                0.96,
+                "NEWS_OR_FILING_EVENT",
+                "V32_SAST_PROMOTER_BUY" if is_open_mkt else "V32_SAST_PROMOTER_INC",
+            )
+        # Non-promoter substantial holder: distinguish MF, Insurance, FPI/FII, DII, Large Shareholder Entry/Exit
+        dir_s = "NEGATIVE" if is_sell else "POSITIVE"
+        if "mutual fund" in text:
+            return 241, dir_s, "COMPLETED", 0.95, "NEWS_OR_FILING_EVENT", "V32_SAST_MUTUAL_FUND"
+        if "insurance" in text or "life insurance corporation" in text:
+            return 242, dir_s, "COMPLETED", 0.95, "NEWS_OR_FILING_EVENT", "V32_SAST_INSURANCE"
+        if any(
+            k in text
+            for k in (
+                "fpi", "fii", "foreign", "singapore", "hong kong", "mauritius", "llc", "plc",
+                "europe", "global", "fidelity", "vanguard", "blackrock", "morgan stanley",
+                "goldman", "norges", "ubs", "jpmorgan", "citigroup", "hsbc", "bnp", "cayman",
+            )
+        ):
+            return 239, dir_s, "COMPLETED", 0.92, "NEWS_OR_FILING_EVENT", "V32_SAST_FII_FPI"
+        if any(
+            k in text
+            for k in (
+                "asset management", "amc", "trustee", "bank", "ventures", "aif", "uti ",
+                "sbi ", "hdfc ", "icici ", "kotak ", "nippon ", "axis ", "birla ", "dsp ", "mirae ",
+            )
+        ):
+            return 240, dir_s, "COMPLETED", 0.92, "NEWS_OR_FILING_EVENT", "V32_SAST_DII"
+        return (
+            (245 if is_sell else 246),
+            dir_s,
+            "COMPLETED",
+            0.90,
+            "NEWS_OR_FILING_EVENT",
+            "V32_SAST_LARGE_EXIT" if is_sell else "V32_SAST_LARGE_ENTRY",
+        )
+
+    if src_u in {"NSE_BULK_BLOCK_DEALS", "NSE_BULK_DEAL"}:
+        is_blk = "block" in text
+        return (
+            (409 if is_blk else 408),
+            "NEUTRAL",
+            "COMPLETED",
+            0.98,
+            "EXCHANGE_STRUCTURE_ACTION",
+            "V32_EXCH_BLOCK_DEAL" if is_blk else "V32_EXCH_BULK_DEAL",
+        )
+
+    if src_u == "NSE_MWPL_BAN_LIST":
+        return 390, "NEGATIVE", "COMPLETED", 0.98, "EXCHANGE_STRUCTURE_ACTION", "V32_EXCH_MWPL_BAN"
+
+    if src_u == "NSE_SURVEILLANCE_LOCAL":
+        if "gsm" in text:
+            return 397, "NEGATIVE", "COMPLETED", 0.96, "EXCHANGE_STRUCTURE_ACTION", "V32_EXCH_GSM"
+        if "asm" in text:
+            return 396, "NEGATIVE", "COMPLETED", 0.96, "EXCHANGE_STRUCTURE_ACTION", "V32_EXCH_ASM"
+        if "esm" in text or "trade-to-trade" in text:
+            return 398, "NEGATIVE", "COMPLETED", 0.95, "EXCHANGE_STRUCTURE_ACTION", "V32_EXCH_T2T_ESM"
+        return 393, "NEUTRAL", "COMPLETED", 0.92, "EXCHANGE_STRUCTURE_ACTION", "V32_EXCH_PRICE_BAND"
+
+    if src_u == "NSE_MACRO_SECTOR_SHOCKS_LOCAL":
+        # Bug 2 Fix: Observed market/sector index price moves are NEVER causal macro news (not 360 or 350!)
+        dr = "POSITIVE" if "+" in text else "NEGATIVE"
+        return 0, dr, "COMPLETED", 0.98, "MARKET_PRICE_SHOCK", "V32_MARKET_PRICE_SHOCK_SEPARATED"
+
+    # Strip issuer's own name/symbol before text classification (prevents CRISIL Limited self-triggering!)
+    match_text = _strip_issuer_tokens(text, symbol, company_name)
+    has_cr_context = any(m in match_text for m in _CREDIT_RATING_CONTEXT_MARKERS)
+
+    for sid, keywords, direction, conf in _CLASSIFICATION_RULES:
+        # Credit-rating rules (133..138) STRICTLY require explicit credit-rating context (never bare issuer/agency name)
+        if sid in {133, 134, 135, 136, 137, 138} and not has_cr_context:
+            continue
+        # For rating agency issuers (CRISIL/ICRA/CARERATING), require explicit own-debt rating wording
+        if sid in {133, 134, 135, 136, 137, 138} and sym_u in _RATING_AGENCY_ISSUER_SYMBOLS:
+            if not any(w in match_text for w in ("credit rating", "rating reaffirmed", "rating upgrade", "rating downgrade", "rating watch")):
+                continue
+        if any(k in match_text for k in keywords):
+            ev_status = "ANNOUNCED"
+            if any(w in match_text for w in ("cancelled", "withdrawn", "terminated")):
+                ev_status = "CANCELLED"
+            elif any(w in match_text for w in ("completed", "allotted", "commissioned")):
+                ev_status = "COMPLETED"
+            elif any(w in match_text for w in ("approved", "sanctioned", "granted")):
+                ev_status = "APPROVED"
+            elif any(w in match_text for w in ("proposed", "to consider", "intimation")):
+                ev_status = "PROPOSED"
+            nature = "EXCHANGE_STRUCTURE_ACTION" if sid >= 376 else "NEWS_OR_FILING_EVENT"
+            return sid, direction, ev_status, conf, nature, f"V32_RULE_{sid:03d}"
+
+    return 309, "NEUTRAL", "ANNOUNCED", 0.65, "NEWS_OR_FILING_EVENT", "V32_FALLBACK_309"
 
 
 def classify_event_to_412(
@@ -364,111 +730,20 @@ def classify_event_to_412(
     headline: str,
     body: str = "",
     financial_period_hint: str | None = None,
+    symbol: str | None = None,
+    company_name: str | None = None,
 ) -> tuple[int, str, str, float]:
-    """Deterministically map filing/action/deal/rating/insider/surveillance item to (source_event_id, direction, status, confidence)."""
-    text = f"{raw_category} {headline} {body}".lower()
-    src_u = source_code.upper()
-
-    if src_u == "NSE_FINANCIAL_RESULTS_OFFICIAL":
-        fp = (financial_period_hint or text).lower()
-        if "q1" in fp or "jun" in fp:
-            return 1, "NEUTRAL", "ANNOUNCED", 0.98
-        if "q2" in fp or "sep" in fp:
-            return 2, "NEUTRAL", "ANNOUNCED", 0.98
-        if "q3" in fp or "dec" in fp:
-            return 3, "NEUTRAL", "ANNOUNCED", 0.98
-        if "q4" in fp or "mar" in fp or "annual" in fp or "fy" in fp:
-            return 4, "NEUTRAL", "ANNOUNCED", 0.98
-        return 13, "NEUTRAL", "ANNOUNCED", 0.92
-
-    if src_u == "NSE_CORPORATE_ACTIONS_OFFICIAL":
-        if "bonus" in text:
-            return 23, "POSITIVE", "APPROVED", 0.98
-        if "split" in text or "sub-div" in text or "face value" in text:
-            return 24, "POSITIVE", "APPROVED", 0.98
-        if "buyback" in text or "buy-back" in text:
-            return 29, "POSITIVE", "APPROVED", 0.98
-        if "rights" in text or "right" in text:
-            return 30, "MIXED", "APPROVED", 0.98
-        if "demerger" in text or "spin" in text or "arrangement" in text:
-            return 56, "MIXED", "APPROVED", 0.96
-        if "special dividend" in text:
-            return 28, "POSITIVE", "APPROVED", 0.98
-        if "interim dividend" in text:
-            return 27, "POSITIVE", "APPROVED", 0.98
-        if "dividend" in text or "distribution" in text:
-            return 26, "POSITIVE", "APPROVED", 0.96
-        if "agm" in text or "annual general" in text:
-            return 79, "NEUTRAL", "ANNOUNCED", 0.95
-        if "egm" in text:
-            return 80, "NEUTRAL", "ANNOUNCED", 0.95
-        return 71, "NEUTRAL", "ANNOUNCED", 0.85
-
-    if src_u == "NSE_CREDIT_RATINGS_OFFICIAL":
-        if "upgrade" in text:
-            return 133, "POSITIVE", "ANNOUNCED", 0.97
-        if "downgrade" in text:
-            return 134, "NEGATIVE", "ANNOUNCED", 0.97
-        if "outlook" in text or "watch" in text or "revision" in text:
-            return 135, "MIXED", "ANNOUNCED", 0.95
-        if "withdraw" in text or "suspend" in text:
-            return 137, "NEGATIVE", "ANNOUNCED", 0.94
-        return 136, "NEUTRAL", "ANNOUNCED", 0.96
-
-    if src_u == "NSE_INSIDER_PIT_OFFICIAL":
-        if "invoke" in text or "invocation" in text:
-            return 229, "NEGATIVE", "COMPLETED", 0.97
-        if "revoke" in text or "revocation" in text or "release" in text:
-            return 228, "POSITIVE", "COMPLETED", 0.97
-        if "pledge" in text:
-            return 227, "NEGATIVE", "COMPLETED", 0.96
-        is_prom = "promoter" in text
-        if "sell" in text or "sale" in text or "disposal" in text:
-            return (233 if is_prom else 235), "NEGATIVE", "COMPLETED", 0.96
-        return (232 if is_prom else 234), "POSITIVE", "COMPLETED", 0.96
-
-    if src_u == "NSE_SAST_REG29_OFFICIAL":
-        is_prom = "promoter" in text
-        if "sale" in text or "disposal" in text:
-            return (233 if is_prom else 240), "NEGATIVE", "COMPLETED", 0.95
-        return (232 if is_prom else 240), "POSITIVE", "COMPLETED", 0.95
-
-    if src_u in {"NSE_BULK_BLOCK_DEALS", "NSE_BULK_DEAL"}:
-        return (409 if "block" in text else 408), "NEUTRAL", "COMPLETED", 0.98
-
-    if src_u == "NSE_MWPL_BAN_LIST":
-        return 390, "NEGATIVE", "COMPLETED", 0.98
-
-    if src_u == "NSE_SURVEILLANCE_LOCAL":
-        if "gsm" in text:
-            return 397, "NEGATIVE", "COMPLETED", 0.96
-        if "asm" in text:
-            return 396, "NEGATIVE", "COMPLETED", 0.96
-        if "esm" in text or "trade-to-trade" in text:
-            return 398, "NEGATIVE", "COMPLETED", 0.95
-        return 393, "NEUTRAL", "COMPLETED", 0.92
-
-    if src_u == "NSE_MACRO_SECTOR_SHOCKS_LOCAL":
-        if "nifty_50" in text:
-            dr = "POSITIVE" if "+" in text else "NEGATIVE"
-            return 350, dr, "COMPLETED", 0.95
-        dr = "POSITIVE" if "+" in text else "NEGATIVE"
-        return 360, dr, "COMPLETED", 0.92
-
-    for sid, keywords, direction, conf in _CLASSIFICATION_RULES:
-        if any(k in text for k in keywords):
-            ev_status = "ANNOUNCED"
-            if any(w in text for w in ("cancelled", "withdrawn", "terminated")):
-                ev_status = "CANCELLED"
-            elif any(w in text for w in ("completed", "allotted", "commissioned")):
-                ev_status = "COMPLETED"
-            elif any(w in text for w in ("approved", "sanctioned", "granted")):
-                ev_status = "APPROVED"
-            elif any(w in text for w in ("proposed", "to consider", "intimation")):
-                ev_status = "PROPOSED"
-            return sid, direction, ev_status, conf
-
-    return 309, "NEUTRAL", "ANNOUNCED", 0.65
+    """Backward-compatible 4-tuple wrapper around v3.2 `classify_event_to_412_detailed`."""
+    sid, direction, ev_status, conf, _nature, _rule = classify_event_to_412_detailed(
+        source_code=source_code,
+        raw_category=raw_category,
+        headline=headline,
+        body=body,
+        financial_period_hint=financial_period_hint,
+        symbol=symbol,
+        company_name=company_name,
+    )
+    return sid, direction, ev_status, conf
 
 
 def _extract_inr_amount(text: str) -> tuple[float | None, str | None]:
@@ -550,10 +825,20 @@ def _upsert_normalized_event(
     accounting_basis: str | None = None,
     cash_dividend_per_share: float | None = None,
     extracted_facts: dict[str, Any] | None = None,
+    event_nature: str | None = None,
+    classification_rule_code: str | None = None,
 ) -> tuple[StockEventRecord, bool]:
     b = tracker.bucket(source_code)
     cat_map = _get_event_cat()
-    cat = cat_map.get(source_event_id) or cat_map[309]
+    if source_event_id == 0:
+        cat = _NON_NEWS_MARKET_SHOCK_CAT
+    else:
+        cat = cat_map.get(source_event_id) or cat_map[309]
+    resolved_nature = event_nature or (
+        "MARKET_PRICE_SHOCK"
+        if source_event_id == 0 or source_code.upper() == "NSE_MACRO_SECTOR_SHOCKS_LOCAL"
+        else ("EXCHANGE_STRUCTURE_ACTION" if source_event_id >= 376 else "NEWS_OR_FILING_EVENT")
+    )
     sym_u = symbol.strip().upper()
     inst = inst_by_sym.get(sym_u)
 
@@ -620,6 +905,8 @@ def _upsert_normalized_event(
             cash_dividend_per_share=cash_dividend_per_share,
             proxy_surprise_tier="INSUFFICIENT_FINANCIALS" if cat["source_event_group"].startswith("Financial results") else "NOT_APPLICABLE",
             is_forward_upcoming=is_forward,
+            event_nature=resolved_nature,
+            classification_rule_code=classification_rule_code,
         )
         session.add(rec)
         existing_by_dedupe[dedupe_key] = rec
@@ -1117,7 +1404,7 @@ def backfill_official_nse_events(
                         symbol=sym,
                         source_code="NSE_MACRO_SECTOR_SHOCKS_LOCAL",
                         source_external_id=f"SEC_SHOCK_{iid}_{sym}_{td.isoformat()}",
-                        source_event_id=360,
+                        source_event_id=0,
                         headline=hl,
                         announcement_timestamp=None,
                         announcement_date=td,
@@ -1125,11 +1412,13 @@ def backfill_official_nse_events(
                         as_of_cutoff=end_date,
                         impact_direction=dr,
                         event_status="COMPLETED",
-                        classification_confidence=0.95,
+                        classification_confidence=0.98,
                         exposure_relation="SECTOR_INDEX_SHOCK",
                         source_url="https://www.nseindia.com/market-data/live-market-indices",
                         raw_excerpt=hl,
                         extracted_facts={"index_id": iid, "index_1d_return_pct": round(pct, 2)},
+                        event_nature="MARKET_PRICE_SHOCK",
+                        classification_rule_code="V32_MARKET_PRICE_SHOCK_SEPARATED",
                     )
 
     # 6. Multi-Year Official Live NSE Feeds across ALL 13 Event Groups + Forward Calendar

@@ -1136,3 +1136,141 @@ export interface QuantParityAudit {
     parity_ok: boolean;
   }>;
 }
+
+// Track B — Delivery Backfill Coverage & Before/After Experiment Comparison
+export interface QuantExperimentHypothesisSnapshot {
+  experiment_id: string;
+  created_at: string;
+  delivery_sessions_available: number | null;
+  delivery_min_date: string | null;
+  delivery_max_date: string | null;
+  horizon_days: number;
+  entry_basis: string;
+  sample_dates: number;
+  sample_stock_days: number;
+  d1_mean_gross_pct: number | null;
+  d10_mean_gross_pct: number | null;
+  d10_minus_d1_gross_pct: number | null;
+  d10_excess_nifty_gross_pct: number | null;
+  d10_excess_nifty_net_pct: number | null;
+  d10_hit_rate: number | null;
+  newey_west_t_stat: number | null;
+  newey_west_p_value: number | null;
+  fdr_q_value: number | null;
+  rank_ic_mean: number | null;
+  deflated_sharpe_prob: number | null;
+  positive_folds_count: number;
+  total_folds_count: number;
+  verdict: string;
+  policy_scope: string;
+  data_caveat: string | null;
+  folds: QuantWalkForwardFold[];
+}
+
+export interface QuantDeliveryVerificationSample {
+  symbol: string;
+  raw_nse_symbol: string;
+  trade_date: string;
+  source_uri?: string;
+  source_checksum_sha256?: string;
+  raw_traded_qty: number | null;
+  db_traded_qty: number | null;
+  raw_deliv_qty: number | null;
+  db_deliv_qty: number | null;
+  raw_deliv_pct: number | null;
+  db_deliv_pct: number | null;
+  exact_match: boolean;
+}
+
+export interface QuantDeliveryCoverageResponse {
+  summary: {
+    total_universe_constituents: number;
+    total_delivery_rows: number;
+    symbols_with_delivery: number;
+    distinct_delivery_sessions: number;
+    min_delivery_date: string | null;
+    max_delivery_date: string | null;
+    duplicate_symbol_date_pairs: number;
+    invalid_quantity_rows_in_db: number;
+    source_breakdown: Record<string, number>;
+    constituents_complete_ge_98pct: number;
+    constituents_partial_gaps: number;
+    constituents_non_equity_or_no_bars: number;
+    survivorship_limitation: string;
+    independent_verification_passed: number;
+    independent_verification_total: number;
+  };
+  independent_verification_samples: QuantDeliveryVerificationSample[];
+  partial_gap_stocks: Array<{
+    symbol: string;
+    daily_bar_sessions: number;
+    delivery_sessions: number;
+    missing_vs_bars: number;
+    coverage_pct: number;
+    first_bar_date: string | null;
+    first_delivery_date: string | null;
+    status: string;
+  }>;
+  total_rows_in_matrix: number;
+  experiments_count: number;
+  experiments_timeline: Array<{
+    experiment_id: string;
+    created_at: string;
+    total_sessions: number;
+    valid_stock_days: number;
+    delivery_sessions_available: number | null;
+  }>;
+  h09_before_after: QuantExperimentHypothesisSnapshot[];
+  h16_before_after: QuantExperimentHypothesisSnapshot[];
+}
+
+// Track C — Event Classification v3.2 Audit & 57-Source Acquisition Plan
+export interface IntelClassificationV32Audit {
+  audit_version: string;
+  generated_at_utc: string;
+  catalogue_checksum?: string;
+  total_events_audited?: number;
+  total_events_reclassified?: number;
+  reclassified_pct?: number;
+  window_observations_synced?: number;
+  traceable_source_documents_preserved?: number;
+  distinct_412_types_observed_before?: number;
+  distinct_412_types_observed_after?: number;
+  event_nature_breakdown: Record<string, number>;
+  live_event_nature_breakdown?: Record<string, number>;
+  bug_fixes: Array<Record<string, any>>;
+  top_reclassification_transitions?: Array<{ transition: string; count: number }>;
+  coverage_412_summary: {
+    catalogue_total: number;
+    ingestion_status_counts: Record<string, number>;
+    by_group: Record<string, { catalogue_types: number; observed_types: number; observed_events: number; complete_studies: number }>;
+  };
+  source_acquisition_plan: Array<{
+    feed_code: string;
+    event_domain: string;
+    catalogue_ids: number[];
+    event_count: number;
+    recommended_provider: string;
+    official_endpoint: string;
+    historical_depth: string;
+    update_frequency: string;
+    access_status: string;
+    integration_priority: string;
+  }>;
+  precision_review_samples: Array<{
+    event_id: string;
+    symbol: string;
+    reaction_session_date: string | null;
+    source_code: string;
+    headline: string;
+    old_key: string;
+    new_key: string;
+    new_source_event_id: number;
+    event_nature: string;
+    confidence: number;
+    rule_code: string;
+    source_url: string | null;
+    reclassified: boolean;
+    audit_bucket: string;
+  }>;
+}

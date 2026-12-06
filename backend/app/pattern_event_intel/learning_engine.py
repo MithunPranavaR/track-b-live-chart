@@ -1107,7 +1107,13 @@ def build_event_coverage_matrix_412(session: Session) -> dict[str, Any]:
 
     from app.pattern_event_intel.event_engine import _CLASSIFICATION_RULES
 
-    rule_sids = {r[0] for r in _CLASSIFICATION_RULES} | {1, 2, 3, 4, 13, 23, 24, 26, 27, 28, 29, 30, 56, 71, 79, 80, 133, 134, 135, 136, 137, 227, 228, 229, 232, 233, 234, 235, 240, 295, 309, 350, 360, 390, 393, 396, 397, 398, 408, 409}
+    rule_sids = {r[0] for r in _CLASSIFICATION_RULES} | {
+        1, 2, 3, 4, 13, 23, 24, 26, 27, 28, 29, 30, 56, 71, 79, 80,
+        133, 134, 135, 136, 137, 138,
+        223, 224, 225, 226, 227, 228, 229, 232, 233, 234, 235, 236, 237, 238,
+        239, 240, 241, 242, 245, 246,
+        295, 309, 390, 393, 396, 397, 398, 408, 409,
+    }
 
     # Honest source mapping by group
     structured_group_sources = {
@@ -1116,13 +1122,13 @@ def build_event_coverage_matrix_412(session: Session) -> dict[str, Any]:
         "Mergers, acquisitions and restructuring": "CONNECTED_OFFICIAL_NSE (announcements + corporateActions)",
         "Dividend, shareholder entitlement and meeting events": "CONNECTED_OFFICIAL_NSE (corporateActions + board-meetings + announcements)",
         "Fundraising and capital-raising events": "CONNECTED_OFFICIAL_NSE (announcements + event-calendar)",
-        "Debt, loans and credit-related events": "CONNECTED_OFFICIAL_NSE (credit-rating + announcements)",
+        "Debt, loans and credit-related events": "CONNECTED_OFFICIAL_NSE (credit-rating + announcements; issuer-name guarded)",
         "Business operations and commercial developments": "CONNECTED_OFFICIAL_NSE (announcements text classifier)",
         "Management and corporate governance events": "CONNECTED_OFFICIAL_NSE (announcements text classifier)",
-        "Promoter, insider and institutional ownership events": "CONNECTED_OFFICIAL_NSE (SEBI PIT + SAST Reg 29 + bulk/block)",
+        "Promoter, insider and institutional ownership events": "CONNECTED_OFFICIAL_NSE (SEBI PIT + SAST Reg 29 + bulk/block; Reg 31A isolated)",
         "Legal, regulatory and government events": "CONNECTED_OFFICIAL_NSE (announcements text classifier; court/regulator portals NOT_CONFIGURED)",
         "Investor relations and information events": "CONNECTED_OFFICIAL_NSE (announcements + board-meetings forward)",
-        "Industry, sector and macroeconomic events": "PARTIAL_LOCAL_INDEX_SHOCKS (RBI/macro/commodity/CPI external feeds NOT_CONFIGURED)",
+        "Industry, sector and macroeconomic events": "NOT_CONFIGURED (RBI/CPI/WPI/GDP/Fed/FX/commodity feeds NOT_CONFIGURED; local index moves isolated as MARKET_PRICE_SHOCK)",
         "Stock exchange and market-structure events": "CONNECTED_OFFICIAL_NSE (MWPL ban + surveillance + bulk/block + announcements)",
     }
 
@@ -1142,8 +1148,8 @@ def build_event_coverage_matrix_412(session: Session) -> dict[str, Any]:
         learn_tier = best_tier_by_key.get(ckey, "NOT_EVALUABLE") if comp_n > 0 else "NOT_EVALUABLE"
 
         has_rule = sid in rule_sids
-        is_macro_unconn = grp == "Industry, sector and macroeconomic events" and sid not in {350, 360}
-        is_consensus_or_bse = any(k in ckey for k in ("consensus", "beat", "miss", "analyst_upgrade", "analyst_downgrade", "brokerage", "target_price"))
+        is_macro_unconn = grp == "Industry, sector and macroeconomic events"
+        is_consensus_or_bse = any(k in ckey for k in ("consensus", "earnings_surprise", "analyst_recommendation", "research_coverage", "beat", "miss", "brokerage", "target_price"))
 
         if cnt > 0:
             ing_status = "SUPPORTED_AND_OBSERVED"

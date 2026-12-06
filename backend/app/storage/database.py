@@ -1145,6 +1145,29 @@ def _run_schema_migrations(active_engine) -> None:
             qtbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 16, "016_quant_research_lab_and_forward_holdout")
 
+        # Migration v17: Track C Event Quality v3.2 — Separate market price shocks from causal news & log exact classification rule codes
+        v17_additions: dict[str, dict[str, str]] = {
+            "stock_event_records": {
+                "event_nature": "VARCHAR(32) DEFAULT 'NEWS_OR_FILING_EVENT' NOT NULL",
+                "classification_rule_code": "VARCHAR(64)",
+            },
+        }
+        insp17 = inspect(active_engine)
+        existing_tables17 = set(insp17.get_table_names())
+        with active_engine.connect() as conn:
+            for tname, col_map in v17_additions.items():
+                if tname not in existing_tables17:
+                    continue
+                cur_cols = {c["name"] for c in insp17.get_columns(tname)}
+                for cname, ctype in col_map.items():
+                    if cname not in cur_cols:
+                        try:
+                            conn.execute(text(f"ALTER TABLE {tname} ADD COLUMN {cname} {ctype}"))
+                            conn.commit()
+                        except Exception as col_exc:
+                            logger.debug("v17 column note (%s.%s): %s", tname, cname, col_exc)
+        _record_migration_version(active_engine, 17, "017_event_classification_v32_and_audit")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

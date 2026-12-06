@@ -168,12 +168,12 @@ HYPOTHESIS_CATALOGUE: list[dict[str, str]] = [
     },
     {
         "code": "H09_M05_DELIVERY_RATIO_20D",
-        "title": "M05 Delivery Buying — Delivery % vs Own Prior-20D Median (DATA-LIMITED: 29 Sessions Only)",
+        "title": "M05 Delivery Buying — Delivery % vs Own Prior-20D Median (Official NSE History)",
         "category": "METHOD_M01_M12",
-        "policy_scope": "DATA_LIMITED",
+        "policy_scope": "PRODUCTION_ACTIVE",
         "direction_expected": "POSITIVE",
         "mode": "DECILE",
-        "formula_spec": "delivery_pct_t / median(prior_up_to_20d_delivery_pct); ONLY 29 sessions (2026-10-26..2026-12-04) exist in PG16 — historically insufficient!",
+        "formula_spec": "delivery_pct_t / median(prior_up_to_20d_delivery_pct) from official NSE sec_bhavdata_full/MTO reports (strictly causal, zero forward-fill; auto DATA_INSUFFICIENT if <60 sessions).",
     },
     {
         "code": "H10_M06_RS_VS_NIFTY_5D",
@@ -307,6 +307,12 @@ def ensure_pre_registered_hypotheses(session: Session) -> dict[str, QuantHypothe
     created = 0
     for h in HYPOTHESIS_CATALOGUE:
         if h["code"] in existing:
+            # Refresh metadata if a previously DATA_LIMITED hypothesis becomes data-eligible (e.g. Track B H09 backfill)
+            rec_ex = existing[h["code"]]
+            if rec_ex.policy_scope == "DATA_LIMITED" and h["policy_scope"] != "DATA_LIMITED":
+                rec_ex.policy_scope = h["policy_scope"]
+                rec_ex.title = h["title"]
+                created += 1
             continue
         rec = QuantHypothesisRegistry(
             hypothesis_code=h["code"],
@@ -792,10 +798,7 @@ def run_stock_day_decile_study(
         su = sym_e.upper()
         if ckey in pos_event_keys or ptier == "PROXY_POSITIVE_GROWTH":
             pos_event_dates[su].add(rdate)
-        hl_low = (hdl or "").lower()
-        if (scode in {"NSE_INSIDER_PIT_OFFICIAL", "NSE_SAST_REG29_OFFICIAL"} or ckey in {"promoter_stake_increase", "promoter_reclassification"}) and (
-            "acquisition" in hl_low or "buy" in hl_low or "purchase" in hl_low
-        ):
+        if ckey in {"promoter_shareholding_increase", "promoter_open_market_purchase"}:
             promoter_buy_dates[su].add(rdate)
 
     # 6. First pass per stock: compute strictly causal zero-lookahead features & forward returns!
@@ -1067,6 +1070,7 @@ def run_stock_day_decile_study(
     regime_focus = [
         "H01_PROD_SCORE_90PT_TECH",
         "H04_M01_BREAKOUT_CONFIRMED_20D_50D",
+        "H09_M05_DELIVERY_RATIO_20D",
         "H10_M06_RS_VS_NIFTY_5D",
         "H05_M02_PULLBACK_IN_UPTREND_RESEARCH",
         "H18_RES_WEEKLY_REVERSAL_5D",
@@ -1460,7 +1464,14 @@ def run_stock_day_decile_study(
                 ev["deciles"] = dec_list
                 ev["stock_days"] = b["stock_days"]
                 computed_rows[(code, h, basis)] = ev
-                p_pairs.append((code, ev["newey_west_p_value"] if h_spec["policy_scope"] != "DATA_LIMITED" else None))
+                p_pairs.append(
+                    (
+                        code,
+                        ev["newey_west_p_value"]
+                        if (h_spec["policy_scope"] != "DATA_LIMITED" and ev["sample_dates"] >= 60)
+                        else None,
+                    )
+                )
 
             fdr_map = benjamini_hochberg_fdr(p_pairs)
             for h_spec in HYPOTHESIS_CATALOGUE:
@@ -1556,8 +1567,18 @@ def run_stock_day_decile_study(
     for h_spec in HYPOTHESIS_CATALOGUE:
         code = h_spec["code"]
         caveat = None
-        if h_spec["policy_scope"] == "DATA_LIMITED":
-            caveat = f"Only {len(deliv_dates_sorted)} delivery sessions ({deliv_dates_sorted[0]}..{deliv_dates_sorted[-1]}) exist in PG16 — cannot validate historically until multi-year NSE MTO backfill."
+        if h_spec["policy_scope"] == "DATA_LIMITED" or computed_rows[(code, 5, "CLOSE_TO_CLOSE")]["sample_dates"] < 60:
+            caveat = (
+                f"Only {len(deliv_dates_sorted)} delivery sessions "
+                f"({deliv_dates_sorted[0] if deliv_dates_sorted else 'N/A'}..{deliv_dates_sorted[-1] if deliv_dates_sorted else 'N/A'}) "
+                "exist in PG16 — cannot validate historically (<60 sessions)."
+            )
+        elif code == "H09_M05_DELIVERY_RATIO_20D":
+            caveat = (
+                f"Evaluated on {len(deliv_dates_sorted)} official NSE delivery sessions "
+                f"({deliv_dates_sorted[0] if deliv_dates_sorted else 'N/A'}..{deliv_dates_sorted[-1] if deliv_dates_sorted else 'N/A'}); "
+                "strictly causal prior-20D median, zero forward-fill."
+            )
         elif h_spec["policy_scope"] == "RESEARCH_ONLY_POLICY_LOCKED":
             caveat = "Strictly isolated in Research Lab — disabled/context-only in production strategy policy."
         elif h_spec["mode"] == "BINARY":

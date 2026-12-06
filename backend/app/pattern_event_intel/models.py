@@ -256,6 +256,9 @@ class StockEventRecord(Base):
     cash_dividend_per_share: Mapped[float | None] = mapped_column(Float, nullable=True)
     proxy_surprise_tier: Mapped[str] = mapped_column(String(40), default="NOT_APPLICABLE", nullable=False)
     is_forward_upcoming: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # v17 Track C Event Quality v3.2 fields
+    event_nature: Mapped[str] = mapped_column(String(32), default="NEWS_OR_FILING_EVENT", nullable=False)
+    classification_rule_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
 

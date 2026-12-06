@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.pattern_event_intel import PATTERN_EVENT_INTEL_VERSION
 from app.pattern_event_intel.catalogues import load_yaml_configs
+from app.pattern_event_intel.classification_v32 import get_classification_v32_audit_payload
 from app.pattern_event_intel.learning_engine import (
     build_event_coverage_matrix_412,
     build_pattern_coverage_matrix_72,
@@ -404,6 +405,8 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
             "event_anchor_type": ev.event_anchor_type,
             "timing_precision": ev.timing_precision,
             "classification_confidence": ev.classification_confidence,
+            "event_nature": ev.event_nature,
+            "classification_rule_code": ev.classification_rule_code,
             "cash_dividend_per_share": ev.cash_dividend_per_share,
             "proxy_surprise_tier": ev.proxy_surprise_tier,
             "is_forward_upcoming": ev.is_forward_upcoming,
@@ -808,6 +811,22 @@ def get_event_coverage_matrix_412(
 
     return nse_swing_cache.build_http_response(
         request, "intel_coverage", {"sub": "matrix_412", "grp": group or "ALL", "st": status or "ALL"}, _loader,
+        tags={"intel_latest"},
+    )
+
+
+@router.get("/audit/classification-v32")
+def get_classification_audit_v32(request: Request):
+    """Track C Event Quality v3.2 Audit: 4 bug fixes before/after, event_nature split, precision review sample & 57-source plan."""
+    def _loader() -> dict[str, Any]:
+        with SessionLocal() as session:
+            return get_classification_v32_audit_payload(session)
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "intel_coverage",
+        {"sub": "classification_v32", "v": "3.2.0"},
+        _loader,
         tags={"intel_latest"},
     )
 
