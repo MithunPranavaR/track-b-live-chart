@@ -1179,6 +1179,15 @@ def _run_schema_migrations(active_engine) -> None:
             d_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 18, "018_track_d_pit_universe_and_intraday_execution")
 
+        # Migration 19: Track E Multi-Day (1-5 Session) Swing Execution & Portfolio Validation tables
+        for e_tbl in (
+            quant_models.TrackESwingExperiment.__table__,
+            quant_models.TrackESwingTrade.__table__,
+            quant_models.TrackEPortfolioEquityPoint.__table__,
+        ):
+            e_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 19, "019_track_e_multi_day_swing_execution")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

@@ -340,3 +340,128 @@ class PitIntradayExecutionRun(Base):
     summary_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     trades_sample_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class TrackESwingExperiment(Base):
+    """Immutable Track E Multi-Day (1-5 Session) Swing Execution & Portfolio Validation experiment record."""
+
+    __tablename__ = "track_e_swing_experiments"
+    __table_args__ = (
+        Index("ix_track_e_exp_created", "created_at"),
+        Index("ix_track_e_exp_hyp_tier", "hypothesis_code", "coverage_tier", "cost_scenario"),
+    )
+
+    experiment_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    batch_run_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    execution_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="SWING_1_TO_5_SESSION")
+    hypothesis_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    hypothesis_title: Mapped[str] = mapped_column(String(256), nullable=False)
+    entry_methodology: Mapped[str] = mapped_column(String(256), nullable=False)
+    coverage_tier: Mapped[str] = mapped_column(String(48), nullable=False)
+    cost_scenario: Mapped[str] = mapped_column(String(24), nullable=False)  # BASE or CONSERVATIVE
+    broker_profile: Mapped[str] = mapped_column(String(24), nullable=False, default="UPSTOX")
+    initial_capital_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    symbols_eligible: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_candidates: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    filled_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    partial_fills: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unfilled_orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rejected_portfolio_constraints: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    avg_holding_sessions: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    gross_return_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    net_return_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    benchmark_nifty_net_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    excess_vs_nifty_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    statutory_cost_total_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    friction_cost_total_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    win_rate_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    expectancy_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    expectancy_r: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    max_drawdown_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    avg_capital_utilization_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    turnover_multiple: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    newey_west_t_stat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    newey_west_p_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fdr_q_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    deflated_sharpe_prob: Mapped[float | None] = mapped_column(Float, nullable=True)
+    bootstrap_p_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    engineering_verdict: Mapped[str] = mapped_column(String(32), nullable=False, default="ENGINEERING_GO")
+    trading_edge_verdict: Mapped[str] = mapped_column(String(48), nullable=False, default="TRADING_EDGE_NO_GO")
+    git_commit_hash: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    summary_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class TrackESwingTrade(Base):
+    """Auditable multi-day 1-5 session trade ledger (signal/trigger/order/fill/exit timestamps & full costs)."""
+
+    __tablename__ = "track_e_swing_trades"
+    __table_args__ = (
+        Index("ix_track_e_trades_exp", "experiment_id"),
+        Index("ix_track_e_trades_sym_date", "symbol", "entry_date"),
+    )
+
+    trade_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    experiment_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    sector_bucket: Mapped[str] = mapped_column(String(64), nullable=False, default="UNCLASSIFIED")
+    signal_date: Mapped[date] = mapped_column(Date, nullable=False)
+    signal_timestamp_ist: Mapped[str] = mapped_column(String(64), nullable=False)
+    trigger_timestamp_ist: Mapped[str] = mapped_column(String(64), nullable=False)
+    order_timestamp_ist: Mapped[str] = mapped_column(String(64), nullable=False)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    exit_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    exit_timestamp_ist: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    fill_status: Mapped[str] = mapped_column(String(64), nullable=False)  # FULL_FILL, PARTIAL_FILL, UNFILLED_*, CIRCUIT_SKIP, REJECTED_*
+    execution_data_basis: Mapped[str] = mapped_column(String(64), nullable=False)  # GENUINE_15M_INTRADAY or EXECUTION_FALLBACK_DAILY_OHLC_CONSERVATIVE
+    requested_qty: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    filled_qty: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    raw_entry_price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    effective_entry_price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    stop_price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    target_price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    raw_exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    effective_exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    holding_sessions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    overnight_gaps_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    exit_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    same_candle_ambiguous: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    corporate_action_during_hold: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    cash_dividend_tsr_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    settlement_type: Mapped[str] = mapped_column(String(32), nullable=False, default="CNC_DELIVERY_OVERNIGHT")
+    statutory_cost_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    friction_cost_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    gross_pnl_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    net_pnl_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    net_r_multiple: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+
+class TrackEPortfolioEquityPoint(Base):
+    """Daily mark-to-market portfolio equity, cash utilization, open risk & drawdown curve."""
+
+    __tablename__ = "track_e_portfolio_equity"
+    __table_args__ = (
+        UniqueConstraint("experiment_id", "trade_date", name="uq_track_e_eq_exp_date"),
+        Index("ix_track_e_eq_exp", "experiment_id"),
+    )
+
+    point_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    experiment_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    trade_date: Mapped[date] = mapped_column(Date, nullable=False)
+    equity_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    cash_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    deployed_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    utilization_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    open_positions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    open_risk_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    daily_return_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    realized_pnl_cum_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    unrealized_pnl_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    drawdown_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    benchmark_nifty_equity_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    daily_turnover_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)

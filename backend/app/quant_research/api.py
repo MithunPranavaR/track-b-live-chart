@@ -33,6 +33,9 @@ from app.quant_research.models import (
     QuantExperimentRun,
     QuantForwardPaperLog,
     QuantHypothesisRegistry,
+    TrackEPortfolioEquityPoint,
+    TrackESwingExperiment,
+    TrackESwingTrade,
 )
 from app.services.nse_swing.cache_service import nse_swing_cache
 from app.services.nse_swing.models import (
@@ -684,6 +687,60 @@ def get_quant_lab_track_d_integrity(request: Request, response: Response) -> Any
         response,
         key="quant_lab:track_d_integrity",
         tags=["quant_lab", "track_d"],
+        ttl_seconds=300,
+        builder=_build,
+    )
+
+
+@router.get("/track-e-swing")
+def get_quant_lab_track_e_swing(request: Request, response: Response) -> Any:
+    """Serve Track E Multi-Day (1-5 Session) Swing Execution, Portfolio Validation,
+    Walk-Forward Multiple-Testing Results, Effective-Dated Cost Audit & Track D 8-Point Reconciliation."""
+    docs_dir = Path(__file__).resolve().parents[3] / "docs" / "nse_swing"
+
+    def _load_json(fname: str) -> dict[str, Any]:
+        p = docs_dir / fname
+        if not p.exists():
+            return {}
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+
+    def _build() -> dict[str, Any]:
+        cov_audit = _load_json("TRACK_E_DATA_COVERAGE_AUDIT.json")
+        cost_audit = _load_json("TRACK_E_EXECUTION_COST_AUDIT.json")
+        port_report = _load_json("TRACK_E_PORTFOLIO_PARITY_REPORT.json")
+        wf_report = _load_json("TRACK_E_WALK_FORWARD_RESULTS.json")
+
+        with SessionLocal() as s:
+            exp_count = int(s.scalar(select(func.count(TrackESwingExperiment.experiment_id))) or 0)
+            trade_count = int(s.scalar(select(func.count(TrackESwingTrade.trade_id))) or 0)
+            eq_count = int(s.scalar(select(func.count(TrackEPortfolioEquityPoint.point_id))) or 0)
+            latest_batch = s.scalar(
+                select(TrackESwingExperiment.batch_run_id)
+                .order_by(desc(TrackESwingExperiment.created_at))
+                .limit(1)
+            )
+        return {
+            "execution_mode": "SWING_1_TO_5_SESSION",
+            "db_persistence": {
+                "experiments_persisted": exp_count,
+                "trades_persisted": trade_count,
+                "equity_points_persisted": eq_count,
+                "latest_batch_run_id": latest_batch,
+            },
+            "data_coverage_audit": cov_audit,
+            "execution_cost_audit": cost_audit,
+            "portfolio_report": port_report,
+            "walk_forward_results": wf_report,
+        }
+
+    return _cached_json(
+        request,
+        response,
+        key="quant_lab:track_e_swing",
+        tags=["quant_lab", "track_e"],
         ttl_seconds=300,
         builder=_build,
     )

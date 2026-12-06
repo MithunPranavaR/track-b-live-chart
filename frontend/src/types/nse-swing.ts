@@ -1399,3 +1399,127 @@ export interface QuantTrackDIntegrityResponse {
     }>;
   };
 }
+
+export interface TrackESwingExperimentSummary {
+  experiment_id: string;
+  execution_mode: string;
+  hypothesis_code: string;
+  hypothesis_title: string;
+  entry_methodology: string;
+  coverage_tier: string;
+  cost_scenario: string;
+  broker_profile: string;
+  initial_capital_inr: number;
+  start_date: string;
+  end_date: string;
+  symbols_eligible: number;
+  total_candidates: number;
+  filled_trades: number;
+  partial_fills: number;
+  unfilled_orders: number;
+  circuit_halt_skips: number;
+  rejected_portfolio_constraints: number;
+  rejection_breakdown: Record<string, number>;
+  opportunity_cost_counterfactual_mean_net_pct: number | null;
+  avg_holding_sessions: number;
+  holding_period_path_counts: Record<string, number>;
+  overnight_trades_count: number;
+  exit_reason_counts: Record<string, number>;
+  execution_data_basis_counts: Record<string, number>;
+  settlement_type_counts: Record<string, number>;
+  same_candle_ambiguous_count: number;
+  corporate_action_affected_trades: number;
+  cash_dividend_tsr_total_inr: number;
+  gross_return_pct: number;
+  net_return_pct: number;
+  benchmark_nifty_net_pct: number;
+  excess_vs_nifty_pct: number;
+  statutory_cost_total_inr: number;
+  friction_cost_total_inr: number;
+  all_in_cost_total_inr: number;
+  avg_all_in_cost_bps: number;
+  win_rate_pct: number;
+  profit_factor: number | null;
+  expectancy_inr: number;
+  expectancy_r: number;
+  max_drawdown_pct: number;
+  max_drawdown_duration_sessions: number;
+  avg_capital_utilization_pct: number;
+  turnover_multiple: number;
+  sector_exposure: Array<{ sector: string; position_days: number; share_pct: number }>;
+  newey_west_t_stat: number | null;
+  newey_west_p_value: number | null;
+  fdr_q_value: number | null;
+  deflated_sharpe_prob: number | null;
+  bootstrap: {
+    n_days: number;
+    block_length: number;
+    n_resamples: number;
+    observed_mean_daily_pct: number;
+    ci95_low_pct: number | null;
+    ci95_high_pct: number | null;
+    bootstrap_p_value_gt_zero: number | null;
+  };
+  walk_forward_folds: Array<{
+    fold_index: number;
+    purge_gap_sessions_before: number;
+    start_date: string;
+    end_date: string;
+    sessions: number;
+    filled_trades: number;
+    win_rate_pct: number;
+    portfolio_net_return_pct: number;
+    benchmark_nifty_return_pct: number;
+    excess_vs_nifty_pct: number;
+    max_drawdown_pct: number;
+    positive_net: boolean;
+  }>;
+  positive_folds_count: number;
+  total_folds_count: number;
+  engineering_verdict: string;
+  trading_edge_verdict: string;
+  git_commit_hash: string;
+  config_hash: string;
+  equity_curve_preview: Array<{
+    trade_date: string;
+    equity_inr: number;
+    benchmark_nifty_equity_inr: number;
+    drawdown_pct: number;
+    utilization_pct: number;
+    open_positions: number;
+  }>;
+  sample_trades: Array<Record<string, any>>;
+}
+
+export interface QuantTrackESwingResponse {
+  execution_mode: string;
+  db_persistence: {
+    experiments_persisted: number;
+    trades_persisted: number;
+    equity_points_persisted: number;
+    latest_batch_run_id: string | null;
+  };
+  data_coverage_audit: Record<string, any>;
+  execution_cost_audit: Record<string, any>;
+  portfolio_report: {
+    batch_run_id?: string;
+    execution_mode?: string;
+    git_commit_hash?: string;
+    engineering_verdict?: string;
+    trading_edge_verdict?: string;
+    total_experiments_persisted?: number;
+    prohibited_executable_methods_blocked?: string[];
+    permitted_entry_methods?: string[];
+    canonical_portfolio_constraints?: Record<string, any>;
+    experiments?: TrackESwingExperimentSummary[];
+  };
+  walk_forward_results: {
+    multiple_testing_method?: string;
+    purge_gap_sessions?: number;
+    total_trials_evaluated?: number;
+    trials_clearing_all_gates?: number;
+    overall_trading_edge_verdict?: string;
+    holdout_disclosure?: string;
+    results_table?: Array<Record<string, any>>;
+  };
+}

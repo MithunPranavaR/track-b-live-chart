@@ -1,4 +1,4 @@
-import { defineConfig, createLogger } from 'vite';
+import { defineConfig, createLogger, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const logger = createLogger();
@@ -15,23 +15,25 @@ logger.error = (msg, options) => {
   originalError(msg, options);
 };
 
-const API_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000';
-const WS_TARGET = API_TARGET.replace(/^http/, 'ws');
-
-export default defineConfig({
-  customLogger: logger,
-  plugins: [react()],
-  server: {
-    proxy: {
-      '/api': {
-        target: API_TARGET,
-        changeOrigin: true,
-      },
-      '/ws': {
-        target: WS_TARGET,
-        ws: true,
-        changeOrigin: true,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', '');
+  const apiTarget = env.VITE_API_TARGET || 'http://127.0.0.1:8000';
+  const wsTarget = apiTarget.replace(/^http/, 'ws');
+  return {
+    customLogger: logger,
+    plugins: [react()],
+    server: {
+      proxy: {
+        '/api': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
+        '/ws': {
+          target: wsTarget,
+          ws: true,
+          changeOrigin: true,
+        },
       },
     },
-  },
+  };
 });

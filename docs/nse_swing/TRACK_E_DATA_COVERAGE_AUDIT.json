@@ -1,0 +1,779 @@
+{
+  "generated_at_utc": "2026-12-06T19:14:39.699386+00:00",
+  "track_d_reconciliation_8_points": {
+    "1_membership_interval_discrepancy": {
+      "interim_log_count": 1074,
+      "final_report_and_postgresql_count": 857,
+      "postgresql_reconciliation_rows": 7610,
+      "postgresql_identity_rows": 931,
+      "intervals_by_index": {
+        "NIFTY_50": 61,
+        "NIFTY_AUTO": 19,
+        "NIFTY_BANK": 15,
+        "NIFTY_FINANCIAL_SERVICES": 25,
+        "NIFTY_IT": 11,
+        "NIFTY_METAL": 25,
+        "NIFTY_MIDCAP_150": 205,
+        "NIFTY_NEXT_50": 89,
+        "NIFTY_PHARMA": 25,
+        "NIFTY_SMALLCAP_250": 382
+      },
+      "root_cause_explanation": "Resolved & SQL-verified: Real PostgreSQL `pit_index_membership_history` count is exactly 857. The interim log figure (1,074) came from Run #1 before monthly snapshot deduplication/coalescing merged contiguous monthly spans for NIFTY_50/BANK/FIN_SERVICES/IT/NEXT_50 into minimal non-overlapping effective-dated intervals on Run #2 (which fixed the Nifty 50 max_resolved_count=54 overlap bug)."
+    },
+    "2_nifty_next_50_unreconciled_116": {
+      "index_code": "NIFTY_NEXT_50",
+      "total_sessions": 761,
+      "unreconciled_sessions": 116,
+      "status_counts": {
+        "SOURCE_VERIFIED_PIT": 645,
+        "PARTIAL_UNRECONCILED": 116
+      },
+      "min_resolved_unreconciled": 44,
+      "max_resolved_unreconciled": 54,
+      "contiguous_unreconciled_spans": [
+        {
+          "start_date": "2024-03-01",
+          "end_date": "2024-03-27",
+          "sessions": 18,
+          "expected_count": 50,
+          "resolved_count": 45,
+          "status": "PARTIAL_UNRECONCILED"
+        },
+        {
+          "start_date": "2025-09-01",
+          "end_date": "2025-09-29",
+          "sessions": 21,
+          "expected_count": 50,
+          "resolved_count": 46,
+          "status": "PARTIAL_UNRECONCILED"
+        },
+        {
+          "start_date": "2026-03-02",
+          "end_date": "2026-03-27",
+          "sessions": 18,
+          "expected_count": 50,
+          "resolved_count": 44,
+          "status": "PARTIAL_UNRECONCILED"
+        },
+        {
+          "start_date": "2026-04-01",
+          "end_date": "2026-05-29",
+          "sessions": 39,
+          "expected_count": 50,
+          "resolved_count": 54,
+          "status": "PARTIAL_UNRECONCILED"
+        },
+        {
+          "start_date": "2026-09-01",
+          "end_date": "2026-09-29",
+          "sessions": 20,
+          "expected_count": 50,
+          "resolved_count": 45,
+          "status": "PARTIAL_UNRECONCILED"
+        }
+      ],
+      "total_spans": 5,
+      "retention_policy": "EXPLICITLY_RETAINED_AS_PARTIAL_UNRECONCILED \u2014 excluded from Strict-Coverage research sample; included only in Broad Reconstructed sensitivity sample with visible caveat."
+    },
+    "3_nifty_metal_unreconciled_344": {
+      "index_code": "NIFTY_METAL",
+      "total_sessions": 761,
+      "unreconciled_sessions": 344,
+      "status_counts": {
+        "PARTIAL_UNRECONCILED": 344,
+        "RECONSTRUCTED_OFFICIAL_CIRCULARS": 417
+      },
+      "min_resolved_unreconciled": 23,
+      "max_resolved_unreconciled": 23,
+      "contiguous_unreconciled_spans": [
+        {
+          "start_date": "2023-11-10",
+          "end_date": "2025-03-27",
+          "sessions": 344,
+          "expected_count": 15,
+          "resolved_count": 23,
+          "status": "PARTIAL_UNRECONCILED"
+        }
+      ],
+      "total_spans": 1,
+      "retention_policy": "EXPLICITLY_RETAINED_AS_PARTIAL_UNRECONCILED \u2014 excluded from Strict-Coverage research sample; included only in Broad Reconstructed sensitivity sample with visible caveat."
+    },
+    "4_removed_delisted_11_without_ohlcv": {
+      "total_historical_removed_members": 120,
+      "genuine_removed_equities_total": 113,
+      "recovered_with_genuine_upstox_1d_bars": 109,
+      "genuine_equity_recovery_rate_pct": 96.46,
+      "unrecovered_total_count": 11,
+      "unrecovered_genuine_delisted_or_merged_count": 4,
+      "unrecovered_nse_demerger_placeholder_dummies_count": 7,
+      "genuine_delisted_or_merged_list": [
+        {
+          "symbol": "GSPL",
+          "isin": null,
+          "company_name": "Gujarat State Petronet Ltd.",
+          "indices": [
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2026-05-11",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        },
+        {
+          "symbol": "ISEC",
+          "isin": null,
+          "company_name": "ICICI Securities Ltd.",
+          "indices": [
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2025-03-20",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        },
+        {
+          "symbol": "JBCHEPHARM",
+          "isin": null,
+          "company_name": "J.B. Chemicals & Pharmaceuticals Ltd.",
+          "indices": [
+            "NIFTY_PHARMA",
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2026-07-16",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        },
+        {
+          "symbol": "TV18BRDCST",
+          "isin": null,
+          "company_name": "TV18 Broadcast Ltd.",
+          "indices": [
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2024-10-15",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        }
+      ],
+      "nse_demerger_dummies_list": [
+        {
+          "symbol": "DUMMYHDLVR",
+          "isin": null,
+          "company_name": "DUMMYHDLVR",
+          "indices": [
+            "NIFTY_50"
+          ],
+          "effective_start": "2025-12-01",
+          "effective_end": "2026-01-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYSIEMS",
+          "isin": null,
+          "company_name": "DUMMYSIEMS",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2025-04-01",
+          "effective_end": "2025-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYTATAM",
+          "isin": null,
+          "company_name": "DUMMYTATAM",
+          "indices": [
+            "NIFTY_50"
+          ],
+          "effective_start": "2025-10-01",
+          "effective_end": "2025-10-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL1",
+          "isin": null,
+          "company_name": "DUMMYVEDL1",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL2",
+          "isin": null,
+          "company_name": "DUMMYVEDL2",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL3",
+          "isin": null,
+          "company_name": "DUMMYVEDL3",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL4",
+          "isin": null,
+          "company_name": "DUMMYVEDL4",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        }
+      ],
+      "unrecovered_members_list": [
+        {
+          "symbol": "DUMMYHDLVR",
+          "isin": null,
+          "company_name": "DUMMYHDLVR",
+          "indices": [
+            "NIFTY_50"
+          ],
+          "effective_start": "2025-12-01",
+          "effective_end": "2026-01-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYSIEMS",
+          "isin": null,
+          "company_name": "DUMMYSIEMS",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2025-04-01",
+          "effective_end": "2025-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYTATAM",
+          "isin": null,
+          "company_name": "DUMMYTATAM",
+          "indices": [
+            "NIFTY_50"
+          ],
+          "effective_start": "2025-10-01",
+          "effective_end": "2025-10-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL1",
+          "isin": null,
+          "company_name": "DUMMYVEDL1",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL2",
+          "isin": null,
+          "company_name": "DUMMYVEDL2",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL3",
+          "isin": null,
+          "company_name": "DUMMYVEDL3",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "DUMMYVEDL4",
+          "isin": null,
+          "company_name": "DUMMYVEDL4",
+          "indices": [
+            "NIFTY_NEXT_50"
+          ],
+          "effective_start": "2026-04-01",
+          "effective_end": "2026-05-31",
+          "category": "NSE_DEMERGER_PLACEHOLDER_DUMMY",
+          "limitation_reason": "Temporary NSE SPOS demerger placeholder symbol (non-tradable index weight placeholder during demerger window)."
+        },
+        {
+          "symbol": "GSPL",
+          "isin": null,
+          "company_name": "Gujarat State Petronet Ltd.",
+          "indices": [
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2026-05-11",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        },
+        {
+          "symbol": "ISEC",
+          "isin": null,
+          "company_name": "ICICI Securities Ltd.",
+          "indices": [
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2025-03-20",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        },
+        {
+          "symbol": "JBCHEPHARM",
+          "isin": null,
+          "company_name": "J.B. Chemicals & Pharmaceuticals Ltd.",
+          "indices": [
+            "NIFTY_PHARMA",
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2026-07-16",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        },
+        {
+          "symbol": "TV18BRDCST",
+          "isin": null,
+          "company_name": "TV18 Broadcast Ltd.",
+          "indices": [
+            "NIFTY_SMALLCAP_250"
+          ],
+          "effective_start": "2023-11-10",
+          "effective_end": "2024-10-15",
+          "category": "GENUINE_DELISTED_OR_MERGED_EQUITY",
+          "limitation_reason": "Delisted/merged equity lacking active NSE_EQ|ISIN key on Upstox historical API \u2014 retained explicitly as residual survivorship limitation."
+        }
+      ]
+    },
+    "5_per_symbol_15m_date_coverage_distribution": {
+      "total_universe_constituents": 501,
+      "session_depth_buckets": {
+        "reit_excluded_0_sessions": 3,
+        "short_1_to_59_sessions": 1,
+        "common_3m_60_to_99_sessions": 334,
+        "medium_100_to_199_sessions": 98,
+        "full_12m_ge_200_sessions": 65
+      },
+      "eligible_equity_session_quantiles": {
+        "eligible_equities_count": 498,
+        "min_sessions": 6,
+        "p10_sessions": 64,
+        "p25_sessions": 75,
+        "median_sessions": 89,
+        "p75_sessions": 108,
+        "p90_sessions": 260,
+        "max_sessions": 298
+      },
+      "short_history_new_listings": [
+        {
+          "symbol": "HEGRAPHITE",
+          "sessions": 6,
+          "min_date": "2026-11-27",
+          "max_date": "2026-12-04",
+          "total_bars": 149
+        }
+      ]
+    },
+    "6_why_only_65_equities_have_12m_15m_history": {
+      "strict_12m_count": 65,
+      "reason": "Intentional API-budget tiering in Track D: Upstox v3 `minutes/15` caps each request at <=25 calendar days (~16 chunks/year/stock = ~8,000 calls for 500 stocks/yr). Track D acquired full 12-month depth (2025-12-01..2026-12-04) for the 65 liquid core equities (Nifty 50 + Nifty Bank + Nifty IT) and 3-month depth (2026-09-01..2026-12-04) across all 498 eligible equities (2,706/2,706 chunks succeeded, 0 failures)."
+    },
+    "7_orb_study_observation_period_comparability": {
+      "comparable_observation_periods": false,
+      "finding": "Track D's 497-symbol ORB study combined 65 liquid core symbols (~248 sessions, 12 months) with ~432 broader equities (~65-110 sessions, 3+ months).",
+      "headline_all_497_unbalanced": {
+        "symbols": 497,
+        "sessions_evaluated": 43162,
+        "filled_trades": 14432,
+        "net_return_mean_pct": -0.1888
+      },
+      "remediation_in_track_e": "Track E strictly separates STRICT_PIT_VERIFIED_12M_CORE (uniform 12m) from RECONSTRUCTED_COMMON_3M_498 (uniform 3m)."
+    },
+    "8_corporate_actions_exhaustive_split_bonus_audit": {
+      "total_corporate_actions_in_window": 1931,
+      "counts_by_event_type": {
+        "bonus_issue": 44,
+        "demerger": 7,
+        "final_dividend": 1034,
+        "interim_dividend": 758,
+        "rights_issue": 12,
+        "special_dividend": 42,
+        "stock_split": 34
+      },
+      "track_d_sample_tested": "6/6 sample examples (3 bonus + 3 split)",
+      "track_e_exhaustive_splits_and_bonuses_total": 78,
+      "exhaustive_continuous_adjusted": 78,
+      "exhaustive_discontinuity_flagged": 0,
+      "exhaustive_no_bars_around_ex_date": 0,
+      "discontinuity_flagged_events": [],
+      "no_bars_around_ex_date_events": [],
+      "sample_verified_splits_and_bonuses": [
+        {
+          "symbol": "CONCORDBIO",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-11-04",
+          "prev_trade_date": "2026-11-03",
+          "ex_trade_date": "2026-11-04",
+          "prev_close": 614.0,
+          "ex_open": 608.0,
+          "ex_close": 655.5,
+          "overnight_gap_pct": -0.98,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "ZFCVINDIA",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-06-24",
+          "prev_trade_date": "2026-06-23",
+          "ex_trade_date": "2026-06-24",
+          "prev_close": 2682.0,
+          "ex_open": 2814.0,
+          "ex_close": 2660.0,
+          "overnight_gap_pct": 4.92,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 5:1"
+        },
+        {
+          "symbol": "BRIGADE",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-06-17",
+          "prev_trade_date": "2026-06-16",
+          "ex_trade_date": "2026-06-17",
+          "prev_close": 540.2,
+          "ex_open": 559.7,
+          "ex_close": 565.85,
+          "overnight_gap_pct": 3.61,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:3"
+        },
+        {
+          "symbol": "CUB",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-06-12",
+          "prev_trade_date": "2026-06-11",
+          "ex_trade_date": "2026-06-12",
+          "prev_close": 192.6,
+          "ex_open": 197.4,
+          "ex_close": 201.7,
+          "overnight_gap_pct": 2.49,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:3"
+        },
+        {
+          "symbol": "TRENT",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-06-04",
+          "prev_trade_date": "2026-06-03",
+          "ex_trade_date": "2026-06-04",
+          "prev_close": 2838.5,
+          "ex_open": 2830.0,
+          "ex_close": 2837.6,
+          "overnight_gap_pct": -0.3,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:2"
+        },
+        {
+          "symbol": "ANANDRATHI",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-06-03",
+          "prev_trade_date": "2026-06-02",
+          "ex_trade_date": "2026-06-03",
+          "prev_close": 1769.6,
+          "ex_open": 1779.8,
+          "ex_close": 1785.2,
+          "overnight_gap_pct": 0.58,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "LICI",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-05-29",
+          "prev_trade_date": "2026-05-27",
+          "ex_trade_date": "2026-05-29",
+          "prev_close": 415.0,
+          "ex_open": 417.6,
+          "ex_close": 411.35,
+          "overnight_gap_pct": 0.63,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "IRB",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-03-30",
+          "prev_trade_date": "2026-03-27",
+          "ex_trade_date": "2026-03-30",
+          "prev_close": 20.46,
+          "ex_open": 20.56,
+          "ex_close": 22.14,
+          "overnight_gap_pct": 0.49,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "ECLERX",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-03-13",
+          "prev_trade_date": "2026-03-12",
+          "ex_trade_date": "2026-03-13",
+          "prev_close": 1575.9,
+          "ex_open": 1571.1,
+          "ex_close": 1576.6,
+          "overnight_gap_pct": -0.3,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "CUPID",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-03-09",
+          "prev_trade_date": "2026-03-06",
+          "ex_trade_date": "2026-03-09",
+          "prev_close": 80.45,
+          "ex_open": 82.0,
+          "ex_close": 91.6,
+          "overnight_gap_pct": 1.93,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 4:1"
+        },
+        {
+          "symbol": "AIIL",
+          "event_type": "bonus_issue",
+          "ex_date": "2026-01-13",
+          "prev_trade_date": "2026-01-12",
+          "ex_trade_date": "2026-01-13",
+          "prev_close": 619.7,
+          "ex_open": 650.1,
+          "ex_close": 667.9,
+          "overnight_gap_pct": 4.91,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 4:1"
+        },
+        {
+          "symbol": "LALPATHLAB",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-12-19",
+          "prev_trade_date": "2025-12-18",
+          "ex_trade_date": "2025-12-19",
+          "prev_close": 1396.8,
+          "ex_open": 1381.6,
+          "ex_close": 1391.6,
+          "overnight_gap_pct": -1.09,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "HDFCAMC",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-11-26",
+          "prev_trade_date": "2025-11-25",
+          "ex_trade_date": "2025-11-26",
+          "prev_close": 2668.0,
+          "ex_open": 2682.0,
+          "ex_close": 2679.0,
+          "overnight_gap_pct": 0.52,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "PIDILITIND",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-09-23",
+          "prev_trade_date": "2025-09-22",
+          "ex_trade_date": "2025-09-23",
+          "prev_close": 1519.0,
+          "ex_open": 1534.0,
+          "ex_close": 1489.3,
+          "overnight_gap_pct": 0.99,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "GODFRYPHLP",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-09-16",
+          "prev_trade_date": "2025-09-15",
+          "ex_trade_date": "2025-09-16",
+          "prev_close": 3409.0,
+          "ex_open": 3501.0,
+          "ex_close": 3644.0,
+          "overnight_gap_pct": 2.7,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 2:1"
+        },
+        {
+          "symbol": "PATANJALI",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-09-11",
+          "prev_trade_date": "2025-09-10",
+          "ex_trade_date": "2025-09-11",
+          "prev_close": 600.6,
+          "ex_open": 602.7,
+          "ex_close": 598.9,
+          "overnight_gap_pct": 0.35,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 2:1"
+        },
+        {
+          "symbol": "HDFCBANK",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-08-26",
+          "prev_trade_date": "2025-08-25",
+          "ex_trade_date": "2025-08-26",
+          "prev_close": 982.0,
+          "ex_open": 979.5,
+          "ex_close": 973.4,
+          "overnight_gap_pct": -0.25,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        },
+        {
+          "symbol": "KARURVYSYA",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-08-26",
+          "prev_trade_date": "2025-08-25",
+          "ex_trade_date": "2025-08-26",
+          "prev_close": 219.95,
+          "ex_open": 229.95,
+          "ex_close": 216.1,
+          "overnight_gap_pct": 4.55,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:5"
+        },
+        {
+          "symbol": "TVSMOTOR",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-08-25",
+          "prev_trade_date": "2025-08-22",
+          "ex_trade_date": "2025-08-25",
+          "prev_close": 3294.6,
+          "ex_open": 3310.0,
+          "ex_close": 3284.7,
+          "overnight_gap_pct": 0.47,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Scheme Of Arrangement - Bonus Ncrps 4:1"
+        },
+        {
+          "symbol": "NESTLEIND",
+          "event_type": "bonus_issue",
+          "ex_date": "2025-08-08",
+          "prev_trade_date": "2025-08-07",
+          "ex_trade_date": "2025-08-08",
+          "prev_close": 1117.3,
+          "ex_open": 1122.0,
+          "ex_close": 1096.5,
+          "overnight_gap_pct": 0.42,
+          "continuity_verified": true,
+          "status": "CONTINUOUS_ADJUSTED",
+          "headline": "Bonus 1:1"
+        }
+      ]
+    }
+  },
+  "research_cohort_separation": {
+    "strict_coverage_sample": {
+      "cohort_id": "STRICT_PIT_VERIFIED_12M_CORE",
+      "indices_included": [
+        "NIFTY_50",
+        "NIFTY_BANK",
+        "NIFTY_FINANCIAL_SERVICES",
+        "NIFTY_IT"
+      ],
+      "pit_qualification": "100% SOURCE_VERIFIED_PIT (761/761 sessions from official 37-month NiftyIndices archives)",
+      "intraday_15m_window": "2025-12-01..2026-12-04",
+      "symbols_count": 65,
+      "uniform_observation_window": true
+    },
+    "broad_reconstructed_sensitivity_sample": {
+      "cohort_id": "RECONSTRUCTED_COMMON_3M_498",
+      "indices_included": [
+        "NIFTY_50",
+        "NIFTY_BANK",
+        "NIFTY_FINANCIAL_SERVICES",
+        "NIFTY_IT",
+        "NIFTY_AUTO",
+        "NIFTY_MIDCAP_150",
+        "NIFTY_PHARMA",
+        "NIFTY_SMALLCAP_250",
+        "NIFTY_METAL",
+        "NIFTY_NEXT_50"
+      ],
+      "reconstructed_circular_indices": [
+        "NIFTY_AUTO",
+        "NIFTY_MIDCAP_150",
+        "NIFTY_PHARMA",
+        "NIFTY_SMALLCAP_250"
+      ],
+      "partial_unreconciled_indices": [
+        "NIFTY_METAL",
+        "NIFTY_NEXT_50"
+      ],
+      "pit_qualification": "MIXED: 4 SOURCE_VERIFIED_PIT + 4 RECONSTRUCTED_OFFICIAL_CIRCULARS + 2 PARTIAL_UNRECONCILED",
+      "intraday_15m_window": "2026-09-01..2026-12-04",
+      "symbols_count": 497,
+      "uniform_observation_window": true,
+      "caveat": "Sensitivity sample only; includes circular-reconstructed & partial-unreconciled indices plus 3-month intraday depth."
+    },
+    "full_3y_pit_daily_fallback_sample": {
+      "cohort_id": "FULL_3Y_PIT_DAILY_FALLBACK",
+      "pit_window": "2024-09-02..2026-12-04",
+      "symbols_count": 607,
+      "intraday_limitation": "Uses genuine 15m bars wherever stored and explicitly flags EXECUTION_FALLBACK_DAILY_OHLC_CONSERVATIVE on earlier sessions without 15m history (NEVER fabricates intraday candles)."
+    }
+  }
+}

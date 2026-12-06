@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Database, Layers, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Database, Layers, RefreshCw, ShieldAlert, TrendingUp } from 'lucide-react';
 import {
   getQuantLabCostDrag,
   getQuantLabDeciles,
@@ -10,6 +10,7 @@ import {
   getQuantLabParityAudit,
   getQuantLabRegimeMatrix,
   getQuantLabTrackDIntegrity,
+  getQuantLabTrackESwing,
   postQuantLabSnapshotForwardLog,
 } from '../../lib/nse-swing-api';
 import type {
@@ -22,9 +23,11 @@ import type {
   QuantParityAudit,
   QuantRegimeRow,
   QuantTrackDIntegrityResponse,
+  QuantTrackESwingResponse,
+  TrackESwingExperimentSummary,
 } from '../../types/nse-swing';
 
-type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log' | 'delivery_trust' | 'track_d';
+type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log' | 'delivery_trust' | 'track_d' | 'track_e';
 
 const fmtPct = (v: number | null | undefined, digits = 2) => {
   if (v == null || Number.isNaN(v)) return '—';
@@ -80,6 +83,10 @@ export const QuantResearchLabPanel: React.FC = () => {
   const [deliveryCov, setDeliveryCov] = useState<QuantDeliveryCoverageResponse | null>(null);
   const [trackD, setTrackD] = useState<QuantTrackDIntegrityResponse | null>(null);
   const [showAllPitRows, setShowAllPitRows] = useState(false);
+  const [trackE, setTrackE] = useState<QuantTrackESwingResponse | null>(null);
+  const [selectedTrackEExpId, setSelectedTrackEExpId] = useState<string | null>(null);
+  const [trackETierFilter, setTrackETierFilter] = useState<string>('ALL');
+  const [trackECostFilter, setTrackECostFilter] = useState<string>('ALL');
 
   const [fwdRows, setFwdRows] = useState<QuantForwardLogRow[]>([]);
   const [fwdTotal, setFwdTotal] = useState(0);
@@ -141,8 +148,34 @@ export const QuantResearchLabPanel: React.FC = () => {
       getQuantLabDeliveryCoverage().then(setDeliveryCov).catch(() => {});
     } else if (section === 'track_d' && !trackD) {
       getQuantLabTrackDIntegrity().then(setTrackD).catch(() => {});
+    } else if (section === 'track_e' && !trackE) {
+      getQuantLabTrackESwing()
+        .then((res) => {
+          setTrackE(res);
+          const exps = res.portfolio_report?.experiments || [];
+          if (exps.length > 0) {
+            setSelectedTrackEExpId(exps[0].experiment_id);
+          }
+        })
+        .catch(() => {});
     }
-  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity, deliveryCov, trackD]);
+  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity, deliveryCov, trackD, trackE]);
+
+  const trackEExperiments = useMemo(() => {
+    const all = trackE?.portfolio_report?.experiments || [];
+    return all.filter(
+      (e) =>
+        (trackETierFilter === 'ALL' || e.coverage_tier === trackETierFilter) &&
+        (trackECostFilter === 'ALL' || e.cost_scenario === trackECostFilter)
+    );
+  }, [trackE, trackETierFilter, trackECostFilter]);
+
+  const activeTrackEExp: TrackESwingExperimentSummary | null = useMemo(() => {
+    const all = trackE?.portfolio_report?.experiments || [];
+    if (all.length === 0) return null;
+    const found = all.find((e) => e.experiment_id === selectedTrackEExpId);
+    return found || trackEExperiments[0] || all[0];
+  }, [trackE, selectedTrackEExpId, trackEExperiments]);
 
   const sortedDeciles = useMemo(() => {
     return [...deciles].sort((a, b) => (b.d10_minus_d1_gross_pct ?? -999) - (a.d10_minus_d1_gross_pct ?? -999));
@@ -278,6 +311,7 @@ export const QuantResearchLabPanel: React.FC = () => {
             ['forward_log', '5. Forward Holdout & Parity', CheckCircle2],
             ['delivery_trust', '6. Delivery Trust & H09/H16', Database],
             ['track_d', '7. PIT Universe & 15m ORB/VWAP', Activity],
+            ['track_e', '8. Multi-Day Swing Execution & Portfolio Validation', TrendingUp],
           ] as const).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -1198,6 +1232,379 @@ export const QuantResearchLabPanel: React.FC = () => {
                   <strong>PIT Disclosure:</strong> {trackD.pit_universe.survivorship_disclosure}
                 </p>
               </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* SECTION 8: TRACK E — MULTI-DAY (1-5 SESSION) SWING EXECUTION & PORTFOLIO VALIDATION */}
+      {section === 'track_e' && (
+        <div className="space-y-4">
+          {!trackE ? (
+            <div className="nse-panel p-4 text-xs font-mono text-slate-400">
+              Loading Track E Multi-Day (1–5 Session) Swing Execution &amp; Portfolio Validation Audit…
+            </div>
+          ) : (
+            <>
+              {/* Dual Verdict & Governance Header */}
+              <div className="nse-panel p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">
+                      Track E — Multi-Day Swing Execution &amp; Portfolio Validation ({trackE.execution_mode})
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Canonical paper-only portfolio limits: max 3 concurrent, 0.35% risk/trade, 1.0% open risk, ≥25% cash reserve, max 30% position, max 1/sector, 1–5 session hold, ZERO ATR, no averaging down, no stop widening.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                    <span className="px-2 py-1 rounded border bg-emerald-500/15 text-emerald-300 border-emerald-500/35">
+                      Engineering: {trackE.portfolio_report.engineering_verdict || 'ENGINEERING_GO'}
+                    </span>
+                    <span
+                      className={`px-2 py-1 rounded border ${
+                        trackE.portfolio_report.trading_edge_verdict === 'DISCOVERY_PASS_AWAITING_FORWARD'
+                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                          : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                      }`}
+                    >
+                      Trading Edge: {trackE.portfolio_report.trading_edge_verdict || 'TRADING_EDGE_NO_GO'}
+                    </span>
+                    <span className="px-2 py-1 rounded border bg-slate-800 text-slate-300 border-slate-700">
+                      PG16: {trackE.db_persistence.experiments_persisted} Exps · {trackE.db_persistence.trades_persisted.toLocaleString()} Trades · {trackE.db_persistence.equity_points_persisted.toLocaleString()} Eq Pts
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                  <select
+                    value={trackETierFilter}
+                    onChange={(e) => setTrackETierFilter(e.target.value)}
+                    className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+                    aria-label="Coverage Tier"
+                  >
+                    <option value="ALL">All Coverage Tiers</option>
+                    <option value="STRICT_PIT_VERIFIED_12M_CORE">Strict 12M Source-Verified Core (65)</option>
+                    <option value="RECONSTRUCTED_COMMON_3M_498">Broad 3M Reconstructed Sensitivity (497)</option>
+                    <option value="FULL_3Y_PIT_DAILY_FALLBACK">Full 3Y PIT (Daily Fallback Flagged)</option>
+                  </select>
+                  <select
+                    value={trackECostFilter}
+                    onChange={(e) => setTrackECostFilter(e.target.value)}
+                    className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+                    aria-label="Cost Scenario"
+                  >
+                    <option value="ALL">Both Cost Scenarios</option>
+                    <option value="BASE">BASE All-In Cost</option>
+                    <option value="CONSERVATIVE">CONSERVATIVE All-In Cost</option>
+                  </select>
+                  <span className="text-slate-400">
+                    Trials tested (BH-FDR &amp; DSR adjusted): <strong className="text-white">{trackE.walk_forward_results.total_trials_evaluated ?? 0}</strong> · Clearing all gates:{' '}
+                    <strong className="text-rose-300">{trackE.walk_forward_results.trials_clearing_all_gates ?? 0}</strong> · Purge: {trackE.walk_forward_results.purge_gap_sessions ?? 5}d
+                  </span>
+                </div>
+              </div>
+
+              {/* Immutable Experiment Matrix Table (Click any row to inspect full portfolio drill-down) */}
+              <div className="nse-panel p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-xs font-semibold text-white">
+                    Immutable Track E Portfolio Experiments (Click any row to inspect equity curve, holding paths &amp; walk-forward folds)
+                  </h4>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    Blocked Prohibited Methods: {(trackE.portfolio_report.prohibited_executable_methods_blocked || []).length} hard-locked OFF
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[11px] font-mono">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-slate-800 text-left">
+                        <th className="py-1.5 px-1.5">Hypothesis</th>
+                        <th className="py-1.5 px-1.5">Coverage Tier</th>
+                        <th className="py-1.5 px-1.5">Cost / Cap</th>
+                        <th className="py-1.5 px-1.5 text-right">Trades</th>
+                        <th className="py-1.5 px-1.5 text-right">Avg Hold</th>
+                        <th className="py-1.5 px-1.5 text-right">Gross / Net</th>
+                        <th className="py-1.5 px-1.5 text-right">vs Nifty</th>
+                        <th className="py-1.5 px-1.5 text-right">Max DD</th>
+                        <th className="py-1.5 px-1.5 text-right">NW t / FDR q</th>
+                        <th className="py-1.5 px-1.5 text-right">DSR / Folds</th>
+                        <th className="py-1.5 px-1.5">Verdict</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {trackEExperiments.map((e) => {
+                        const isSel = activeTrackEExp?.experiment_id === e.experiment_id;
+                        return (
+                          <tr
+                            key={e.experiment_id}
+                            onClick={() => setSelectedTrackEExpId(e.experiment_id)}
+                            className={`cursor-pointer transition-colors ${isSel ? 'bg-sky-500/15' : 'hover:bg-slate-800/40'}`}
+                          >
+                            <td className="py-1.5 px-1.5 text-white font-semibold">{e.hypothesis_code}</td>
+                            <td className="py-1.5 px-1.5">
+                              <span
+                                className={`px-1.5 py-0.5 rounded border text-[10px] ${
+                                  e.coverage_tier === 'STRICT_PIT_VERIFIED_12M_CORE'
+                                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                    : e.coverage_tier === 'RECONSTRUCTED_COMMON_3M_498'
+                                      ? 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                                      : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                                }`}
+                              >
+                                {e.coverage_tier === 'STRICT_PIT_VERIFIED_12M_CORE'
+                                  ? 'STRICT 12M CORE'
+                                  : e.coverage_tier === 'RECONSTRUCTED_COMMON_3M_498'
+                                    ? 'BROAD 3M RECON'
+                                    : '3Y DAILY FALLBACK'}
+                              </span>
+                            </td>
+                            <td className="py-1.5 px-1.5 text-slate-300">
+                              {e.cost_scenario} · ₹{(e.initial_capital_inr / 100000).toFixed(0)}L
+                            </td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-200">{e.filled_trades}</td>
+                            <td className="py-1.5 px-1.5 text-right text-sky-300">{e.avg_holding_sessions.toFixed(2)}d</td>
+                            <td className="py-1.5 px-1.5 text-right">
+                              <span className="text-slate-400">{fmtPct(e.gross_return_pct)}</span> /{' '}
+                              <span className={e.net_return_pct >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
+                                {fmtPct(e.net_return_pct)}
+                              </span>
+                            </td>
+                            <td className={`py-1.5 px-1.5 text-right ${e.excess_vs_nifty_pct >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                              {fmtPct(e.excess_vs_nifty_pct)}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-right text-rose-300">{fmtPct(e.max_drawdown_pct)}</td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-300">
+                              {e.newey_west_t_stat != null ? e.newey_west_t_stat.toFixed(2) : '—'} / {e.fdr_q_value != null ? e.fdr_q_value.toFixed(3) : '—'}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-300">
+                              {e.deflated_sharpe_prob != null ? `${(e.deflated_sharpe_prob * 100).toFixed(0)}%` : '—'} · {e.positive_folds_count}/{e.total_folds_count}
+                            </td>
+                            <td className="py-1.5 px-1.5">
+                              <span className={`px-1.5 py-0.5 rounded border text-[10px] ${verdictBadge(e.trading_edge_verdict)}`}>
+                                {e.trading_edge_verdict}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Active Experiment Deep Drill-Down */}
+              {activeTrackEExp && (
+                <>
+                  {/* KPI Strip for Selected Experiment */}
+                  <div className="nse-panel p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-semibold text-white">
+                          Selected Experiment: {activeTrackEExp.hypothesis_code} — {activeTrackEExp.coverage_tier} ({activeTrackEExp.cost_scenario}, ₹{activeTrackEExp.initial_capital_inr.toLocaleString()})
+                        </h4>
+                        <p className="text-[11px] text-slate-400">
+                          {activeTrackEExp.hypothesis_title} · Window {activeTrackEExp.start_date} → {activeTrackEExp.end_date} ({activeTrackEExp.symbols_eligible} eligible symbols) · Exp ID <code className="text-sky-300">{activeTrackEExp.experiment_id.slice(0, 8)}</code> · Cfg <code className="text-sky-300">{activeTrackEExp.config_hash}</code>
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded border bg-slate-800 text-slate-300 border-slate-700">
+                        Commit {activeTrackEExp.git_commit_hash}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 font-mono text-[11px]">
+                      <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                        <div className="text-slate-400">Candidates / Fills</div>
+                        <div className="text-sm font-bold text-white mt-0.5">
+                          {activeTrackEExp.total_candidates} → {activeTrackEExp.filled_trades}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {activeTrackEExp.partial_fills} part · {activeTrackEExp.unfilled_orders} unfill · {activeTrackEExp.rejected_portfolio_constraints} risk-rej
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                        <div className="text-slate-400">Gross vs Net Return</div>
+                        <div className={`text-sm font-bold mt-0.5 ${activeTrackEExp.net_return_pct >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {fmtPct(activeTrackEExp.gross_return_pct)} → {fmtPct(activeTrackEExp.net_return_pct)}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          Nifty BM: {fmtPct(activeTrackEExp.benchmark_nifty_net_pct)} (Ex {fmtPct(activeTrackEExp.excess_vs_nifty_pct)})
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                        <div className="text-slate-400">All-In Cost Split</div>
+                        <div className="text-sm font-bold text-amber-300 mt-0.5">
+                          ₹{Math.round(activeTrackEExp.all_in_cost_total_inr).toLocaleString()} ({activeTrackEExp.avg_all_in_cost_bps} bps)
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          Stat ₹{Math.round(activeTrackEExp.statutory_cost_total_inr).toLocaleString()} · Fric ₹{Math.round(activeTrackEExp.friction_cost_total_inr).toLocaleString()}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                        <div className="text-slate-400">Win / PF / Expectancy</div>
+                        <div className="text-sm font-bold text-white mt-0.5">
+                          {activeTrackEExp.win_rate_pct}% · PF {activeTrackEExp.profit_factor ?? '—'}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          ₹{activeTrackEExp.expectancy_inr.toFixed(0)}/tr · {activeTrackEExp.expectancy_r.toFixed(2)}R
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                        <div className="text-slate-400">Drawdown &amp; Util</div>
+                        <div className="text-sm font-bold text-rose-300 mt-0.5">
+                          {fmtPct(activeTrackEExp.max_drawdown_pct)} ({activeTrackEExp.max_drawdown_duration_sessions}d)
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          Util {activeTrackEExp.avg_capital_utilization_pct}% · Turn {activeTrackEExp.turnover_multiple}x
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                        <div className="text-slate-400">Hold Path &amp; Overnight</div>
+                        <div className="text-sm font-bold text-sky-300 mt-0.5">
+                          Avg {activeTrackEExp.avg_holding_sessions.toFixed(2)}d · {activeTrackEExp.overnight_trades_count} O/N
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          1d:{activeTrackEExp.holding_period_path_counts['1d'] ?? 0} 2d:{activeTrackEExp.holding_period_path_counts['2d'] ?? 0} 3d:{activeTrackEExp.holding_period_path_counts['3d'] ?? 0} 4d:{activeTrackEExp.holding_period_path_counts['4d'] ?? 0} 5d:{activeTrackEExp.holding_period_path_counts['5d'] ?? 0}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Portfolio Equity Curve SVG vs Cost-Adjusted Nifty 50 */}
+                    {activeTrackEExp.equity_curve_preview.length > 2 && (() => {
+                      const pts = activeTrackEExp.equity_curve_preview;
+                      const W = 900;
+                      const H = 180;
+                      const vals = pts.flatMap((p) => [p.equity_inr, p.benchmark_nifty_equity_inr]);
+                      const minV = Math.min(...vals);
+                      const maxV = Math.max(...vals);
+                      const span = Math.max(maxV - minV, 1);
+                      const toX = (i: number) => 40 + (i / Math.max(pts.length - 1, 1)) * (W - 60);
+                      const toY = (v: number) => H - 22 - ((v - minV) / span) * (H - 40);
+                      const portPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(i).toFixed(1)},${toY(p.equity_inr).toFixed(1)}`).join(' ');
+                      const bmPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${toX(i).toFixed(1)},${toY(p.benchmark_nifty_equity_inr).toFixed(1)}`).join(' ');
+                      const baseY = toY(activeTrackEExp.initial_capital_inr);
+                      return (
+                        <div className="p-3 rounded bg-[#070b12] border border-slate-800 space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between text-[11px] font-mono">
+                            <span className="text-slate-300 font-semibold">Portfolio Equity Curve vs Cost-Adjusted Nifty 50 Benchmark</span>
+                            <div className="flex items-center gap-3 text-[10px]">
+                              <span className="text-sky-400">━━ Portfolio Net Equity (₹{pts[pts.length - 1].equity_inr.toLocaleString()})</span>
+                              <span className="text-slate-400">┄┄ Nifty 50 Cost-Adj (₹{pts[pts.length - 1].benchmark_nifty_equity_inr.toLocaleString()})</span>
+                            </div>
+                          </div>
+                          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-44">
+                            <line x1="40" y1={baseY} x2={W - 20} y2={baseY} stroke="#334155" strokeDasharray="3,3" strokeWidth="1" />
+                            <path d={bmPath} fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4,3" />
+                            <path d={portPath} fill="none" stroke="#38bdf8" strokeWidth="2" />
+                            <text x="4" y="20" fill="#94a3b8" fontSize="9">₹{Math.round(maxV / 1000)}k</text>
+                            <text x="4" y={H - 18} fill="#94a3b8" fontSize="9">₹{Math.round(minV / 1000)}k</text>
+                            <text x="40" y={H - 4} fill="#64748b" fontSize="9">{pts[0].trade_date}</text>
+                            <text x={W - 85} y={H - 4} fill="#64748b" fontSize="9">{pts[pts.length - 1].trade_date}</text>
+                          </svg>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Walk-Forward Folds + Sector Exposure + Bootstrap Inference */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <div className="p-3 rounded bg-[#070b12] border border-slate-800 space-y-2">
+                        <div className="flex items-center justify-between text-[11px] font-mono">
+                          <span className="text-white font-semibold">Purged Walk-Forward Folds (5-Session Purge)</span>
+                          <span className="text-slate-400">
+                            Boot 95% CI: [{activeTrackEExp.bootstrap.ci95_low_pct ?? '—'}%, {activeTrackEExp.bootstrap.ci95_high_pct ?? '—'}%] (p={activeTrackEExp.bootstrap.bootstrap_p_value_gt_zero ?? '—'})
+                          </span>
+                        </div>
+                        <table className="w-full text-[10px] font-mono">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-800 text-left">
+                              <th className="py-1">Fold</th>
+                              <th className="py-1">Window</th>
+                              <th className="py-1 text-right">Tr</th>
+                              <th className="py-1 text-right">Net %</th>
+                              <th className="py-1 text-right">Nifty %</th>
+                              <th className="py-1 text-right">MDD</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-800/60">
+                            {activeTrackEExp.walk_forward_folds.map((f) => (
+                              <tr key={f.fold_index}>
+                                <td className="py-1 text-slate-300">F{f.fold_index} {f.purge_gap_sessions_before > 0 ? `(p${f.purge_gap_sessions_before}d)` : ''}</td>
+                                <td className="py-1 text-slate-400">{f.start_date}..{f.end_date}</td>
+                                <td className="py-1 text-right text-slate-200">{f.filled_trades}</td>
+                                <td className={`py-1 text-right font-bold ${f.portfolio_net_return_pct >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{fmtPct(f.portfolio_net_return_pct)}</td>
+                                <td className="py-1 text-right text-slate-400">{fmtPct(f.benchmark_nifty_return_pct)}</td>
+                                <td className="py-1 text-right text-rose-300">{fmtPct(f.max_drawdown_pct)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="p-3 rounded bg-[#070b12] border border-slate-800 space-y-2 text-[10px] font-mono">
+                        <div className="flex items-center justify-between">
+                          <span className="text-white font-semibold text-[11px]">Sector Exposure, Exit Reasons &amp; Opportunity Cost</span>
+                          <span className="text-amber-300">
+                            Rejected Opp Cost: {activeTrackEExp.opportunity_cost_counterfactual_mean_net_pct != null ? fmtPct(activeTrackEExp.opportunity_cost_counterfactual_mean_net_pct) : '—'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {Object.entries(activeTrackEExp.exit_reason_counts || {}).map(([k, v]) => (
+                            <span key={k} className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+                              {k}: <strong className="text-white">{v}</strong>
+                            </span>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {(activeTrackEExp.sector_exposure || []).slice(0, 6).map((s) => (
+                            <span key={s.sector} className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-sky-200">
+                              {s.sector}: {s.share_pct}%
+                            </span>
+                          ))}
+                        </div>
+                        <div className="text-slate-400 pt-1">
+                          Data Basis: {Object.entries(activeTrackEExp.execution_data_basis_counts || {}).map(([k, v]) => `${k}=${v}`).join(' · ')} · Ambiguous Stop-First: {activeTrackEExp.same_candle_ambiguous_count} · CA-Held: {activeTrackEExp.corporate_action_affected_trades} (Div TSR ₹{activeTrackEExp.cash_dividend_tsr_total_inr})
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Track D 8-Point Data Coverage Reconciliation Summary */}
+              {trackE.data_coverage_audit?.track_d_reconciliation_8_points && (
+                <div className="nse-panel p-4 space-y-2 text-[11px] font-mono">
+                  <h4 className="text-xs font-semibold text-white font-sans">
+                    Track D 8-Point Data Coverage Reconciliation (SQL-Verified in PostgreSQL 16)
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                    <div className="p-2 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">PG16 Membership Intervals</div>
+                      <div className="text-emerald-300 font-bold">
+                        {trackE.data_coverage_audit.track_d_reconciliation_8_points['1_membership_interval_discrepancy']?.final_report_and_postgresql_count} verified
+                      </div>
+                      <div className="text-[10px] text-slate-500">Coalesced from 1,074 interim overlaps</div>
+                    </div>
+                    <div className="p-2 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">Removed Members Unrecovered</div>
+                      <div className="text-amber-300 font-bold">
+                        {trackE.data_coverage_audit.track_d_reconciliation_8_points['4_removed_delisted_11_without_ohlcv']?.unrecovered_genuine_delisted_or_merged_count} genuine + {trackE.data_coverage_audit.track_d_reconciliation_8_points['4_removed_delisted_11_without_ohlcv']?.unrecovered_nse_demerger_placeholder_dummies_count} dummies
+                      </div>
+                      <div className="text-[10px] text-slate-500">GSPL, ISEC, JBCHEPHARM, TV18BRDCST</div>
+                    </div>
+                    <div className="p-2 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">Exhaustive Splits &amp; Bonuses</div>
+                      <div className="text-emerald-300 font-bold">
+                        {trackE.data_coverage_audit.track_d_reconciliation_8_points['8_corporate_actions_exhaustive_split_bonus_audit']?.exhaustive_continuous_adjusted}/{trackE.data_coverage_audit.track_d_reconciliation_8_points['8_corporate_actions_exhaustive_split_bonus_audit']?.track_e_exhaustive_splits_and_bonuses_total} continuous
+                      </div>
+                      <div className="text-[10px] text-slate-500">All 1,931 CA events reconciled</div>
+                    </div>
+                    <div className="p-2 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">Unreconciled Index Sessions</div>
+                      <div className="text-amber-300 font-bold">Next 50: 116 · Metal: 344</div>
+                      <div className="text-[10px] text-slate-500">Excluded from Strict 12M Core sample</div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
