@@ -30,6 +30,7 @@ from app.research.api import router as research_router
 from app.trading.api import router as trading_router
 from app.platform.api_v1 import router as platform_v1_router
 from app.pattern_event_intel.api import router as pattern_event_intel_router
+from app.quant_research.api import router as quant_research_router
 
 from app import config
 from app.providers.upstox import INTERVAL_TO_MINUTES, UpstoxClient, UpstoxProviderError
@@ -311,6 +312,7 @@ app.include_router(research_router, prefix="/api/research", tags=["Phase 4 News,
 app.include_router(trading_router, prefix="/api/trading", tags=["Phase 5 Conditional Plans & Paper Trading (NO REAL ORDERS)"])
 app.include_router(platform_v1_router, prefix="/api/v1", tags=["Phase 6 Unified Application API v1 (PAPER ONLY)"])
 app.include_router(pattern_event_intel_router, prefix="/api/nse-swing/intel", tags=["Pattern & Event-Response Intelligence (72 Patterns / 412 Events)"])
+app.include_router(quant_research_router, prefix="/api/nse-swing/quant-lab", tags=["Quantitative Research Lab & Forward Holdout"])
 
 
 @app.exception_handler(UpstoxProviderError)

@@ -12,6 +12,13 @@ import type {
   NseSwingUniverseSummary,
   PortfolioHoldingIntelligence,
   PortfolioIntelligenceResponse,
+  QuantCostDragMatrix,
+  QuantDecileRow,
+  QuantForwardLogRow,
+  QuantHypothesisItem,
+  QuantLabOverview,
+  QuantParityAudit,
+  QuantRegimeRow,
   RejectionFunnelResponse,
   SensitivityAuditResponse,
   StockPatternEventIntelResponse,
@@ -571,3 +578,41 @@ export const getPatternEventCoverage = (scanId?: string) =>
 
 export const getPatternEventCatalogues = () =>
   apiFetch<Record<string, any>>(`${BASE}/intel/catalogues`);
+
+// =============================================================================
+// Quantitative Research Lab (356k Stock-Day Deciles, Regime, Cost-Drag, Registry & Forward Holdout)
+// =============================================================================
+
+export const getQuantLabOverview = () =>
+  apiFetch<QuantLabOverview>(`${BASE}/quant-lab/overview`);
+
+export const getQuantLabDeciles = (horizon: 1 | 3 | 5 = 5, entryBasis: 'CLOSE_TO_CLOSE' | 'NEXT_OPEN_TO_CLOSE' = 'CLOSE_TO_CLOSE', group = 'ALL') =>
+  apiFetch<{ experiment_id: string | null; horizon: number; entry_basis: string; count: number; rows: QuantDecileRow[] }>(
+    `${BASE}/quant-lab/deciles?horizon=${horizon}&entry_basis=${encodeURIComponent(entryBasis)}&group=${encodeURIComponent(group)}`
+  );
+
+export const getQuantLabRegimeMatrix = () =>
+  apiFetch<{ experiment_id: string | null; india_vix_note?: string; rows: QuantRegimeRow[] }>(`${BASE}/quant-lab/regime-matrix`);
+
+export const getQuantLabCostDrag = () =>
+  apiFetch<QuantCostDragMatrix>(`${BASE}/quant-lab/cost-drag`);
+
+export const getQuantLabHypotheses = () =>
+  apiFetch<{ count: number; immutable_policy: string; rows: QuantHypothesisItem[] }>(`${BASE}/quant-lab/hypotheses`);
+
+export const getQuantLabParityAudit = () =>
+  apiFetch<QuantParityAudit>(`${BASE}/quant-lab/parity-audit`);
+
+export const getQuantLabForwardLog = (params?: { decile?: number | null; page?: number; pageSize?: number }) => {
+  const sp = new URLSearchParams();
+  if (params?.decile != null) sp.set('decile', String(params.decile));
+  if (params?.page) sp.set('page', String(params.page));
+  if (params?.pageSize) sp.set('page_size', String(params.pageSize));
+  const qs = sp.toString();
+  return apiFetch<{ frozen_holdout_start: string; total: number; page: number; page_size: number; rows: QuantForwardLogRow[] }>(
+    `${BASE}/quant-lab/forward-log${qs ? `?${qs}` : ''}`
+  );
+};
+
+export const postQuantLabSnapshotForwardLog = () =>
+  apiFetch<Record<string, any>>(`${BASE}/quant-lab/forward-log/snapshot`, { method: 'POST' });

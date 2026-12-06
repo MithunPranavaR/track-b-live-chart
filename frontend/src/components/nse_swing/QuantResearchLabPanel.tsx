@@ -1,0 +1,695 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Layers, RefreshCw, ShieldAlert } from 'lucide-react';
+import {
+  getQuantLabCostDrag,
+  getQuantLabDeciles,
+  getQuantLabForwardLog,
+  getQuantLabHypotheses,
+  getQuantLabOverview,
+  getQuantLabParityAudit,
+  getQuantLabRegimeMatrix,
+  postQuantLabSnapshotForwardLog,
+} from '../../lib/nse-swing-api';
+import type {
+  QuantCostDragMatrix,
+  QuantDecileRow,
+  QuantForwardLogRow,
+  QuantHypothesisItem,
+  QuantLabOverview,
+  QuantParityAudit,
+  QuantRegimeRow,
+} from '../../types/nse-swing';
+
+type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log';
+
+const fmtPct = (v: number | null | undefined, digits = 2) => {
+  if (v == null || Number.isNaN(v)) return '—';
+  return `${v >= 0 ? '+' : ''}${v.toFixed(digits)}%`;
+};
+
+const verdictBadge = (verdict: string) => {
+  switch (verdict) {
+    case 'PASS_DISCOVERY_AWAITING_FORWARD':
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+    case 'INVERTED_SIGNAL_CONTRARIAN':
+      return 'bg-purple-500/15 text-purple-300 border-purple-500/35';
+    case 'GROSS_RANKING_KILLED_BY_COSTS':
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+    case 'DATA_INSUFFICIENT':
+      return 'bg-slate-800 text-slate-300 border-slate-700';
+    default:
+      return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+  }
+};
+
+const prettyVerdict = (v: string) => {
+  switch (v) {
+    case 'PASS_DISCOVERY_AWAITING_FORWARD':
+      return 'PASS DISCOVERY (AWAIT FWD)';
+    case 'INVERTED_SIGNAL_CONTRARIAN':
+      return 'INVERTED (CONTRARIAN)';
+    case 'GROSS_RANKING_KILLED_BY_COSTS':
+      return 'KILLED BY COSTS';
+    case 'DATA_INSUFFICIENT':
+      return 'DATA LIMITED';
+    case 'NO_EDGE_AFTER_COSTS':
+      return 'NO EDGE NET';
+    default:
+      return v;
+  }
+};
+
+export const QuantResearchLabPanel: React.FC = () => {
+  const [section, setSection] = useState<LabSection>('deciles');
+  const [horizon, setHorizon] = useState<1 | 3 | 5>(5);
+  const [entryBasis, setEntryBasis] = useState<'CLOSE_TO_CLOSE' | 'NEXT_OPEN_TO_CLOSE'>('CLOSE_TO_CLOSE');
+  const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [expandedCode, setExpandedCode] = useState<string | null>('H01_PROD_SCORE_90PT_TECH');
+
+  const [overview, setOverview] = useState<QuantLabOverview | null>(null);
+  const [deciles, setDeciles] = useState<QuantDecileRow[]>([]);
+  const [regimeRows, setRegimeRows] = useState<QuantRegimeRow[]>([]);
+  const [regimeNote, setRegimeNote] = useState<string>('');
+  const [costDrag, setCostDrag] = useState<QuantCostDragMatrix | null>(null);
+  const [hypotheses, setHypotheses] = useState<QuantHypothesisItem[]>([]);
+  const [parity, setParity] = useState<QuantParityAudit | null>(null);
+
+  const [fwdRows, setFwdRows] = useState<QuantForwardLogRow[]>([]);
+  const [fwdTotal, setFwdTotal] = useState(0);
+  const [fwdPage, setFwdPage] = useState(1);
+  const [fwdDecile, setFwdDecile] = useState<number | null>(null);
+  const [snapshotting, setSnapshotting] = useState(false);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    Promise.all([
+      getQuantLabOverview(),
+      getQuantLabDeciles(horizon, entryBasis, groupFilter),
+    ])
+      .then(([ov, dec]) => {
+        if (!active) return;
+        setOverview(ov);
+        setDeciles(dec.rows || []);
+      })
+      .catch((e) => {
+        if (!active) return;
+        setError(e?.message || 'Failed loading Quantitative Research Lab');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [horizon, entryBasis, groupFilter]);
+
+  useEffect(() => {
+    if (section === 'regime' && regimeRows.length === 0) {
+      getQuantLabRegimeMatrix()
+        .then((r) => {
+          setRegimeRows(r.rows || []);
+          setRegimeNote(r.india_vix_note || '');
+        })
+        .catch(() => {});
+    } else if (section === 'cost_drag' && !costDrag) {
+      getQuantLabCostDrag().then(setCostDrag).catch(() => {});
+    } else if (section === 'hypotheses' && hypotheses.length === 0) {
+      getQuantLabHypotheses().then((r) => setHypotheses(r.rows || [])).catch(() => {});
+    } else if (section === 'forward_log') {
+      getQuantLabForwardLog({ decile: fwdDecile, page: fwdPage, pageSize: 20 })
+        .then((r) => {
+          setFwdRows(r.rows || []);
+          setFwdTotal(r.total || 0);
+        })
+        .catch(() => {});
+      if (!parity) {
+        getQuantLabParityAudit().then(setParity).catch(() => {});
+      }
+    }
+  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity]);
+
+  const sortedDeciles = useMemo(() => {
+    return [...deciles].sort((a, b) => (b.d10_minus_d1_gross_pct ?? -999) - (a.d10_minus_d1_gross_pct ?? -999));
+  }, [deciles]);
+
+  const handleSnapshotForward = async () => {
+    setSnapshotting(true);
+    try {
+      await postQuantLabSnapshotForwardLog();
+      const [ov, fl] = await Promise.all([
+        getQuantLabOverview(),
+        getQuantLabForwardLog({ decile: fwdDecile, page: 1, pageSize: 20 }),
+      ]);
+      setOverview(ov);
+      setFwdRows(fl.rows || []);
+      setFwdTotal(fl.total || 0);
+      setFwdPage(1);
+    } catch {
+      // keep existing state
+    } finally {
+      setSnapshotting(false);
+    }
+  };
+
+  if (loading && !overview) {
+    return (
+      <div className="nse-panel p-4 text-xs font-mono text-slate-400">
+        Loading 356k Stock-Day Quantitative Research Lab…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="nse-panel p-4 text-xs font-mono text-rose-300 border-rose-500/30">
+        Quant Research Lab error: {error}
+      </div>
+    );
+  }
+
+  const dAudit = overview?.data_depth_audit || {};
+  const upstoxCost = overview?.cost_profile_100k?.UPSTOX;
+  const fwdTotalPages = Math.max(1, Math.ceil(fwdTotal / 20));
+
+  return (
+    <div className="space-y-4">
+      {/* Honest Holdout & Data-Depth Governance Banner */}
+      <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100 space-y-2">
+        <div className="flex items-start gap-2">
+          <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-400" aria-hidden="true" focusable="false" />
+          <div>
+            <strong className="text-amber-300">
+              Burned Historical Holdout Disclosure &amp; Survivorship Warning:
+            </strong>{' '}
+            {overview?.holdout_disclosure ||
+              'All historical data <= 2026-12-04 is discovery-only (current constituents, inspected split). Clean out-of-sample proof requires forward signals logged BEFORE outcomes (> 2026-12-04).'}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 font-mono text-[10px] pl-6">
+          <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Daily Bars: {(overview?.total_stock_days ?? 0).toLocaleString()} ({overview?.total_sessions ?? 0} eval sessions · ≥200d valid: {(overview?.valid_stock_days ?? 0).toLocaleString()})
+          </span>
+          <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+            Delivery Depth: {dAudit.delivery_sessions_available ?? 0} sessions ONLY ({dAudit.delivery_min_date || '—'}..{dAudit.delivery_max_date || '—'})
+          </span>
+          <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            PIT Constituents: {dAudit.point_in_time_constituents_available ? 'YES' : 'NO (Current Snapshot Only)'}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            8-Stock Parity: {overview?.parity_summary?.stocks_exact_parity ?? 0}/{overview?.parity_summary?.stocks_audited ?? 0} Exact Match
+          </span>
+          <span className="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+            Upstox RT Cost (₹1L): {upstoxCost ? `${upstoxCost.round_trip_total_pct.toFixed(3)}% (₹${upstoxCost.round_trip_total_inr})` : '—'}
+          </span>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="nse-kpi-card">
+          <div className="nse-kpi-label"><span>Valid Stock-Days Tested</span></div>
+          <div className="nse-kpi-value font-mono">{(overview?.valid_stock_days ?? 0).toLocaleString()}</div>
+          <div className="nse-kpi-sub font-mono"><span>{overview?.dataset_min_date} → {overview?.dataset_max_date}</span></div>
+        </div>
+        <div className="nse-kpi-card">
+          <div className="nse-kpi-label"><span>Pre-Registered Hypotheses</span></div>
+          <div className="nse-kpi-value font-mono">{overview?.hypotheses_registered ?? 0}</div>
+          <div className="nse-kpi-sub font-mono"><span>BH-FDR + DSR · 4 Purged Folds</span></div>
+        </div>
+        <div className="nse-kpi-card">
+          <div className="nse-kpi-label"><span>5D Discovery Pass (Next-Open)</span></div>
+          <div className="nse-kpi-value font-mono text-emerald-400">
+            {overview?.verdict_counts_5d_o2c?.PASS_DISCOVERY_AWAITING_FORWARD ?? 0}
+          </div>
+          <div className="nse-kpi-sub font-mono">
+            <span>C2C: {overview?.verdict_counts_5d_c2c?.PASS_DISCOVERY_AWAITING_FORWARD ?? 0} · Inverted: {overview?.verdict_counts_5d_o2c?.INVERTED_SIGNAL_CONTRARIAN ?? 0}</span>
+          </div>
+        </div>
+        <div className="nse-kpi-card">
+          <div className="nse-kpi-label"><span>Frozen Forward Holdout</span></div>
+          <div className="nse-kpi-value font-mono text-sky-400">{overview?.forward_log?.total_rows ?? 0}</div>
+          <div className="nse-kpi-sub font-mono">
+            <span>{overview?.forward_log?.distinct_sessions ?? 0} session(s) · {overview?.forward_log?.awaiting_rows ?? 0} awaiting</span>
+          </div>
+        </div>
+        <div className="nse-kpi-card">
+          <div className="nse-kpi-label"><span>Experiment Commit &amp; Config</span></div>
+          <div className="nse-kpi-value font-mono text-sm">{overview?.git_commit_hash || '—'}</div>
+          <div className="nse-kpi-sub font-mono"><span>Cfg {String(overview?.config_hash || '').slice(0, 8)} · Purge {overview?.purge_gap_sessions ?? 5}d</span></div>
+        </div>
+      </div>
+
+      {/* Sub-Section Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+          {([
+            ['deciles', '1. Stock-Day Decile Study (22)', BarChart3],
+            ['regime', '2. Regime & Breadth Gates', Layers],
+            ['cost_drag', '3. Cost-to-R Viability', ShieldAlert],
+            ['hypotheses', '4. Hypothesis Registry', ClipboardCheck],
+            ['forward_log', '5. Forward Holdout & Parity', CheckCircle2],
+          ] as const).map(([key, label, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSection(key)}
+              className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                section === key
+                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
+                  : 'bg-[#0b111e] text-slate-400 border-slate-800 hover:text-slate-200'
+              }`}
+            >
+              <Icon size={13} aria-hidden="true" focusable="false" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {section === 'deciles' && (
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <select
+              value={horizon}
+              onChange={(e) => setHorizon(Number(e.target.value) as 1 | 3 | 5)}
+              className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+              aria-label="Forward Horizon"
+            >
+              <option value={1}>Next 1D Forward</option>
+              <option value={3}>Next 3D Forward</option>
+              <option value={5}>Next 5D Forward</option>
+            </select>
+            <select
+              value={entryBasis}
+              onChange={(e) => setEntryBasis(e.target.value as 'CLOSE_TO_CLOSE' | 'NEXT_OPEN_TO_CLOSE')}
+              className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+              aria-label="Entry Timing Basis"
+            >
+              <option value="CLOSE_TO_CLOSE">Close(t) → Close(t+h)</option>
+              <option value="NEXT_OPEN_TO_CLOSE">Next Open(t+1) → Close(t+h)</option>
+            </select>
+            <select
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+              className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+              aria-label="Hypothesis Group"
+            >
+              <option value="ALL">All 22 Hypotheses</option>
+              <option value="PRODUCTION_SCORE">Production Score</option>
+              <option value="METHOD_M01_M12">12 Methods (M01–M12)</option>
+              <option value="RESEARCH_ONLY_ABLATION">Research-Only Ablations</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* SECTION 1: 356k STOCK-DAY DECILE STUDY */}
+      {section === 'deciles' && (
+        <div className="nse-panel p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <h3 className="font-semibold text-white">
+                Cross-Sectional Decile Study — Next {horizon}D ({entryBasis === 'CLOSE_TO_CLOSE' ? 'Close→Close' : 'Realistic Next-Open→Close'})
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                Fama-MacBeth daily cross-sectional spreads with Newey-West HAC SEs (lag={horizon}), BH-FDR across 22 hypotheses, Deflated Sharpe (DSR) &amp; 4 purged walk-forward folds (5-session purge gap). Click any row to expand D1–D10 bars &amp; fold breakdown.
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] font-mono">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800 text-left">
+                  <th className="py-2 px-1.5">Factor / Hypothesis</th>
+                  <th className="py-2 px-1.5 text-right">D10−D1 Gross</th>
+                  <th className="py-2 px-1.5 text-right">D10 Ex-Nifty Net</th>
+                  <th className="py-2 px-1.5 text-right">NW t-stat</th>
+                  <th className="py-2 px-1.5 text-right">BH-FDR q</th>
+                  <th className="py-2 px-1.5 text-right">Rank IC</th>
+                  <th className="py-2 px-1.5 text-right">DSR Prob</th>
+                  <th className="py-2 px-1.5 text-right">Purged Folds</th>
+                  <th className="py-2 px-1.5">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {sortedDeciles.map((row) => {
+                  const isExp = expandedCode === row.hypothesis_code;
+                  return (
+                    <React.Fragment key={row.hypothesis_code}>
+                      <tr
+                        onClick={() => setExpandedCode(isExp ? null : row.hypothesis_code)}
+                        className="hover:bg-slate-800/40 cursor-pointer"
+                      >
+                        <td className="py-2 px-1.5 max-w-md">
+                          <div className="font-sans text-slate-100 font-medium truncate" title={row.factor_name}>
+                            {row.factor_name}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[9px] text-slate-400 mt-0.5">
+                            <span>{row.hypothesis_code}</span>
+                            <span>· {row.sample_dates}d / {row.sample_stock_days.toLocaleString()} obs</span>
+                            {row.policy_scope === 'RESEARCH_ONLY_POLICY_LOCKED' && (
+                              <span className="px-1 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/35">RESEARCH ONLY</span>
+                            )}
+                            {row.policy_scope === 'DATA_LIMITED' && (
+                              <span className="px-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35">29 SESSIONS ONLY</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className={`py-2 px-1.5 text-right font-bold ${(row.d10_minus_d1_gross_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {fmtPct(row.d10_minus_d1_gross_pct)}
+                        </td>
+                        <td className={`py-2 px-1.5 text-right font-bold ${(row.d10_excess_nifty_net_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
+                          {fmtPct(row.d10_excess_nifty_net_pct)}
+                        </td>
+                        <td className="py-2 px-1.5 text-right text-slate-200">
+                          {row.newey_west_t_stat != null ? row.newey_west_t_stat.toFixed(2) : '—'}
+                        </td>
+                        <td className="py-2 px-1.5 text-right text-slate-300">
+                          {row.fdr_q_value != null ? row.fdr_q_value.toFixed(3) : '—'}
+                        </td>
+                        <td className="py-2 px-1.5 text-right text-slate-300">
+                          {row.rank_ic_mean != null ? row.rank_ic_mean.toFixed(4) : '—'}
+                        </td>
+                        <td className="py-2 px-1.5 text-right text-slate-300">
+                          {row.deflated_sharpe_prob != null ? `${(row.deflated_sharpe_prob * 100).toFixed(0)}%` : '—'}
+                        </td>
+                        <td className="py-2 px-1.5 text-right text-slate-200">
+                          {row.positive_folds_count}/{row.total_folds_count}
+                        </td>
+                        <td className="py-2 px-1.5 whitespace-nowrap">
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded border ${verdictBadge(row.verdict)}`}>
+                            {prettyVerdict(row.verdict)}
+                          </span>
+                        </td>
+                      </tr>
+                      {isExp && (
+                        <tr className="bg-[#070b12]">
+                          <td colSpan={9} className="p-3 space-y-3">
+                            {row.data_caveat && (
+                              <div className="text-[10px] text-amber-300 font-sans">
+                                Note: {row.data_caveat}
+                              </div>
+                            )}
+                            <div className="grid grid-cols-2 md:grid-cols-10 gap-1.5">
+                              {row.deciles.map((d) => (
+                                <div key={d.label} className="p-1.5 rounded bg-[#0b111e] border border-slate-800 text-[10px]">
+                                  <div className="font-bold text-slate-200">{d.label}</div>
+                                  <div className={d.mean_excess_nifty_gross_pct >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
+                                    ExN {fmtPct(d.mean_excess_nifty_gross_pct)}
+                                  </div>
+                                  <div className="text-[9px] text-slate-400">Net {fmtPct(d.mean_excess_nifty_net_pct)}</div>
+                                  <div className="text-[9px] text-slate-500">Hit {(d.hit_rate * 100).toFixed(0)}%</div>
+                                </div>
+                              ))}
+                            </div>
+                            {row.walk_forward_folds.length > 0 && (
+                              <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                                {row.walk_forward_folds.map((f) => (
+                                  <div key={f.fold} className="p-2 rounded bg-[#0b111e] border border-slate-800 text-[10px]">
+                                    <div className="flex items-center justify-between">
+                                      <strong className="text-sky-300">Fold {f.fold}</strong>
+                                      <span className={f.positive_net ? 'text-emerald-300' : 'text-rose-300'}>
+                                        {f.positive_net ? 'POS NET' : 'NEG NET'}
+                                      </span>
+                                    </div>
+                                    <div className="text-[9px] text-slate-500">{f.start_date} → {f.end_date} ({f.sessions}d)</div>
+                                    <div className="mt-1 text-slate-200">
+                                      D10−D1 {fmtPct(f.d10_minus_d1_gross_pct)} · D10 Net {fmtPct(f.d10_excess_nifty_net_pct)}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2: REGIME & BREADTH GATE MATRIX */}
+      {section === 'regime' && (
+        <div className="nse-panel p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Regime, Universe Breadth &amp; Volatility Gate Analysis (Next 5D)</h3>
+            <p className="text-[11px] text-slate-400">{regimeNote || 'Stratified 5-session excess returns across market regimes.'}</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] font-mono">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800 text-left">
+                  <th className="py-1.5 px-1.5">Factor</th>
+                  <th className="py-1.5 px-1.5">Dimension</th>
+                  <th className="py-1.5 px-1.5">Regime Bucket</th>
+                  <th className="py-1.5 px-1.5 text-right">Sessions</th>
+                  <th className="py-1.5 px-1.5 text-right">D10−D1 Gross</th>
+                  <th className="py-1.5 px-1.5 text-right">NW t</th>
+                  <th className="py-1.5 px-1.5 text-right">D10 Ex-Nifty Gross</th>
+                  <th className="py-1.5 px-1.5 text-right">D10 Ex-Nifty Net</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {regimeRows.map((r, i) => (
+                  <tr key={`${r.hypothesis_code}_${r.dimension}_${r.regime_bucket}_${i}`} className="hover:bg-slate-800/35">
+                    <td className="py-1.5 px-1.5 text-slate-200">{r.hypothesis_code}</td>
+                    <td className="py-1.5 px-1.5 text-slate-400">{r.dimension}</td>
+                    <td className="py-1.5 px-1.5 text-sky-300">{r.regime_bucket}</td>
+                    <td className="py-1.5 px-1.5 text-right text-slate-300">{r.sessions}</td>
+                    <td className={`py-1.5 px-1.5 text-right font-bold ${(r.d10_minus_d1_gross_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      {fmtPct(r.d10_minus_d1_gross_pct)}
+                    </td>
+                    <td className="py-1.5 px-1.5 text-right text-slate-300">{r.d10_minus_d1_nw_t != null ? r.d10_minus_d1_nw_t.toFixed(2) : '—'}</td>
+                    <td className={`py-1.5 px-1.5 text-right ${(r.d10_excess_nifty_gross_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      {fmtPct(r.d10_excess_nifty_gross_pct)}
+                    </td>
+                    <td className={`py-1.5 px-1.5 text-right font-bold ${(r.d10_excess_nifty_net_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
+                      {fmtPct(r.d10_excess_nifty_net_pct)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 3: STATUTORY COST-TO-R VIABILITY */}
+      {section === 'cost_drag' && costDrag && (
+        <div className="nse-panel p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Statutory NSE Delivery Cost-to-R Viability by Stop Distance (₹1,00,000 Slot)</h3>
+            <p className="text-xs text-amber-300 mt-1">{costDrag.key_finding}</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] font-mono">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800 text-left">
+                  <th className="py-1.5 px-1.5">Stop Distance</th>
+                  <th className="py-1.5 px-1.5 text-right">Upstox Cost/1R</th>
+                  <th className="py-1.5 px-1.5 text-right">Upstox Net R (1.5R)</th>
+                  <th className="py-1.5 px-1.5 text-right">BE Win Rate (1.5R)</th>
+                  <th className="py-1.5 px-1.5 text-right">Zerodha Cost/1R</th>
+                  <th className="py-1.5 px-1.5 text-right">Zerodha Net R (1.5R)</th>
+                  <th className="py-1.5 px-1.5">Viability (Upstox ₹1L)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {costDrag.stop_distance_rows.map((r) => {
+                  const u = r.profiles.UPSTOX?.['100k'];
+                  const z = r.profiles.ZERODHA?.['100k'];
+                  return (
+                    <tr key={r.stop_distance_pct} className="hover:bg-slate-800/35">
+                      <td className="py-1.5 px-1.5 text-white font-bold">
+                        {r.stop_distance_pct.toFixed(2)}%
+                        {r.in_current_prod_band && <span className="ml-1.5 text-[9px] text-sky-400">(Prod Band)</span>}
+                      </td>
+                      <td className="py-1.5 px-1.5 text-right text-amber-300 font-bold">{u ? `${u.cost_to_r_pct}%` : '—'}</td>
+                      <td className={`py-1.5 px-1.5 text-right ${(u?.net_r_on_1_5r_gross ?? 0) >= 1.2 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        {u ? `${u.net_r_on_1_5r_gross.toFixed(2)}R` : '—'}
+                      </td>
+                      <td className="py-1.5 px-1.5 text-right text-slate-300">{u ? `${u.breakeven_win_rate_at_1_5r_gross}%` : '—'}</td>
+                      <td className="py-1.5 px-1.5 text-right text-slate-200">{z ? `${z.cost_to_r_pct}%` : '—'}</td>
+                      <td className="py-1.5 px-1.5 text-right text-slate-200">{z ? `${z.net_r_on_1_5r_gross.toFixed(2)}R` : '—'}</td>
+                      <td className="py-1.5 px-1.5 text-[10px] text-slate-300">{u?.viability || '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 4: IMMUTABLE PRE-REGISTERED HYPOTHESIS REGISTRY */}
+      {section === 'hypotheses' && (
+        <div className="nse-panel p-4 space-y-3">
+          <div>
+            <h3 className="text-sm font-semibold text-white">Immutable Pre-Registered Hypothesis Registry ({hypotheses.length})</h3>
+            <p className="text-[11px] text-slate-400">
+              Every hypothesis (winners AND failures) is permanently logged with its SHA-256 specification hash before testing to prevent p-hacking.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] font-mono">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800 text-left">
+                  <th className="py-1.5 px-1.5">Code &amp; Spec Hash</th>
+                  <th className="py-1.5 px-1.5">Hypothesis &amp; Formula</th>
+                  <th className="py-1.5 px-1.5 text-right">Tested / Failed</th>
+                  <th className="py-1.5 px-1.5">Strict Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {hypotheses.map((h) => (
+                  <tr key={h.hypothesis_id} className="hover:bg-slate-800/35">
+                    <td className="py-1.5 px-1.5 whitespace-nowrap">
+                      <div className="text-white font-bold">{h.hypothesis_code}</div>
+                      <div className="text-[9px] text-slate-500">sha256:{h.spec_sha256.slice(0, 10)}</div>
+                    </td>
+                    <td className="py-1.5 px-1.5 font-sans">
+                      <div className="text-slate-200 font-medium">{h.title}</div>
+                      <div className="text-[10px] text-slate-400">{h.formula_spec}</div>
+                    </td>
+                    <td className="py-1.5 px-1.5 text-right text-slate-300">
+                      {h.times_tested} / <span className="text-rose-300">{h.times_failed}</span>
+                    </td>
+                    <td className="py-1.5 px-1.5 whitespace-nowrap">
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded border ${verdictBadge(h.latest_verdict)}`}>
+                        {prettyVerdict(h.latest_verdict)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 5: FROZEN FORWARD-ONLY HOLDOUT LOG & 8-STOCK PARITY */}
+      {section === 'forward_log' && (
+        <div className="space-y-4">
+          {parity && parity.rows.length > 0 && (
+            <div className="nse-panel p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-white">
+                  Independent 8-Stock Calculation Parity Check ({parity.stocks_exact_parity}/{parity.stocks_audited} Exact · {parity.as_of_date})
+                </h3>
+                <span className="text-[10px] font-mono text-emerald-300">
+                  Max Diffs — Close: {parity.max_abs_diffs.close ?? 0} · EMA20: {parity.max_abs_diffs.ema_20 ?? 0} · 5D Ret: {parity.max_abs_diffs.ret_5d_pct ?? 0}pp · RVol: {parity.max_abs_diffs.volume_ratio_20d ?? 0}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-[10px]">
+                {parity.rows.map((p) => (
+                  <div key={p.symbol} className="p-2 rounded bg-[#070b12] border border-slate-800">
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white">{p.symbol}</strong>
+                      <span className={p.parity_ok ? 'text-emerald-300' : 'text-rose-300'}>{p.parity_ok ? 'EXACT' : 'DRIFT'}</span>
+                    </div>
+                    <div className="text-slate-400 mt-0.5">
+                      Close ₹{p.computed.close} · EMA20 ₹{p.computed.ema_20}
+                    </div>
+                    <div className="text-slate-500">
+                      5D {fmtPct(p.computed.ret_5d_pct)} · RVol {p.computed.volume_ratio_20d}x · Score {p.persisted_production.production_score}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="nse-panel p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-white">
+                  Frozen Forward-Only Holdout Paper Log ({fwdTotal} signals · Holdout Start &gt; {overview?.burned_historical_cutoff})
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Every nightly signal is logged with immutable UTC timestamp BEFORE T+1..T+5 outcomes occur and auto-reconciles as future NSE sessions arrive.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-mono">
+                <select
+                  value={fwdDecile == null ? '' : String(fwdDecile)}
+                  onChange={(e) => {
+                    setFwdDecile(e.target.value ? Number(e.target.value) : null);
+                    setFwdPage(1);
+                  }}
+                  className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+                >
+                  <option value="">All Deciles</option>
+                  <option value="10">D10 (Top Score)</option>
+                  <option value="9">D9</option>
+                  <option value="1">D1 (Bottom Score)</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleSnapshotForward}
+                  disabled={snapshotting}
+                  className="nse-ghost-btn flex items-center gap-1.5"
+                >
+                  <RefreshCw size={12} className={snapshotting ? 'animate-spin' : ''} aria-hidden="true" focusable="false" />
+                  <span>{snapshotting ? 'Snapshotting…' : 'Snapshot & Reconcile'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] font-mono">
+                <thead>
+                  <tr className="text-slate-400 border-b border-slate-800 text-left">
+                    <th className="py-1.5 px-1.5">Signal Date</th>
+                    <th className="py-1.5 px-1.5">Symbol</th>
+                    <th className="py-1.5 px-1.5 text-right">Score / Dec</th>
+                    <th className="py-1.5 px-1.5">State</th>
+                    <th className="py-1.5 px-1.5 text-right">Close</th>
+                    <th className="py-1.5 px-1.5 text-right">5D RS</th>
+                    <th className="py-1.5 px-1.5 text-right">Cost/1R</th>
+                    <th className="py-1.5 px-1.5">Forward Outcome</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {fwdRows.map((r) => (
+                    <tr key={r.log_id} className="hover:bg-slate-800/35">
+                      <td className="py-1.5 px-1.5 text-slate-300">{r.signal_date}</td>
+                      <td className="py-1.5 px-1.5 text-white font-bold">{r.symbol}</td>
+                      <td className="py-1.5 px-1.5 text-right text-sky-300">
+                        {r.production_score != null ? r.production_score.toFixed(1) : '—'} · D{r.score_decile ?? '—'}
+                      </td>
+                      <td className="py-1.5 px-1.5 text-slate-400">{r.terminal_state}</td>
+                      <td className="py-1.5 px-1.5 text-right text-slate-200">{r.entry_ref_close != null ? `₹${r.entry_ref_close.toFixed(2)}` : '—'}</td>
+                      <td className="py-1.5 px-1.5 text-right text-slate-300">{fmtPct(r.rs_nifty_5d_at_signal_pct)}</td>
+                      <td className="py-1.5 px-1.5 text-right text-amber-300">{r.cost_to_r_pct != null ? `${r.cost_to_r_pct}%` : '—'}</td>
+                      <td className="py-1.5 px-1.5 text-slate-300">
+                        {r.forward_status === 'RECONCILED'
+                          ? `5D Net ${fmtPct(r.ret_5d_net_upstox_pct)} (ExN ${fmtPct(r.ret_5d_excess_nifty_pct)})`
+                          : r.forward_status}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-xs font-mono text-slate-400">
+              <span>Page {fwdPage} of {fwdTotalPages} · {fwdTotal} pre-outcome rows</span>
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={fwdPage <= 1} onClick={() => setFwdPage((p) => Math.max(1, p - 1))} className="nse-ghost-btn">Prev</button>
+                <button type="button" disabled={fwdPage >= fwdTotalPages} onClick={() => setFwdPage((p) => Math.min(fwdTotalPages, p + 1))} className="nse-ghost-btn">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

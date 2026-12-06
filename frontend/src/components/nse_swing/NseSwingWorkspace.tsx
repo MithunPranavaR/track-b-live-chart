@@ -69,6 +69,7 @@ import { Phase23ScreeningView } from './Phase23ScreeningView';
 import { Phase4ResearchView } from './Phase4ResearchView';
 import { Phase5PaperTradingView } from './Phase5PaperTradingView';
 import { Phase6PlatformHubView } from './Phase6PlatformHubView';
+import { QuantResearchLabPanel } from './QuantResearchLabPanel';
 import { RejectionFunnelPanel } from './RejectionFunnelPanel';
 import './nse-swing.css';
 
@@ -334,6 +335,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
   const [ingDryRun, setIngDryRun] = useState(false);
 
   // Backtest lab
+  const [btSubTab, setBtSubTab] = useState<'quant_lab' | 'parity_backtest'>('quant_lab');
   const [btStart, setBtStart] = useState('2026-07-01');
   const [btEnd, setBtEnd] = useState('2026-11-27');
   const [btTargetMode, setBtTargetMode] = useState<'target_1' | 'target_2'>('target_1');
@@ -2415,6 +2417,42 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
         {/* ================================================================= */}
         {subView === 'backtest' && (
           <div className="space-y-4">
+            <div className="nse-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <button
+                  type="button"
+                  onClick={() => setBtSubTab('quant_lab')}
+                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                    btSubTab === 'quant_lab'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
+                      : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+                  }`}
+                >
+                  <BarChart3 size={13} aria-hidden="true" focusable="false" />
+                  <span>Quant Research Lab (356k Stock-Days)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBtSubTab('parity_backtest')}
+                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                    btSubTab === 'parity_backtest'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
+                      : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+                  }`}
+                >
+                  <TrendingUp size={13} aria-hidden="true" focusable="false" />
+                  <span>Historical Parity Backtest ({savedBacktests.length})</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {utilityControls}
+              </div>
+            </div>
+
+            {btSubTab === 'quant_lab' && <QuantResearchLabPanel />}
+
+            {btSubTab === 'parity_backtest' && (
+            <>
             <div className="nse-panel p-4 flex flex-wrap items-end justify-between gap-3">
               <div className="flex flex-wrap items-end gap-3 text-xs">
                 <div>
@@ -2441,9 +2479,6 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                   <Play size={13} aria-hidden="true" focusable="false" />
                   <span>{btRunning ? 'Running Backtest...' : 'Run Historical Backtest'}</span>
                 </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {utilityControls}
               </div>
             </div>
 
@@ -2510,77 +2545,79 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                 safeBtPage * BT_SAVED_PAGE_SIZE
               );
               return (
-              <div className="nse-panel p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-white">Saved Backtest Runs</h3>
-                  <span className="nse-count-pill">{savedBacktests.length}</span>
-                </div>
-                <div className="space-y-2 font-mono text-[11px]">
-                  {visibleBacktests.map((b) => (
-                    <button
-                      key={b.backtest_id}
-                      onClick={async () => {
-                        try {
-                          const det = await getNseSwingBacktestDetail(b.backtest_id);
-                          setBtReport(det);
-                          if (det.sample_size_warning) {
-                            notify({
-                              type: 'warning',
-                              title: 'BACKTEST SAMPLE WARNING',
-                              message: det.sample_size_warning,
-                              dedupeKey: `bt_warn_${b.backtest_id}`,
-                              showToast: false,
-                            });
+                <div className="nse-panel p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-white">Saved Backtest Runs</h3>
+                    <span className="nse-count-pill">{savedBacktests.length}</span>
+                  </div>
+                  <div className="space-y-2 font-mono text-[11px]">
+                    {visibleBacktests.map((b) => (
+                      <button
+                        key={b.backtest_id}
+                        onClick={async () => {
+                          try {
+                            const det = await getNseSwingBacktestDetail(b.backtest_id);
+                            setBtReport(det);
+                            if (det.sample_size_warning) {
+                              notify({
+                                type: 'warning',
+                                title: 'BACKTEST SAMPLE WARNING',
+                                message: det.sample_size_warning,
+                                dedupeKey: `bt_warn_${b.backtest_id}`,
+                                showToast: false,
+                              });
+                            }
+                          } catch (err: any) {
+                            notify({ type: 'error', title: 'BACKTEST ERROR', message: err?.message || 'Failed loading saved backtest detail.' });
                           }
-                        } catch (err: any) {
-                          notify({ type: 'error', title: 'BACKTEST ERROR', message: err?.message || 'Failed loading saved backtest detail.' });
-                        }
-                      }}
-                      className="w-full text-left p-3 rounded-lg bg-[#070b12] hover:bg-slate-800/60 border border-slate-800 flex flex-wrap items-center justify-between gap-2 transition-colors"
-                    >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/35 font-bold">
-                          {b.target_model_version || 'V1'}
+                        }}
+                        className="w-full text-left p-3 rounded-lg bg-[#070b12] hover:bg-slate-800/60 border border-slate-800 flex flex-wrap items-center justify-between gap-2 transition-colors"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/35 font-bold">
+                            {b.target_model_version || 'V1'}
+                          </span>
+                          <span className="nse-pill bg-slate-800 text-slate-300 border-slate-700">
+                            {fmtEnumLabel(b.execution_granularity || 'DAILY_PROXY')}
+                          </span>
+                          <span className="text-slate-200">{b.start_date} → {b.end_date}</span>
+                          <span className="text-slate-500">v{b.strategy_version} ({String(b.config_hash || '').slice(0, 8)})</span>
+                          <span className="text-slate-300">{b.total_signals} sig → {b.total_trades} trd ({b.win_rate_pct}% WR · PF {b.profit_factor} · DD -{b.max_drawdown_pct}%)</span>
+                        </div>
+                        <span className={b.net_pnl >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                          {fmtInr(b.net_pnl)} ({b.expectancy_r}R)
                         </span>
-                        <span className="nse-pill bg-slate-800 text-slate-300 border-slate-700">
-                          {fmtEnumLabel(b.execution_granularity || 'DAILY_PROXY')}
-                        </span>
-                        <span className="text-slate-200">{b.start_date} → {b.end_date}</span>
-                        <span className="text-slate-500">v{b.strategy_version} ({String(b.config_hash || '').slice(0, 8)})</span>
-                        <span className="text-slate-300">{b.total_signals} sig → {b.total_trades} trd ({b.win_rate_pct}% WR · PF {b.profit_factor} · DD -{b.max_drawdown_pct}%)</span>
-                      </div>
-                      <span className={b.net_pnl >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                        {fmtInr(b.net_pnl)} ({b.expectancy_r}R)
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-xs text-slate-400">
-                  <span className="font-mono">
-                    Page {safeBtPage} of {btTotalPages} · {savedBacktests.length} saved backtest runs
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={safeBtPage <= 1}
-                      onClick={() => setBtSavedPage((p) => Math.max(1, p - 1))}
-                      className="nse-ghost-btn"
-                    >
-                      Prev
-                    </button>
-                    <button
-                      type="button"
-                      disabled={safeBtPage >= btTotalPages}
-                      onClick={() => setBtSavedPage((p) => Math.min(btTotalPages, p + 1))}
-                      className="nse-ghost-btn"
-                    >
-                      Next
-                    </button>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-xs text-slate-400">
+                    <span className="font-mono">
+                      Page {safeBtPage} of {btTotalPages} · {savedBacktests.length} saved backtest runs
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeBtPage <= 1}
+                        onClick={() => setBtSavedPage((p) => Math.max(1, p - 1))}
+                        className="nse-ghost-btn"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safeBtPage >= btTotalPages}
+                        onClick={() => setBtSavedPage((p) => Math.min(btTotalPages, p + 1))}
+                        className="nse-ghost-btn"
+                      >
+                        Next
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
               );
             })()}
+            </>
+            )}
           </div>
         )}
 

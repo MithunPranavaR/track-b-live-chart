@@ -919,3 +919,220 @@ export interface StockPatternEventIntelResponse {
   composed_signal: UnifiedComposedSignal | null;
   source_coverage: Record<string, string>;
 }
+
+// =============================================================================
+// Quantitative Research Lab — Stock-Day Decile Study, Hypothesis Registry & Forward Holdout
+// =============================================================================
+
+export interface QuantLabOverview {
+  quant_version: string;
+  has_experiment: boolean;
+  experiment_id?: string;
+  git_commit_hash?: string;
+  config_hash?: string;
+  feature_version?: string;
+  dataset_min_date?: string | null;
+  dataset_max_date?: string | null;
+  total_stock_days?: number;
+  valid_stock_days?: number;
+  total_sessions?: number;
+  total_symbols?: number;
+  total_hypotheses_tested?: number;
+  purge_gap_sessions?: number;
+  walk_forward_folds?: number;
+  holdout_disclosure?: string;
+  burned_historical_cutoff: string;
+  frozen_forward_holdout_start: string;
+  cost_profile_100k?: Record<string, {
+    round_trip_total_inr: number;
+    round_trip_total_pct: number;
+    round_trip_statutory_only_pct: number;
+    round_trip_slippage_pct: number;
+  }>;
+  data_depth_audit?: {
+    daily_stock_bars_total?: number;
+    valid_post_200d_stock_days?: number;
+    daily_sessions_total?: number;
+    evaluated_sessions?: number;
+    symbols_with_daily_bars?: number;
+    delivery_sessions_available?: number;
+    delivery_min_date?: string | null;
+    delivery_max_date?: string | null;
+    point_in_time_constituents_available?: boolean;
+    india_vix_available?: boolean;
+    survivorship_bias_warning?: string;
+  };
+  verdict_counts_5d_c2c?: Record<string, number>;
+  verdict_counts_5d_o2c?: Record<string, number>;
+  parity_summary?: {
+    as_of_date?: string | null;
+    stocks_audited: number;
+    stocks_exact_parity: number;
+    max_abs_diffs: Record<string, number>;
+  };
+  hypotheses_registered: number;
+  forward_log?: {
+    total_rows: number;
+    distinct_sessions: number;
+    reconciled_rows: number;
+    awaiting_rows: number;
+  };
+  created_at?: string;
+}
+
+export interface QuantDecileBucket {
+  decile: number;
+  label: string;
+  dates: number;
+  mean_gross_pct: number;
+  mean_net_upstox_pct: number;
+  mean_excess_nifty_gross_pct: number;
+  mean_excess_nifty_net_pct: number;
+  mean_excess_univ_pct: number;
+  hit_rate: number;
+}
+
+export interface QuantWalkForwardFold {
+  fold: number;
+  start_date: string;
+  end_date: string;
+  sessions: number;
+  d10_minus_d1_gross_pct: number;
+  d10_excess_nifty_net_pct: number;
+  nw_t_stat: number | null;
+  positive_net: boolean;
+}
+
+export interface QuantDecileRow {
+  hypothesis_code: string;
+  factor_name: string;
+  factor_group: string;
+  policy_scope: string;
+  sample_stock_days: number;
+  sample_dates: number;
+  d1_mean_gross_pct: number | null;
+  d10_mean_gross_pct: number | null;
+  d10_minus_d1_gross_pct: number | null;
+  d10_minus_d1_net_pct: number | null;
+  d10_excess_nifty_gross_pct: number | null;
+  d10_excess_nifty_net_pct: number | null;
+  d10_excess_univ_gross_pct: number | null;
+  d10_hit_rate: number | null;
+  newey_west_t_stat: number | null;
+  newey_west_p_value: number | null;
+  ci_95_low_pct: number | null;
+  ci_95_high_pct: number | null;
+  fdr_q_value: number | null;
+  rank_ic_mean: number | null;
+  rank_ic_t_stat: number | null;
+  rank_ic_ir: number | null;
+  annualized_ls_sharpe: number | null;
+  deflated_sharpe_prob: number | null;
+  positive_folds_count: number;
+  total_folds_count: number;
+  verdict: string;
+  data_caveat: string | null;
+  deciles: QuantDecileBucket[];
+  walk_forward_folds: QuantWalkForwardFold[];
+}
+
+export interface QuantRegimeRow {
+  hypothesis_code: string;
+  dimension: string;
+  regime_bucket: string;
+  sessions: number;
+  d10_minus_d1_gross_pct: number | null;
+  d10_minus_d1_nw_t: number | null;
+  d10_excess_nifty_gross_pct: number | null;
+  d10_excess_nifty_net_pct: number | null;
+  d10_mean_gross_pct: number | null;
+}
+
+export interface QuantCostDragMatrix {
+  reference_trade_date: string;
+  default_slot_size_inr: number;
+  reference_100k_costs: Record<string, {
+    round_trip_total_inr: number;
+    round_trip_total_pct: number;
+    round_trip_statutory_only_pct: number;
+    round_trip_slippage_pct: number;
+    brokerage_inr: number;
+    stt_inr: number;
+    dp_charges_inr: number;
+    stamp_exchange_sebi_gst_inr: number;
+  }>;
+  stop_distance_rows: Array<{
+    stop_distance_pct: number;
+    in_current_prod_band: boolean;
+    profiles: Record<string, Record<string, {
+      rt_cost_pct: number;
+      cost_to_r_ratio: number;
+      cost_to_r_pct: number;
+      net_r_on_1_5r_gross: number;
+      net_r_on_2_0r_gross: number;
+      breakeven_win_rate_at_1_5r_gross: number;
+      breakeven_win_rate_at_2_0r_gross: number;
+      viability: string;
+    }>>;
+  }>;
+  key_finding: string;
+}
+
+export interface QuantHypothesisItem {
+  hypothesis_id: string;
+  hypothesis_code: string;
+  version: string;
+  title: string;
+  category: string;
+  policy_scope: string;
+  direction_expected: string;
+  formula_spec: string;
+  spec_sha256: string;
+  holdout_policy: string;
+  pre_registered_at: string;
+  latest_experiment_id: string | null;
+  latest_verdict: string;
+  times_tested: number;
+  times_failed: number;
+  summary: Record<string, any>;
+}
+
+export interface QuantForwardLogRow {
+  log_id: string;
+  signal_date: string;
+  logged_at_utc: string;
+  is_clean_forward_holdout: boolean;
+  symbol: string;
+  terminal_state: string;
+  production_score: number | null;
+  score_decile: number | null;
+  breakout_type: string | null;
+  market_regime: string | null;
+  entry_ref_close: number | null;
+  ret_5d_at_signal_pct: number | null;
+  rs_nifty_5d_at_signal_pct: number | null;
+  rvol_20d_at_signal: number | null;
+  stop_distance_pct: number | null;
+  cost_to_r_pct: number | null;
+  forward_status: string;
+  ret_1d_gross_pct: number | null;
+  ret_3d_gross_pct: number | null;
+  ret_5d_gross_pct: number | null;
+  ret_5d_excess_nifty_pct: number | null;
+  ret_5d_net_upstox_pct: number | null;
+}
+
+export interface QuantParityAudit {
+  as_of_date: string | null;
+  stocks_audited: number;
+  stocks_exact_parity: number;
+  max_abs_diffs: Record<string, number>;
+  rows: Array<{
+    symbol: string;
+    trade_date: string;
+    computed: Record<string, any>;
+    persisted_production: Record<string, any>;
+    abs_diffs: Record<string, number | null>;
+    parity_ok: boolean;
+  }>;
+}

@@ -1133,6 +1133,18 @@ def _run_schema_migrations(active_engine) -> None:
                             logger.debug("v15 column note (%s.%s): %s", tname, cname, col_exc)
         _record_migration_version(active_engine, 15, "015_pattern_event_integrity_audit_and_tsr")
 
+        # Migration v16: Quant Research Lab — Pre-Registered Hypothesis Registry, Stock-Day Decile Results & Frozen Forward-Only Holdout Log
+        from app.quant_research import models as quant_models
+
+        for qtbl in (
+            quant_models.QuantHypothesisRegistry.__table__,
+            quant_models.QuantExperimentRun.__table__,
+            quant_models.QuantDecileResult.__table__,
+            quant_models.QuantForwardPaperLog.__table__,
+        ):
+            qtbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 16, "016_quant_research_lab_and_forward_holdout")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 
