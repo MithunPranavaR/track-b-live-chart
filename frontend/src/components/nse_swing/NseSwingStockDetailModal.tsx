@@ -1,22 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart2,
   BookmarkPlus,
   Briefcase,
   CheckCircle2,
   Clock,
+  Download,
   FileText,
   Layers,
   ShieldAlert,
   TrendingUp,
-  X,
 } from 'lucide-react';
-import { addWorkspaceWatchlist, createWorkspaceHolding } from '../../lib/nse-swing-api';
+import {
+  addWorkspaceWatchlist,
+  createWorkspaceHolding,
+  getStockPatternEventIntel,
+} from '../../lib/nse-swing-api';
 import type {
   FiveSessionActivityRow,
   NseSwingStockDetailResponse,
+  StockPatternEventIntelResponse,
   TwelveMethodEntry,
 } from '../../types/nse-swing';
+import { PatternIntelligencePanel } from './PatternIntelligencePanel';
+import { HistoricalEventReactionsPanel } from './HistoricalEventReactionsPanel';
 
 interface Props {
   detail: NseSwingStockDetailResponse;
@@ -25,16 +32,53 @@ interface Props {
   onWorkspaceMutated?: () => void;
 }
 
-type ModalTab = 'overview' | 'methods' | 'patterns' | 'levels' | 'news' | 'rules';
+type ModalTab = 'overview' | 'methods' | 'patterns' | 'levels' | 'news' | 'event_reactions' | 'rules';
 
 const fmtInr = (v: number | null | undefined) =>
   v == null ? '—' : `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const escHtml = (v: unknown) =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 
 export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onEnterPaper, onWorkspaceMutated }) => {
   const [activeTab, setActiveTab] = useState<ModalTab>('overview');
   const [methodsExpanded, setMethodsExpanded] = useState(true);
   const [actionMsg, setActionMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [showPortfolioForm, setShowPortfolioForm] = useState(false);
+  const [patternEventIntel, setPatternEventIntel] = useState<StockPatternEventIntelResponse | null>(null);
+  const [intelLoading, setIntelLoading] = useState(true);
+  const [intelError, setIntelError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIntelLoading(true);
+    setIntelError(null);
+    getStockPatternEventIntel(detail.symbol, detail.run_id)
+      .then((res) => {
+        if (!cancelled) setPatternEventIntel(res);
+      })
+      .catch((err: any) => {
+        if (!cancelled) setIntelError(err?.message || 'Failed to load pattern & event intelligence.');
+      })
+      .finally(() => {
+        if (!cancelled) setIntelLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail.symbol, detail.run_id]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const rep = detail.insight_report || {};
   const hdr = rep.header_and_decision || {};
@@ -204,8 +248,186 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
   const methods: TwelveMethodEntry[] = twelve.methods || [];
   const methodCats = ['Price Action', 'Volume & Flows', 'Technical Analysis', 'Market Intelligence'];
 
+  const rawScoreBand = String(hdr.score_band || '').trim();
+  const cleanScoreBand = rawScoreBand
+    .replace(/^provisional\s*/i, '')
+    .replace(/^\((.*)\)$/, '$1')
+    .trim();
+
+  const handleDownloadHtmlReport = () => {
+    const tradeDate = String(hdr.as_of_date || detail.trade_date || 'latest');
+    const scoreCats = Object.entries(detail.score_breakdown?.categories || {});
+    const levelsList: any[] = srV2.levels || [];
+    const sourceCov: any[] = newsV2.source_coverage_matrix || [];
+    const disclosures: any[] = newsV2.disclosures || news.events || [];
+    const calEvents: any[] = newsV2.upcoming_calendar_events || [];
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${escHtml(detail.symbol)} — NSE Swing Research Report (${escHtml(tradeDate)})</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; background: #070b12; color: #e2e8f0; line-height: 1.5; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { padding: 18px 22px; border: 1px solid #1e293b; border-radius: 12px; background: #0d1424; margin-bottom: 18px; }
+  h1 { margin: 0 0 6px 0; font-size: 22px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sub { font-size: 12px; color: #94a3b8; font-family: ui-monospace, monospace; display: flex; flex-wrap: wrap; gap: 14px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid #334155; background: #111c30; color: #7dd3fc; font-family: ui-monospace, monospace; }
+  .pill-warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+  .pill-ok { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+  .pill-bad { background: rgba(244, 63, 94, 0.14); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
+  section { padding: 16px 20px; border: 1px solid #1e293b; border-radius: 10px; background: #0b111e; margin-bottom: 16px; page-break-inside: avoid; }
+  h2 { margin: 0 0 10px 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .card { padding: 10px 12px; border: 1px solid #1e293b; border-radius: 8px; background: #070b12; font-size: 12px; }
+  .label { font-size: 10px; text-transform: uppercase; color: #94a3b8; font-family: ui-monospace, monospace; }
+  .val { font-size: 13px; font-weight: 700; color: #f8fafc; font-family: ui-monospace, monospace; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: ui-monospace, monospace; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid #1e293b; text-align: left; }
+  th { color: #94a3b8; font-size: 11px; background: #080d17; }
+  .num { text-align: right; }
+  .rule-fail { padding: 9px 11px; border: 1px solid rgba(244,63,94,0.35); background: rgba(244,63,94,0.08); border-radius: 8px; margin-bottom: 8px; font-size: 12px; }
+  .rule-pass { padding: 6px 9px; border: 1px solid rgba(16,185,129,0.25); background: rgba(16,185,129,0.06); border-radius: 6px; font-size: 11px; font-family: ui-monospace, monospace; }
+  .muted { color: #94a3b8; font-size: 11px; }
+  footer { text-align: center; color: #64748b; font-size: 11px; font-family: ui-monospace, monospace; margin-top: 16px; }
+  @media print {
+    body { background: #ffffff; color: #0f172a; padding: 12px; }
+    header, section, .card { background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    th { background: #f1f5f9 !important; color: #334155 !important; }
+    td, .val { color: #0f172a !important; }
+    .pill { background: #f1f5f9 !important; color: #0f172a !important; border-color: #94a3b8 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>
+      <span>${escHtml(detail.symbol)}</span>
+      <span style="font-size:14px;font-weight:500;color:#cbd5e1;font-family:inherit;">${escHtml(hdr.company_name || '')}</span>
+      <span class="pill ${detail.state === 'ENTRY_READY' ? 'pill-ok' : detail.state === 'REJECTED' || detail.state === 'BLOCKED' ? 'pill-bad' : 'pill-warn'}">${escHtml(detail.state)}</span>
+      <span class="pill">Score ${detail.score.toFixed(1)}/100${cleanScoreBand ? ` (${escHtml(cleanScoreBand)})` : ''}</span>
+      ${identityV2.market_cap_bucket ? `<span class="pill">${escHtml(identityV2.market_cap_bucket)}</span>` : ''}
+    </h1>
+    <div class="sub">
+      <span>Benchmark: <strong>${escHtml(hdr.primary_benchmark_id || '—')}</strong></span>
+      <span>Regime: <strong>${escHtml(mkt.nifty_regime || detail.market_regime || '—')}</strong></span>
+      <span>Coverage: <strong>${escHtml(hdr.data_coverage_pct ?? '—')}%</strong></span>
+      <span>Scan Date: <strong>${escHtml(tradeDate)}</strong></span>
+      <span>Last Close: <strong>${escHtml(fmtInr(lastClose))}</strong></span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Deterministic Engine Decision</h2>
+    <p style="margin:0 0 12px 0;font-size:13px;">${escHtml(hdr.decision_summary || '—')}</p>
+    <div class="grid3">
+      <div class="card"><div class="label">Setup Quality</div><div class="val">${escHtml(pat.primary_pattern || bk.best_breakout_type || '—')}</div></div>
+      <div class="card"><div class="label">Timeframe Alignment</div><div class="val">${escHtml(mtf.timeframe_agreement || '—')} (${escHtml(mtf.setup_maturity || '—')})</div></div>
+      <div class="card"><div class="label">5-Session Readiness</div><div class="val">${escHtml(suitability.readiness_label || detail.state)}</div></div>
+      <div class="card"><div class="label">Next Action</div><div class="val">${escHtml(suitability.next_action || mtf.inspect_next_timeframe || '—')}</div></div>
+      <div class="card"><div class="label">F&amp;O &amp; Surveillance</div><div class="val">${escHtml(fno.fno_applicable ? (fno.conventional_interpretation || 'F&O Eligible') : 'Cash-Only')} · ASM ${escHtml(surv.asm_stage || 'None')}</div></div>
+      <div class="card"><div class="label">History / Intel Version</div><div class="val">${escHtml(minHist.sessions_available ?? hdr.history_sessions ?? candles.length)}d · v${escHtml(lineage.stock_intelligence_version || rep.intelligence_version || '2.0.0')}</div></div>
+    </div>
+  </section>
+
+  ${scoreCats.length > 0 ? `<section>
+    <h2>100-Point Score Breakdown</h2>
+    <div class="grid3">
+      ${scoreCats.map(([k, v]: [string, any]) => `<div class="card"><div class="label">${escHtml(k.replace(/_/g, ' '))}</div><div class="val">${escHtml(v?.earned ?? 0)} / ${escHtml(v?.max ?? 0)}</div></div>`).join('')}
+    </div>
+  </section>` : ''}
+
+  ${fiveRows.length > 0 ? `<section>
+    <h2>5-Session Price, Volume &amp; Delivery Activity</h2>
+    <table>
+      <thead><tr><th>Date</th><th class="num">Open</th><th class="num">High</th><th class="num">Low</th><th class="num">Close</th><th class="num">1D %</th><th class="num">Rel Vol</th><th class="num">Delivery %</th></tr></thead>
+      <tbody>
+        ${fiveRows.map((r) => `<tr><td>${escHtml(r.trade_date)}</td><td class="num">${escHtml(fmtInr(r.open))}</td><td class="num">${escHtml(fmtInr(r.high))}</td><td class="num">${escHtml(fmtInr(r.low))}</td><td class="num">${escHtml(fmtInr(r.close))}</td><td class="num">${r.pct_change != null ? `${r.pct_change >= 0 ? '+' : ''}${r.pct_change.toFixed(2)}%` : '—'}</td><td class="num">${r.relative_volume != null ? `${r.relative_volume.toFixed(2)}x` : '—'}</td><td class="num">${r.delivery_pct != null ? `${r.delivery_pct.toFixed(1)}%` : escHtml(r.delivery_status || 'N/A')}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </section>` : ''}
+
+  ${methods.length > 0 ? `<section>
+    <h2>12-Method Intelligence Matrix</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Category</th><th>Method</th><th>Policy</th><th>Signal</th><th class="num">Score</th></tr></thead>
+      <tbody>
+        ${methods.map((m) => `<tr><td>${escHtml(m.method_id)}</td><td>${escHtml(m.category)}</td><td>${escHtml(m.method_name)}<div class="muted" style="font-family:inherit;">${escHtml(m.plain_english_summary || '')}</div></td><td>${escHtml(m.policy_status)}</td><td>${escHtml(m.signal_direction)}</td><td class="num">${m.score_contribution != null ? Number(m.score_contribution).toFixed(1) : '0.0'}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </section>` : ''}
+
+  ${levelsList.length > 0 ? `<section>
+    <h2>Support &amp; Resistance Reference Zones (Context Only)</h2>
+    <table>
+      <thead><tr><th>Level</th><th>Role</th><th class="num">Price</th><th class="num">Dist %</th><th class="num">Touches</th><th>Origin</th><th>Last Touch</th></tr></thead>
+      <tbody>
+        ${levelsList.map((l) => `<tr><td>${escHtml(l.label)}</td><td>${escHtml(l.role)}</td><td class="num">${l.price != null ? escHtml(fmtInr(l.price)) : escHtml(l.status)}</td><td class="num">${l.distance_pct != null ? `${l.distance_pct >= 0 ? '+' : ''}${l.distance_pct}%` : '—'}</td><td class="num">${escHtml(l.touch_count ?? 0)}</td><td>${escHtml(l.origin_date || '—')}</td><td>${escHtml(l.last_touch_date || '—')}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </section>` : ''}
+
+  <section>
+    <h2>Corporate Source Coverage &amp; Catalysts</h2>
+    ${sourceCov.length > 0 ? `<div class="grid3" style="margin-bottom:10px;">${sourceCov.map((sc) => `<div class="card"><div class="label">${escHtml(sc.source_code)}</div><div class="val">${escHtml(sc.status)}</div><div class="muted">${escHtml(sc.note || '')}</div></div>`).join('')}</div>` : ''}
+    ${calEvents.length > 0 ? `<p class="muted"><strong>Upcoming Calendar:</strong> ${calEvents.map((c) => `${escHtml(c.scheduled_date)} ${escHtml(c.event_type)}: ${escHtml(c.purpose)}`).join(' · ')}</p>` : ''}
+    ${disclosures.length > 0 ? `<ul>${disclosures.slice(0, 15).map((ev) => `<li><strong>${escHtml(ev.headline || ev.title)}</strong> <span class="muted">(${escHtml(ev.published_at_ist || ev.event_date)} · ${escHtml(ev.publisher || ev.source_name || '')})</span></li>`).join('')}</ul>` : '<p class="muted">No verified disclosures in the active lookback window.</p>'}
+  </section>
+
+  ${patternEventIntel ? `<section>
+    <h2>72-Entry Pattern &amp; 412-Event Response Intelligence (v${escHtml(patternEventIntel.intel_version)})</h2>
+    ${patternEventIntel.composed_signal ? `<div class="grid3" style="margin-bottom:10px;">
+      <div class="card"><div class="label">Unified Composed State</div><div class="val">${escHtml(patternEventIntel.composed_signal.composed_state)}</div></div>
+      <div class="card"><div class="label">Timeframe Alignment</div><div class="val">${escHtml(patternEventIntel.composed_signal.timeframe_alignment_summary)}</div></div>
+      <div class="card"><div class="label">Evidence Tier / Expiry</div><div class="val">${escHtml(patternEventIntel.composed_signal.confidence_label)} · Exp ${escHtml(patternEventIntel.composed_signal.expires_on_date || '—')}</div></div>
+    </div>` : ''}
+    ${patternEventIntel.same_stock_signatures.length > 0 ? `<table>
+      <thead><tr><th>Same-Stock Event Signature</th><th>Tier</th><th class="num">n</th><th class="num">Hit Rate</th><th class="num">Med Abn (T0..T+5)</th><th class="num">EB Shrunk</th><th>Classification</th></tr></thead>
+      <tbody>
+        ${patternEventIntel.same_stock_signatures.slice(0, 8).map((s) => `<tr><td>${escHtml(s.canonical_event_key)}</td><td>${escHtml(s.evidence_tier)}</td><td class="num">${s.sample_n}</td><td class="num">${s.hit_rate != null ? `${(s.hit_rate * 100).toFixed(0)}%` : '—'}</td><td class="num">${s.median_abn_nifty_pct != null ? `${s.median_abn_nifty_pct >= 0 ? '+' : ''}${s.median_abn_nifty_pct.toFixed(2)}%` : '—'}</td><td class="num">${s.shrunk_abn_return_pct != null ? `${s.shrunk_abn_return_pct >= 0 ? '+' : ''}${s.shrunk_abn_return_pct.toFixed(2)}%` : '—'}</td><td>${escHtml(s.signal_classification)}</td></tr>`).join('')}
+      </tbody>
+    </table>` : '<p class="muted">No completed historical event signatures available yet.</p>'}
+  </section>` : ''}
+
+  <section>
+    <h2>Measured Rule Audit (${failedRules.length} Failed / Warning · ${passedRules.length} Passed)</h2>
+    ${failedRules.map((r) => `<div class="rule-fail"><strong>[${escHtml(r.rule_id)}] ${escHtml(r.severity)} · ${escHtml(r.category)}</strong> — Observed: <strong>${escHtml(r.observed_value ?? '—')}</strong> vs Required: <strong>${escHtml(r.threshold_value ?? '—')}</strong><br/>${escHtml(r.message)}${r.reconsider_when ? `<br/><span class="muted">Reconsider: ${escHtml(r.reconsider_when)}</span>` : ''}</div>`).join('')}
+    ${passedRules.length > 0 ? `<div class="grid3" style="margin-top:8px;">${passedRules.map((r) => `<div class="rule-pass"><strong>[${escHtml(r.rule_id)}]</strong> ${escHtml(r.message)}</div>`).join('')}</div>` : ''}
+  </section>
+
+  <footer>Generated by Market Lab NSE Swing Engine (Paper / Research Only — Zero Live Orders) · Session ${escHtml(tradeDate)} · Scan ${escHtml(detail.run_id)}</footer>
+</div>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeSym = String(detail.symbol || 'STOCK').replace(/[^A-Za-z0-9_-]/g, '_');
+    const safeDate = tradeDate.replace(/[^0-9-]/g, '');
+    a.href = url;
+    a.download = `${safeSym}_${safeDate}_research_report.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setActionMsg({ tone: 'ok', text: `Downloaded ${safeSym}_${safeDate}_research_report.html.` });
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-label={`${detail.symbol} Stock Research Terminal`}>
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-label={`${detail.symbol} Stock Research Terminal`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-[#090e18] border border-slate-700/80 rounded-xl w-full max-w-6xl max-h-[93vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header + Workspace Actions */}
         <div className="px-5 py-3.5 bg-[#0d1424] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
@@ -217,7 +439,7 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
                 {detail.state}
               </span>
               <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700">
-                Score {detail.score.toFixed(1)}/100 ({hdr.score_band})
+                Score {detail.score.toFixed(1)}/100{cleanScoreBand ? ` (${cleanScoreBand})` : ''}
               </span>
               {identityV2.market_cap_bucket && (
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
@@ -231,12 +453,10 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
               )}
             </div>
             <div className="text-[11px] text-slate-400 font-mono mt-1 flex flex-wrap gap-3">
-              <span>ISIN: <strong className="text-slate-200">{hdr.isin || detail.isin || '—'}</strong></span>
-              <span>• Series: <strong className="text-slate-200">{hdr.series || detail.series || 'EQ'}</strong></span>
-              <span>• Benchmark: <strong className="text-slate-200">{hdr.primary_benchmark_id}</strong> ({hdr.benchmark_type})</span>
+              <span>Benchmark: <strong className="text-slate-200">{hdr.primary_benchmark_id}</strong></span>
               <span>• Regime: <strong className="text-sky-300">{mkt.nifty_regime || detail.market_regime || '—'}</strong></span>
               <span>• Coverage: {hdr.data_coverage_pct}%</span>
-              <span>• Scan: {hdr.as_of_date || detail.trade_date} · Run {String(detail.run_id || '').slice(0, 10)}</span>
+              <span>• Scan: {hdr.as_of_date || detail.trade_date}</span>
             </div>
           </div>
 
@@ -245,26 +465,32 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
               type="button"
               onClick={handleAddWatchlist}
               disabled={submitting}
-              className="px-2.5 py-1.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 text-xs font-mono flex items-center gap-1.5"
+              aria-label="Add to Watchlist"
+              title="Add to Watchlist"
+              data-tooltip="Add to Watchlist"
+              className="p-2 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 flex items-center justify-center"
             >
-              <BookmarkPlus size={13} aria-hidden="true" focusable="false" />
-              <span>+ Watchlist</span>
+              <BookmarkPlus size={15} aria-hidden="true" focusable="false" />
             </button>
             <button
               type="button"
               onClick={() => setShowPortfolioForm((v) => !v)}
-              className="px-2.5 py-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 text-xs font-mono flex items-center gap-1.5"
+              aria-label="Add to Portfolio"
+              title="Add to Portfolio"
+              data-tooltip="Add to Portfolio"
+              className="p-2 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 flex items-center justify-center"
             >
-              <Briefcase size={13} aria-hidden="true" focusable="false" />
-              <span>+ Portfolio</span>
+              <Briefcase size={15} aria-hidden="true" focusable="false" />
             </button>
             <button
               type="button"
-              onClick={onClose}
-              aria-label="Close insight report"
-              className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+              onClick={handleDownloadHtmlReport}
+              aria-label="Download HTML Report"
+              title="Download HTML Report"
+              data-tooltip="Download HTML Report"
+              className="p-2 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/40 flex items-center justify-center"
             >
-              <X size={18} aria-hidden="true" focusable="false" />
+              <Download size={15} aria-hidden="true" focusable="false" />
             </button>
           </div>
         </div>
@@ -319,15 +545,22 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
           </form>
         )}
 
-        {/* 6-Tab Research Terminal Navigation */}
+        {/* 7-Tab Research Terminal Navigation */}
         <div className="px-5 py-2 bg-[#080d17] border-b border-slate-800 flex flex-wrap gap-1.5 text-xs font-mono">
           {([
             { id: 'overview', label: '1. Overview & 5-Session Activity' },
             { id: 'methods', label: `2. 12-Method Matrix (${methods.length || 12})` },
-            { id: 'patterns', label: '3. Patterns & Timeframes' },
+            {
+              id: 'patterns',
+              label: `3. Patterns & Timeframes${patternEventIntel ? ` (${patternEventIntel.total_patterns_detected})` : ''}`,
+            },
             { id: 'levels', label: '4. Key Price Levels (Context)' },
             { id: 'news', label: '5. News & Catalysts' },
-            { id: 'rules', label: `6. Rules (${failedRules.length} Fail) & Lineage` },
+            {
+              id: 'event_reactions',
+              label: `6. Historical Event Reactions${patternEventIntel ? ` (${patternEventIntel.total_events_count})` : ''}`,
+            },
+            { id: 'rules', label: `7. Rules (${failedRules.length} Fail), Signals & Lineage` },
           ] as Array<{ id: ModalTab; label: string }>).map((t) => (
             <button
               key={t.id}
@@ -560,11 +793,13 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
           {/* TAB 3: PATTERNS & MULTI-TIMEFRAME ANALYSIS */}
           {activeTab === 'patterns' && (
             <div className="space-y-4">
+              <PatternIntelligencePanel intel={patternEventIntel} loading={intelLoading} error={intelError} />
+
               <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase text-sky-400">Deterministic Structural &amp; Breakout Pattern Recognition</h3>
+                  <h3 className="text-xs font-bold uppercase text-sky-400">Core 100-Pt Engine Breakout &amp; Multi-Timeframe Summary (v2.0.0)</h3>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    CANDLESTICK PATTERNS DISABLED (ZERO SHAPES)
+                    100-PT SCORING WEIGHTS UNALTERED · ZERO STANDALONE CANDLESTICK ENTRIES
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
@@ -735,9 +970,101 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
             </div>
           )}
 
-          {/* TAB 6: RULES & DATA LINEAGE */}
+          {/* TAB 6: HISTORICAL EVENT REACTIONS (412-EVENT ENGINE) */}
+          {activeTab === 'event_reactions' && (
+            <HistoricalEventReactionsPanel intel={patternEventIntel} loading={intelLoading} error={intelError} />
+          )}
+
+          {/* TAB 7: RULES, UNIFIED SIGNALS & DATA LINEAGE */}
           {activeTab === 'rules' && (
             <div className="space-y-3">
+              {patternEventIntel?.composed_signal && (
+                <div className="p-3.5 rounded-lg bg-[#0b111e] border border-sky-500/30 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold uppercase text-sky-400">
+                      Unified Pattern + Event + 12-Method Signal Composer (v{patternEventIntel.composed_signal.model_version})
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-500/40 font-bold">
+                        {patternEventIntel.composed_signal.composed_state}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/35">
+                        {patternEventIntel.composed_signal.confidence_label}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                        Exp {patternEventIntel.composed_signal.expires_on_date || '—'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px]">
+                    <div className="p-2.5 rounded bg-emerald-500/5 border border-emerald-500/25 space-y-1">
+                      <div className="font-mono text-[10px] font-bold text-emerald-300 uppercase">
+                        Supporting Evidence ({patternEventIntel.composed_signal.supporting_evidence.length})
+                      </div>
+                      {patternEventIntel.composed_signal.supporting_evidence.length > 0 ? (
+                        <ul className="list-disc pl-4 space-y-0.5 text-slate-200">
+                          {patternEventIntel.composed_signal.supporting_evidence.map((line, idx) => (
+                            <li key={idx}>{line}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="text-slate-400 font-mono text-[10px]">No supporting long evidence active.</div>
+                      )}
+                    </div>
+                    <div className="p-2.5 rounded bg-rose-500/5 border border-rose-500/25 space-y-1">
+                      <div className="font-mono text-[10px] font-bold text-rose-300 uppercase">
+                        Contradictions &amp; Conflicts ({patternEventIntel.composed_signal.contradicting_evidence.length + patternEventIntel.composed_signal.conflicts.length})
+                      </div>
+                      {(patternEventIntel.composed_signal.contradicting_evidence.length > 0 ||
+                        patternEventIntel.composed_signal.conflicts.length > 0) ? (
+                        <ul className="list-disc pl-4 space-y-0.5 text-rose-200">
+                          {patternEventIntel.composed_signal.conflicts.map((c, idx) => (
+                            <li key={`cf-${idx}`} className="text-amber-200 font-semibold">[CONFLICT] {c}</li>
+                          ))}
+                          {patternEventIntel.composed_signal.contradicting_evidence.map((line, idx) => (
+                            <li key={`ct-${idx}`}>{line}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="text-slate-400 font-mono text-[10px]">No active contradictions recorded.</div>
+                      )}
+                    </div>
+                  </div>
+                  {patternEventIntel.composed_signal.invalidation_condition && (
+                    <div className="p-2 rounded bg-[#070b12] border border-slate-800 font-mono text-[10px] text-slate-300">
+                      <strong className="text-rose-300">Invalidation Condition:</strong> {patternEventIntel.composed_signal.invalidation_condition}
+                    </div>
+                  )}
+                  {(patternEventIntel.composed_signal.promotion_checklist || []).length > 0 && (
+                    <div className="p-2.5 rounded bg-[#070b12] border border-slate-800 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                        <strong className="text-sky-300 uppercase">
+                          Paper-Entry Promotion Checklist ({(patternEventIntel.composed_signal.missing_confirmations || []).length} Missing Confirmations)
+                        </strong>
+                        <span className="text-slate-400">Event signatures alone NEVER trigger entry</span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-1 font-mono text-[10px]">
+                        {(patternEventIntel.composed_signal.promotion_checklist || []).map((g) => (
+                          <div
+                            key={g.gate}
+                            className={`px-2 py-1 rounded border flex items-start gap-1.5 ${
+                              g.passed
+                                ? 'bg-emerald-500/5 border-emerald-500/25 text-emerald-300'
+                                : 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+                            }`}
+                          >
+                            <span className="font-bold">{g.passed ? 'PASS' : 'NEED'}</span>
+                            <span className="text-slate-300">
+                              <strong>{g.gate}</strong>: {g.detail}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800/80 space-y-2">
                 <h3 className="text-xs font-bold uppercase text-rose-400 flex items-center gap-1.5">
                   <ShieldAlert size={13} aria-hidden="true" focusable="false" />

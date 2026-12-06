@@ -13,27 +13,16 @@ import type {
   Phase5TradesResponse,
 } from '../types/phase45-research-trading';
 
+import { nseSwingQueryCache } from './nse-swing-query-cache';
+
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const resp = await fetch(url, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(options?.headers || {}),
-    },
-  });
-  if (!resp.ok) {
-    let detail = `API request failed (${resp.status})`;
-    try {
-      const data = await resp.json();
-      if (typeof data?.detail === 'string') detail = data.detail;
-      else if (data?.detail) detail = JSON.stringify(data.detail);
-    } catch {
-      // ignore fallback
-    }
-    throw new Error(detail);
+  const res = await nseSwingQueryCache.fetchJson<T>(url, options);
+  const method = (options?.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    if (url.includes('/api/trading/')) nseSwingQueryCache.invalidatePaperTrading();
+    if (url.includes('/api/research/')) nseSwingQueryCache.invalidateTags(['research', 'research_latest', 'research_news', 'research_sources']);
   }
-  return resp.json() as Promise<T>;
+  return res;
 }
 
 // =============================================================================

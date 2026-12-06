@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+import time as _time_mod
 from datetime import date, datetime, time, timezone
 from typing import Any
 
@@ -210,6 +212,198 @@ def resolve_monitored_prices(
         "stop_monitoring_status": mon_status,
         "monitoring_warning": mon_warning,
         "evaluated_at_utc": _utcnow().isoformat(),
+    }
+
+
+# =============================================================================
+# Dedicated Near-Real-Time Stop-Loss Position Monitor (Part G — STRICTLY UN-CACHED)
+# =============================================================================
+
+_STOP_MONITOR_LOCK = threading.Lock()
+_STOP_MONITOR_STATE: dict[str, Any] = {
+    "worker_started_at_utc": _utcnow().isoformat(),
+    "last_heartbeat_utc": None,
+    "last_tick_timestamp_utc": None,
+    "last_feed_status": "INITIALIZING",
+    "consecutive_feed_failures": 0,
+    "evaluations_completed": 0,
+    "recovered_from_restart": True,
+    "eod_cache_isolated": True,
+}
+
+
+def get_live_stop_monitor_snapshot(
+    session: Session,
+    *,
+    allow_live_quotes: bool = True,
+    price_overrides: dict[str, float] | None = None,
+    persist_breach_alerts: bool = True,
+    as_of_date: date | None = None,
+) -> dict[str, Any]:
+    """Isolated near-real-time server-side stop-loss position monitor (Part G).
+
+    STRICT INVARIANTS:
+    - NEVER reads from or writes to the long-lived tab/EOD response cache (`X-Cache: BYPASS`, `no-store`).
+    - Maintains dedicated monitoring heartbeat, last tick timestamp, and feed freshness metrics.
+    - Reconstructs open holdings & deduplicated alert state directly from PostgreSQL on every worker restart.
+    - Immediately persists deduplicated `STOP_BREACHED` alerts into `nse_swing_workspace_alerts` on breach.
+    - Explicitly reports `STOP_MONITORING_IMPAIRED` whenever live intraday ticks are unavailable or stale.
+    - ZERO live broker orders (tracking & alert-only).
+    """
+    now_utc = _utcnow()
+    eff_date = as_of_date or default_calendar.get_latest_completed_trading_day()
+
+    open_holdings = list(
+        session.scalars(
+            select(NseSwingPortfolioHolding)
+            .where(
+                NseSwingPortfolioHolding.status.in_(OPEN_HOLDING_STATUSES),
+                NseSwingPortfolioHolding.remaining_qty > 0,
+            )
+            .order_by(desc(NseSwingPortfolioHolding.created_at))
+        ).all()
+    )
+    open_symbols = [h.symbol for h in open_holdings]
+
+    # Live quote fetch is strictly isolated from EOD cache
+    px_res = resolve_monitored_prices(
+        session,
+        open_symbols,
+        allow_live_quotes=allow_live_quotes,
+        price_overrides=price_overrides,
+    )
+
+    latest_live_tick: datetime | None = None
+    live_symbol_count = 0
+    for pinfo in (px_res.get("prices") or {}).values():
+        if pinfo.get("is_live") and pinfo.get("as_of"):
+            live_symbol_count += 1
+            try:
+                dt = datetime.fromisoformat(str(pinfo["as_of"]).replace("Z", "+00:00"))
+                if latest_live_tick is None or dt > latest_live_tick:
+                    latest_live_tick = dt
+            except Exception:
+                pass
+
+    mon_status = px_res["stop_monitoring_status"]
+    feed_healthy = mon_status == "LIVE_INTRADAY_ACTIVE"
+    feed_freshness_seconds = (
+        round(max(0.0, (now_utc - latest_live_tick).total_seconds()), 1)
+        if latest_live_tick is not None
+        else None
+    )
+
+    breaches: list[dict[str, Any]] = []
+    approaching: list[dict[str, Any]] = []
+    monitored_positions: list[dict[str, Any]] = []
+    created_alerts = 0
+    deduped_alerts = 0
+
+    for h in open_holdings:
+        pinfo = (px_res.get("prices") or {}).get(h.symbol) or {}
+        px = pinfo.get("price")
+        src = str(pinfo.get("price_source") or "NO_PRICE_DATA")
+        dist_stop_pct = (
+            round(((px - h.structural_stop) / px) * 100.0, 2)
+            if (px is not None and px > 0)
+            else None
+        )
+        stop_state = "OK"
+        if px is not None and px <= h.structural_stop:
+            stop_state = "STOP_BREACHED"
+        elif dist_stop_pct is not None and dist_stop_pct <= 0.75:
+            stop_state = "STOP_APPROACHING"
+
+        pos_row = {
+            "holding_id": h.id,
+            "symbol": h.symbol,
+            "holding_type": h.holding_type,
+            "remaining_qty": h.remaining_qty,
+            "entry_price": h.entry_price,
+            "structural_stop": h.structural_stop,
+            "current_price": px,
+            "price_source": src,
+            "price_is_live": bool(pinfo.get("is_live")),
+            "price_as_of": pinfo.get("as_of"),
+            "distance_to_stop_pct": dist_stop_pct,
+            "stop_state": stop_state,
+        }
+        monitored_positions.append(pos_row)
+
+        if stop_state == "STOP_BREACHED":
+            breaches.append(pos_row)
+            if persist_breach_alerts:
+                _, created = _upsert_alert(
+                    session,
+                    dedupe_key=f"STOP_BREACHED:HOLDING:{h.id}:{eff_date.isoformat()}",
+                    target_type="HOLDING",
+                    target_id=h.id,
+                    symbol=h.symbol,
+                    alert_type="STOP_BREACHED",
+                    severity="URGENT",
+                    title=f"URGENT STOP BREACHED: {h.symbol}",
+                    message=(
+                        f"{h.symbol} ({h.holding_type}) monitored price ₹{px:.2f} breached structural stop "
+                        f"₹{h.structural_stop:.2f} via {src}. Review exit immediately in broker/paper journal "
+                        f"(NO live broker order placed)."
+                    ),
+                    reference_price=px,
+                    trigger_level=h.structural_stop,
+                    feed_source=src,
+                )
+                if created:
+                    created_alerts += 1
+                else:
+                    deduped_alerts += 1
+        elif stop_state == "STOP_APPROACHING":
+            approaching.append(pos_row)
+
+    if persist_breach_alerts and created_alerts > 0:
+        session.commit()
+
+    # Update server-side monitor heartbeat & outage counters
+    with _STOP_MONITOR_LOCK:
+        _STOP_MONITOR_STATE["last_heartbeat_utc"] = now_utc.isoformat()
+        if latest_live_tick is not None:
+            _STOP_MONITOR_STATE["last_tick_timestamp_utc"] = latest_live_tick.isoformat()
+        _STOP_MONITOR_STATE["last_feed_status"] = mon_status
+        _STOP_MONITOR_STATE["evaluations_completed"] += 1
+        if open_symbols and not feed_healthy:
+            _STOP_MONITOR_STATE["consecutive_feed_failures"] += 1
+        elif feed_healthy:
+            _STOP_MONITOR_STATE["consecutive_feed_failures"] = 0
+        hb_snap = dict(_STOP_MONITOR_STATE)
+
+    active_stop_alerts = list_workspace_alerts(session, status="ACTIVE")
+
+    return {
+        "execution_mode": "PAPER_AND_MANUAL_TRACKING_ONLY_NO_LIVE_ORDERS",
+        "live_order_execution_enabled": False,
+        "cache_policy": "BYPASS_NO_STORE",
+        "eod_cache_isolated": True,
+        "separate_live_quote_path": True,
+        "stop_monitoring_status": mon_status,
+        "monitoring_impaired": mon_status == "STOP_MONITORING_IMPAIRED",
+        "monitoring_warning": px_res["monitoring_warning"],
+        "feed_healthy": feed_healthy,
+        "live_quotes_received": live_symbol_count,
+        "open_holdings_monitored": len(open_holdings),
+        "last_tick_timestamp": hb_snap["last_tick_timestamp_utc"],
+        "monitoring_heartbeat_utc": hb_snap["last_heartbeat_utc"],
+        "worker_started_at_utc": hb_snap["worker_started_at_utc"],
+        "worker_restart_recovery": "POSTGRES_PERSISTENT_STATE",
+        "feed_freshness_seconds": feed_freshness_seconds,
+        "consecutive_feed_failures": hb_snap["consecutive_feed_failures"],
+        "evaluations_completed": hb_snap["evaluations_completed"],
+        "breached_count": len(breaches),
+        "approaching_count": len(approaching),
+        "new_breach_alerts_persisted": created_alerts,
+        "deduplicated_breach_alerts": deduped_alerts,
+        "breaches": breaches,
+        "approaching": approaching,
+        "positions": monitored_positions,
+        "active_urgent_alerts": active_stop_alerts["urgent_active_count"],
+        "evaluated_at_utc": now_utc.isoformat(),
     }
 
 
@@ -1432,3 +1626,4 @@ def build_daily_action_plan(session: Session, *, allow_live_quotes: bool = False
             ),
         },
     }
+

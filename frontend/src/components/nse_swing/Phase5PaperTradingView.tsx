@@ -1,15 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Activity,
-  AlertOctagon,
   AlertTriangle,
   Ban,
-  BookOpen,
-  Briefcase,
   Clock,
+  Filter,
   PauseCircle,
   PlayCircle,
-  RefreshCw,
   ShieldAlert,
   X,
 } from 'lucide-react';
@@ -33,6 +29,8 @@ import type {
   Phase5PortfolioSummary,
   Phase5PositionDetailResponse,
 } from '../../types/phase45-research-trading';
+
+import type { NseSwingNotifyFn } from './NseSwingWorkspace';
 
 type InnerTab = 'plans' | 'positions' | 'journal';
 
@@ -89,23 +87,54 @@ const planBadgeClass = (st: string) => {
   return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
 };
 
-export const Phase5PaperTradingView: React.FC = () => {
+export const Phase5PaperTradingView: React.FC<{ headerControls?: React.ReactNode; refreshTick?: number; onNotify?: NseSwingNotifyFn }> = ({
+  headerControls,
+  refreshTick = 0,
+  onNotify,
+}) => {
   const [tab, setTab] = useState<InnerTab>('plans');
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const [portfolio, setPortfolio] = useState<Phase5PortfolioSummary | null>(null);
   const [plans, setPlans] = useState<Phase5PlanRow[]>([]);
-  const [planStatusCounts, setPlanStatusCounts] = useState<Record<string, number>>({});
-  const [canonicalPlanMeta, setCanonicalPlanMeta] = useState<{ session?: string | null; p3RunId?: string | null }>({});
+  const [plansTotal, setPlansTotal] = useState(0);
+  const [plansPage, setPlansPage] = useState(1);
+  const PLANS_PAGE_SIZE = 15;
   const [positions, setPositions] = useState<Phase5PaperPosition[]>([]);
   const [trades, setTrades] = useState<Phase5PaperPosition[]>([]);
   const [perf, setPerf] = useState<Phase5PerformanceResponse | null>(null);
 
-  // Filters
+  // Unified Filter Popover (View + Plan Status + Index + Trade Result)
   const [planStatusFilter, setPlanStatusFilter] = useState('');
   const [planIndexFilter, setPlanIndexFilter] = useState('');
   const [tradeResultFilter, setTradeResultFilter] = useState<'' | 'WIN' | 'LOSS'>('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!filterOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+        setFilterOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFilterOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [filterOpen]);
+
+  const activeFilterCount =
+    (tab !== 'plans' ? 1 : 0) +
+    (planStatusFilter ? 1 : 0) +
+    (planIndexFilter ? 1 : 0) +
+    (tradeResultFilter ? 1 : 0);
 
   // Inspector drawers
   const [selectedPlanDetail, setSelectedPlanDetail] = useState<Phase5PlanDetailResponse | null>(null);
@@ -131,7 +160,8 @@ export const Phase5PaperTradingView: React.FC = () => {
         getPhase5Plans({
           status: planStatusFilter || undefined,
           index: planIndexFilter || undefined,
-          limit: 100,
+          limit: PLANS_PAGE_SIZE,
+          offset: (plansPage - 1) * PLANS_PAGE_SIZE,
         }).catch(() => null),
         getPhase5PaperPositions('OPEN').catch(() => null),
         getPhase5PaperTrades(tradeResultFilter || undefined).catch(() => null),
@@ -140,8 +170,7 @@ export const Phase5PaperTradingView: React.FC = () => {
       if (pf) setPortfolio(pf);
       if (pl) {
         setPlans(pl.items || []);
-        setPlanStatusCounts(pl.status_counts || {});
-        setCanonicalPlanMeta({ session: pl.canonical_session_date, p3RunId: pl.canonical_phase3_run_id });
+        setPlansTotal(pl.total ?? (pl.items || []).length);
       }
       if (pos) setPositions(pos.positions || []);
       if (tr) setTrades(tr.trades || []);
@@ -151,11 +180,18 @@ export const Phase5PaperTradingView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [planStatusFilter, planIndexFilter, tradeResultFilter]);
+  }, [planStatusFilter, planIndexFilter, tradeResultFilter, plansPage]);
 
   useEffect(() => {
     refreshAll();
-  }, [refreshAll]);
+  }, [refreshAll, refreshTick]);
+
+  useEffect(() => {
+    if (banner && onNotify) {
+      onNotify({ type: banner.type, title: 'PAPER TRADING', message: banner.text });
+      setBanner(null);
+    }
+  }, [banner, onNotify]);
 
   const openPlanInspector = async (planId: string) => {
     try {
@@ -241,69 +277,16 @@ export const Phase5PaperTradingView: React.FC = () => {
   };
 
   const mode = portfolio?.monitor_mode || 'RUNNING';
+  const activeViewLabel =
+    tab === 'plans'
+      ? `Daily Conditional Trade Plans (${plansTotal})`
+      : tab === 'positions'
+      ? `Open Paper Positions (${positions.length})`
+      : `Immutable Paper Trade Journal (${trades.length})`;
+  const totalPlanPages = Math.max(1, Math.ceil(plansTotal / PLANS_PAGE_SIZE));
 
   return (
     <div className="space-y-4">
-      {/* MANDATORY PERSISTENT SAFETY BANNER (Section 14.1) */}
-      <div className="p-3 rounded-xl bg-amber-500/15 border-2 border-amber-500/60 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <AlertOctagon size={20} className="text-amber-400 shrink-0" />
-          <div>
-            <div className="text-xs font-extrabold tracking-wider text-amber-200 uppercase">
-              PAPER TRADING — NO REAL ORDERS · ZERO LIVE BROKER EXECUTION PATHS
-            </div>
-            <div className="text-[11px] font-mono text-amber-200/80">
-              Long-Only Cash Equity · Structural Stops (NO ATR) · Breakout Continuation Only (NO Pullbacks) ·
-              Cost Schedule: <strong>{portfolio?.cost_schedule?.cost_label || 'ESTIMATED_COSTS'}</strong>{' '}
-              ({portfolio?.cost_schedule?.verification_status || 'NEEDS_VERIFICATION'} · {portfolio?.cost_schedule?.schedule_version || 'default'}) · Statutory verified; slippage modelled estimate
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-[11px] font-mono px-2.5 py-1 rounded border font-bold ${
-              mode === 'RUNNING'
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-            }`}
-          >
-            MONITOR: {mode}
-          </span>
-          <button
-            onClick={() => {
-              setTargetMode(mode === 'RUNNING' ? 'PAUSE_NEW_ENTRIES' : 'RUNNING');
-              setPauseModalOpen(true);
-            }}
-            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1.5 border border-slate-700"
-          >
-            {mode === 'RUNNING' ? <PauseCircle size={13} className="text-amber-400" /> : <PlayCircle size={13} className="text-emerald-400" />}
-            Pause / Mode Control
-          </button>
-          <button
-            onClick={refreshAll}
-            disabled={loading}
-            className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1.5 border border-slate-700"
-          >
-            <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
-        </div>
-      </div>
-
-      {banner && (
-        <div
-          className={`px-3 py-2 rounded text-xs flex items-center justify-between border ${
-            banner.type === 'error'
-              ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
-              : banner.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
-              : 'bg-sky-500/10 border-sky-500/40 text-sky-300'
-          }`}
-        >
-          <span>{banner.text}</span>
-          <button onClick={() => setBanner(null)} className="font-bold">✕</button>
-        </div>
-      )}
-
       {/* PORTFOLIO RISK & GUARDRAILS BAR (Section 14.4) */}
       <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5 font-mono">
         <div className="p-3 rounded-lg bg-[#0b111e] border border-slate-800">
@@ -367,29 +350,162 @@ export const Phase5PaperTradingView: React.FC = () => {
         </div>
       </div>
 
-      {/* Sub-Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-slate-800 pb-2">
-        {([
-          { id: 'plans', label: `Daily Conditional Trade Plans (${plans.length})`, icon: Activity },
-          { id: 'positions', label: `Open Paper Positions (${positions.length})`, icon: Briefcase },
-          { id: 'journal', label: `Immutable Paper Trade Journal (${trades.length})`, icon: BookOpen },
-        ] as Array<{ id: InnerTab; label: string; icon: typeof Activity }>).map((t) => {
-          const Icon = t.icon;
-          return (
+      {/* Unified Filter Bar + Monitor Controls + Shared Utility Controls */}
+      <div className="nse-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-semibold text-white">{activeViewLabel}</span>
+
+          <div className="relative" ref={filterRef}>
             <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 ${
-                tab === t.id
-                  ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
+              type="button"
+              onClick={() => setFilterOpen((v) => !v)}
+              aria-expanded={filterOpen}
+              className={`nse-primary-btn ${filterOpen ? 'border-sky-400' : ''}`}
+              style={{ height: 30, padding: '0 12px' }}
             >
-              <Icon size={13} aria-hidden="true" focusable="false" />
-              <span>{t.label}</span>
+              <Filter size={12} aria-hidden="true" focusable="false" />
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-black/75 text-[10px] font-mono text-sky-200">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
-          );
-        })}
+
+            {filterOpen && (
+              <div className="nse-filter-popover space-y-3" role="dialog" aria-label="Paper Trading Filters">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-white">View &amp; Filter</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('plans');
+                      setPlanStatusFilter('');
+                      setPlanIndexFilter('');
+                      setTradeResultFilter('');
+                      setPlansPage(1);
+                    }}
+                    className="bg-transparent text-[11px] text-slate-400 hover:text-sky-300 px-1 py-0.5"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 text-xs">
+                  <div>
+                    <label className="text-[11px] text-slate-400 block mb-1">Section</label>
+                    <select
+                      value={tab}
+                      onChange={(e) => setTab(e.target.value as InnerTab)}
+                      className="w-full text-xs"
+                    >
+                      <option value="plans">Daily Conditional Trade Plans ({plansTotal})</option>
+                      <option value="positions">Open Paper Positions ({positions.length})</option>
+                      <option value="journal">Immutable Paper Trade Journal ({trades.length})</option>
+                    </select>
+                  </div>
+
+                  {tab === 'plans' && (
+                    <>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Plan Status</label>
+                        <select
+                          value={planStatusFilter}
+                          onChange={(e) => {
+                            setPlanStatusFilter(e.target.value);
+                            setPlansPage(1);
+                          }}
+                          className="w-full text-xs"
+                        >
+                          <option value="">All Plan Statuses</option>
+                          <option value="WAITING_FOR_SESSION">TRADE_PLAN_READY (WAITING_FOR_SESSION)</option>
+                          <option value="PROVISIONAL_PENDING_RESEARCH">PROVISIONAL_PENDING_RESEARCH</option>
+                          <option value="REJECTED_UPSTREAM">REJECTED_UPSTREAM</option>
+                          <option value="BLOCKED_UPSTREAM">BLOCKED_UPSTREAM</option>
+                          <option value="NO_TRADE_DATA">DATA_INCOMPLETE (NO_TRADE_DATA)</option>
+                          <option value="EXPIRED_NO_TRIGGER">ENTRY_NOT_TRIGGERED</option>
+                          <option value="WAITING_FOR_OPENING_RANGE">WAITING_FOR_OPENING_RANGE</option>
+                          <option value="WAITING_FOR_TRIGGER">WAITING_FOR_TRIGGER</option>
+                          <option value="TRIGGER_CONFIRMED">TRIGGER_CONFIRMED</option>
+                          <option value="NO_TRADE_REWARD_RISK">NO_TRADE_REWARD_RISK</option>
+                          <option value="NO_TRADE_PORTFOLIO_CAP">NO_TRADE_PORTFOLIO_CAP</option>
+                          <option value="NO_TRADE_MANUAL_PAUSE">NO_TRADE_MANUAL_PAUSE</option>
+                          <option value="CANCELLED_UPSTREAM_CHANGE">CANCELLED_UPSTREAM_CHANGE</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">Index</label>
+                        <select
+                          value={planIndexFilter}
+                          onChange={(e) => {
+                            setPlanIndexFilter(e.target.value);
+                            setPlansPage(1);
+                          }}
+                          className="w-full text-xs"
+                        >
+                          <option value="">All 10 Indices</option>
+                          {TEN_INDICES.map((idx) => (
+                            <option key={idx} value={idx}>{idx.replace(/_/g, ' ')}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
+                  )}
+
+                  {tab === 'journal' && (
+                    <div>
+                      <label className="text-[11px] text-slate-400 block mb-1">Closed Trade Outcome</label>
+                      <select
+                        value={tradeResultFilter}
+                        onChange={(e) => setTradeResultFilter(e.target.value as '' | 'WIN' | 'LOSS')}
+                        className="w-full text-xs"
+                      >
+                        <option value="">All Closed Trades</option>
+                        <option value="WIN">Net Winners Only</option>
+                        <option value="LOSS">Net Losers Only</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setFilterOpen(false)}
+                    className="nse-primary-btn"
+                    style={{ height: 29, padding: '0 12px' }}
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`nse-pill font-mono ${
+              mode === 'RUNNING'
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+            }`}
+          >
+            Monitor: {mode}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setTargetMode(mode === 'RUNNING' ? 'PAUSE_NEW_ENTRIES' : 'RUNNING');
+              setPauseModalOpen(true);
+            }}
+            className="nse-ghost-btn"
+          >
+            {mode === 'RUNNING' ? <PauseCircle size={13} className="text-amber-400" /> : <PlayCircle size={13} className="text-emerald-400" />}
+            <span>Mode Control</span>
+          </button>
+          {headerControls}
+        </div>
       </div>
 
       {/* ================================================================= */}
@@ -397,53 +513,6 @@ export const Phase5PaperTradingView: React.FC = () => {
       {/* ================================================================= */}
       {tab === 'plans' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={planStatusFilter}
-                onChange={(e) => setPlanStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded bg-[#0b111e] border border-slate-700 text-slate-200"
-              >
-                <option value="">All Plan Statuses</option>
-                <option value="WAITING_FOR_SESSION">TRADE_PLAN_READY (WAITING_FOR_SESSION)</option>
-                <option value="PROVISIONAL_PENDING_RESEARCH">PROVISIONAL_PENDING_RESEARCH</option>
-                <option value="REJECTED_UPSTREAM">REJECTED_UPSTREAM</option>
-                <option value="BLOCKED_UPSTREAM">BLOCKED_UPSTREAM</option>
-                <option value="NO_TRADE_DATA">DATA_INCOMPLETE (NO_TRADE_DATA)</option>
-                <option value="EXPIRED_NO_TRIGGER">ENTRY_NOT_TRIGGERED</option>
-                <option value="WAITING_FOR_OPENING_RANGE">WAITING_FOR_OPENING_RANGE</option>
-                <option value="WAITING_FOR_TRIGGER">WAITING_FOR_TRIGGER</option>
-                <option value="TRIGGER_CONFIRMED">TRIGGER_CONFIRMED</option>
-                <option value="NO_TRADE_REWARD_RISK">NO_TRADE_REWARD_RISK</option>
-                <option value="NO_TRADE_PORTFOLIO_CAP">NO_TRADE_PORTFOLIO_CAP</option>
-                <option value="NO_TRADE_MANUAL_PAUSE">NO_TRADE_MANUAL_PAUSE</option>
-                <option value="CANCELLED_UPSTREAM_CHANGE">CANCELLED_UPSTREAM_CHANGE</option>
-              </select>
-              <select
-                value={planIndexFilter}
-                onChange={(e) => setPlanIndexFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded bg-[#0b111e] border border-slate-700 text-slate-200"
-              >
-                <option value="">All 10 Indices</option>
-                {TEN_INDICES.map((idx) => (
-                  <option key={idx} value={idx}>{idx}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
-              {canonicalPlanMeta.session && (
-                <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
-                  Target: {canonicalPlanMeta.session} · P3: {canonicalPlanMeta.p3RunId?.slice(0, 8) || '—'}
-                </span>
-              )}
-              {Object.entries(planStatusCounts).map(([k, v]) => (
-                <span key={k} className={`px-2 py-0.5 rounded border ${planBadgeClass(k)}`}>
-                  {planNeutralLabel(k)}: <strong>{v}</strong>
-                </span>
-              ))}
-            </div>
-          </div>
-
           <div className="rounded-xl bg-[#0b111e] border border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono">
@@ -528,6 +597,31 @@ export const Phase5PaperTradingView: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {plansTotal > 0 && (
+              <div className="px-3.5 py-2.5 border-t border-slate-800 bg-[#080d17] flex items-center justify-between text-xs text-slate-400">
+                <span className="font-mono">
+                  Page {plansPage} of {totalPlanPages} · {plansTotal} conditional plans
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={plansPage <= 1}
+                    onClick={() => setPlansPage((p) => Math.max(1, p - 1))}
+                    className="nse-ghost-btn"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={plansPage >= totalPlanPages}
+                    onClick={() => setPlansPage((p) => Math.min(totalPlanPages, p + 1))}
+                    className="nse-ghost-btn"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -692,18 +786,6 @@ export const Phase5PaperTradingView: React.FC = () => {
             </div>
           )}
 
-          <div className="flex items-center gap-2 text-xs">
-            <select
-              value={tradeResultFilter}
-              onChange={(e) => setTradeResultFilter(e.target.value as any)}
-              className="px-2.5 py-1.5 rounded bg-[#0b111e] border border-slate-700 text-slate-200"
-            >
-              <option value="">All Closed Trades</option>
-              <option value="WIN">Net Winners Only</option>
-              <option value="LOSS">Net Losers Only</option>
-            </select>
-          </div>
-
           <div className="rounded-xl bg-[#0b111e] border border-slate-800 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono">
@@ -760,6 +842,31 @@ export const Phase5PaperTradingView: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {plansTotal > 0 && (
+              <div className="px-3.5 py-2.5 border-t border-slate-800 bg-[#080d17] flex items-center justify-between text-xs text-slate-400">
+                <span className="font-mono">
+                  Page {plansPage} of {totalPlanPages} · {plansTotal} conditional plans
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={plansPage <= 1}
+                    onClick={() => setPlansPage((p) => Math.max(1, p - 1))}
+                    className="nse-ghost-btn"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={plansPage >= totalPlanPages}
+                    onClick={() => setPlansPage((p) => Math.min(totalPlanPages, p + 1))}
+                    className="nse-ghost-btn"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

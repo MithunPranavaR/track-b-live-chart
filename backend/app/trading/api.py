@@ -13,11 +13,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 
 from app import config
+from app.services.nse_swing.cache_service import nse_swing_cache
 from app.storage.database import SessionLocal
 from app.trading.config import load_phase5_config
 from app.trading.contracts import CLOSED_POSITION_STATUSES, OPEN_POSITION_STATUSES
@@ -89,11 +90,13 @@ def api_generate_plans(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    nse_swing_cache.invalidate_paper_trading()
     return _p5_meta(res)
 
 
 @router.get("/plans")
 def api_list_plans(
+    request: Request,
     session_date: str | None = Query(default=None),
     phase3_run_id: str | None = Query(default=None),
     status: str | None = Query(default=None),
@@ -103,59 +106,78 @@ def api_list_plans(
     score_max: float | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-) -> dict[str, Any]:
-    svc = Phase5TradingService(session_factory=SessionLocal)
-    with SessionLocal() as s:
-        eff_session: date | None = date.fromisoformat(session_date) if session_date else None
-        eff_p3_id: str | None = phase3_run_id
-        # Default to latest canonical session & latest Phase 3 run to avoid mixing superseded snapshots
-        if eff_session is None and eff_p3_id is None:
-            latest_row = s.execute(
-                select(TradingPlanSnapshot.session_date, TradingPlanSnapshot.phase3_run_id)
-                .order_by(desc(TradingPlanSnapshot.session_date), desc(TradingPlanSnapshot.created_at))
-                .limit(1)
-            ).first()
-            if latest_row is not None:
-                eff_session, eff_p3_id = latest_row[0], latest_row[1]
+) -> Response:
+    def _load() -> dict[str, Any]:
+        svc = Phase5TradingService(session_factory=SessionLocal)
+        with SessionLocal() as s:
+            eff_session: date | None = date.fromisoformat(session_date) if session_date else None
+            eff_p3_id: str | None = phase3_run_id
+            if eff_session is None and eff_p3_id is None:
+                latest_row = s.execute(
+                    select(TradingPlanSnapshot.session_date, TradingPlanSnapshot.phase3_run_id)
+                    .order_by(desc(TradingPlanSnapshot.session_date), desc(TradingPlanSnapshot.created_at))
+                    .limit(1)
+                ).first()
+                if latest_row is not None:
+                    eff_session, eff_p3_id = latest_row[0], latest_row[1]
 
-        base_q = select(TradingPlanSnapshot)
-        if eff_session is not None:
-            base_q = base_q.where(TradingPlanSnapshot.session_date == eff_session)
-        if eff_p3_id is not None:
-            base_q = base_q.where(TradingPlanSnapshot.phase3_run_id == eff_p3_id)
+            base_q = select(TradingPlanSnapshot)
+            if eff_session is not None:
+                base_q = base_q.where(TradingPlanSnapshot.session_date == eff_session)
+            if eff_p3_id is not None:
+                base_q = base_q.where(TradingPlanSnapshot.phase3_run_id == eff_p3_id)
 
-        all_canon_rows = s.scalars(base_q).all()
-        status_counts: dict[str, int] = {}
-        for cr in all_canon_rows:
-            status_counts[cr.plan_status] = status_counts.get(cr.plan_status, 0) + 1
+            all_canon_rows = s.scalars(base_q).all()
+            status_counts: dict[str, int] = {}
+            for cr in all_canon_rows:
+                status_counts[cr.plan_status] = status_counts.get(cr.plan_status, 0) + 1
 
-        q = base_q
-        if status:
-            q = q.where(TradingPlanSnapshot.plan_status == status.strip().upper())
-        if sector:
-            q = q.where(TradingPlanSnapshot.sector_group == sector.strip())
-        if score_min is not None:
-            q = q.where(TradingPlanSnapshot.phase3_score >= Decimal(str(score_min)))
-        if score_max is not None:
-            q = q.where(TradingPlanSnapshot.phase3_score <= Decimal(str(score_max)))
+            q = base_q
+            if status:
+                q = q.where(TradingPlanSnapshot.plan_status == status.strip().upper())
+            if sector:
+                q = q.where(TradingPlanSnapshot.sector_group == sector.strip())
+            if score_min is not None:
+                q = q.where(TradingPlanSnapshot.phase3_score >= Decimal(str(score_min)))
+            if score_max is not None:
+                q = q.where(TradingPlanSnapshot.phase3_score <= Decimal(str(score_max)))
 
-        rows = s.scalars(q.order_by(desc(TradingPlanSnapshot.session_date), desc(TradingPlanSnapshot.phase3_score), TradingPlanSnapshot.symbol.asc())).all()
-        items = []
-        for r in rows:
-            idx_list = json.loads(r.index_memberships_json or "[]")
-            if index_code and index_code.strip().upper() not in idx_list:
-                continue
-            items.append(svc._serialize_plan_row(r))
-    total = len(items)
-    return _p5_meta({
-        "canonical_session_date": eff_session.isoformat() if eff_session else None,
-        "canonical_phase3_run_id": eff_p3_id,
-        "status_counts": status_counts,
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-        "items": items[offset : offset + limit],
-    })
+            rows = s.scalars(q.order_by(desc(TradingPlanSnapshot.session_date), desc(TradingPlanSnapshot.phase3_score), TradingPlanSnapshot.symbol.asc())).all()
+            items = []
+            for r in rows:
+                idx_list = json.loads(r.index_memberships_json or "[]")
+                if index_code and index_code.strip().upper() not in idx_list:
+                    continue
+                items.append(svc._serialize_plan_row(r))
+        total = len(items)
+        return _p5_meta({
+            "canonical_session_date": eff_session.isoformat() if eff_session else None,
+            "canonical_phase3_run_id": eff_p3_id,
+            "status_counts": status_counts,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "items": items[offset : offset + limit],
+        })
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "paper_plans",
+        {
+            "ep": "trading_plans",
+            "session_date": session_date,
+            "phase3_run_id": phase3_run_id,
+            "status": status,
+            "index": index_code,
+            "sector": sector,
+            "score_min": score_min,
+            "score_max": score_max,
+            "limit": limit,
+            "offset": offset,
+        },
+        _load,
+        tags=["paper_trading"],
+    )
 
 
 @router.get("/plans/{plan_id}")
@@ -250,6 +272,7 @@ def api_cancel_plan(
         res = svc.cancel_plan(plan_id, actor=actor, reason=body.reason)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    nse_swing_cache.invalidate_paper_trading()
     return _p5_meta({"plan": res})
 
 
@@ -367,29 +390,40 @@ def api_set_monitor_mode(
 
 
 @router.get("/portfolio")
-def api_portfolio() -> dict[str, Any]:
-    svc = Phase5TradingService(session_factory=SessionLocal)
-    return _p5_meta(svc.get_portfolio_summary())
+def api_portfolio(request: Request) -> Response:
+    def _load() -> dict[str, Any]:
+        svc = Phase5TradingService(session_factory=SessionLocal)
+        return _p5_meta(svc.get_portfolio_summary())
+
+    return nse_swing_cache.build_http_response(
+        request, "paper_portfolio", {"ep": "trading_portfolio"}, _load, tags=["paper_trading"]
+    )
 
 
 @router.get("/paper/positions")
 def api_list_paper_positions(
+    request: Request,
     status: str | None = Query(default=None, description="OPEN | PARTIALLY_EXITED | CLOSED | ALL"),
-) -> dict[str, Any]:
-    svc = Phase5TradingService(session_factory=SessionLocal)
-    with SessionLocal() as s:
-        q = select(TradingPaperPosition)
-        if status:
-            st_u = status.strip().upper()
-            if st_u == "OPEN":
-                q = q.where(TradingPaperPosition.status.in_(OPEN_POSITION_STATUSES))
-            elif st_u == "CLOSED":
-                q = q.where(TradingPaperPosition.status.in_(CLOSED_POSITION_STATUSES))
-            elif st_u != "ALL":
-                q = q.where(TradingPaperPosition.status == st_u)
-        rows = s.scalars(q.order_by(desc(TradingPaperPosition.entry_timestamp))).all()
-        items = [svc._serialize_position_row(r) for r in rows]
-    return _p5_meta({"count": len(items), "positions": items})
+) -> Response:
+    def _load() -> dict[str, Any]:
+        svc = Phase5TradingService(session_factory=SessionLocal)
+        with SessionLocal() as s:
+            q = select(TradingPaperPosition)
+            if status:
+                st_u = status.strip().upper()
+                if st_u == "OPEN":
+                    q = q.where(TradingPaperPosition.status.in_(OPEN_POSITION_STATUSES))
+                elif st_u == "CLOSED":
+                    q = q.where(TradingPaperPosition.status.in_(CLOSED_POSITION_STATUSES))
+                elif st_u != "ALL":
+                    q = q.where(TradingPaperPosition.status == st_u)
+            rows = s.scalars(q.order_by(desc(TradingPaperPosition.entry_timestamp))).all()
+            items = [svc._serialize_position_row(r) for r in rows]
+        return _p5_meta({"count": len(items), "positions": items})
+
+    return nse_swing_cache.build_http_response(
+        request, "paper_portfolio", {"ep": "trading_positions", "status": status}, _load, tags=["paper_trading"]
+    )
 
 
 @router.get("/paper/positions/{position_id}")
@@ -509,80 +543,101 @@ def api_close_paper_position(
             raise HTTPException(status_code=400, detail=str(exc))
         svc = Phase5TradingService(session_factory=SessionLocal)
         out = {"executed": res["executed"], "position": svc._serialize_position_row(pos)}
+    nse_swing_cache.invalidate_paper_trading()
     return _p5_meta(out)
 
 
 @router.get("/paper/trades")
 def api_paper_trades(
+    request: Request,
     from_date: str | None = Query(default=None, alias="from"),
     to_date: str | None = Query(default=None, alias="to"),
     result: str | None = Query(default=None, description="WIN | LOSS"),
     strategy_version: str | None = Query(default=None),
-) -> dict[str, Any]:
+) -> Response:
     """Immutable trade journal of closed & partially exited paper positions (net P&L win/loss)."""
-    svc = Phase5TradingService(session_factory=SessionLocal)
-    with SessionLocal() as s:
-        q = select(TradingPaperPosition).where(TradingPaperPosition.status.in_(CLOSED_POSITION_STATUSES))
-        if from_date:
-            q = q.where(TradingPaperPosition.entry_session >= date.fromisoformat(from_date))
-        if to_date:
-            q = q.where(TradingPaperPosition.entry_session <= date.fromisoformat(to_date))
-        rows = s.scalars(q.order_by(desc(TradingPaperPosition.closed_at))).all()
-        items = []
-        for r in rows:
-            is_win = r.realized_net_pnl_inr > Decimal("0")
-            if result and result.strip().upper() == "WIN" and not is_win:
-                continue
-            if result and result.strip().upper() == "LOSS" and is_win:
-                continue
-            d = svc._serialize_position_row(r)
-            d["net_result"] = "WIN" if is_win else "LOSS"
-            items.append(d)
-    return _p5_meta({"count": len(items), "trades": items})
+    def _load() -> dict[str, Any]:
+        svc = Phase5TradingService(session_factory=SessionLocal)
+        with SessionLocal() as s:
+            q = select(TradingPaperPosition).where(TradingPaperPosition.status.in_(CLOSED_POSITION_STATUSES))
+            if from_date:
+                q = q.where(TradingPaperPosition.entry_session >= date.fromisoformat(from_date))
+            if to_date:
+                q = q.where(TradingPaperPosition.entry_session <= date.fromisoformat(to_date))
+            rows = s.scalars(q.order_by(desc(TradingPaperPosition.closed_at))).all()
+            items = []
+            for r in rows:
+                is_win = r.realized_net_pnl_inr > Decimal("0")
+                if result and result.strip().upper() == "WIN" and not is_win:
+                    continue
+                if result and result.strip().upper() == "LOSS" and is_win:
+                    continue
+                d = svc._serialize_position_row(r)
+                d["net_result"] = "WIN" if is_win else "LOSS"
+                items.append(d)
+        return _p5_meta({"count": len(items), "trades": items})
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "paper_portfolio",
+        {"ep": "trading_paper_trades", "from": from_date, "to": to_date, "result": result, "v": strategy_version},
+        _load,
+        tags=["paper_trading"],
+    )
 
 
 @router.get("/paper/performance")
 def api_paper_performance(
+    request: Request,
     from_date: str | None = Query(default=None, alias="from"),
     to_date: str | None = Query(default=None, alias="to"),
     group_by: str | None = Query(default=None),
-) -> dict[str, Any]:
-    with SessionLocal() as s:
-        q = select(TradingPaperPosition).where(TradingPaperPosition.status.in_(CLOSED_POSITION_STATUSES))
-        if from_date:
-            q = q.where(TradingPaperPosition.entry_session >= date.fromisoformat(from_date))
-        if to_date:
-            q = q.where(TradingPaperPosition.entry_session <= date.fromisoformat(to_date))
-        rows = s.scalars(q.order_by(TradingPaperPosition.closed_at.asc())).all()
+) -> Response:
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            q = select(TradingPaperPosition).where(TradingPaperPosition.status.in_(CLOSED_POSITION_STATUSES))
+            if from_date:
+                q = q.where(TradingPaperPosition.entry_session >= date.fromisoformat(from_date))
+            if to_date:
+                q = q.where(TradingPaperPosition.entry_session <= date.fromisoformat(to_date))
+            rows = s.scalars(q.order_by(TradingPaperPosition.closed_at.asc())).all()
 
-    n = len(rows)
-    wins = [r for r in rows if r.realized_net_pnl_inr > Decimal("0")]
-    losses = [r for r in rows if r.realized_net_pnl_inr <= Decimal("0")]
-    sum_net = sum((r.realized_net_pnl_inr for r in rows), Decimal("0.00"))
-    sum_gross = sum((r.realized_gross_pnl_inr for r in rows), Decimal("0.00"))
-    sum_costs = sum((r.realized_costs_inr for r in rows), Decimal("0.00"))
-    sum_slip = sum((r.realized_slippage_inr for r in rows), Decimal("0.00"))
-    win_amt = sum((r.realized_net_pnl_inr for r in wins), Decimal("0.00"))
-    loss_amt = abs(sum((r.realized_net_pnl_inr for r in losses), Decimal("0.00")))
+        n = len(rows)
+        wins = [r for r in rows if r.realized_net_pnl_inr > Decimal("0")]
+        losses = [r for r in rows if r.realized_net_pnl_inr <= Decimal("0")]
+        sum_net = sum((r.realized_net_pnl_inr for r in rows), Decimal("0.00"))
+        sum_gross = sum((r.realized_gross_pnl_inr for r in rows), Decimal("0.00"))
+        sum_costs = sum((r.realized_costs_inr for r in rows), Decimal("0.00"))
+        sum_slip = sum((r.realized_slippage_inr for r in rows), Decimal("0.00"))
+        win_amt = sum((r.realized_net_pnl_inr for r in wins), Decimal("0.00"))
+        loss_amt = abs(sum((r.realized_net_pnl_inr for r in losses), Decimal("0.00")))
 
-    grouped: dict[str, dict[str, Any]] = {}
-    if group_by == "sector":
-        for r in rows:
-            g = grouped.setdefault(r.sector_group, {"trades": 0, "net_pnl_inr": 0.0})
-            g["trades"] += 1
-            g["net_pnl_inr"] = round(g["net_pnl_inr"] + float(r.realized_net_pnl_inr), 2)
+        grouped: dict[str, dict[str, Any]] = {}
+        if group_by == "sector":
+            for r in rows:
+                g = grouped.setdefault(r.sector_group, {"trades": 0, "net_pnl_inr": 0.0})
+                g["trades"] += 1
+                g["net_pnl_inr"] = round(g["net_pnl_inr"] + float(r.realized_net_pnl_inr), 2)
 
-    return _p5_meta({
-        "closed_trades": n,
-        "net_winners": len(wins),
-        "net_losers": len(losses),
-        "net_win_rate_pct": round((len(wins) / float(n)) * 100.0, 2) if n else 0.0,
-        "total_gross_pnl_inr": float(sum_gross),
-        "total_costs_inr": float(sum_costs),
-        "total_slippage_inr": float(sum_slip),
-        "total_net_pnl_inr": float(sum_net),
-        "profit_factor_net": round(float(win_amt / loss_amt), 4) if loss_amt > 0 else (None if n == 0 else 999.0),
-        "avg_holding_sessions": round(sum(r.holding_session_count for r in rows) / float(n), 2) if n else 0.0,
-        "grouped": grouped,
-        "sample_size_note": "Simulated paper-trading results only; <100 setups cannot validate profitability.",
-    })
+        return _p5_meta({
+            "closed_trades": n,
+            "net_winners": len(wins),
+            "net_losers": len(losses),
+            "net_win_rate_pct": round((len(wins) / float(n)) * 100.0, 2) if n else 0.0,
+            "total_gross_pnl_inr": float(sum_gross),
+            "total_costs_inr": float(sum_costs),
+            "total_slippage_inr": float(sum_slip),
+            "total_net_pnl_inr": float(sum_net),
+            "profit_factor_net": round(float(win_amt / loss_amt), 4) if loss_amt > 0 else (None if n == 0 else 999.0),
+            "avg_holding_sessions": round(sum(r.holding_session_count for r in rows) / float(n), 2) if n else 0.0,
+            "grouped": grouped,
+            "sample_size_note": "Simulated paper-trading results only; <100 setups cannot validate profitability.",
+        })
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "paper_portfolio",
+        {"ep": "trading_paper_perf", "from": from_date, "to": to_date, "group_by": group_by},
+        _load,
+        tags=["paper_trading"],
+    )

@@ -279,3 +279,4 @@ export const RejectionFunnelPanel: React.FC<Props> = ({ runId, onInspectStock })
     </div>
   );
 };
+

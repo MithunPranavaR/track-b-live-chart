@@ -26,7 +26,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import asc, desc, func, or_, select
 
@@ -40,6 +40,7 @@ from app.screening.models import (
     StockScreeningScoreComponent,
 )
 from app.screening.service import ScreeningOrchestratorService
+from app.services.nse_swing.cache_service import nse_swing_cache
 from app.storage.database import SessionLocal
 
 router = APIRouter()
@@ -162,48 +163,64 @@ def _serialize_result(
 
 
 @router.get("/runs/latest")
-def api_screening_runs_latest() -> dict[str, Any]:
-    with SessionLocal() as s:
-        latest = s.scalar(
-            select(ScreeningRun)
-            .where(ScreeningRun.is_latest_for_session.is_(True))
-            .order_by(desc(ScreeningRun.scan_session), desc(ScreeningRun.created_at))
-            .limit(1)
-        )
-        if latest is None:
-            latest = s.scalar(select(ScreeningRun).order_by(desc(ScreeningRun.created_at)).limit(1))
-        if latest is None:
-            raise HTTPException(status_code=404, detail="No Phase 3 screening runs available yet.")
-        svc = ScreeningOrchestratorService(session_factory=SessionLocal)
-        return svc.get_run_summary(latest.id)
+def api_screening_runs_latest(request: Request) -> Response:
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            latest = s.scalar(
+                select(ScreeningRun)
+                .where(ScreeningRun.is_latest_for_session.is_(True))
+                .order_by(desc(ScreeningRun.scan_session), desc(ScreeningRun.created_at))
+                .limit(1)
+            )
+            if latest is None:
+                latest = s.scalar(select(ScreeningRun).order_by(desc(ScreeningRun.created_at)).limit(1))
+            if latest is None:
+                raise HTTPException(status_code=404, detail="No Phase 3 screening runs available yet.")
+            svc = ScreeningOrchestratorService(session_factory=SessionLocal)
+            return svc.get_run_summary(latest.id)
+
+    return nse_swing_cache.build_http_response(
+        request, "screening_latest", {"ep": "screening_latest"}, _load, tags=["screening_latest", "latest_scan"]
+    )
 
 
 @router.get("/runs")
 def api_list_screening_runs(
+    request: Request,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-) -> dict[str, Any]:
-    with SessionLocal() as s:
-        total = int(s.scalar(select(func.count(ScreeningRun.id))) or 0)
-        rows = s.scalars(
-            select(ScreeningRun).order_by(desc(ScreeningRun.scan_session), desc(ScreeningRun.created_at)).offset(offset).limit(limit)
-        ).all()
-    svc = ScreeningOrchestratorService(session_factory=SessionLocal)
-    return {
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-        "items": [svc.get_run_summary(r.id) for r in rows],
-    }
+) -> Response:
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            total = int(s.scalar(select(func.count(ScreeningRun.id))) or 0)
+            rows = s.scalars(
+                select(ScreeningRun).order_by(desc(ScreeningRun.scan_session), desc(ScreeningRun.created_at)).offset(offset).limit(limit)
+            ).all()
+        svc = ScreeningOrchestratorService(session_factory=SessionLocal)
+        return {
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "items": [svc.get_run_summary(r.id) for r in rows],
+        }
+
+    return nse_swing_cache.build_http_response(
+        request, "screening_latest", {"ep": "screening_runs", "limit": limit, "offset": offset}, _load, tags=["screening_latest"]
+    )
 
 
 @router.get("/runs/{run_id}")
-def api_get_screening_run(run_id: str) -> dict[str, Any]:
-    svc = ScreeningOrchestratorService(session_factory=SessionLocal)
-    try:
-        return svc.get_run_summary(run_id)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+def api_get_screening_run(request: Request, run_id: str) -> Response:
+    def _load() -> dict[str, Any]:
+        svc = ScreeningOrchestratorService(session_factory=SessionLocal)
+        try:
+            return svc.get_run_summary(run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    return nse_swing_cache.build_http_response(
+        request, "screening_run", {"ep": "screening_run", "run_id": run_id}, _load, tags=[f"screening_run:{run_id}"]
+    )
 
 
 @router.get("/runs/{run_id}/coverage")
@@ -325,6 +342,7 @@ def _query_results_paginated(
 
 @router.get("/runs/{run_id}/ranked")
 def api_screening_ranked(
+    request: Request,
     run_id: str,
     status: str | None = Query(default=None),
     index_code: str | None = Query(default=None),
@@ -333,24 +351,44 @@ def api_screening_ranked(
     rs_sign: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-) -> dict[str, Any]:
-    return _query_results_paginated(
-        run_id=run_id,
-        status=status,
-        reason_code=reason_code,
-        index_code=index_code,
-        benchmark=benchmark,
-        score_band=None,
-        rs_sign=rs_sign,
-        search=None,
-        ranked_only=True,
-        limit=limit,
-        offset=offset,
+) -> Response:
+    cfg = load_phase3_config()
+    return nse_swing_cache.build_http_response(
+        request,
+        "screening_results",
+        {
+            "ep": "screening_ranked",
+            "run_id": run_id,
+            "model_version": cfg.version,
+            "config_hash": cfg.config_hash,
+            "status": status,
+            "index_code": index_code,
+            "benchmark": benchmark,
+            "reason_code": reason_code,
+            "rs_sign": rs_sign,
+            "limit": limit,
+            "offset": offset,
+        },
+        lambda: _query_results_paginated(
+            run_id=run_id,
+            status=status,
+            reason_code=reason_code,
+            index_code=index_code,
+            benchmark=benchmark,
+            score_band=None,
+            rs_sign=rs_sign,
+            search=None,
+            ranked_only=True,
+            limit=limit,
+            offset=offset,
+        ),
+        tags=[f"screening_run:{run_id}", "screening_results"],
     )
 
 
 @router.get("/runs/{run_id}/results")
 def api_screening_results(
+    request: Request,
     run_id: str,
     status: str | None = Query(default=None),
     reason_code: str | None = Query(default=None),
@@ -361,19 +399,40 @@ def api_screening_results(
     search: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-) -> dict[str, Any]:
-    return _query_results_paginated(
-        run_id=run_id,
-        status=status,
-        reason_code=reason_code,
-        index_code=index_code,
-        benchmark=benchmark,
-        score_band=score_band,
-        rs_sign=rs_sign,
-        search=search,
-        ranked_only=False,
-        limit=limit,
-        offset=offset,
+) -> Response:
+    cfg = load_phase3_config()
+    return nse_swing_cache.build_http_response(
+        request,
+        "screening_results",
+        {
+            "ep": "screening_results",
+            "run_id": run_id,
+            "model_version": cfg.version,
+            "config_hash": cfg.config_hash,
+            "status": status,
+            "reason_code": reason_code,
+            "index_code": index_code,
+            "benchmark": benchmark,
+            "score_band": score_band,
+            "rs_sign": rs_sign,
+            "search": search,
+            "limit": limit,
+            "offset": offset,
+        },
+        lambda: _query_results_paginated(
+            run_id=run_id,
+            status=status,
+            reason_code=reason_code,
+            index_code=index_code,
+            benchmark=benchmark,
+            score_band=score_band,
+            rs_sign=rs_sign,
+            search=search,
+            ranked_only=False,
+            limit=limit,
+            offset=offset,
+        ),
+        tags=[f"screening_run:{run_id}", "screening_results"],
     )
 
 
@@ -544,11 +603,16 @@ def api_screening_export_csv(run_id: str, status: str | None = Query(default=Non
 
 
 @router.get("/extensions")
-def api_screening_extensions() -> dict[str, Any]:
-    cfg = load_phase3_config()
-    return {
-        "model_version": cfg.version,
-        "shared_core_breakout_score_accepts_experimental_signals": False,
-        "subweight_validation": cfg.subweight_validation,
-        "extensions": list(STRATEGY_EXTENSIONS_REGISTRY),
-    }
+def api_screening_extensions(request: Request) -> Response:
+    def _load() -> dict[str, Any]:
+        cfg = load_phase3_config()
+        return {
+            "model_version": cfg.version,
+            "shared_core_breakout_score_accepts_experimental_signals": False,
+            "subweight_validation": cfg.subweight_validation,
+            "extensions": list(STRATEGY_EXTENSIONS_REGISTRY),
+        }
+
+    return nse_swing_cache.build_http_response(
+        request, "screening_static", {"ep": "screening_extensions"}, _load, tags=["screening_static"]
+    )

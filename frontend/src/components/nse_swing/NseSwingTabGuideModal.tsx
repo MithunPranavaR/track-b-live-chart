@@ -35,8 +35,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   dashboard: {
     key: 'dashboard',
     tabNumber: 1,
-    title: 'Daily Dashboard',
-    subtitle: 'Your daily market command centre — always start here after EOD ingestion',
+    title: 'Dashboard',
+    subtitle: 'Market regime, 10-index leadership & qualified setups at a glance',
     purpose:
       'Summarizes the latest canonical EOD scan across the 501-constituent 10-index NSE union: overall Nifty market regime, selected-universe breadth, 10-index leadership heatmap, top cleared/provisional candidates, pre-breakout watchlist, and exact exclusion counts.',
     metrics: [
@@ -69,25 +69,25 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
       'Click any candidate card to open its full Section 9 Stock-Specific Insight Report.',
     ],
     buttonBehaviors: [
-      { button: 'Refresh', effect: 'Re-fetches latest persisted summaries from FastAPI & PostgreSQL.', writesOrNetwork: 'READ_ONLY' },
-      { button: 'Run Daily 10-Index Scan', effect: 'Executes a synchronous 501-stock deterministic EOD scan in PostgreSQL for the latest available EOD data session and refreshes all dashboard counters.', writesOrNetwork: 'DB_AND_API' },
-      { button: 'Historical Scan Picker', effect: 'Loads an immutable historical scan snapshot into Dashboard, Ledger, Rejections, and Insight Reports without altering the database.', writesOrNetwork: 'READ_ONLY' },
+      { button: 'Refresh (Icon)', effect: 'Re-fetches latest persisted summaries from FastAPI & PostgreSQL.', writesOrNetwork: 'READ_ONLY' },
+      { button: 'Run Daily Scan', effect: 'Executes a synchronous 501-stock deterministic EOD scan in PostgreSQL for the latest available EOD data session and refreshes all dashboard counters.', writesOrNetwork: 'DB_AND_API' },
+      { button: 'Scan Picker', effect: 'Loads an immutable historical scan snapshot into Dashboard, Stock Ledger, Exclusions, and Insight Reports without altering the database.', writesOrNetwork: 'READ_ONLY' },
     ],
     passVsFail: {
       pass: ['Market regime permits new long swing entries (not RISK_OFF_BLOCK).', 'Stock passes all hard gates, confirmed breakout, volume/delivery confirmation, >=1.5R net reward, AND verified corporate clearance.'],
       fail: ['Any mandatory ELIG-*, SETUP-*, or RISK-* gate fails.', 'Mandatory corporate event clearance (ELIG-009) is incomplete — strictly held at PROVISIONAL_CANDIDATE (0 fabricated plans).'],
     },
-    whatToDoNext: 'After confirming EOD freshness and market leadership here, open All-Stock Ledger (501) or Phase 2–3 Screening to inspect top-scoring setups and individual Insight Reports.',
+    whatToDoNext: 'After confirming market leadership here, open Stock Ledger or Screener to inspect top-scoring setups and individual Insight Reports.',
     limitationsAndTroubleshooting: [
       '0 Cleared Plans is a valid, disciplined outcome when market conditions are choppy or BSE_CORPORATE_FILINGS is unconfigured.',
-      'If header says BEHIND EXPECTED SESSION, open Universe & Ops (P1) and run Daily Incremental ingestion before re-running the scan.',
+      'If EOD data is behind the expected session, open Data & Universe and run Daily Incremental ingestion before re-running the scan.',
     ],
   },
   phase23: {
     key: 'phase23',
     tabNumber: 2,
-    title: 'Phase 2–3 Screening Engine',
-    subtitle: 'Deterministic 100-point stock discovery, hard eligibility gates, and ranking',
+    title: 'Screener',
+    subtitle: 'Deterministic 100-point stock discovery, hard eligibility gates & ranking',
     purpose:
       'Evaluates every constituent across the 10-index universe using the frozen Phase 2 feature engine and Phase 3 eligibility + 100-point ranking model, clearly distinguishing provisional technical scores from final post-research clearance.',
     metrics: [
@@ -136,8 +136,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   phase4_research: {
     key: 'phase4_research',
     tabNumber: 3,
-    title: 'Phase 4 Research & Catalysts',
-    subtitle: 'Corporate filings, event blackouts, F&O positioning, deals, and surveillance',
+    title: 'Catalysts & News',
+    subtitle: 'Corporate filings, event blackouts, F&O positioning, deals & surveillance',
     purpose:
       'Investigates WHY a stock may move and whether an upcoming corporate event, board meeting, earnings blackout, or surveillance restriction makes a 1–5 session swing trade unsafe.',
     metrics: [
@@ -180,8 +180,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   phase5_paper: {
     key: 'phase5_paper',
     tabNumber: 4,
-    title: 'Phase 5 Paper Plans & Risk Engine',
-    subtitle: 'Conditional ORB + VWAP entries, structural stops, statutory costs, and paper simulation (NO LIVE ORDERS)',
+    title: 'Paper Trading',
+    subtitle: 'Conditional ORB + VWAP entries, structural stops, statutory costs & paper simulation',
     purpose:
       'Converts ONLY fully cleared Phase 3+4 candidates into next-session conditional paper trade plans with exact structural stops, post-cost 1.5R/2.0R targets, integer position sizing, portfolio risk caps, and 5-session exit rules.',
     metrics: [
@@ -229,8 +229,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   phase6_hub: {
     key: 'phase6_hub',
     tabNumber: 5,
-    title: 'Phase 6 Backtests, Scans, Health & Audit',
-    subtitle: 'End-to-end daily orchestration lineage, coverage vs completeness, and release verification',
+    title: 'System & Audit',
+    subtitle: 'Daily orchestration lineage, coverage vs completeness & release verification',
     purpose:
       'Provides operator-grade observability across every orchestrated Phase 1–5 daily pipeline run, separating Terminal Coverage (501/501 evaluated) from Data Completeness (e.g., 490/501 >=200d EOD), plus config manifests and system health.',
     metrics: [
@@ -272,8 +272,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   ledger: {
     key: 'ledger',
     tabNumber: 6,
-    title: 'All-Stock Ledger & Insight Reports (501)',
-    subtitle: 'Complete persisted research reports for EVERY constituent — accepted, provisional, rejected, blocked, and incomplete',
+    title: 'Stock Ledger',
+    subtitle: 'Complete persisted insight reports for every constituent in the 10-index universe',
     purpose:
       'Your primary individual stock research workstation. Displays all 501 deduplicated constituents of the 10 indices for any selected scan date/run ID, with search, multi-filter, sorting by RS/momentum/score, and complete stock-level Insight Reports right in place.',
     metrics: [
@@ -318,8 +318,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   rejections: {
     key: 'rejections',
     tabNumber: 7,
-    title: 'Excluded / Rejections Audit Ledger',
-    subtitle: 'Exact gate-by-gate explanations for why the engine said NO',
+    title: 'Exclusions',
+    subtitle: 'Gate-by-gate explanations, rejection funnel & sensitivity diagnostics',
     purpose:
       'Audits every excluded security (strictly separating Rejected, Blocked, and Data Incomplete stocks from Provisional Candidates and Watchlist setups) with exact observed values, thresholds, and reconsideration criteria.',
     metrics: [
@@ -359,8 +359,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   plans_paper: {
     key: 'plans_paper',
     tabNumber: 8,
-    title: 'Cleared Plans & Paper Journal',
-    subtitle: 'ONLY fully cleared conditional plans and maximum 5-trading-session paper trades',
+    title: 'Trade Plans',
+    subtitle: 'Fully cleared conditional trade plans & 5-session paper-trading journal',
     purpose:
       'Displays exclusively fully cleared next-session conditional trade plans (never provisional or incomplete setups) and tracks simulated paper positions strictly within the 1–5 NSE trading session holding rule.',
     metrics: [
@@ -401,8 +401,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   ingestion: {
     key: 'ingestion',
     tabNumber: 9,
-    title: 'Universe & Ingestion Ops (Phase 1)',
-    subtitle: '10-index constituent registry, Upstox/NSE ingestion workers, and Data-Quality Event Lifecycle',
+    title: 'Data & Universe',
+    subtitle: '10-index constituent registry, market data ingestion & data-quality lifecycle',
     purpose:
       'Controls and audits the Phase 1 data foundation: official 10-index constituent CSV imports, Upstox instrument master resolution (501/501 including explicit RR REIT handling), durable daily/delivery ingestion runs, and Data Quality event lifecycle tracking.',
     metrics: [
@@ -445,8 +445,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   backtest: {
     key: 'backtest',
     tabNumber: 10,
-    title: 'Calibration Lab & Model Comparison',
-    subtitle: 'Frozen V1 / V2 / V3 15m ORB+VWAP backtests, walk-forward validation, and overfitting prevention',
+    title: 'Backtest Lab',
+    subtitle: 'Frozen V1 / V2 / V3 15m ORB+VWAP backtests, walk-forward validation & calibration',
     purpose:
       'Tests whether the frozen long-only breakout+momentum strategy actually demonstrates positive net expectancy after realistic slippage and Indian statutory delivery costs across multi-year history.',
     metrics: [
@@ -489,8 +489,8 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
   my_workspace: {
     key: 'my_workspace',
     tabNumber: 11,
-    title: 'My Swing Workspace',
-    subtitle: 'Unified 1–5 session Watchlist, Paper/External Portfolio Tracking, Daily Action Plan & Stop Alerts',
+    title: 'My Workspace',
+    subtitle: 'Personal 1–5 session watchlist, portfolio tracking, action plan & stop alerts',
     purpose:
       'Manages your personal 5-trading-session watchlist, simulated paper trades and manually recorded external holdings (tracking-only), daily action checklist, and deduplicated stop-loss/target/thesis alerts — with ZERO live broker orders.',
     metrics: [
@@ -550,33 +550,33 @@ const TWELVE_METHOD_GUIDE = [
 const WORKFLOW_STEPS = [
   {
     step: 1,
-    tab: 'Universe & Ops (P1) -> Daily Dashboard',
+    tab: 'Data & Universe → Dashboard',
     title: 'Confirm Fresh Data & Understand the Market',
-    detail: 'Verify 10/10 index snapshots, 0 blocking DQ errors, and EOD CURRENT freshness. Read Nifty regime, breadth (>20 EMA), and top-ranked sectors.',
+    detail: 'Verify 10/10 index snapshots, 0 blocking DQ errors, and EOD freshness. Read Nifty regime, breadth (>20 EMA), and top-ranked sectors.',
   },
   {
     step: 2,
-    tab: 'Phase 2–3 Screening + All-Stock Ledger (501)',
+    tab: 'Screener + Stock Ledger',
     title: 'Discover Every Potential Stock (Zero Omissions)',
     detail: 'Every one of the 501 unique constituents receives a persisted score, terminal state, and explanation. Sort by Score, 5D RS vs Nifty, or 5D Return.',
   },
   {
     step: 3,
-    tab: 'All-Stock Insight Reports + Phase 4 Research',
+    tab: 'Stock Ledger + Catalysts & News',
     title: 'Investigate Shortlisted & Rejected Stocks',
-    detail: 'Open any stock’s Insight Report to inspect 1D–20D momentum, 9/20/50 EMA, 200 SMA, breakout levels, delivery %, F&O positioning, corporate catalysts, and every passed/failed rule.',
+    detail: 'Open any stock’s Insight Report to inspect 1D–50D momentum, 9/20/50 EMA, 200 SMA, breakout levels, delivery %, F&O positioning, corporate catalysts, and every passed/failed rule.',
   },
   {
     step: 4,
-    tab: 'Phase 5 Paper Plans & Cleared Plans',
+    tab: 'Paper Trading & Trade Plans',
     title: 'Select Only Fully Cleared Next-Session Plans (Paper Only)',
     detail: 'Only stocks passing ALL technical, risk (>=1.5R net after statutory charges), and corporate clearance gates qualify. 0 cleared plans is valid; never trade provisional setups.',
   },
   {
     step: 5,
-    tab: 'Max 5-Session Paper Execution -> Phase 6 / Calibration Lab',
+    tab: 'My Workspace → System & Audit / Backtest Lab',
     title: 'Manage 1–5 NSE Trading Sessions & Audit Results',
-    detail: 'Session 1: 15m ORB + VWAP + STOD_RVOL entry confirmation. Sessions 2–4: monitor stop/T1/T2/failed breakout. Session 5: mandatory time exit if still open. Review multi-year edge honestly in Phase 6 & Calibration Lab.',
+    detail: 'Session 1: 15m ORB + VWAP + STOD_RVOL entry confirmation. Sessions 2–4: monitor stop/T1/T2/failed breakout. Session 5: mandatory time exit if still open. Review multi-year edge honestly in System & Audit and Backtest Lab.',
   },
 ];
 
@@ -623,10 +623,7 @@ export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = '
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  TAB {guide.tabNumber} OF 11
-                </span>
-                <h2 className="text-sm font-bold text-white">{guide.title} — Guide &amp; How to Use</h2>
+                <h2 className="text-sm font-bold text-white">{guide.title} — Guide &amp; Reference</h2>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">{guide.subtitle}</p>
             </div>
@@ -674,12 +671,12 @@ export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = '
                 setActiveKey(g.key);
                 setMode('tab_guide');
               }}
-              className={`px-2 py-0.5 rounded text-[10px] font-mono border transition-colors ${activeKey === g.key && mode === 'tab_guide'
-                ? 'bg-sky-500/25 text-sky-200 border-sky-500/50 font-bold'
+              className={`px-2.5 py-1 rounded-full text-[11px] border transition-colors ${activeKey === g.key && mode === 'tab_guide'
+                ? 'bg-sky-500/20 text-sky-200 border-sky-500/50 font-semibold'
                 : 'bg-[#0b111e] text-slate-400 border-slate-800 hover:text-slate-200'
                 }`}
             >
-              <span>{g.tabNumber}. {g.title.split(' ')[0]}</span>
+              <span>{g.title}</span>
             </button>
           ))}
         </div>
@@ -923,11 +920,11 @@ export const NseSwingTabGuideModal: React.FC<Props> = ({ tabKey, initialMode = '
   );
 };
 
-export const TabGuideButton: React.FC<{ onClick: () => void; label?: string }> = ({ onClick, label = 'Guide / How to Use' }) => (
+export const TabGuideButton: React.FC<{ onClick: () => void; label?: string }> = ({ onClick, label = 'Guide' }) => (
   <button
     type="button"
     onClick={onClick}
-    className="px-2.5 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-xs font-mono flex items-center gap-1.5 transition-colors"
+    className="nse-ghost-btn"
   >
     <HelpCircle size={13} aria-hidden="true" focusable="false" />
     <span>{label}</span>

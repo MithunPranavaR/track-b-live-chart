@@ -637,15 +637,35 @@ class IngestionOrchestrator:
                     s.commit()
                 return self.get_run_report(run_id)
 
-        # Determine date window: Initial Backfill (~250 sessions) vs Incremental (overlap 3 sessions)
+        # Determine date window: Initial Backfill (~300 sessions) vs Incremental (auto-expands across multi-session gaps!)
+        gap_sessions = 0
         if run_type == "DAILY_INCREMENTAL":
-            days_needed = max(config.INGESTION_RECENT_OVERLAP_SESSIONS + 2, 5)
+            with self._session_factory() as s:
+                cur_max_idx = s.scalar(
+                    select(func.max(NseSwingDailyIndexBar.trade_date)).where(NseSwingDailyIndexBar.interval == "1d")
+                )
+                cur_max_stk = s.scalar(
+                    select(func.max(NseSwingDailyStockBar.trade_date)).where(NseSwingDailyStockBar.interval == "1d")
+                )
+                watermarks = [d for d in (cur_max_idx, cur_max_stk) if d is not None]
+                min_wm = min(watermarks) if watermarks else None
+                if min_wm is not None and min_wm < target_date:
+                    gap_sessions = len(default_calendar.get_trading_days(min_wm + timedelta(days=1), target_date))
+            days_needed = min(
+                window_sessions,
+                max(config.INGESTION_RECENT_OVERLAP_SESSIONS + 2, gap_sessions + config.INGESTION_RECENT_OVERLAP_SESSIONS + 1, 5),
+            )
             trading_window = default_calendar.get_last_n_trading_days(target_date, days_needed)
         else:
             trading_window = default_calendar.get_last_n_trading_days(target_date, window_sessions)
         start_d = trading_window[0]
         end_d = trading_window[-1]
-        coverage["date_window"] = {"start_date": start_d.isoformat(), "end_date": end_d.isoformat(), "sessions": len(trading_window)}
+        coverage["date_window"] = {
+            "start_date": start_d.isoformat(),
+            "end_date": end_d.isoformat(),
+            "sessions": len(trading_window),
+            "detected_gap_sessions": gap_sessions,
+        }
 
         # Stage 3: Build Deterministic Resumable Tasks (Indices + Deduplicated Universe)
         with self._session_factory() as s:
@@ -699,6 +719,12 @@ class IngestionOrchestrator:
 
         # Stage 4: Execute Index Bar Tasks (10 indices)
         auth_aborted = False
+        fetched_idx_total = 0
+        fetched_idx_target_present = 0
+        missing_target_indices: list[str] = []
+        fetched_stk_total = 0
+        fetched_stk_target_present = 0
+        missing_target_stocks: list[str] = []
         idx_lookup = {}
         with self._session_factory() as s:
             idx_defs = ensure_index_definitions(s)
@@ -719,6 +745,12 @@ class IngestionOrchestrator:
                 continue
             try:
                 bars = self._market_provider.get_daily_candles(prov_key, start_d, end_d)
+                fetched_idx_total += 1
+                has_target_bar = any(b.trade_date == target_date for b in bars)
+                if has_target_bar:
+                    fetched_idx_target_present += 1
+                else:
+                    missing_target_indices.append(code)
                 with self._session_factory() as s:
                     upsert_daily_index_bars(s, idx_id, code, bars, run_id=run_id, today_ist=target_date)
                     s.commit()
@@ -812,6 +844,11 @@ class IngestionOrchestrator:
                                 )
                             )
                         else:
+                            fetched_stk_total += 1
+                            if any(b.trade_date == target_date for b in bars):
+                                fetched_stk_target_present += 1
+                            else:
+                                missing_target_stocks.append(sym)
                             upsert_daily_stock_bars(s, iid, sym, bars, run_id=run_id, today_ist=target_date)
                             total_db_bars = int(
                                 s.scalar(
@@ -865,11 +902,12 @@ class IngestionOrchestrator:
                         run.last_heartbeat = _utcnow()
                     s.commit()
 
-        # Stage 6: Official NSE Delivery Ingestion (independent of Upstox OHLCV)
+        # Stage 6: Official NSE Delivery Ingestion (independent of Upstox OHLCV; expands across gap sessions too!)
         sym_to_id = {m["symbol"]: m["instrument_id"] for m in resolved_members if m.get("instrument_id")}
+        inc_deliv_days = max(3, gap_sessions + 2)
         deliv_dates = default_calendar.get_last_n_trading_days(
             target_date,
-            min(delivery_days, 3 if run_type == "DAILY_INCREMENTAL" else delivery_days),
+            min(delivery_days, inc_deliv_days if run_type == "DAILY_INCREMENTAL" else delivery_days),
         )
         coverage["delivery"]["dates_attempted"] = len(deliv_dates)
         for d_date in deliv_dates:
@@ -952,6 +990,26 @@ class IngestionOrchestrator:
             coverage["stock_bars"]["completed"] = stk_done
             coverage["stock_bars"]["failed"] = stk_fail
 
+            # Verify target-session candle arrival so empty provider responses NEVER falsely mark COMPLETED!
+            total_fetched_for_target = fetched_idx_total + fetched_stk_total
+            total_target_hits = fetched_idx_target_present + fetched_stk_target_present
+            target_availability = "COMPLETE"
+            if total_fetched_for_target > 0 and total_target_hits == 0:
+                target_availability = "UPSTOX_DAILY_CANDLE_NOT_AVAILABLE"
+            elif missing_target_indices or missing_target_stocks:
+                target_availability = "PARTIAL_SESSION_COVERAGE"
+            coverage["target_session_availability"] = target_availability
+            coverage["target_session_verification"] = {
+                "target_trade_date": target_date.isoformat(),
+                "fetched_indices": fetched_idx_total,
+                "indices_with_target_bar": fetched_idx_target_present,
+                "missing_target_indices": missing_target_indices,
+                "fetched_stocks": fetched_stk_total,
+                "stocks_with_target_bar": fetched_stk_target_present,
+                "missing_target_stocks_count": len(missing_target_stocks),
+                "missing_target_stocks_sample": missing_target_stocks[:25],
+            }
+
             run = s.get(NseSwingIngestionRun, run_id)
             assert run is not None
             run.completed_count = idx_done + stk_done
@@ -971,16 +1029,36 @@ class IngestionOrchestrator:
                 run.error_summary = (
                     f"Provider auth aborted, zero tasks succeeded, or all {len(failed_indices)} index constituent imports failed."
                 )
-            elif run.failed_count > 0 or failed_indices or coverage["delivery"]["dates_succeeded"] == 0:
+            elif target_availability == "UPSTOX_DAILY_CANDLE_NOT_AVAILABLE":
+                run.status = "PROVIDER_DELAY"
+                run.error_summary = (
+                    f"UPSTOX_DAILY_CANDLE_NOT_AVAILABLE: Provider returned 0 daily candles for target session "
+                    f"{target_date.isoformat()} across {fetched_idx_total} indices and {fetched_stk_total} equities."
+                )
+            elif (
+                run.failed_count > 0
+                or failed_indices
+                or coverage["delivery"]["dates_succeeded"] == 0
+                or target_availability == "PARTIAL_SESSION_COVERAGE"
+            ):
                 run.status = "PARTIAL"
                 run.error_summary = (
                     f"Partial completion: {run.failed_count} failed tasks, "
                     f"{len(failed_indices)} failed index imports, "
+                    f"target_date={target_date.isoformat()} missing_indices={len(missing_target_indices)} "
+                    f"missing_stocks={len(missing_target_stocks)}, "
                     f"delivery succeeded={coverage['delivery']['dates_succeeded']}/{coverage['delivery']['dates_attempted']}."
                 )
             else:
                 run.status = "COMPLETED"
             s.commit()
+
+        try:
+            from app.services.nse_swing.cache_service import nse_swing_cache
+
+            nse_swing_cache.invalidate_after_ingestion(target_date.isoformat())
+        except Exception:
+            pass
 
         return self.get_run_report(run_id)
 
@@ -1445,27 +1523,9 @@ def get_history_completeness_summary(session: Session, min_sessions: int = 200) 
     latest_index_date = session.scalar(select(func.max(NseSwingDailyIndexBar.trade_date)))
     latest_delivery_date = session.scalar(select(func.max(NseSwingDailyDelivery.trade_date)))
 
-    from app.services.nse_swing.calendar_service import IST
-    from app.services.nse_swing.models import NseSwingScanRun
+    from app.services.nse_swing.freshness_service import MarketDataFreshnessService
 
-    expected_session = default_calendar.get_latest_completed_trading_day(datetime.now(IST))
-    present_data_dates = [d for d in (latest_stock_date, latest_index_date, latest_delivery_date) if d is not None]
-    latest_complete_data_session = min(present_data_dates) if len(present_data_dates) == 3 else None
-    latest_scan_session = session.scalar(
-        select(func.max(NseSwingScanRun.trade_date)).where(NseSwingScanRun.status.in_(["COMPLETE", "PARTIAL"]))
-    )
-
-    data_is_current = latest_complete_data_session is not None and latest_complete_data_session >= expected_session
-    scan_is_current = latest_scan_session is not None and latest_scan_session >= expected_session
-    is_current = bool(data_is_current and scan_is_current)
-    if latest_complete_data_session is None:
-        freshness_status = "EMPTY"
-    elif is_current:
-        freshness_status = "CURRENT"
-    elif data_is_current and not scan_is_current:
-        freshness_status = "DATA_READY_SCAN_PENDING"
-    else:
-        freshness_status = "BEHIND_EXPECTED_SESSION"
+    freshness = MarketDataFreshnessService().evaluate(session)
 
     ge_200 = 0
     ge_253 = 0
@@ -1504,14 +1564,5 @@ def get_history_completeness_summary(session: Session, min_sessions: int = 200) 
         "latest_stock_bar_date": latest_stock_date.isoformat() if latest_stock_date else None,
         "latest_index_bar_date": latest_index_date.isoformat() if latest_index_date else None,
         "latest_delivery_date": latest_delivery_date.isoformat() if latest_delivery_date else None,
-        "session_freshness": {
-            "latest_expected_trading_session": expected_session.isoformat(),
-            "latest_available_complete_data_session": latest_complete_data_session.isoformat() if latest_complete_data_session else None,
-            "latest_completed_scan_session": latest_scan_session.isoformat() if latest_scan_session else None,
-            "data_is_current": data_is_current,
-            "scan_is_current": scan_is_current,
-            "is_current": is_current,
-            "freshness_status": freshness_status,
-            "evaluated_at_ist": datetime.now(IST).isoformat(),
-        },
+        "session_freshness": freshness,
     }

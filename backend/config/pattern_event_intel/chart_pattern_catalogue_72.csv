@@ -1,0 +1,73 @@
+source_pattern_id,pattern_name,pattern_family,recommended_timeframes,role_in_5_session_system,implementation_notes
+1,Double Bottom (W),reversal,Weekly context; Daily detection; 1H confirmation; 15m entry trigger,context_and_setup,Bullish candidate only after neckline breakout; not on shape alone.
+2,Inverse Head and Shoulders,reversal,Weekly context; Daily detection; 1H neckline confirmation; 15m entry trigger,context_and_setup,"Confirm neckline, shoulders/head geometry and volume; pivots must be confirmed."
+3,Triple Bottom,reversal,Weekly context; Daily detection; 1H confirmation; 15m entry trigger,context_and_setup,Require three distinct tests and breakout above intervening resistance.
+4,Rounding Bottom,reversal,Weekly and Daily detection; 1H context,context_only,"Slow formation; generally context for a 1–5 session trade, not a standalone trigger."
+5,Falling Wedge,reversal,Daily detection; 1H confirmation; 15m breakout trigger,context_and_setup,Require converging descending boundaries and confirmed upside break.
+6,Diamond Bottom,reversal,Weekly/Daily detection; 1H confirmation,context_only,"Complex, low-frequency geometry; do not force classifications."
+7,Island Bottom Reversal,reversal,Daily detection; 1H confirmation; 15m only when gap/session data supports it,context_and_setup,Requires objectively defined gap isolation; corporate-action gaps must be excluded/adjusted.
+8,Bump-and-Run Reversal (bullish),reversal,Weekly context; Daily detection; 1H confirmation,context_only,Slow structural pattern; no prediction from visual resemblance alone.
+9,Double Top (M),reversal,Weekly context; Daily detection; 1H confirmation,risk_context_only,"Bearish pattern is a long-risk warning, never a short signal."
+10,Head and Shoulders,reversal,Weekly context; Daily detection; 1H neckline confirmation,risk_context_only,"Bearish pattern is a long-risk warning, never a short signal."
+11,Triple Top,reversal,Weekly context; Daily detection; 1H confirmation,risk_context_only,"Bearish pattern is a long-risk warning, never a short signal."
+12,Rounding Top,reversal,Weekly/Daily detection; 1H context,risk_context_only,"Slow bearish context, not a short strategy."
+13,Rising Wedge,reversal,Daily and 1H detection; 15m breakdown/failed-hold context,risk_context_only,Bearish risk warning; no short execution.
+14,Diamond Top,reversal,Weekly/Daily detection; 1H context,risk_context_only,Complex bearish geometry; retain only when evidence is adequate.
+15,Island Top Reversal,reversal,Daily detection; 1H confirmation,risk_context_only,Treat upward gap/isolated structure carefully; no short entry.
+16,Bump-and-Run Reversal (bearish),reversal,Weekly context; Daily detection; 1H confirmation,risk_context_only,Bearish context only.
+17,Bull Flag,continuation,Daily/1H detection; 15m breakout confirmation,context_and_setup,"Flagpole, bounded consolidation and confirmed upper-boundary break; no buying during pullback."
+18,Bear Flag,continuation,Daily/1H detection; 15m confirmation,risk_context_only,Bearish risk context only.
+19,Bull Pennant,continuation,Daily/1H detection; 15m breakout confirmation,context_and_setup,"Impulse, converging consolidation and confirmed upper-boundary break."
+20,Bear Pennant,continuation,Daily/1H detection; 15m confirmation,risk_context_only,Bearish risk context only.
+21,Ascending Triangle,continuation,Daily/1H detection; 15m breakout confirmation,context_and_setup,Near-horizontal resistance plus rising lows; require close above resistance.
+22,Descending Triangle,continuation,Daily/1H detection; 15m confirmation,risk_context_only,Bearish risk context only.
+23,Symmetrical Triangle,continuation,Daily/1H detection; 15m direction confirmation,context_and_setup,Direction unknown before break; only bullish confirmed break can feed long setup.
+24,Bullish Rectangle,continuation,Daily/1H detection; 15m upper-boundary confirmation,context_and_setup,Require repeated range boundaries and confirmed close outside upper boundary.
+25,Bearish Rectangle,continuation,Daily/1H detection; 15m confirmation,risk_context_only,Bearish risk context only.
+26,Cup and Handle,continuation,Weekly context; Daily detection; 1H confirmation; 15m breakout trigger,context_and_setup,Cup/handle geometry and breakout; no entry during handle retracement.
+27,Inverse Cup and Handle,continuation,Weekly/Daily detection; 1H confirmation,risk_context_only,Bearish context only.
+28,Ascending Channel,continuation,Weekly context; Daily/1H detection,context_only,Describe boundaries and trend; not an automatic long trigger.
+29,Descending Channel,continuation,Daily/1H detection; Weekly context,risk_context_only,Bearish/weak-trend context only.
+30,Horizontal Channel,continuation,Daily/1H detection; 15m breakout confirmation,context_and_setup,Range breakout may be considered only after upper-boundary confirmation.
+31,Rising Three Methods,continuation,Daily/1H/15m detection,context_only,"Preserve source catalogue placement; treat as multi-bar candle formation, not a standalone trade strategy."
+32,Falling Three Methods,continuation,Daily/1H/15m detection,risk_context_only,Preserve source catalogue placement; bearish context only.
+33,Broadening Formation,price_structure,Weekly/Daily detection; 1H context,context_only,Expanding boundary structure; descriptive only; no ATR or volatility indicator.
+34,Broadening Top,price_structure,Weekly/Daily detection; 1H context,risk_context_only,Bearish/unstable structure warning.
+35,Broadening Bottom,price_structure,Weekly/Daily detection; 1H confirmation,context_only,"Potential bullish structure, require subsequent breakout evidence."
+36,Megaphone Pattern,price_structure,Weekly/Daily detection,context_only,Price-boundary structure only; do not compute ATR/volatility.
+37,Wedge Breakout,price_structure,Daily/1H detection; 15m breakout confirmation,context_and_setup,Must reference rising/falling wedge parent geometry and confirmed breakout direction.
+38,V-Bottom,price_structure,Daily/1H detection; 15m confirmation where appropriate,context_only,Sharp reversal structure; require recovery of a defined pivot/level.
+39,Inverted V-Top,price_structure,Daily/1H detection,risk_context_only,Downside-risk context only.
+40,1-2-3 Reversal,price_structure,Daily/1H detection; 15m confirmation,context_and_setup,Require confirmed swing sequence and trigger break; no unconfirmed pivot leakage.
+41,Higher Highs and Higher Lows,price_structure,Weekly/Daily/1H,context_and_setup,Trend-structure state; report the actual confirmed pivots.
+42,Lower Highs and Lower Lows,price_structure,Weekly/Daily/1H,risk_context_only,Weak trend warning for long-only screening.
+43,Failed Breakout,price_structure,15m/1H/Daily,risk_context_only,Detect failed long breakout and invalidate the thesis; never reverse into a short.
+44,Failed Breakdown,price_structure,15m/1H/Daily,context_only,"Potential recovery context, require reclaim and separate long breakout confirmation."
+45,Swing Failure Pattern (SFP),price_structure,15m/1H/Daily,context_only,Use confirmed sweep/reclaim structure; do not treat as candlestick pattern.
+46,Inside Bar,price_structure,15m/1H/Daily,context_only,Range-compression observation; any long signal requires a separate confirmed breakout rule.
+47,Outside Bar,price_structure,15m/1H/Daily,context_only,Range-expansion observation; not a candlestick-shape trading strategy.
+48,Compression / Coil,price_structure,Daily/1H; 15m trigger,context_and_setup,Use explicit range-width contraction and boundary geometry; do not use ATR/volatility indicators.
+49,AB=CD,harmonic,Daily/1H detection; Weekly context,context_only,Validate swing ratios and symmetry; mark completion only after final pivot confirmation.
+50,Gartley,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships within configured tolerances.
+51,Bat,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships; no prediction from partial pattern.
+52,Butterfly,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships; show potential reversal zone as context.
+53,Crab,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships; no standalone entry.
+54,Deep Crab,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships; no standalone entry.
+55,Cypher,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships; no standalone entry.
+56,Shark,harmonic,Daily/1H detection; Weekly context,context_only,Validate all required Fibonacci relationships; no standalone entry.
+57,5-0 Pattern,harmonic,Daily/1H detection; Weekly context,context_only,Validate sequence and ratios; completed pattern is not a guaranteed reversal.
+58,Three Drives,harmonic,Daily/1H detection; Weekly context,context_only,Require three comparable drives and ratio/spacing rules; low sample warning.
+59,"Doji, Dragonfly Doji, Gravestone Doji, Long-Legged Doji",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score due prior no-candlestick-strategy constraint."
+60,"Hammer, Hanging Man, Inverted Hammer, Shooting Star",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+61,"Marubozu, Spinning Top",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+62,"Bullish Engulfing, Bearish Engulfing",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+63,"Bullish Harami, Bearish Harami",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+64,"Piercing Line, Dark Cloud Cover",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+65,"Tweezer Bottom, Tweezer Top",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+66,"Bullish Kicker, Bearish Kicker",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+67,"Morning Star, Evening Star",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+68,"Morning Doji Star, Evening Doji Star",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+69,"Three White Soldiers, Three Black Crows",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+70,"Three Inside Up, Three Inside Down",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."
+71,"Rising Three Methods, Falling Three Methods",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,Source has duplicate names under catalogue IDs 31/32 and 71; canonicalize internally but preserve both source references.
+72,"Mat Hold, Tasuki Gap",candlestick,15m/1H/Daily; Weekly context,context_only_disabled_for_entries,"Detect and display as requested, but do not use as standalone entry/score."

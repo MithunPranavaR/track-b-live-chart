@@ -1,0 +1,104 @@
+version: 1.0.0
+catalogue:
+  source_entries: 412
+  source_groups: 13
+  catalogue_file: stock_event_catalogue_412.csv
+event_window:
+  sessions_before: 5
+  event_session: T0
+  sessions_after: 5
+  labels:
+    - T-5
+    - T-4
+    - T-3
+    - T-2
+    - T-1
+    - T0
+    - T+1
+    - T+2
+    - T+3
+    - T+4
+    - T+5
+event_time_alignment:
+  before_market_open: T0 is that trading session if timestamp and source confirm information was public before open
+  during_market: T0 is that session; intraday reaction starts at first eligible bar after publication timestamp
+  after_market_close: T0 is next NSE trading session
+  non_trading_day: T0 is next NSE trading session
+  keep_distinct:
+    - announcement_timestamp
+    - announcement_date
+    - event_date
+    - board_meeting_date
+    - ex_date
+    - record_date
+    - effective_date
+    - payment_date
+metrics:
+  - raw_stock_return
+  - total_return_adjusted_stock_return
+  - nifty_return
+  - sector_or_peer_return
+  - abnormal_return_vs_nifty
+  - abnormal_return_vs_sector
+  - cumulative_abnormal_return
+  - overnight_gap_return
+  - intraday_event_session_return
+  - volume_vs_prior_20_session_average
+  - turnover_vs_prior_20_session_average
+  - delivery_pct_vs_stock_historical_median
+  - relative_strength_change
+  - event_surprise_vs_consensus_if_authoritatively_available
+  - maximum_favourable_excursion_within_window
+  - maximum_adverse_excursion_within_window
+event_signature_sample_policy:
+  n_lt_5: DESCRIPTIVE_ONLY; no recurring-pattern signal
+  n_5_to_19: EXPLORATORY; display small-sample warning and uncertainty
+  n_gte_20: ELIGIBLE_FOR_VALIDATION; still requires out-of-sample evaluation, controls and stability
+  no_sample: NOT_EVALUABLE; do not infer a neutral reaction
+signal_types:
+  - RECURRING_POSITIVE_POST_EVENT_RESPONSE
+  - RECURRING_NEGATIVE_POST_EVENT_RESPONSE
+  - POST_EVENT_CONTINUATION
+  - PRE_EVENT_DRIFT
+  - EVENT_SURPRISE_REACTION
+  - PRICE_FUNDAMENTAL_DIVERGENCE
+  - EVENT_GAP_HOLD
+  - EVENT_GAP_FADE
+  - NO_MEANINGFUL_REACTION_OR_POSSIBLY_PRICED_IN
+  - EVENT_CLUSTER_OR_OVERLAP_RISK
+  - EVENT_REACTION_INCONSISTENT
+learning_policy:
+  mode: versioned_batch_learning_not_uncontrolled_online_learning
+  point_in_time_only: true
+  training_validation_holdout: chronological and immutable
+  multiple_testing: control false discoveries across stock x event type x horizon tests
+  shrinkage: use hierarchical pooling or Bayesian shrinkage for sparse stock-specific samples
+  confidence: report sample size, hit rate, median abnormal return, interval/uncertainty and validation performance
+  prediction_language: probabilistic historical tendency only; never say sure, guaranteed or certain
+corporate_action_policy:
+  event_study_returns: use correctly adjusted total-return series for price-response comparison
+  execution_prices: retain raw executable market prices
+  required_events:
+    - bonus
+    - split
+    - dividend
+    - rights
+    - merger
+    - demerger
+    - spin-off
+    - capital reduction
+  do_not_confuse:
+    - announcement_date
+    - ex_date
+    - record_date
+    - effective_date
+    - payment_date
+overlap_policy:
+  cluster_related_filings: deduplicate multiple filings about one underlying event
+  overlapping_event_windows: flag and exclude/confound attribution unless a defined multi-event model is used
+  market_or_sector_events: map stock exposure explicitly; do not attribute broad market movement to a company-specific event
+event_importance:
+  tier_1_examples: results/surprises, major contracts, material M&A, capital raises, promoter/insider activity, ratings, regulatory decisions, index inclusion/exclusion
+  tier_2_examples: dividends, plant/product updates, partnerships, management changes, sector demand and commodity changes
+  tier_3_examples: routine investor presentations, routine compliance and general communications
+  rule: tier is attention priority, not assumed positive/negative impact; assess materiality relative to company size, expectations and event facts

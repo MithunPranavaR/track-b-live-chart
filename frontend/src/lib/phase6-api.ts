@@ -1,26 +1,14 @@
 // Phase 6 Unified `/api/v1` Client — Strictly Paper-Only, Zero Secrets in Frontend.
 
+import { nseSwingQueryCache } from './nse-swing-query-cache';
+
 async function v1Fetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const resp = await fetch(url, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(options?.headers || {}),
-    },
-  });
-  if (!resp.ok) {
-    let detail = `API v1 request failed (${resp.status})`;
-    try {
-      const data = await resp.json();
-      if (typeof data?.detail === 'string') detail = data.detail;
-      else if (data?.detail) detail = JSON.stringify(data.detail);
-    } catch {
-      // ignore fallback
-    }
-    throw new Error(detail);
+  const res = await nseSwingQueryCache.fetchJson<T>(url, options);
+  const method = (options?.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    nseSwingQueryCache.invalidateTags(['system', 'freshness']);
   }
-  return resp.json() as Promise<T>;
+  return res;
 }
 
 export const getV1SystemHealth = () => v1Fetch<any>('/api/v1/system/health');

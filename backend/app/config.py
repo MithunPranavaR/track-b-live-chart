@@ -71,4 +71,10 @@ RBAC_ANALYST_TOKEN = os.getenv("RBAC_ANALYST_TOKEN", "").strip()
 BACKUP_ENCRYPTION_KEY = os.getenv("BACKUP_ENCRYPTION_KEY", "").strip()
 MARKETLAB_API_TOKEN = os.getenv("MARKETLAB_API_TOKEN", "").strip()
 
+# Shared NSE Swing Engine Caching Settings (Redis optional; safe bounded in-process LRU+TTL fallback)
+REDIS_URL = os.getenv("REDIS_URL", "").strip()
+NSE_SWING_CACHE_MAX_ENTRIES = max(256, int(os.getenv("NSE_SWING_CACHE_MAX_ENTRIES", "4096")))
+NSE_SWING_CACHE_MAX_MB = max(16, int(os.getenv("NSE_SWING_CACHE_MAX_MB", "64")))
+
+
 

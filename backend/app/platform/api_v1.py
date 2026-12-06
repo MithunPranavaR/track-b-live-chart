@@ -16,12 +16,14 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, select
 
 from app import config as app_config
+from app.services.nse_swing.cache_service import nse_swing_cache
+from app.services.nse_swing.freshness_service import MarketDataFreshnessService
 from app.market_features.models import (
     FeatureCalculationRun,
     IndexDailyFeatureSnapshot,
@@ -95,175 +97,198 @@ def _f(v: Decimal | float | None) -> float | None:
 
 
 @router.get("/system/health")
-def v1_system_health() -> dict[str, Any]:
+def v1_system_health(request: Request) -> Response:
     """Readiness & health summary distinguishing app-alive from DB/pipeline readiness; zero secrets."""
-    db_ok = False
-    try:
-        db_ok = bool(ping_database())
-    except Exception:
+    def _load() -> dict[str, Any]:
         db_ok = False
+        try:
+            db_ok = bool(ping_database())
+        except Exception:
+            db_ok = False
 
-    with SessionLocal() as s:
-        latest_run = s.scalar(
-            select(PlatformDailyRun).order_by(desc(PlatformDailyRun.session_date), desc(PlatformDailyRun.started_at)).limit(1)
-        )
-        open_crit = int(
-            s.scalar(
-                select(func.count(PlatformSystemAlert.id)).where(
-                    PlatformSystemAlert.severity == "CRITICAL",
-                    PlatformSystemAlert.resolved_at.is_(None),
-                )
+        with SessionLocal() as s:
+            latest_run = s.scalar(
+                select(PlatformDailyRun).order_by(desc(PlatformDailyRun.session_date), desc(PlatformDailyRun.started_at)).limit(1)
             )
-            or 0
-        )
-        dlq_cnt = int(
-            s.scalar(
-                select(func.count(PlatformDailyRunPartition.id)).where(
-                    PlatformDailyRunPartition.status == "DEAD_LETTER"
+            open_crit = int(
+                s.scalar(
+                    select(func.count(PlatformSystemAlert.id)).where(
+                        PlatformSystemAlert.severity == "CRITICAL",
+                        PlatformSystemAlert.resolved_at.is_(None),
+                    )
                 )
+                or 0
             )
-            or 0
+            dlq_cnt = int(
+                s.scalar(
+                    select(func.count(PlatformDailyRunPartition.id)).where(
+                        PlatformDailyRunPartition.status == "DEAD_LETTER"
+                    )
+                )
+                or 0
+            )
+            freshness = MarketDataFreshnessService(session_factory=SessionLocal).evaluate(s) if db_ok else None
+
+        p5_port = Phase5TradingService(session_factory=SessionLocal).get_portfolio_summary()
+        pipeline_ready = db_ok and open_crit == 0
+        return _meta(
+            {
+                "app_alive": True,
+                "database_ready": db_ok,
+                "pipeline_ready": pipeline_ready,
+                "environment": app_config.APP_ENV,
+                "market_data_mode": app_config.MARKET_DATA_MODE,
+                "monitor_mode": p5_port.get("monitor_mode"),
+                "open_critical_alerts": open_crit,
+                "dead_letter_partitions": dlq_cnt,
+                "freshness": freshness,
+                "cache": {
+                    "backend_mode": nse_swing_cache.backend_mode,
+                    "hit_ratio_pct": nse_swing_cache.get_stats().get("hit_ratio_pct", 0.0),
+                },
+                "latest_daily_run": (
+                    {
+                        "run_id": latest_run.id,
+                        "session_date": latest_run.session_date.isoformat(),
+                        "status": latest_run.status,
+                        "terminal_coverage_pct": latest_run.terminal_coverage_pct,
+                        "data_completeness_pct": latest_run.data_completeness_pct,
+                    }
+                    if latest_run
+                    else None
+                ),
+            }
         )
 
-    p5_port = Phase5TradingService(session_factory=SessionLocal).get_portfolio_summary()
-    pipeline_ready = db_ok and open_crit == 0
-    return _meta(
-        {
-            "app_alive": True,
-            "database_ready": db_ok,
-            "pipeline_ready": pipeline_ready,
-            "environment": app_config.APP_ENV,
-            "market_data_mode": app_config.MARKET_DATA_MODE,
-            "monitor_mode": p5_port.get("monitor_mode"),
-            "open_critical_alerts": open_crit,
-            "dead_letter_partitions": dlq_cnt,
-            "latest_daily_run": (
-                {
-                    "run_id": latest_run.id,
-                    "session_date": latest_run.session_date.isoformat(),
-                    "status": latest_run.status,
-                    "terminal_coverage_pct": latest_run.terminal_coverage_pct,
-                    "data_completeness_pct": latest_run.data_completeness_pct,
-                }
-                if latest_run
-                else None
-            ),
-        }
+    return nse_swing_cache.build_http_response(
+        request, "system_health", {"ep": "v1_system_health"}, _load, tags=["system_health", "freshness"]
     )
 
 
 @router.get("/data/health")
-def v1_data_health() -> dict[str, Any]:
-    """Source freshness, licensing register, dead-letter partitions & operational alerts."""
-    with SessionLocal() as s:
-        reg_map = sync_source_registry(s, config_version="4.0.0")
-        s.commit()
-        sources = []
-        for code, r in reg_map.items():
-            last = s.scalar(
-                select(ResearchSourceFetchRun)
-                .where(ResearchSourceFetchRun.source_code == code)
-                .order_by(desc(ResearchSourceFetchRun.fetch_started_at))
-                .limit(1)
-            )
-            sources.append(
-                {
-                    "source_code": r.source_code,
-                    "source_name": r.source_name,
-                    "source_tier": r.source_tier,
-                    "source_owner": r.source_owner,
-                    "license_status": r.license_status,
-                    "redistribution_allowed": r.redistribution_allowed,
-                    "freshness_sla_minutes": r.freshness_sla_minutes,
-                    "rate_limit_rps": r.rate_limit_rps,
-                    "required_for_clearance": r.required_for_clearance,
-                    "latest_status": last.status if last else "NOT_CONFIGURED",
-                    "latest_complete": bool(last.is_complete) if last else False,
-                    "latest_session": last.session_date.isoformat() if last else None,
-                    "latest_error": redact_secrets(last.redacted_error_detail) if last else None,
-                }
-            )
-        failed_parts = s.scalars(
-            select(PlatformDailyRunPartition)
-            .where(PlatformDailyRunPartition.status.in_(["FAILED_RETRYABLE", "DEAD_LETTER"]))
-            .order_by(desc(PlatformDailyRunPartition.updated_at))
-            .limit(100)
-        ).all()
-        alerts = s.scalars(
-            select(PlatformSystemAlert)
-            .order_by(desc(PlatformSystemAlert.last_seen_at))
-            .limit(100)
-        ).all()
+def v1_data_health(request: Request) -> Response:
+    """Source freshness, licensing register, dead-letter partitions, market-data freshness & operational alerts."""
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            reg_map = sync_source_registry(s, config_version="4.0.0")
+            s.commit()
+            sources = []
+            for code, r in reg_map.items():
+                last = s.scalar(
+                    select(ResearchSourceFetchRun)
+                    .where(ResearchSourceFetchRun.source_code == code)
+                    .order_by(desc(ResearchSourceFetchRun.fetch_started_at))
+                    .limit(1)
+                )
+                sources.append(
+                    {
+                        "source_code": r.source_code,
+                        "source_name": r.source_name,
+                        "source_tier": r.source_tier,
+                        "source_owner": r.source_owner,
+                        "license_status": r.license_status,
+                        "redistribution_allowed": r.redistribution_allowed,
+                        "freshness_sla_minutes": r.freshness_sla_minutes,
+                        "rate_limit_rps": r.rate_limit_rps,
+                        "required_for_clearance": r.required_for_clearance,
+                        "latest_status": last.status if last else "NOT_CONFIGURED",
+                        "latest_complete": bool(last.is_complete) if last else False,
+                        "latest_session": last.session_date.isoformat() if last else None,
+                        "latest_error": redact_secrets(last.redacted_error_detail) if last else None,
+                    }
+                )
+            failed_parts = s.scalars(
+                select(PlatformDailyRunPartition)
+                .where(PlatformDailyRunPartition.status.in_(["FAILED_RETRYABLE", "DEAD_LETTER"]))
+                .order_by(desc(PlatformDailyRunPartition.updated_at))
+                .limit(100)
+            ).all()
+            alerts = s.scalars(
+                select(PlatformSystemAlert)
+                .order_by(desc(PlatformSystemAlert.last_seen_at))
+                .limit(100)
+            ).all()
+            freshness = MarketDataFreshnessService(session_factory=SessionLocal).evaluate(s)
 
-    return _meta(
-        {
-            "sources": sources,
-            "failed_or_dead_letter_partitions": [
-                {
-                    "partition_id": p.id,
-                    "daily_run_id": p.daily_run_id,
-                    "phase_name": p.phase_name,
-                    "partition_key": p.partition_key,
-                    "status": p.status,
-                    "attempt_count": p.attempt_count,
-                    "max_attempts": p.max_attempts,
-                    "last_error": redact_secrets(p.last_error_redacted),
-                    "updated_at": p.updated_at.isoformat(),
-                }
-                for p in failed_parts
-            ],
-            "alerts": [
-                {
-                    "alert_id": a.id,
-                    "severity": a.severity,
-                    "alert_code": a.alert_code,
-                    "run_id": a.run_id,
-                    "provider": a.provider,
-                    "affected_count": a.affected_count,
-                    "message": redact_secrets(a.message),
-                    "operator_action": a.operator_action,
-                    "first_seen_at": a.first_seen_at.isoformat(),
-                    "last_seen_at": a.last_seen_at.isoformat(),
-                    "resolved_at": a.resolved_at.isoformat() if a.resolved_at else None,
-                }
-                for a in alerts
-            ],
-        }
+        return _meta(
+            {
+                "freshness": freshness,
+                "sources": sources,
+                "failed_or_dead_letter_partitions": [
+                    {
+                        "partition_id": p.id,
+                        "daily_run_id": p.daily_run_id,
+                        "phase_name": p.phase_name,
+                        "partition_key": p.partition_key,
+                        "status": p.status,
+                        "attempt_count": p.attempt_count,
+                        "max_attempts": p.max_attempts,
+                        "last_error": redact_secrets(p.last_error_redacted),
+                        "updated_at": p.updated_at.isoformat(),
+                    }
+                    for p in failed_parts
+                ],
+                "alerts": [
+                    {
+                        "alert_id": a.id,
+                        "severity": a.severity,
+                        "alert_code": a.alert_code,
+                        "run_id": a.run_id,
+                        "provider": a.provider,
+                        "affected_count": a.affected_count,
+                        "message": redact_secrets(a.message),
+                        "operator_action": a.operator_action,
+                        "first_seen_at": a.first_seen_at.isoformat(),
+                        "last_seen_at": a.last_seen_at.isoformat(),
+                        "resolved_at": a.resolved_at.isoformat() if a.resolved_at else None,
+                    }
+                    for a in alerts
+                ],
+            }
+        )
+
+    return nse_swing_cache.build_http_response(
+        request, "system_data_health", {"ep": "v1_data_health"}, _load, tags=["system_data_health", "freshness", "research_sources"]
     )
 
 
 @router.get("/configurations")
-def v1_configurations() -> dict[str, Any]:
+def v1_configurations(request: Request) -> Response:
     """Read-only active 6-config manifest with checksums + staged change proposals."""
-    manifest = build_unified_config_manifest()
-    p6 = load_phase6_config()
-    with SessionLocal() as s:
-        props = s.scalars(select(PlatformConfigProposal).order_by(desc(PlatformConfigProposal.created_at)).limit(100)).all()
-    return _meta(
-        {
-            "manifest": manifest,
-            "scope_guards": p6.scope_guards,
-            "paper_validation_policy": p6.paper_validation,
-            "performance_targets": p6.performance_targets,
-            "proposals": [
-                {
-                    "proposal_id": pr.id,
-                    "config_id": pr.config_id,
-                    "current_version": pr.current_version,
-                    "proposed_version": pr.proposed_version,
-                    "current_checksum": pr.current_checksum,
-                    "proposed_checksum": pr.proposed_checksum,
-                    "diff_summary": pr.diff_summary,
-                    "proposed_by": pr.proposed_by,
-                    "reason": pr.reason,
-                    "status": pr.status,
-                    "approved_by": pr.approved_by,
-                    "promoted_at": pr.promoted_at.isoformat() if pr.promoted_at else None,
-                    "created_at": pr.created_at.isoformat(),
-                }
-                for pr in props
-            ],
-        }
+    def _load() -> dict[str, Any]:
+        manifest = build_unified_config_manifest()
+        p6 = load_phase6_config()
+        with SessionLocal() as s:
+            props = s.scalars(select(PlatformConfigProposal).order_by(desc(PlatformConfigProposal.created_at)).limit(100)).all()
+        return _meta(
+            {
+                "manifest": manifest,
+                "scope_guards": p6.scope_guards,
+                "paper_validation_policy": p6.paper_validation,
+                "performance_targets": p6.performance_targets,
+                "proposals": [
+                    {
+                        "proposal_id": pr.id,
+                        "config_id": pr.config_id,
+                        "current_version": pr.current_version,
+                        "proposed_version": pr.proposed_version,
+                        "current_checksum": pr.current_checksum,
+                        "proposed_checksum": pr.proposed_checksum,
+                        "diff_summary": pr.diff_summary,
+                        "proposed_by": pr.proposed_by,
+                        "reason": pr.reason,
+                        "status": pr.status,
+                        "approved_by": pr.approved_by,
+                        "promoted_at": pr.promoted_at.isoformat() if pr.promoted_at else None,
+                        "created_at": pr.created_at.isoformat(),
+                    }
+                    for pr in props
+                ],
+            }
+        )
+
+    return nse_swing_cache.build_http_response(
+        request, "system_config", {"ep": "v1_configurations"}, _load, tags=["system_config"]
     )
 
 
@@ -274,27 +299,37 @@ def v1_configurations() -> dict[str, Any]:
 
 @router.get("/scans")
 def v1_list_scans(
+    request: Request,
     session_date: str | None = Query(default=None),
     status: str | None = Query(default=None),
     config_hash: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-) -> dict[str, Any]:
-    orch = DailyPlatformOrchestrator(session_factory=SessionLocal)
-    with SessionLocal() as s:
-        q = select(PlatformDailyRun)
-        if session_date:
-            q = q.where(PlatformDailyRun.session_date == date.fromisoformat(session_date))
-        if status:
-            q = q.where(PlatformDailyRun.status == status.strip().upper())
-        if config_hash:
-            q = q.where(PlatformDailyRun.config_manifest_hash.startswith(config_hash.strip()))
-        total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
-        rows = s.scalars(
-            q.order_by(desc(PlatformDailyRun.session_date), desc(PlatformDailyRun.started_at)).offset(offset).limit(limit)
-        ).all()
-        items = [orch._serialize_run(s, r) for r in rows]
-    return _meta({"total": total, "limit": limit, "offset": offset, "items": items})
+) -> Response:
+    def _load() -> dict[str, Any]:
+        orch = DailyPlatformOrchestrator(session_factory=SessionLocal)
+        with SessionLocal() as s:
+            q = select(PlatformDailyRun)
+            if session_date:
+                q = q.where(PlatformDailyRun.session_date == date.fromisoformat(session_date))
+            if status:
+                q = q.where(PlatformDailyRun.status == status.strip().upper())
+            if config_hash:
+                q = q.where(PlatformDailyRun.config_manifest_hash.startswith(config_hash.strip()))
+            total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
+            rows = s.scalars(
+                q.order_by(desc(PlatformDailyRun.session_date), desc(PlatformDailyRun.started_at)).offset(offset).limit(limit)
+            ).all()
+            items = [orch._serialize_run(s, r) for r in rows]
+        return _meta({"total": total, "limit": limit, "offset": offset, "items": items})
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "system_scans",
+        {"ep": "v1_scans", "session_date": session_date, "status": status, "config_hash": config_hash, "limit": limit, "offset": offset},
+        _load,
+        tags=["system_scans", "latest_scan"],
+    )
 
 
 @router.get("/scans/{run_id}")

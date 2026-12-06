@@ -1,0 +1,1971 @@
+{
+  "catalogue_total": 72,
+  "catalogue_checksum": "5a8d7c91159087c55f4c99c0f16653d2b9fefe2e477fc6e878b459c19e786caf",
+  "scan_id": "668e86664bf94ed2b434724f8749a6c7",
+  "detector_unimplemented_count": 0,
+  "live_status_counts": {
+    "DETECTED": 66,
+    "NOT_PRESENT": 6
+  },
+  "rows": [
+    {
+      "source_pattern_id": 1,
+      "pattern_name": "Double Bottom (W)",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "double_bottom_w",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 341,
+      "live_detections_by_tf": {
+        "1W": 135,
+        "1D": 193,
+        "1H": 10,
+        "15M": 3
+      },
+      "deoverlapped_outcome_n": 2257,
+      "excess_median_5d_pct": -0.43,
+      "oos_n": 432,
+      "oos_excess_median_pct": -0.86,
+      "fdr_q_value": 0.0,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 2,
+      "pattern_name": "Inverse Head and Shoulders",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "inverse_head_and_shoulders",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 25,
+      "live_detections_by_tf": {
+        "1W": 7,
+        "1D": 18,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 192,
+      "excess_median_5d_pct": -0.18,
+      "oos_n": 30,
+      "oos_excess_median_pct": 0.5,
+      "fdr_q_value": 0.474779,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 3,
+      "pattern_name": "Triple Bottom",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "triple_bottom",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 107,
+      "live_detections_by_tf": {
+        "1W": 21,
+        "1D": 50,
+        "1H": 11,
+        "15M": 25
+      },
+      "deoverlapped_outcome_n": 288,
+      "excess_median_5d_pct": -0.46,
+      "oos_n": 80,
+      "oos_excess_median_pct": -1.01,
+      "fdr_q_value": 0.262989,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 4,
+      "pattern_name": "Rounding Bottom",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "rounding_bottom",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 173,
+      "live_detections_by_tf": {
+        "1W": 36,
+        "1D": 137,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 5,
+      "pattern_name": "Falling Wedge",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "falling_wedge",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 247,
+      "live_detections_by_tf": {
+        "1W": 162,
+        "1D": 81,
+        "1H": 2,
+        "15M": 2
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 6,
+      "pattern_name": "Diamond Bottom",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "diamond_bottom",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 538,
+      "live_detections_by_tf": {
+        "1W": 172,
+        "1D": 354,
+        "1H": 4,
+        "15M": 8
+      },
+      "deoverlapped_outcome_n": 279,
+      "excess_median_5d_pct": -0.0,
+      "oos_n": 64,
+      "oos_excess_median_pct": -0.97,
+      "fdr_q_value": 0.799376,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 7,
+      "pattern_name": "Island Bottom Reversal",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "island_bottom_reversal",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "NOT_PRESENT",
+      "live_detections_total": 0,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 1,
+      "excess_median_5d_pct": -3.45,
+      "oos_n": 1,
+      "oos_excess_median_pct": -3.45,
+      "fdr_q_value": null,
+      "validation_tier": "DESCRIPTIVE_ONLY"
+    },
+    {
+      "source_pattern_id": 8,
+      "pattern_name": "Bump-and-Run Reversal (bullish)",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "bump_and_run_reversal_bullish",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 56,
+      "live_detections_by_tf": {
+        "1W": 45,
+        "1D": 11,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 287,
+      "excess_median_5d_pct": -0.17,
+      "oos_n": 53,
+      "oos_excess_median_pct": -2.98,
+      "fdr_q_value": 0.33968,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 9,
+      "pattern_name": "Double Top (M)",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "double_top_m",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 400,
+      "live_detections_by_tf": {
+        "1W": 159,
+        "1D": 228,
+        "1H": 10,
+        "15M": 3
+      },
+      "deoverlapped_outcome_n": 2167,
+      "excess_median_5d_pct": -0.08,
+      "oos_n": 386,
+      "oos_excess_median_pct": -0.07,
+      "fdr_q_value": 0.018532,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 10,
+      "pattern_name": "Head and Shoulders",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "head_and_shoulders",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 70,
+      "live_detections_by_tf": {
+        "1W": 30,
+        "1D": 40,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 173,
+      "excess_median_5d_pct": -1.45,
+      "oos_n": 30,
+      "oos_excess_median_pct": -1.45,
+      "fdr_q_value": 0.000408,
+      "validation_tier": "VALIDATED"
+    },
+    {
+      "source_pattern_id": 11,
+      "pattern_name": "Triple Top",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "triple_top",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 125,
+      "live_detections_by_tf": {
+        "1W": 13,
+        "1D": 77,
+        "1H": 18,
+        "15M": 17
+      },
+      "deoverlapped_outcome_n": 402,
+      "excess_median_5d_pct": -0.52,
+      "oos_n": 75,
+      "oos_excess_median_pct": -0.67,
+      "fdr_q_value": 0.008801,
+      "validation_tier": "VALIDATED"
+    },
+    {
+      "source_pattern_id": 12,
+      "pattern_name": "Rounding Top",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "rounding_top",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 39,
+      "live_detections_by_tf": {
+        "1W": 11,
+        "1D": 27,
+        "1H": 1,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 13,
+      "pattern_name": "Rising Wedge",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "rising_wedge",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 130,
+      "live_detections_by_tf": {
+        "1W": 34,
+        "1D": 90,
+        "1H": 6,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 834,
+      "excess_median_5d_pct": 0.17,
+      "oos_n": 124,
+      "oos_excess_median_pct": 0.23,
+      "fdr_q_value": 0.223462,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 14,
+      "pattern_name": "Diamond Top",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "diamond_top",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 270,
+      "live_detections_by_tf": {
+        "1W": 141,
+        "1D": 105,
+        "1H": 12,
+        "15M": 12
+      },
+      "deoverlapped_outcome_n": 409,
+      "excess_median_5d_pct": -0.28,
+      "oos_n": 62,
+      "oos_excess_median_pct": -0.5,
+      "fdr_q_value": 0.150124,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 15,
+      "pattern_name": "Island Top Reversal",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "island_top_reversal",
+      "eligible_timeframes": [
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "NOT_PRESENT",
+      "live_detections_total": 0,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 2,
+      "excess_median_5d_pct": -4.99,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "DESCRIPTIVE_ONLY"
+    },
+    {
+      "source_pattern_id": 16,
+      "pattern_name": "Bump-and-Run Reversal (bearish)",
+      "pattern_family": "reversal",
+      "canonical_pattern_key": "bump_and_run_reversal_bearish",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 9,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 9,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 370,
+      "excess_median_5d_pct": -0.01,
+      "oos_n": 45,
+      "oos_excess_median_pct": 0.08,
+      "fdr_q_value": 0.738306,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 17,
+      "pattern_name": "Bull Flag",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "bull_flag",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 44,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 38,
+        "1H": 4,
+        "15M": 2
+      },
+      "deoverlapped_outcome_n": 236,
+      "excess_median_5d_pct": -0.22,
+      "oos_n": 45,
+      "oos_excess_median_pct": -1.08,
+      "fdr_q_value": 0.233385,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 18,
+      "pattern_name": "Bear Flag",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "bear_flag",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 36,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 36,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 191,
+      "excess_median_5d_pct": -1.78,
+      "oos_n": 39,
+      "oos_excess_median_pct": -1.76,
+      "fdr_q_value": 4.5e-05,
+      "validation_tier": "VALIDATED"
+    },
+    {
+      "source_pattern_id": 19,
+      "pattern_name": "Bull Pennant",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "bull_pennant",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 5,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 5,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 5,
+      "excess_median_5d_pct": -1.99,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": 1.0,
+      "validation_tier": "EXPLORATORY"
+    },
+    {
+      "source_pattern_id": 20,
+      "pattern_name": "Bear Pennant",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "bear_pennant",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 8,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 6,
+        "1H": 2,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 3,
+      "excess_median_5d_pct": -0.55,
+      "oos_n": 1,
+      "oos_excess_median_pct": 1.55,
+      "fdr_q_value": null,
+      "validation_tier": "DESCRIPTIVE_ONLY"
+    },
+    {
+      "source_pattern_id": 21,
+      "pattern_name": "Ascending Triangle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "ascending_triangle",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 45,
+      "live_detections_by_tf": {
+        "1W": 15,
+        "1D": 28,
+        "1H": 0,
+        "15M": 2
+      },
+      "deoverlapped_outcome_n": 130,
+      "excess_median_5d_pct": -0.05,
+      "oos_n": 21,
+      "oos_excess_median_pct": 0.07,
+      "fdr_q_value": 0.996595,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 22,
+      "pattern_name": "Descending Triangle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "descending_triangle",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 49,
+      "live_detections_by_tf": {
+        "1W": 15,
+        "1D": 25,
+        "1H": 2,
+        "15M": 7
+      },
+      "deoverlapped_outcome_n": 150,
+      "excess_median_5d_pct": 0.0,
+      "oos_n": 34,
+      "oos_excess_median_pct": -0.06,
+      "fdr_q_value": 1.0,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 23,
+      "pattern_name": "Symmetrical Triangle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "symmetrical_triangle",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 81,
+      "live_detections_by_tf": {
+        "1W": 32,
+        "1D": 36,
+        "1H": 1,
+        "15M": 12
+      },
+      "deoverlapped_outcome_n": 666,
+      "excess_median_5d_pct": -0.6,
+      "oos_n": 98,
+      "oos_excess_median_pct": -0.73,
+      "fdr_q_value": 0.004945,
+      "validation_tier": "VALIDATED"
+    },
+    {
+      "source_pattern_id": 24,
+      "pattern_name": "Bullish Rectangle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "bullish_rectangle",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 9,
+      "live_detections_by_tf": {
+        "1W": 1,
+        "1D": 7,
+        "1H": 0,
+        "15M": 1
+      },
+      "deoverlapped_outcome_n": 44,
+      "excess_median_5d_pct": -0.52,
+      "oos_n": 11,
+      "oos_excess_median_pct": -1.87,
+      "fdr_q_value": 0.588758,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 25,
+      "pattern_name": "Bearish Rectangle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "bearish_rectangle",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "NOT_PRESENT",
+      "live_detections_total": 0,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 64,
+      "excess_median_5d_pct": -1.12,
+      "oos_n": 11,
+      "oos_excess_median_pct": -0.41,
+      "fdr_q_value": 0.020368,
+      "validation_tier": "VALIDATED"
+    },
+    {
+      "source_pattern_id": 26,
+      "pattern_name": "Cup and Handle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "cup_and_handle",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 22,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 22,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 27,
+      "pattern_name": "Inverse Cup and Handle",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "inverse_cup_and_handle",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 12,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 10,
+        "1H": 2,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 28,
+      "pattern_name": "Ascending Channel",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "ascending_channel",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 119,
+      "live_detections_by_tf": {
+        "1W": 37,
+        "1D": 72,
+        "1H": 10,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 29,
+      "pattern_name": "Descending Channel",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "descending_channel",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 103,
+      "live_detections_by_tf": {
+        "1W": 62,
+        "1D": 41,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 30,
+      "pattern_name": "Horizontal Channel",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "horizontal_channel",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 7,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 7,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 31,
+      "pattern_name": "Rising Three Methods",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "rising_three_methods",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 5,
+      "live_detections_by_tf": {
+        "1W": 5,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 32,
+      "pattern_name": "Falling Three Methods",
+      "pattern_family": "continuation",
+      "canonical_pattern_key": "falling_three_methods",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "NOT_PRESENT",
+      "live_detections_total": 0,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 33,
+      "pattern_name": "Broadening Formation",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "broadening_formation",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 37,
+      "live_detections_by_tf": {
+        "1W": 11,
+        "1D": 21,
+        "1H": 4,
+        "15M": 1
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 34,
+      "pattern_name": "Broadening Top",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "broadening_top",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 110,
+      "live_detections_by_tf": {
+        "1W": 97,
+        "1D": 11,
+        "1H": 2,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 35,
+      "pattern_name": "Broadening Bottom",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "broadening_bottom",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 202,
+      "live_detections_by_tf": {
+        "1W": 76,
+        "1D": 126,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 36,
+      "pattern_name": "Megaphone Pattern",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "megaphone_pattern",
+      "eligible_timeframes": [
+        "1W",
+        "1D"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 146,
+      "live_detections_by_tf": {
+        "1W": 45,
+        "1D": 77,
+        "1H": 12,
+        "15M": 12
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 37,
+      "pattern_name": "Wedge Breakout",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "wedge_breakout",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 73,
+      "live_detections_by_tf": {
+        "1W": 44,
+        "1D": 27,
+        "1H": 1,
+        "15M": 1
+      },
+      "deoverlapped_outcome_n": 923,
+      "excess_median_5d_pct": -0.73,
+      "oos_n": 243,
+      "oos_excess_median_pct": -1.58,
+      "fdr_q_value": 0.0,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 38,
+      "pattern_name": "V-Bottom",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "v_bottom",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 234,
+      "live_detections_by_tf": {
+        "1W": 202,
+        "1D": 32,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 999,
+      "excess_median_5d_pct": -0.02,
+      "oos_n": 147,
+      "oos_excess_median_pct": -1.78,
+      "fdr_q_value": 0.711275,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 39,
+      "pattern_name": "Inverted V-Top",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "inverted_v_top",
+      "eligible_timeframes": [
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 123,
+      "live_detections_by_tf": {
+        "1W": 85,
+        "1D": 38,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 1154,
+      "excess_median_5d_pct": -0.07,
+      "oos_n": 143,
+      "oos_excess_median_pct": 0.22,
+      "fdr_q_value": 0.262888,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 40,
+      "pattern_name": "1-2-3 Reversal",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "1_2_3_reversal",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 302,
+      "live_detections_by_tf": {
+        "1W": 94,
+        "1D": 186,
+        "1H": 17,
+        "15M": 5
+      },
+      "deoverlapped_outcome_n": 231,
+      "excess_median_5d_pct": -0.15,
+      "oos_n": 44,
+      "oos_excess_median_pct": -1.49,
+      "fdr_q_value": 0.718364,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 41,
+      "pattern_name": "Higher Highs and Higher Lows",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "higher_highs_and_higher_lows",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 319,
+      "live_detections_by_tf": {
+        "1W": 84,
+        "1D": 208,
+        "1H": 15,
+        "15M": 12
+      },
+      "deoverlapped_outcome_n": 4885,
+      "excess_median_5d_pct": -0.07,
+      "oos_n": 698,
+      "oos_excess_median_pct": -0.72,
+      "fdr_q_value": 0.015377,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 42,
+      "pattern_name": "Lower Highs and Lower Lows",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "lower_highs_and_lower_lows",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 424,
+      "live_detections_by_tf": {
+        "1W": 280,
+        "1D": 124,
+        "1H": 10,
+        "15M": 10
+      },
+      "deoverlapped_outcome_n": 4472,
+      "excess_median_5d_pct": 0.04,
+      "oos_n": 923,
+      "oos_excess_median_pct": 0.86,
+      "fdr_q_value": 0.14115,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 43,
+      "pattern_name": "Failed Breakout",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "failed_breakout",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "risk_context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 96,
+      "live_detections_by_tf": {
+        "1W": 34,
+        "1D": 62,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 1830,
+      "excess_median_5d_pct": 0.07,
+      "oos_n": 279,
+      "oos_excess_median_pct": 0.11,
+      "fdr_q_value": 0.134527,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 44,
+      "pattern_name": "Failed Breakdown",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "failed_breakdown",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 48,
+      "live_detections_by_tf": {
+        "1W": 38,
+        "1D": 10,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 1130,
+      "excess_median_5d_pct": -0.62,
+      "oos_n": 176,
+      "oos_excess_median_pct": -2.77,
+      "fdr_q_value": 4e-05,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 45,
+      "pattern_name": "Swing Failure Pattern (SFP)",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "swing_failure_pattern_sfp",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 179,
+      "live_detections_by_tf": {
+        "1W": 66,
+        "1D": 110,
+        "1H": 2,
+        "15M": 1
+      },
+      "deoverlapped_outcome_n": 1415,
+      "excess_median_5d_pct": 0.3,
+      "oos_n": 234,
+      "oos_excess_median_pct": 0.03,
+      "fdr_q_value": 0.005066,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 46,
+      "pattern_name": "Inside Bar",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "inside_bar",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 127,
+      "live_detections_by_tf": {
+        "1W": 57,
+        "1D": 49,
+        "1H": 6,
+        "15M": 15
+      },
+      "deoverlapped_outcome_n": 2578,
+      "excess_median_5d_pct": -0.13,
+      "oos_n": 475,
+      "oos_excess_median_pct": -0.93,
+      "fdr_q_value": 0.018532,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 47,
+      "pattern_name": "Outside Bar",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "outside_bar",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 129,
+      "live_detections_by_tf": {
+        "1W": 62,
+        "1D": 63,
+        "1H": 4,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 1492,
+      "excess_median_5d_pct": -0.11,
+      "oos_n": 361,
+      "oos_excess_median_pct": -1.21,
+      "fdr_q_value": 0.233385,
+      "validation_tier": "ELIGIBLE_FOR_VALIDATION"
+    },
+    {
+      "source_pattern_id": 48,
+      "pattern_name": "Compression / Coil",
+      "pattern_family": "price_structure",
+      "canonical_pattern_key": "compression_coil",
+      "eligible_timeframes": [
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_and_setup",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 233,
+      "live_detections_by_tf": {
+        "1W": 2,
+        "1D": 196,
+        "1H": 23,
+        "15M": 12
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 49,
+      "pattern_name": "AB=CD",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "ab_cd",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 40,
+      "live_detections_by_tf": {
+        "1W": 19,
+        "1D": 19,
+        "1H": 2,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 50,
+      "pattern_name": "Gartley",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "gartley",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 2,
+      "live_detections_by_tf": {
+        "1W": 2,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 51,
+      "pattern_name": "Bat",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "bat",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 2,
+      "live_detections_by_tf": {
+        "1W": 2,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 52,
+      "pattern_name": "Butterfly",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "butterfly",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 1,
+      "live_detections_by_tf": {
+        "1W": 1,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 53,
+      "pattern_name": "Crab",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "crab",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "NOT_PRESENT",
+      "live_detections_total": 0,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 54,
+      "pattern_name": "Deep Crab",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "deep_crab",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 1,
+      "live_detections_by_tf": {
+        "1W": 1,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 55,
+      "pattern_name": "Cypher",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "cypher",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 1,
+      "live_detections_by_tf": {
+        "1W": 1,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 56,
+      "pattern_name": "Shark",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "shark",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 33,
+      "live_detections_by_tf": {
+        "1W": 15,
+        "1D": 17,
+        "1H": 1,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 57,
+      "pattern_name": "5-0 Pattern",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "5_0_pattern",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 5,
+      "live_detections_by_tf": {
+        "1W": 4,
+        "1D": 1,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 58,
+      "pattern_name": "Three Drives",
+      "pattern_family": "harmonic",
+      "canonical_pattern_key": "three_drives",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H"
+      ],
+      "role_in_5_session_system": "context_only",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 31,
+      "live_detections_by_tf": {
+        "1W": 19,
+        "1D": 12,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 59,
+      "pattern_name": "Doji, Dragonfly Doji, Gravestone Doji, Long-Legged Doji",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "doji_dragonfly_doji_gravestone_doji_long_legged_doji",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 121,
+      "live_detections_by_tf": {
+        "1W": 59,
+        "1D": 55,
+        "1H": 3,
+        "15M": 4
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 60,
+      "pattern_name": "Hammer, Hanging Man, Inverted Hammer, Shooting Star",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "hammer_hanging_man_inverted_hammer_shooting_star",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 31,
+      "live_detections_by_tf": {
+        "1W": 13,
+        "1D": 14,
+        "1H": 2,
+        "15M": 2
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 61,
+      "pattern_name": "Marubozu, Spinning Top",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "marubozu_spinning_top",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 174,
+      "live_detections_by_tf": {
+        "1W": 85,
+        "1D": 83,
+        "1H": 4,
+        "15M": 2
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 62,
+      "pattern_name": "Bullish Engulfing, Bearish Engulfing",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "bullish_engulfing_bearish_engulfing",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 138,
+      "live_detections_by_tf": {
+        "1W": 54,
+        "1D": 67,
+        "1H": 7,
+        "15M": 10
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 63,
+      "pattern_name": "Bullish Harami, Bearish Harami",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "bullish_harami_bearish_harami",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 106,
+      "live_detections_by_tf": {
+        "1W": 45,
+        "1D": 51,
+        "1H": 3,
+        "15M": 7
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 64,
+      "pattern_name": "Piercing Line, Dark Cloud Cover",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "piercing_line_dark_cloud_cover",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 7,
+      "live_detections_by_tf": {
+        "1W": 3,
+        "1D": 4,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 65,
+      "pattern_name": "Tweezer Bottom, Tweezer Top",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "tweezer_bottom_tweezer_top",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 85,
+      "live_detections_by_tf": {
+        "1W": 24,
+        "1D": 42,
+        "1H": 7,
+        "15M": 12
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 66,
+      "pattern_name": "Bullish Kicker, Bearish Kicker",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "bullish_kicker_bearish_kicker",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "NOT_PRESENT",
+      "live_detections_total": 0,
+      "live_detections_by_tf": {
+        "1W": 0,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 67,
+      "pattern_name": "Morning Star, Evening Star",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "morning_star_evening_star",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 8,
+      "live_detections_by_tf": {
+        "1W": 4,
+        "1D": 4,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 68,
+      "pattern_name": "Morning Doji Star, Evening Doji Star",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "morning_doji_star_evening_doji_star",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 7,
+      "live_detections_by_tf": {
+        "1W": 7,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 69,
+      "pattern_name": "Three White Soldiers, Three Black Crows",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "three_white_soldiers_three_black_crows",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 18,
+      "live_detections_by_tf": {
+        "1W": 5,
+        "1D": 12,
+        "1H": 0,
+        "15M": 1
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 70,
+      "pattern_name": "Three Inside Up, Three Inside Down",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "three_inside_up_three_inside_down",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 38,
+      "live_detections_by_tf": {
+        "1W": 24,
+        "1D": 11,
+        "1H": 1,
+        "15M": 2
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 71,
+      "pattern_name": "Rising Three Methods, Falling Three Methods",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "three_methods_candlestick_group",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 5,
+      "live_detections_by_tf": {
+        "1W": 5,
+        "1D": 0,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    },
+    {
+      "source_pattern_id": 72,
+      "pattern_name": "Mat Hold, Tasuki Gap",
+      "pattern_family": "candlestick",
+      "canonical_pattern_key": "mat_hold_tasuki_gap",
+      "eligible_timeframes": [
+        "1W",
+        "1D",
+        "1H",
+        "15M"
+      ],
+      "role_in_5_session_system": "context_only_disabled_for_entries",
+      "detector_implementation_status": "IMPLEMENTED",
+      "live_scan_status": "DETECTED",
+      "live_detections_total": 45,
+      "live_detections_by_tf": {
+        "1W": 39,
+        "1D": 6,
+        "1H": 0,
+        "15M": 0
+      },
+      "deoverlapped_outcome_n": 0,
+      "excess_median_5d_pct": null,
+      "oos_n": 0,
+      "oos_excess_median_pct": null,
+      "fdr_q_value": null,
+      "validation_tier": "NOT_EVALUABLE"
+    }
+  ]
+}

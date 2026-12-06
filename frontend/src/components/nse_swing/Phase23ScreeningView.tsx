@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   BarChart3,
-  CheckCircle2,
   Download,
   Filter,
   Info,
   Layers,
-  RefreshCw,
   Search,
   ShieldAlert,
   Sparkles,
@@ -28,6 +25,8 @@ import type {
   Phase3RunSummary,
   Phase3StockResult,
 } from '../../types/phase23-screening';
+
+import type { NseSwingNotifyFn } from './NseSwingWorkspace';
 
 type InnerTab = 'dashboard' | 'ranked' | 'ledger';
 
@@ -83,7 +82,11 @@ const gateBadgeClass = (status: string) => {
   return 'bg-slate-700/60 text-slate-300 border-slate-600';
 };
 
-export const Phase23ScreeningView: React.FC = () => {
+export const Phase23ScreeningView: React.FC<{ headerControls?: React.ReactNode; refreshTick?: number; onNotify?: NseSwingNotifyFn }> = ({
+  headerControls,
+  refreshTick = 0,
+  onNotify,
+}) => {
   const [tab, setTab] = useState<InnerTab>('dashboard');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -145,7 +148,14 @@ export const Phase23ScreeningView: React.FC = () => {
 
   useEffect(() => {
     loadLatest();
-  }, [loadLatest]);
+  }, [loadLatest, refreshTick]);
+
+  useEffect(() => {
+    if (error && onNotify) {
+      onNotify({ type: 'error', title: 'SCREENER ERROR', message: error });
+      setError(null);
+    }
+  }, [error, onNotify]);
 
   const loadLedgerPage = useCallback(
     async (offset = 0) => {
@@ -194,66 +204,49 @@ export const Phase23ScreeningView: React.FC = () => {
     }
   };
 
-  const completenessOk =
-    run != null &&
-    run.status === 'COMPLETED' &&
-    run.expected_security_count > 0 &&
-    run.terminal_result_count === run.expected_security_count;
-
   return (
     <div className="space-y-4">
-      {/* Header & Sub-Tabs */}
-      <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-2">
-            <Layers size={14} />
-            Phase 2–3 Market Intelligence, Hard-Gate Eligibility &amp; 100-Point Screening Engine
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-              PROVISIONAL / 90 PRE-PHASE 4 · ZERO SCALING
-            </span>
-          </div>
-          <div className="text-[11px] font-mono text-slate-400 mt-1">
-            Reads persisted Phase 2 feature snapshots · Deterministic Decimal scoring · Full-universe scan ledger (never hides rejections)
-          </div>
+      {/* Header & Inline Sub-Tabs + Utility Controls */}
+      <div className="nse-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm font-semibold text-white flex items-center gap-2">
+          <Layers size={15} className="text-sky-400 shrink-0" />
+          <span>Multi-Factor Stock Screener</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded bg-[#070b12] border border-slate-800 p-0.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg bg-[#070b12] border border-slate-800 p-0.5 text-xs">
             {(
               [
-                { id: 'dashboard', label: 'Daily Dashboard' },
-                { id: 'ranked', label: `Ranked Candidates (${rankedTotal})` },
-                { id: 'ledger', label: `All-Stock Ledger (${ledgerTotal})` },
+                { id: 'dashboard', label: 'Overview' },
+                { id: 'ranked', label: `Ranked (${rankedTotal})` },
+                { id: 'ledger', label: `All Stocks (${ledgerTotal})` },
               ] as Array<{ id: InnerTab; label: string }>
             ).map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`px-2.5 py-1 rounded font-medium transition-colors ${
+                className={`px-3 py-1 rounded font-medium transition-colors ${
                   tab === t.id
-                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-sky-500/20 text-sky-200 border border-sky-500/40'
+                    : 'bg-transparent text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <button
-            onClick={loadLatest}
-            disabled={loading}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1.5"
-          >
-            <RefreshCw size={12} aria-hidden="true" focusable="false" className={loading ? 'animate-spin' : ''} /> <span>Refresh</span>
-          </button>
+          {run && (
+            <a
+              href={getScreeningExportCsvUrl(run.run_id)}
+              className="nse-ghost-btn"
+              title="Export Full Screener CSV"
+            >
+              <Download size={12} aria-hidden="true" focusable="false" />
+              <span>Export CSV</span>
+            </a>
+          )}
+          {headerControls}
         </div>
       </div>
-
-      {error && (
-        <div className="p-3 rounded bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="font-bold">✕</button>
-        </div>
-      )}
 
       {!run && !loading && (
         <div className="p-6 rounded-lg bg-[#0b111e] border border-slate-800 text-center space-y-2">
@@ -271,38 +264,6 @@ export const Phase23ScreeningView: React.FC = () => {
 
       {run && (
         <>
-          {/* Completeness & Provenance Guard Banner (NEVER green unless strictly COMPLETED and terminal == expected!) */}
-          <div
-            className={`p-3 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs ${
-              completenessOk
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-                : 'bg-amber-500/15 border-amber-500/50 text-amber-200'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              {completenessOk ? (
-                <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
-              ) : (
-                <AlertTriangle size={15} className="text-amber-400 shrink-0" />
-              )}
-              <span className="font-mono font-bold">
-                RUN {run.status} · Session {run.scan_session} · Evaluated {run.terminal_result_count} / {run.expected_security_count} unique constituents
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900/70 border border-slate-700 text-slate-300">
-                PROVENANCE: {run.data_mode}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900/70 border border-slate-700 text-slate-400">
-                Model v{run.model_version} · Hash {run.config_hash.slice(0, 10)}
-              </span>
-            </div>
-            <a
-              href={getScreeningExportCsvUrl(run.run_id)}
-              className="px-2.5 py-1 rounded bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-mono flex items-center gap-1"
-            >
-              <Download size={12} aria-hidden="true" focusable="false" /> <span>Export Full CSV</span>
-            </a>
-          </div>
-
           {run.alerts && run.alerts.length > 0 && (
             <div className="p-2.5 rounded bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs space-y-1">
               {run.alerts.map((a, idx) => (

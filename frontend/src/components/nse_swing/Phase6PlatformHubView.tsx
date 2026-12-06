@@ -8,7 +8,6 @@ import {
   FileCheck2,
   History,
   Lock,
-  RefreshCw,
   RotateCcw,
   ShieldCheck,
   TrendingUp,
@@ -27,6 +26,8 @@ import {
   retryV1FailedPartitions,
 } from '../../lib/phase6-api';
 
+import type { NseSwingNotifyFn } from './NseSwingWorkspace';
+
 type HubTab = 'scans' | 'backtesting' | 'health' | 'config_audit';
 
 const fmtInr = (v: number | null | undefined, dec = 2) =>
@@ -41,9 +42,13 @@ const runStatusClass = (st: string) => {
   return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
 };
 
-export const Phase6PlatformHubView: React.FC = () => {
+export const Phase6PlatformHubView: React.FC<{ headerControls?: React.ReactNode; refreshTick?: number; onNotify?: NseSwingNotifyFn }> = ({
+  headerControls,
+  refreshTick = 0,
+  onNotify,
+}) => {
   const [tab, setTab] = useState<HubTab>('scans');
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: 'info' | 'error' | 'success'; text: string } | null>(null);
 
   const [sysHealth, setSysHealth] = useState<any>(null);
@@ -51,6 +56,8 @@ export const Phase6PlatformHubView: React.FC = () => {
   const [configs, setConfigs] = useState<any>(null);
   const [paperVal, setPaperVal] = useState<any>(null);
   const [scans, setScans] = useState<any[]>([]);
+  const [scansPage, setScansPage] = useState(1);
+  const SCANS_PAGE_SIZE = 5;
   const [backtests, setBacktests] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [selectedExp, setSelectedExp] = useState<any>(null);
@@ -71,7 +78,10 @@ export const Phase6PlatformHubView: React.FC = () => {
       if (dh) setDataHealth(dh);
       if (cfg) setConfigs(cfg);
       if (pf) setPaperVal(pf.paper_validation);
-      if (sc) setScans(sc.items || []);
+      if (sc) {
+        setScans(sc.items || []);
+        setScansPage(1);
+      }
       if (bt) setBacktests(bt.items || []);
       if (aud) setAuditLogs(aud.items || []);
     } catch (err: any) {
@@ -83,7 +93,14 @@ export const Phase6PlatformHubView: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-  }, [loadAll]);
+  }, [loadAll, refreshTick]);
+
+  useEffect(() => {
+    if (banner && onNotify) {
+      onNotify({ type: banner.type, title: 'SYSTEM & AUDIT', message: banner.text });
+      setBanner(null);
+    }
+  }, [banner, onNotify]);
 
   const handleOpenExperiment = async (expId: string) => {
     try {
@@ -108,38 +125,21 @@ export const Phase6PlatformHubView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Persistent Phase 6 Release & Paper-Only Header */}
-      <div className="p-3.5 rounded-xl bg-[#0b111e] border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <ShieldCheck size={16} className="text-emerald-400" />
-            <span className="text-sm font-bold text-white tracking-wide">
-              PHASE 6 — PLATFORM ORCHESTRATION, POINT-IN-TIME BACKTESTING, HEALTH &amp; AUDIT (API v1)
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40 font-bold">
-              PAPER ONLY · ZERO LIVE BROKER ORDERS
-            </span>
-          </div>
-          <div className="text-[11px] font-mono text-slate-400 mt-1">
-            Env: <strong className="text-slate-200">{sysHealth?.environment || '—'}</strong> · Build:{' '}
-            {sysHealth?.app_build_id || '—'} · Config Manifest:{' '}
-            <span className="text-sky-300">{sysHealth?.config_manifest_hash?.slice(0, 16) || '—'}</span> · DB Ready:{' '}
-            <strong className={sysHealth?.database_ready ? 'text-emerald-400' : 'text-rose-400'}>
-              {String(Boolean(sysHealth?.database_ready))}
-            </strong>{' '}
-            · Pipeline Ready:{' '}
-            <strong className={sysHealth?.pipeline_ready ? 'text-emerald-400' : 'text-amber-300'}>
-              {String(Boolean(sysHealth?.pipeline_ready))}
-            </strong>
-          </div>
+      {/* System & Audit Header */}
+      <div className="nse-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck size={15} className="text-emerald-400 shrink-0" />
+          <span className="text-sm font-semibold text-white">
+            System &amp; Audit
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#070b12] p-1 rounded border border-slate-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-[#070b12] p-0.5 rounded-lg border border-slate-800">
             {([
-              { id: 'scans', label: `Scan History (${scans.length})`, icon: History },
-              { id: 'backtesting', label: `Backtests & Walk-Forward (${backtests.length})`, icon: TrendingUp },
-              { id: 'health', label: 'Data & System Health', icon: Database },
+              { id: 'scans', label: `Scans (${scans.length})`, icon: History },
+              { id: 'backtesting', label: `Backtests (${backtests.length})`, icon: TrendingUp },
+              { id: 'health', label: 'System Health', icon: Database },
               { id: 'config_audit', label: 'Config & Audit', icon: Lock },
             ] as Array<{ id: HubTab; label: string; icon: typeof History }>).map((t) => {
               const Icon = t.icon;
@@ -147,10 +147,10 @@ export const Phase6PlatformHubView: React.FC = () => {
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
-                  className={`px-2.5 py-1 rounded text-xs font-medium flex items-center gap-1.5 ${
+                  className={`px-3 py-1 rounded text-xs font-medium flex items-center gap-1.5 ${
                     tab === t.id
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                      ? 'bg-sky-500/20 text-sky-200 border border-sky-500/40'
+                      : 'bg-transparent text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
                   <Icon size={12} aria-hidden="true" focusable="false" />
@@ -159,38 +159,23 @@ export const Phase6PlatformHubView: React.FC = () => {
               );
             })}
           </div>
-          <button
-            onClick={loadAll}
-            disabled={loading}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1.5"
-          >
-            <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
+          {headerControls}
         </div>
       </div>
-
-      {banner && (
-        <div
-          className={`px-3 py-2 rounded text-xs flex items-center justify-between border ${
-            banner.type === 'error'
-              ? 'bg-rose-500/10 border-rose-500/40 text-rose-300'
-              : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
-          }`}
-        >
-          <span>{banner.text}</span>
-          <button onClick={() => setBanner(null)} className="font-bold">✕</button>
-        </div>
-      )}
 
       {/* ================================================================= */}
       {/* TAB 1: SCAN HISTORY & E2E ORCHESTRATOR                            */}
       {/* ================================================================= */}
-      {tab === 'scans' && (
+      {tab === 'scans' && (() => {
+        const totalScanPages = Math.max(1, Math.ceil(scans.length / SCANS_PAGE_SIZE));
+        const safeScanPage = Math.min(scansPage, totalScanPages);
+        const visibleScans = scans.slice((safeScanPage - 1) * SCANS_PAGE_SIZE, safeScanPage * SCANS_PAGE_SIZE);
+        return (
         <div className="space-y-3">
           <div className="rounded-xl bg-[#0b111e] border border-slate-800 overflow-hidden">
             <div className="px-3.5 py-2.5 bg-[#080d17] border-b border-slate-800 flex items-center justify-between">
               <div className="text-xs font-bold text-slate-200 uppercase">
-                End-to-End Daily Run Ledger (Terminal Coverage vs Data Completeness Shown Separately)
+                End-to-End Daily Run Ledger
               </div>
               <span className="text-[10px] font-mono text-slate-400">
                 Partial runs are never labelled COMPLETED
@@ -219,7 +204,7 @@ export const Phase6PlatformHubView: React.FC = () => {
                       </td>
                     </tr>
                   ) : (
-                    scans.map((r) => (
+                    visibleScans.map((r) => (
                       <tr key={r.run_id} className="hover:bg-slate-800/30">
                         <td className="py-2 px-3">
                           <div className="font-bold text-white">{r.session_date}</div>
@@ -284,9 +269,35 @@ export const Phase6PlatformHubView: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {scans.length > 0 && (
+              <div className="px-3.5 py-2.5 border-t border-slate-800 bg-[#080d17] flex items-center justify-between text-xs text-slate-400">
+                <span className="font-mono">
+                  Page {safeScanPage} of {totalScanPages} · {scans.length} daily runs
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={safeScanPage <= 1}
+                    onClick={() => setScansPage((p) => Math.max(1, p - 1))}
+                    className="nse-ghost-btn"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safeScanPage >= totalScanPages}
+                    onClick={() => setScansPage((p) => Math.min(totalScanPages, p + 1))}
+                    className="nse-ghost-btn"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ================================================================= */}
       {/* TAB 2: POINT-IN-TIME BACKTESTING, WALK-FORWARD & PAPER GATE       */}
@@ -428,6 +439,32 @@ export const Phase6PlatformHubView: React.FC = () => {
       {/* ================================================================= */}
       {tab === 'health' && (
         <div className="space-y-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="nse-kpi-card">
+              <div className="nse-kpi-label"><span>Environment</span></div>
+              <div className="nse-kpi-value font-mono text-sm">{sysHealth?.environment || '—'}</div>
+            </div>
+            <div className="nse-kpi-card">
+              <div className="nse-kpi-label"><span>Build</span></div>
+              <div className="nse-kpi-value font-mono text-sm">{sysHealth?.app_build_id || '—'}</div>
+            </div>
+            <div className="nse-kpi-card">
+              <div className="nse-kpi-label"><span>Config Manifest</span></div>
+              <div className="nse-kpi-value font-mono text-sm text-sky-300">{sysHealth?.config_manifest_hash?.slice(0, 16) || '—'}</div>
+            </div>
+            <div className="nse-kpi-card">
+              <div className="nse-kpi-label"><span>DB Ready</span></div>
+              <div className={`nse-kpi-value font-mono text-sm ${sysHealth?.database_ready ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {String(Boolean(sysHealth?.database_ready))}
+              </div>
+            </div>
+            <div className="nse-kpi-card">
+              <div className="nse-kpi-label"><span>Pipeline Ready</span></div>
+              <div className={`nse-kpi-value font-mono text-sm ${sysHealth?.pipeline_ready ? 'text-emerald-400' : 'text-amber-300'}`}>
+                {String(Boolean(sysHealth?.pipeline_ready))}
+              </div>
+            </div>
+          </div>
           <div className="rounded-xl bg-[#0b111e] border border-slate-800 p-3.5 space-y-2.5">
             <h3 className="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
               <AlertTriangle size={14} className="text-amber-400" /> Operational Alerts ({dataHealth?.alerts?.length ?? 0}) &amp; Failed/Dead-Letter Partitions ({dataHealth?.failed_or_dead_letter_partitions?.length ?? 0})

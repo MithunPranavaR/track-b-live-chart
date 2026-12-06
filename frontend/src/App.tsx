@@ -75,6 +75,15 @@ interface SystemNotification {
   message: string;
   timestamp: Date;
   read: boolean;
+  dedupeKey?: string;
+}
+
+export interface WorkspaceNotificationInput {
+  type: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  message: string;
+  dedupeKey?: string;
+  showToast?: boolean;
 }
 
 interface TabDefinition {
@@ -379,6 +388,64 @@ export default function App() {
   ]);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
+  const [activeAppToast, setActiveAppToast] = useState<{
+    id: string;
+    type: 'info' | 'success' | 'warning' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
+  const appToastTimerRef = useRef<number | null>(null);
+
+  const pushSystemNotification = useCallback((input: WorkspaceNotificationInput) => {
+    const mappedType: SystemNotification['type'] =
+      input.type === 'warning'
+        ? 'stale'
+        : input.type === 'error'
+          ? 'error'
+          : input.type === 'success'
+            ? 'live'
+            : 'info';
+
+    setNotifications((prev) => {
+      if (input.dedupeKey && prev.some((n) => n.dedupeKey === input.dedupeKey)) {
+        return prev;
+      }
+      if (prev.length > 0 && prev[0].title === input.title && prev[0].message === input.message) {
+        return prev;
+      }
+      return [
+        {
+          id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+          type: mappedType,
+          title: input.title,
+          message: input.message,
+          timestamp: new Date(),
+          read: false,
+          dedupeKey: input.dedupeKey,
+        },
+        ...prev.slice(0, 49),
+      ];
+    });
+
+    if (input.showToast !== false) {
+      if (appToastTimerRef.current) window.clearTimeout(appToastTimerRef.current);
+      setActiveAppToast({
+        id: `toast_${Date.now()}`,
+        type: input.type,
+        title: input.title,
+        message: input.message,
+      });
+      appToastTimerRef.current = window.setTimeout(() => {
+        setActiveAppToast(null);
+      }, 5000);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (appToastTimerRef.current) window.clearTimeout(appToastTimerRef.current);
+    };
+  }, []);
 
   // Instrument Search Modal / Dropdown state
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -7897,7 +7964,7 @@ export default function App() {
           {/* ============================================================== */}
           {activeTab === 'nse_swing' && (
             <div className="workspace-tab-content scrollable" style={{ padding: 0 }}>
-              <NseSwingWorkspace />
+              <NseSwingWorkspace onNotify={pushSystemNotification} />
             </div>
           )}
 
@@ -8064,6 +8131,53 @@ export default function App() {
 
           {/* End page-content */}
         </div>
+
+        {/* Transient App Action Toast (Auto-dismisses in 5s; full history persists in top-right Bell Notifications) */}
+        {activeAppToast && (
+          <aside
+            className={`feed-toast-popup ${
+              activeAppToast.type === 'warning'
+                ? 'stale'
+                : activeAppToast.type === 'error'
+                  ? 'error'
+                  : activeAppToast.type === 'success'
+                    ? 'live'
+                    : 'connecting'
+            }`}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="feed-toast-header">
+              <div className="feed-toast-title-row">
+                <span className={`feed-toast-pulse ${activeAppToast.type === 'success' ? 'live' : activeAppToast.type === 'warning' ? 'stale' : activeAppToast.type === 'error' ? 'stale' : 'warning'}`}>
+                  {activeAppToast.type === 'warning' || activeAppToast.type === 'error' ? (
+                    <AlertTriangle size={13} />
+                  ) : activeAppToast.type === 'success' ? (
+                    <span className="pulse-dot live" />
+                  ) : (
+                    <Info size={13} />
+                  )}
+                </span>
+                <strong className="feed-toast-title">{activeAppToast.title}</strong>
+              </div>
+              <div className="feed-toast-actions">
+                <span className="feed-toast-badge">{activeAppToast.type.toUpperCase()}</span>
+                <button
+                  type="button"
+                  className="feed-toast-close"
+                  onClick={() => setActiveAppToast(null)}
+                  title="Dismiss notification"
+                  aria-label="Dismiss notification"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+            <div className="feed-toast-body">
+              <p className="feed-toast-msg">{activeAppToast.message}</p>
+            </div>
+          </aside>
+        )}
 
         {/* Bottommost Right Feed Status Popup Toast (hidden on EOD NSE Swing Engine tab so intraday tick status never misleads EOD screening) */}
         {!isFeedToastDismissed && activeTab !== 'nse_swing' && (

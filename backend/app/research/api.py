@@ -12,11 +12,13 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, select
+from sqlalchemy.orm import defer
 
 from app import config
+from app.services.nse_swing.cache_service import nse_swing_cache
 from app.research.config import load_phase4_config
 from app.research.contracts import SourceStatus
 from app.research.models import (
@@ -102,52 +104,57 @@ def _resolve_latest_run(session, session_date_str: str | None = None) -> Researc
 
 
 @router.get("/sources")
-def api_list_sources() -> dict[str, Any]:
-    with SessionLocal() as s:
-        reg_map = sync_source_registry(s, config_version=load_phase4_config().version)
-        s.commit()
-        items = []
-        freshness: dict[str, Any] = {}
-        for code, r in reg_map.items():
-            last_run = s.scalar(
-                select(ResearchSourceFetchRun)
-                .where(ResearchSourceFetchRun.source_code == code)
-                .order_by(desc(ResearchSourceFetchRun.fetch_started_at))
-                .limit(1)
-            )
-            st = last_run.status if last_run else SourceStatus.NOT_CONFIGURED.value
-            freshness[code] = {
-                "status": st,
-                "is_complete": bool(last_run.is_complete) if last_run else False,
-                "last_fetch_at": last_run.fetch_finished_at.isoformat() if (last_run and last_run.fetch_finished_at) else None,
-            }
-            items.append({
-                "source_id": r.id,
-                "source_code": r.source_code,
-                "source_name": r.source_name,
-                "source_tier": r.source_tier,
-                "source_owner": r.source_owner,
-                "source_kind": r.source_kind,
-                "official_base_url": r.official_base_url,
-                "access_method": r.access_method,
-                "license_status": r.license_status,
-                "redistribution_allowed": r.redistribution_allowed,
-                "freshness_sla_minutes": r.freshness_sla_minutes,
-                "rate_limit_rps": r.rate_limit_rps,
-                "is_enabled": r.is_enabled,
-                "required_for_clearance": r.required_for_clearance,
-                "coverage_notes": r.coverage_notes,
-                "latest_status": st,
-                "latest_complete": bool(last_run.is_complete) if last_run else False,
-                "latest_session": last_run.session_date.isoformat() if last_run else None,
-                "latest_error": redact_secrets(last_run.redacted_error_detail) if (last_run and last_run.redacted_error_detail) else None,
-            })
-    return _envelope(
-        as_of=datetime.now(timezone.utc).date().isoformat(),
-        status="OK",
-        source_freshness=freshness,
-        coverage={"registered_sources": len(items), "complete_sources": sum(1 for x in items if x["latest_complete"])},
-        data={"sources": items},
+def api_list_sources(request: Request) -> Response:
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            reg_map = sync_source_registry(s, config_version=load_phase4_config().version)
+            s.commit()
+            items = []
+            freshness: dict[str, Any] = {}
+            for code, r in reg_map.items():
+                last_run = s.scalar(
+                    select(ResearchSourceFetchRun)
+                    .where(ResearchSourceFetchRun.source_code == code)
+                    .order_by(desc(ResearchSourceFetchRun.fetch_started_at))
+                    .limit(1)
+                )
+                st = last_run.status if last_run else SourceStatus.NOT_CONFIGURED.value
+                freshness[code] = {
+                    "status": st,
+                    "is_complete": bool(last_run.is_complete) if last_run else False,
+                    "last_fetch_at": last_run.fetch_finished_at.isoformat() if (last_run and last_run.fetch_finished_at) else None,
+                }
+                items.append({
+                    "source_id": r.id,
+                    "source_code": r.source_code,
+                    "source_name": r.source_name,
+                    "source_tier": r.source_tier,
+                    "source_owner": r.source_owner,
+                    "source_kind": r.source_kind,
+                    "official_base_url": r.official_base_url,
+                    "access_method": r.access_method,
+                    "license_status": r.license_status,
+                    "redistribution_allowed": r.redistribution_allowed,
+                    "freshness_sla_minutes": r.freshness_sla_minutes,
+                    "rate_limit_rps": r.rate_limit_rps,
+                    "is_enabled": r.is_enabled,
+                    "required_for_clearance": r.required_for_clearance,
+                    "coverage_notes": r.coverage_notes,
+                    "latest_status": st,
+                    "latest_complete": bool(last_run.is_complete) if last_run else False,
+                    "latest_session": last_run.session_date.isoformat() if last_run else None,
+                    "latest_error": redact_secrets(last_run.redacted_error_detail) if (last_run and last_run.redacted_error_detail) else None,
+                })
+        return _envelope(
+            as_of=datetime.now(timezone.utc).date().isoformat(),
+            status="OK",
+            source_freshness=freshness,
+            coverage={"registered_sources": len(items), "complete_sources": sum(1 for x in items if x["latest_complete"])},
+            data={"sources": items},
+        )
+
+    return nse_swing_cache.build_http_response(
+        request, "research_sources", {"ep": "research_sources"}, _load, tags=["research_sources"]
     )
 
 
@@ -379,42 +386,57 @@ def api_event_detail(event_id: str) -> dict[str, Any]:
 
 @router.get("/stocks/{symbol}/news")
 def api_stock_news(
+    request: Request,
     symbol: str,
     from_date: str | None = Query(default=None, alias="from"),
     to_date: str | None = Query(default=None, alias="to"),
-) -> dict[str, Any]:
-    """Return source-linked announcements/news strictly honoring license display policy."""
+) -> Response:
+    """Return source-linked announcements/news strictly honoring license display policy.
+
+    Short TTL (`research_news`, 180s) for live/unbounded news queries; immutable policy for bounded historical date windows.
+    """
     sym = symbol.strip().upper()
-    with SessionLocal() as s:
-        q = select(ResearchSourceItem).where(ResearchSourceItem.symbol == sym)
-        if from_date:
-            q = q.where(ResearchSourceItem.exchange_broadcast_at >= datetime.combine(date.fromisoformat(from_date), datetime.min.time(), tzinfo=timezone.utc))
-        if to_date:
-            q = q.where(ResearchSourceItem.exchange_broadcast_at <= datetime.combine(date.fromisoformat(to_date), datetime.max.time(), tzinfo=timezone.utc))
-        rows = s.scalars(q.order_by(desc(ResearchSourceItem.exchange_broadcast_at)).limit(200)).all()
-        items = [
-            {
-                "source_item_id": x.id,
-                "source_code": x.source_code,
-                "source_tier": x.source_tier,
-                "source_external_id": x.source_external_id,
-                "title": x.title,
-                "source_url": x.source_url,
-                "attachment_url": x.attachment_url,
-                "concise_excerpt": x.concise_excerpt if x.license_display_allowed else "[Excerpt restricted by source license — view original URL]",
-                "license_display_allowed": x.license_display_allowed,
-                "exchange_broadcast_at": x.exchange_broadcast_at.isoformat() if x.exchange_broadcast_at else None,
-                "source_published_at": x.source_published_at.isoformat() if x.source_published_at else None,
-                "extraction_status": x.extraction_status,
-                "dedupe_cluster_id": x.dedupe_cluster_id,
-            }
-            for x in rows
-        ]
-    return _envelope(
-        as_of=items[0]["exchange_broadcast_at"][:10] if (items and items[0]["exchange_broadcast_at"]) else None,
-        status="OK",
-        coverage={"item_count": len(items)},
-        data={"symbol": sym, "news_items": items},
+    is_historical = bool(to_date and date.fromisoformat(to_date) < datetime.now(timezone.utc).date())
+
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            q = select(ResearchSourceItem).where(ResearchSourceItem.symbol == sym)
+            if from_date:
+                q = q.where(ResearchSourceItem.exchange_broadcast_at >= datetime.combine(date.fromisoformat(from_date), datetime.min.time(), tzinfo=timezone.utc))
+            if to_date:
+                q = q.where(ResearchSourceItem.exchange_broadcast_at <= datetime.combine(date.fromisoformat(to_date), datetime.max.time(), tzinfo=timezone.utc))
+            rows = s.scalars(q.order_by(desc(ResearchSourceItem.exchange_broadcast_at)).limit(200)).all()
+            items = [
+                {
+                    "source_item_id": x.id,
+                    "source_code": x.source_code,
+                    "source_tier": x.source_tier,
+                    "source_external_id": x.source_external_id,
+                    "title": x.title,
+                    "source_url": x.source_url,
+                    "attachment_url": x.attachment_url,
+                    "concise_excerpt": x.concise_excerpt if x.license_display_allowed else "[Excerpt restricted by source license — view original URL]",
+                    "license_display_allowed": x.license_display_allowed,
+                    "exchange_broadcast_at": x.exchange_broadcast_at.isoformat() if x.exchange_broadcast_at else None,
+                    "source_published_at": x.source_published_at.isoformat() if x.source_published_at else None,
+                    "extraction_status": x.extraction_status,
+                    "dedupe_cluster_id": x.dedupe_cluster_id,
+                }
+                for x in rows
+            ]
+        return _envelope(
+            as_of=items[0]["exchange_broadcast_at"][:10] if (items and items[0]["exchange_broadcast_at"]) else None,
+            status="OK",
+            coverage={"item_count": len(items)},
+            data={"symbol": sym, "news_items": items},
+        )
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "research_snapshot_immutable" if is_historical else "research_news",
+        {"ep": "stock_news", "symbol": sym, "from": from_date, "to": to_date},
+        _load,
+        tags=[f"research_hist_news:{sym}:{to_date}"] if is_historical else ["research_news", "research_latest"],
     )
 
 
@@ -445,6 +467,7 @@ def api_review_event(
         )
     except ValueError as exc:
         raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 400, detail=str(exc))
+    nse_swing_cache.invalidate_after_research()
     return _envelope(as_of=res["reviewed_at"][:10], status="REVIEW_RECORDED", data={"review": res})
 
 
@@ -793,6 +816,7 @@ def api_stock_report(symbol: str, session_str: str | None = Query(default=None, 
 
 @router.get("/reports")
 def api_list_reports(
+    request: Request,
     session_str: str | None = Query(default=None, alias="session"),
     status: str | None = Query(default=None),
     clearance_state: str | None = Query(default=None),
@@ -803,94 +827,133 @@ def api_list_reports(
     search: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=600),
     offset: int = Query(default=0, ge=0),
-) -> dict[str, Any]:
-    with SessionLocal() as s:
-        run = _resolve_latest_run(s, session_str)
-        if run is None:
-            return _envelope(
-                as_of=session_str,
-                status="NO_RUN",
-                coverage={"total": 0, "returned": 0},
-                data={"run_id": None, "total": 0, "limit": limit, "offset": offset, "items": []},
+) -> Response:
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            run = _resolve_latest_run(s, session_str)
+            if run is None:
+                return _envelope(
+                    as_of=session_str,
+                    status="NO_RUN",
+                    coverage={"total": 0, "returned": 0},
+                    data={"run_id": None, "total": 0, "limit": limit, "offset": offset, "items": []},
+                )
+            q = (
+                select(ResearchReportSnapshot)
+                .options(
+                    defer(ResearchReportSnapshot.report_json),
+                    defer(ResearchReportSnapshot.phase5_payload_json),
+                )
+                .where(ResearchReportSnapshot.research_run_id == run.id)
             )
-        q = select(ResearchReportSnapshot).where(ResearchReportSnapshot.research_run_id == run.id)
-        if status:
-            q = q.where(ResearchReportSnapshot.final_outcome_status == status.strip().upper())
-        if clearance_state:
-            q = q.where(ResearchReportSnapshot.clearance_state == clearance_state.strip().upper())
-        if fno_applicability:
-            q = q.where(ResearchReportSnapshot.fno_applicability == fno_applicability.strip().upper())
-        if score_min is not None:
-            q = q.where(ResearchReportSnapshot.final_score_100 >= Decimal(str(score_min)))
-        if score_max is not None:
-            q = q.where(ResearchReportSnapshot.final_score_100 <= Decimal(str(score_max)))
+            if status:
+                q = q.where(ResearchReportSnapshot.final_outcome_status == status.strip().upper())
+            if clearance_state:
+                q = q.where(ResearchReportSnapshot.clearance_state == clearance_state.strip().upper())
+            if fno_applicability:
+                q = q.where(ResearchReportSnapshot.fno_applicability == fno_applicability.strip().upper())
+            if score_min is not None:
+                q = q.where(ResearchReportSnapshot.final_score_100 >= Decimal(str(score_min)))
+            if score_max is not None:
+                q = q.where(ResearchReportSnapshot.final_score_100 <= Decimal(str(score_max)))
 
-        rows = s.scalars(q.order_by(desc(ResearchReportSnapshot.final_score_100), ResearchReportSnapshot.symbol.asc())).all()
-        filtered = []
-        for r in rows:
-            idx_list = json.loads(r.index_memberships_json or "[]")
-            if index_code and index_code.strip().upper() not in idx_list:
-                continue
-            if search:
-                needle = search.strip().lower()
-                if needle not in r.symbol.lower() and needle not in r.company_name.lower():
+            rows = s.scalars(q.order_by(desc(ResearchReportSnapshot.final_score_100), ResearchReportSnapshot.symbol.asc())).all()
+            filtered = []
+            for r in rows:
+                idx_list = json.loads(r.index_memberships_json or "[]")
+                if index_code and index_code.strip().upper() not in idx_list:
                     continue
-            filtered.append({
-                "report_id": r.id,
-                "security_id": r.security_id,
-                "symbol": r.symbol,
-                "company_name": r.company_name,
-                "index_memberships": idx_list,
-                "session_date": r.session_date.isoformat(),
-                "phase3_technical_state": r.phase3_technical_state,
-                "provisional_score_90": _f(r.provisional_score_90),
-                "catalyst_points_earned": _f(r.catalyst_points_earned),
-                "catalyst_points_available": _f(r.catalyst_points_available),
-                "final_score_100": _f(r.final_score_100),
-                "final_score_band": r.final_score_band,
-                "final_outcome_status": r.final_outcome_status,
-                "weight_profile_id": r.weight_profile_id,
-                "clearance_state": r.clearance_state,
-                "phase5_handoff_action": r.phase5_handoff_action,
-                "fno_applicability": r.fno_applicability,
-                "fno_quadrant": r.fno_quadrant,
-                "in_fno_ban": r.in_fno_ban,
-                "next_event_date": r.next_event_date.isoformat() if r.next_event_date else None,
-                "next_event_type": r.next_event_type,
-                "source_coverage_pct": r.source_coverage_pct,
-                "primary_reason_code": r.primary_reason_code,
-            })
+                if search:
+                    needle = search.strip().lower()
+                    if needle not in r.symbol.lower() and needle not in r.company_name.lower():
+                        continue
+                filtered.append({
+                    "report_id": r.id,
+                    "security_id": r.security_id,
+                    "symbol": r.symbol,
+                    "company_name": r.company_name,
+                    "index_memberships": idx_list,
+                    "session_date": r.session_date.isoformat(),
+                    "phase3_technical_state": r.phase3_technical_state,
+                    "provisional_score_90": _f(r.provisional_score_90),
+                    "catalyst_points_earned": _f(r.catalyst_points_earned),
+                    "catalyst_points_available": _f(r.catalyst_points_available),
+                    "final_score_100": _f(r.final_score_100),
+                    "final_score_band": r.final_score_band,
+                    "final_outcome_status": r.final_outcome_status,
+                    "weight_profile_id": r.weight_profile_id,
+                    "clearance_state": r.clearance_state,
+                    "phase5_handoff_action": r.phase5_handoff_action,
+                    "fno_applicability": r.fno_applicability,
+                    "fno_quadrant": r.fno_quadrant,
+                    "in_fno_ban": r.in_fno_ban,
+                    "next_event_date": r.next_event_date.isoformat() if r.next_event_date else None,
+                    "next_event_type": r.next_event_type,
+                    "source_coverage_pct": r.source_coverage_pct,
+                    "primary_reason_code": r.primary_reason_code,
+                })
 
-        total = len(filtered)
-        page = filtered[offset : offset + limit]
-        src_cov = json.loads(run.source_coverage_json or "{}")
-    return _envelope(
-        as_of=run.session_date.isoformat(),
-        status=run.status,
-        source_freshness=src_cov,
-        coverage={"expected_securities": run.expected_securities, "processed_securities": run.processed_securities, "filtered_total": total},
-        data={"run_id": run.id, "total": total, "limit": limit, "offset": offset, "items": page},
+            total = len(filtered)
+            page = filtered[offset : offset + limit]
+            src_cov = json.loads(run.source_coverage_json or "{}")
+        return _envelope(
+            as_of=run.session_date.isoformat(),
+            status=run.status,
+            source_freshness=src_cov,
+            coverage={"expected_securities": run.expected_securities, "processed_securities": run.processed_securities, "filtered_total": total},
+            data={"run_id": run.id, "total": total, "limit": limit, "offset": offset, "items": page},
+        )
+
+    is_hist = bool(session_str)
+    return nse_swing_cache.build_http_response(
+        request,
+        "research_snapshot_immutable" if is_hist else "research_latest",
+        {
+            "ep": "research_reports",
+            "session": session_str or "latest",
+            "status": status,
+            "clearance_state": clearance_state,
+            "score_min": score_min,
+            "score_max": score_max,
+            "index": index_code,
+            "fno_applicability": fno_applicability,
+            "search": search,
+            "limit": limit,
+            "offset": offset,
+        },
+        _load,
+        tags=[f"research_hist:{session_str}"] if is_hist else ["research_latest"],
     )
 
 
 @router.get("/runs/latest")
-def api_latest_research_run() -> dict[str, Any]:
-    with SessionLocal() as s:
-        run = _resolve_latest_run(s)
-        if run is None:
-            raise HTTPException(status_code=404, detail="No Phase 4 research runs available yet.")
-        run_id = run.id
-    svc = ResearchOrchestratorService(session_factory=SessionLocal)
-    return svc.get_run_coverage(run_id)
+def api_latest_research_run(request: Request) -> Response:
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            run = _resolve_latest_run(s)
+            if run is None:
+                raise HTTPException(status_code=404, detail="No Phase 4 research runs available yet.")
+            run_id = run.id
+        svc = ResearchOrchestratorService(session_factory=SessionLocal)
+        return svc.get_run_coverage(run_id)
+
+    return nse_swing_cache.build_http_response(
+        request, "research_latest", {"ep": "research_latest_run"}, _load, tags=["research_latest"]
+    )
 
 
 @router.get("/runs/{run_id}/coverage")
-def api_run_coverage(run_id: str) -> dict[str, Any]:
-    svc = ResearchOrchestratorService(session_factory=SessionLocal)
-    try:
-        return svc.get_run_coverage(run_id)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+def api_run_coverage(request: Request, run_id: str) -> Response:
+    def _load() -> dict[str, Any]:
+        svc = ResearchOrchestratorService(session_factory=SessionLocal)
+        try:
+            return svc.get_run_coverage(run_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    return nse_swing_cache.build_http_response(
+        request, "research_snapshot_immutable", {"ep": "research_run_cov", "run_id": run_id}, _load, tags=[f"research_hist:{run_id}"]
+    )
 
 
 class RecomputeRequest(BaseModel):

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -8,7 +8,6 @@ import {
   CalendarClock,
   CheckCircle2,
   Plus,
-  RefreshCw,
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
@@ -21,6 +20,7 @@ import {
   deleteWorkspaceWatchlist,
   evaluateWorkspaceAlerts,
   getWorkspaceDailyActionPlan,
+  getWorkspaceLiveStopMonitor,
   getWorkspacePortfolio,
   listWorkspaceAlerts,
   listWorkspaceWatchlist,
@@ -29,6 +29,7 @@ import {
   promoteWorkspaceWatchlist,
   resolveWorkspaceAlert,
   updateWorkspaceHoldingStop,
+  type LiveStopMonitorSnapshot,
 } from '../../lib/nse-swing-api';
 import type {
   DailyActionPlanResponse,
@@ -38,10 +39,15 @@ import type {
   WorkspaceAlert,
 } from '../../types/nse-swing';
 
+import type { NseSwingNotifyFn } from './NseSwingWorkspace';
+
 interface Props {
   scanRunId?: string;
   onInspectStock: (symbol: string) => void;
   onUrgentAlertCountChange?: (cnt: number) => void;
+  headerControls?: React.ReactNode;
+  refreshTick?: number;
+  onNotify?: NseSwingNotifyFn;
 }
 
 type WsSubTab = 'action_plan' | 'watchlist' | 'portfolio' | 'alerts';
@@ -62,9 +68,16 @@ const statusBadgeCls = (st: string) => {
   return 'bg-slate-800 text-slate-300 border-slate-700';
 };
 
-export const MySwingWorkspaceView: React.FC<Props> = ({ scanRunId, onInspectStock, onUrgentAlertCountChange }) => {
+export const MySwingWorkspaceView: React.FC<Props> = ({
+  scanRunId,
+  onInspectStock,
+  onUrgentAlertCountChange,
+  headerControls,
+  refreshTick = 0,
+  onNotify,
+}) => {
   const [wsTab, setWsTab] = useState<WsSubTab>('action_plan');
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
   const [actionPlan, setActionPlan] = useState<DailyActionPlanResponse | null>(null);
@@ -73,6 +86,7 @@ export const MySwingWorkspaceView: React.FC<Props> = ({ scanRunId, onInspectStoc
   const [wlStatusFilter, setWlStatusFilter] = useState('');
   const [portfolio, setPortfolio] = useState<PortfolioIntelligenceResponse | null>(null);
   const [alerts, setAlerts] = useState<WorkspaceAlert[]>([]);
+  const [stopMonitor, setStopMonitor] = useState<LiveStopMonitorSnapshot | null>(null);
   const [urgentCount, setUrgentCount] = useState(0);
   const [desktopNotifEnabled, setDesktopNotifEnabled] = useState(false);
 
@@ -102,31 +116,66 @@ export const MySwingWorkspaceView: React.FC<Props> = ({ scanRunId, onInspectStoc
   const [newStopPx, setNewStopPx] = useState('');
   const [promoteTarget, setPromoteTarget] = useState<WatchlistItem | null>(null);
 
+  const onUrgentRef = useRef(onUrgentAlertCountChange);
+  const onNotifyRef = useRef(onNotify);
+  useEffect(() => {
+    onUrgentRef.current = onUrgentAlertCountChange;
+    onNotifyRef.current = onNotify;
+  }, [onUrgentAlertCountChange, onNotify]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ap, wl, pt, al] = await Promise.all([
+      const [ap, wl, pt, al, sm] = await Promise.all([
         getWorkspaceDailyActionPlan(false),
         listWorkspaceWatchlist({ status: wlStatusFilter || undefined, search: wlSearch || undefined }),
         getWorkspacePortfolio({ allow_live_quotes: false }),
         listWorkspaceAlerts(),
+        getWorkspaceLiveStopMonitor(true).catch(() => null),
       ]);
       setActionPlan(ap);
       setWatchlist(wl.items || []);
       setPortfolio(pt);
       setAlerts(al.items || []);
+      if (sm) setStopMonitor(sm);
       setUrgentCount(al.urgent_active_count ?? 0);
-      onUrgentAlertCountChange?.(al.urgent_active_count ?? 0);
+      onUrgentRef.current?.(al.urgent_active_count ?? 0);
     } catch (e: any) {
       setBanner({ tone: 'err', text: e?.message || 'Failed loading My Swing Workspace.' });
     } finally {
       setLoading(false);
     }
-  }, [wlSearch, wlStatusFilter, onUrgentAlertCountChange]);
+  }, [wlSearch, wlStatusFilter]);
+
+  // Dedicated isolated near-real-time stop-loss monitor polling (Part G — strictly un-cached no-store)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      getWorkspaceLiveStopMonitor(true)
+        .then((sm) => {
+          setStopMonitor(sm);
+          if (sm.new_breach_alerts_persisted > 0) {
+            onNotifyRef.current?.({
+              type: 'error',
+              title: 'STOP-LOSS BREACH DETECTED',
+              message: `${sm.breached_count} open holding(s) breached structural stop. Review immediately (no live broker order placed).`,
+              dedupeKey: `stop_breach_${sm.evaluated_at_utc.slice(0, 16)}`,
+              showToast: true,
+            });
+            listWorkspaceAlerts().then((al) => {
+              setAlerts(al.items || []);
+              setUrgentCount(al.urgent_active_count ?? 0);
+              onUrgentRef.current?.(al.urgent_active_count ?? 0);
+            }).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     loadAll();
-  }, [loadAll]);
+  }, [loadAll, refreshTick]);
 
   const handleAddWatchlist = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,47 +247,84 @@ export const MySwingWorkspaceView: React.FC<Props> = ({ scanRunId, onInspectStoc
 
   const monWarning = portfolio?.monitoring_warning || actionPlan?.monitoring_warning;
 
+  useEffect(() => {
+    if (banner && onNotify) {
+      onNotify({
+        type: banner.tone === 'ok' ? 'success' : 'error',
+        title: 'MY WORKSPACE',
+        message: banner.text,
+      });
+      setBanner(null);
+    }
+  }, [banner, onNotify]);
+
+  useEffect(() => {
+    if (monWarning && onNotify) {
+      onNotify({
+        type: 'warning',
+        title: 'STOP MONITORING · EOD FALLBACK',
+        message: monWarning,
+        dedupeKey: `ws_mon_${monWarning}`,
+        showToast: false,
+      });
+    }
+  }, [monWarning, onNotify]);
+
   return (
     <div className="space-y-4 text-xs">
-      {/* Global Paper/Tracking & Monitoring Status Banner */}
-      <div className="p-3 rounded-lg bg-[#0b111e] border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 font-mono">
-          <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35 font-bold">
-            MY SWING WORKSPACE · MAX 5 NSE TRADING SESSIONS
+      {/* Global Workspace Status Header */}
+      <div className="nse-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-white">Personal Swing Workspace</span>
+          <span className="nse-pill bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+            Paper &amp; Tracking Only · Max 5 Sessions
           </span>
-          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-            ZERO LIVE BROKER ORDERS · TRACKING &amp; PAPER ONLY
-          </span>
+          {stopMonitor ? (
+            <span
+              title={
+                stopMonitor.monitoring_warning ||
+                `Isolated Live Stop Monitor (no-store BYPASS) · Heartbeat ${stopMonitor.monitoring_heartbeat_utc || '—'} · Last Tick ${stopMonitor.last_tick_timestamp || 'N/A'}`
+              }
+              className={`nse-pill font-mono ${
+                stopMonitor.monitoring_impaired
+                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                  : stopMonitor.feed_healthy
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                    : 'bg-slate-800/80 text-slate-300 border-slate-700'
+              }`}
+            >
+              {stopMonitor.monitoring_impaired ? (
+                <AlertTriangle size={11} aria-hidden="true" focusable="false" />
+              ) : (
+                <CheckCircle2 size={11} aria-hidden="true" focusable="false" />
+              )}
+              <span>
+                {stopMonitor.monitoring_impaired
+                  ? 'Stop Monitor Impaired (EOD Fallback)'
+                  : stopMonitor.feed_healthy
+                    ? `Live Stop Monitor (${stopMonitor.feed_freshness_seconds ?? 0}s)`
+                    : 'Stop Monitor Standby (Live Bypass)'}
+              </span>
+            </span>
+          ) : (
+            monWarning && (
+              <span
+                title={monWarning}
+                className="nse-pill bg-amber-500/15 text-amber-300 border-amber-500/35"
+              >
+                <AlertTriangle size={11} aria-hidden="true" focusable="false" />
+                <span>EOD Fallback</span>
+              </span>
+            )
+          )}
           {urgentCount > 0 && (
-            <span className="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-500/50 font-bold">
-              {urgentCount} URGENT ACTIVE ALERT(S)
+            <span className="nse-pill bg-rose-500/20 text-rose-200 border-rose-500/45 font-mono">
+              {urgentCount} Urgent Alert{urgentCount === 1 ? '' : 's'}
             </span>
           )}
         </div>
-        <button
-          type="button"
-          onClick={loadAll}
-          disabled={loading}
-          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono flex items-center gap-1.5"
-        >
-          <RefreshCw size={12} aria-hidden="true" focusable="false" className={loading ? 'animate-spin' : ''} />
-          <span>Sync Workspace</span>
-        </button>
+        {headerControls}
       </div>
-
-      {monWarning && (
-        <div className="p-3 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 font-mono text-[11px] flex items-center gap-2">
-          <AlertTriangle size={14} aria-hidden="true" focusable="false" className="shrink-0" />
-          <span>{monWarning}</span>
-        </div>
-      )}
-
-      {banner && (
-        <div className={`p-2.5 rounded-lg border font-mono text-[11px] flex items-center justify-between ${banner.tone === 'ok' ? 'bg-emerald-500/15 text-emerald-200 border-emerald-500/40' : 'bg-rose-500/15 text-rose-200 border-rose-500/40'}`}>
-          <span>{banner.text}</span>
-          <button type="button" onClick={() => setBanner(null)} className="underline ml-3"><span>Dismiss</span></button>
-        </div>
-      )}
 
       {/* 4 Sub-View Switcher */}
       <div className="flex flex-wrap gap-2 font-mono">
@@ -718,3 +804,4 @@ export const MySwingWorkspaceView: React.FC<Props> = ({ scanRunId, onInspectStoc
     </div>
   );
 };
+

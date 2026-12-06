@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   Building2,
   Calendar,
   Database,
@@ -9,7 +8,6 @@ import {
   Filter,
   Info,
   Newspaper,
-  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -29,6 +27,8 @@ import type {
   Phase4SourceItem,
   Phase4StockReportDetail,
 } from '../../types/phase45-research-trading';
+
+import type { NseSwingNotifyFn } from './NseSwingWorkspace';
 
 type InnerTab = 'dashboard' | 'universe' | 'sources';
 
@@ -97,20 +97,27 @@ const outcomeBadge = (st: string) => {
 };
 
 const sourceStatusBadge = (st: string) => {
-  if (st === 'SUCCESS' || st === 'OK') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+  if (st === 'COMPLETE' || st === 'SUCCESS' || st === 'OK') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
   if (st === 'PARTIAL') return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
   if (st === 'NOT_CONFIGURED') return 'bg-slate-700/60 text-slate-300 border-slate-600';
   return 'bg-rose-500/15 text-rose-300 border-rose-500/40';
 };
 
-export const Phase4ResearchView: React.FC = () => {
+export const Phase4ResearchView: React.FC<{ headerControls?: React.ReactNode; refreshTick?: number; onNotify?: NseSwingNotifyFn }> = ({
+  headerControls,
+  refreshTick = 0,
+  onNotify,
+}) => {
   const [tab, setTab] = useState<InnerTab>('dashboard');
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [latestRun, setLatestRun] = useState<Phase4RunCoverage | null>(null);
   const [sources, setSources] = useState<Phase4SourceItem[]>([]);
   const [participantOi, setParticipantOi] = useState<Phase4ParticipantOiResponse | null>(null);
+  const [sourceMatrixOpen, setSourceMatrixOpen] = useState(false);
+  const [oiPage, setOiPage] = useState(1);
+  const OI_PAGE_SIZE = 5;
 
   // Full universe research table
   const [rows, setRows] = useState<Phase4ReportRow[]>([]);
@@ -140,7 +147,10 @@ export const Phase4ResearchView: React.FC = () => {
       ]);
       if (srcRes) setSources(srcRes.sources || []);
       setLatestRun(runRes);
-      if (poiRes) setParticipantOi(poiRes);
+      if (poiRes) {
+        setParticipantOi(poiRes);
+        setOiPage(1);
+      }
 
       const repRes = await getPhase4Reports({ limit, offset: 0 }).catch(() => null);
       if (repRes) {
@@ -157,7 +167,26 @@ export const Phase4ResearchView: React.FC = () => {
 
   useEffect(() => {
     loadCore();
-  }, [loadCore]);
+  }, [loadCore, refreshTick]);
+
+  useEffect(() => {
+    if (error && onNotify) {
+      onNotify({ type: 'error', title: 'CATALYSTS & NEWS ERROR', message: error });
+      setError(null);
+    }
+  }, [error, onNotify]);
+
+  useEffect(() => {
+    if (latestRun?.alerts && latestRun.alerts.length > 0 && onNotify) {
+      onNotify({
+        type: 'warning',
+        title: `SOURCE COVERAGE ALERT (${latestRun.session_date})`,
+        message: latestRun.alerts.join(' · '),
+        dedupeKey: `p4_alerts_${latestRun.run_id}`,
+        showToast: false,
+      });
+    }
+  }, [latestRun, onNotify]);
 
   const queryReports = useCallback(
     async (newOffset = 0) => {
@@ -203,81 +232,37 @@ export const Phase4ResearchView: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Header & Integrity Strip */}
-      <div className="p-3.5 rounded-xl bg-[#0b111e] border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <FileSearch size={16} className="text-sky-400" />
-            <span className="text-sm font-bold text-white tracking-wide">
-              PHASE 4 — NEWS, CATALYSTS, F&amp;O &amp; COMPLETE STOCK RESEARCH (10-POINT FINALIZER)
-            </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
-              100-POINT FINAL SCORE · EVIDENCE-BACKED · ZERO AI OVERRIDE
-            </span>
-          </div>
-          <div className="text-[11px] font-mono text-slate-400 mt-1">
-            {latestRun ? (
-              <>
-                Session: <strong className="text-slate-200">{latestRun.session_date}</strong> · Run:{' '}
-                {latestRun.run_id.slice(0, 10)} · Status:{' '}
-                <strong className={latestRun.status === 'COMPLETED' ? 'text-emerald-300' : 'text-amber-300'}>
-                  {latestRun.status}
-                </strong>{' '}
-                · Mode: {latestRun.data_mode} · Model: {latestRun.model_version}
-              </>
-            ) : (
-              'No Phase 4 research run persisted yet. Run via CLI (`python -m app.services.nse_swing.cli research --session YYYY-MM-DD`) or API.'
-            )}
-          </div>
+      <div className="nse-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <FileSearch size={15} className="text-sky-400" />
+          <span className="text-sm font-semibold text-white">
+            Catalysts, News &amp; F&amp;O Research
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#070b12] p-1 rounded border border-slate-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-[#070b12] p-0.5 rounded-lg border border-slate-800">
             {([
-              { id: 'dashboard', label: 'Research Dashboard' },
-              { id: 'universe', label: `All-Stock Reports (${totalRows})` },
-              { id: 'sources', label: `Source Health & Licensing (${sources.length})` },
+              { id: 'dashboard', label: 'Overview' },
+              { id: 'universe', label: `Stock Reports (${totalRows})` },
+              { id: 'sources', label: `Sources (${sources.length})` },
             ] as Array<{ id: InnerTab; label: string }>).map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
                   tab === t.id
-                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-sky-500/20 text-sky-200 border border-sky-500/40'
+                    : 'bg-transparent text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <button
-            onClick={loadCore}
-            disabled={loading}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono flex items-center gap-1.5"
-          >
-            <RefreshCw size={12} aria-hidden="true" focusable="false" className={loading ? 'animate-spin' : ''} /> <span>Refresh</span>
-          </button>
+          {headerControls}
         </div>
       </div>
-
-      {error && (
-        <div className="px-3 py-2 rounded bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="font-bold">✕</button>
-        </div>
-      )}
-
-      {/* Alerts Bar */}
-      {latestRun && latestRun.alerts && latestRun.alerts.length > 0 && (
-        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 text-amber-200 text-xs font-mono space-y-1">
-          <div className="font-bold flex items-center gap-1.5">
-            <AlertTriangle size={14} className="text-amber-400" /> PHASE 4 COVERAGE &amp; SOURCE ALERTS
-          </div>
-          {latestRun.alerts.map((a, idx) => (
-            <div key={idx}>• {a}</div>
-          ))}
-        </div>
-      )}
 
       {/* ================================================================= */}
       {/* TAB 1: DAILY RESEARCH DASHBOARD                                   */}
@@ -335,42 +320,49 @@ export const Phase4ResearchView: React.FC = () => {
             </div>
           </div>
 
-          {/* Source Health Summary Grid */}
-          <div className="p-3.5 rounded-xl bg-[#0b111e] border border-slate-800 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
+          {/* Source Health Summary Accordion (Click header to toggle, no chevron/arrow icons) */}
+          <div className="rounded-xl bg-[#0b111e] border border-slate-800 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setSourceMatrixOpen((v) => !v)}
+              aria-expanded={sourceMatrixOpen}
+              className="w-full px-3.5 py-3 bg-transparent hover:bg-slate-800/35 border-0 rounded-none flex flex-wrap items-center justify-between gap-2 text-left transition-colors"
+            >
+              <span className="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
                 <Database size={14} className="text-sky-400" /> Source Health &amp; Licensing Matrix (Honest Status)
-              </h3>
-              <span className="text-[10px] font-mono text-slate-400">
-                Unconfigured live feeds always report NOT_CONFIGURED
               </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-              {sources.map((src) => (
-                <div
-                  key={src.source_code}
-                  className="p-2.5 rounded-lg bg-[#070b12] border border-slate-800/80 space-y-1 font-mono"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-200 truncate">{src.source_code}</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded border ${sourceStatusBadge(src.latest_status)}`}>
-                      {src.latest_status}
-                    </span>
+              <span className="text-[10px] font-mono text-slate-400">
+                {sources.filter((s) => ['COMPLETE', 'SUCCESS', 'OK'].includes(s.latest_status)).length}/{sources.length} complete · {sourceMatrixOpen ? 'Click to hide' : 'Click to view'}
+              </span>
+            </button>
+            {sourceMatrixOpen && (
+              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {sources.map((src) => (
+                  <div
+                    key={src.source_code}
+                    className="p-2.5 rounded-lg bg-[#070b12] border border-slate-800/80 space-y-1 font-mono"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-slate-200 truncate">{src.source_code}</span>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${sourceStatusBadge(src.latest_status)}`}>
+                        {src.latest_status}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-sans truncate">{src.source_name}</div>
+                    <div className="flex items-center justify-between text-[10px] text-slate-500">
+                      <span>{src.source_tier}</span>
+                      <span>{src.license_status}</span>
+                    </div>
+                    {src.required_for_clearance && (
+                      <div className="text-[9px] text-amber-300/90">Required for clearance gate</div>
+                    )}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-sans truncate">{src.source_name}</div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-500">
-                    <span>{src.source_tier}</span>
-                    <span>{src.license_status}</span>
-                  </div>
-                  {src.required_for_clearance && (
-                    <div className="text-[9px] text-amber-300/90">Required for clearance gate</div>
-                  )}
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Market-Wide Participant Derivatives Context (Strict MARKET_WIDE_ONLY disclaimer!) */}
+          {/* Market-Wide Participant Derivatives Context (Strict MARKET_WIDE_ONLY disclaimer + Pagination) */}
           <div className="p-3.5 rounded-xl bg-[#0b111e] border border-slate-800 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
@@ -384,39 +376,70 @@ export const Phase4ResearchView: React.FC = () => {
               {participantOi?.disclaimer ||
                 'Market-wide participant derivatives statistics ONLY. Never attributed to any individual stock; adds 0 stock score points.'}
             </p>
-            {participantOi && participantOi.entries.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs font-mono">
-                  <thead>
-                    <tr className="text-slate-400 border-b border-slate-800 text-left text-[11px]">
-                      <th className="py-1.5 px-2">Participant</th>
-                      <th className="py-1.5 px-2">Product Family</th>
-                      <th className="py-1.5 px-2 text-right">Long</th>
-                      <th className="py-1.5 px-2 text-right">Short</th>
-                      <th className="py-1.5 px-2 text-right">Net Contracts</th>
-                      <th className="py-1.5 px-2 text-right">DoD Net Change</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/60">
-                    {participantOi.entries.map((e, i) => (
-                      <tr key={i} className="hover:bg-slate-800/30">
-                        <td className="py-1.5 px-2 font-bold text-slate-200">{e.participant_category}</td>
-                        <td className="py-1.5 px-2 text-slate-300">{e.product_family}</td>
-                        <td className="py-1.5 px-2 text-right text-slate-300">{e.long_contracts.toLocaleString('en-IN')}</td>
-                        <td className="py-1.5 px-2 text-right text-slate-300">{e.short_contracts.toLocaleString('en-IN')}</td>
-                        <td className={`py-1.5 px-2 text-right font-bold ${e.net_contracts >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {e.net_contracts >= 0 ? '+' : ''}
-                          {e.net_contracts.toLocaleString('en-IN')}
-                        </td>
-                        <td className="py-1.5 px-2 text-right text-slate-400">
-                          {e.net_change_dod != null ? e.net_change_dod.toLocaleString('en-IN') : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
+            {participantOi && participantOi.entries.length > 0 ? (() => {
+              const oiTotal = participantOi.entries.length;
+              const oiTotalPages = Math.max(1, Math.ceil(oiTotal / OI_PAGE_SIZE));
+              const safeOiPage = Math.min(oiPage, oiTotalPages);
+              const oiSlice = participantOi.entries.slice((safeOiPage - 1) * OI_PAGE_SIZE, safeOiPage * OI_PAGE_SIZE);
+              return (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs font-mono">
+                      <thead>
+                        <tr className="text-slate-400 border-b border-slate-800 text-left text-[11px]">
+                          <th className="py-1.5 px-2">Participant</th>
+                          <th className="py-1.5 px-2">Product Family</th>
+                          <th className="py-1.5 px-2 text-right">Long</th>
+                          <th className="py-1.5 px-2 text-right">Short</th>
+                          <th className="py-1.5 px-2 text-right">Net Contracts</th>
+                          <th className="py-1.5 px-2 text-right">DoD Net Change</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60">
+                        {oiSlice.map((e, i) => (
+                          <tr key={`${e.participant_category}-${e.product_family}-${i}`} className="hover:bg-slate-800/30">
+                            <td className="py-1.5 px-2 font-bold text-slate-200">{e.participant_category}</td>
+                            <td className="py-1.5 px-2 text-slate-300">{e.product_family}</td>
+                            <td className="py-1.5 px-2 text-right text-slate-300">{e.long_contracts.toLocaleString('en-IN')}</td>
+                            <td className="py-1.5 px-2 text-right text-slate-300">{e.short_contracts.toLocaleString('en-IN')}</td>
+                            <td className={`py-1.5 px-2 text-right font-bold ${e.net_contracts >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                              {e.net_contracts >= 0 ? '+' : ''}
+                              {e.net_contracts.toLocaleString('en-IN')}
+                            </td>
+                            <td className="py-1.5 px-2 text-right text-slate-400">
+                              {e.net_change_dod != null ? e.net_change_dod.toLocaleString('en-IN') : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-400">
+                    <span className="font-mono">
+                      Page {safeOiPage} of {oiTotalPages} · {oiTotal} participant derivative rows
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeOiPage <= 1}
+                        onClick={() => setOiPage((p) => Math.max(1, p - 1))}
+                        className="nse-ghost-btn"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safeOiPage >= oiTotalPages}
+                        onClick={() => setOiPage((p) => Math.min(oiTotalPages, p + 1))}
+                        className="nse-ghost-btn"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </>
+              );
+            })() : (
               <div className="p-4 text-center text-xs text-slate-500 bg-[#070b12] rounded border border-slate-800/60">
                 No participant derivatives OI rows ingested for the latest session (`NOT_AVAILABLE`).
               </div>

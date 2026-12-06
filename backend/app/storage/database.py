@@ -1052,6 +1052,87 @@ def _run_schema_migrations(active_engine) -> None:
             tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 12, "012_swing_workspace_watchlist_portfolio_alerts")
 
+        # Migration v13: Performance & Freshness Composite Indexes for NSE Swing Engine
+        perf_indexes = [
+            "CREATE INDEX IF NOT EXISTS ix_nse_swing_stock_bar_date_int ON nse_swing_daily_stock_bars (trade_date DESC, interval)",
+            "CREATE INDEX IF NOT EXISTS ix_nse_swing_index_bar_date_int ON nse_swing_daily_index_bars (trade_date DESC, interval)",
+            "CREATE INDEX IF NOT EXISTS ix_nse_swing_delivery_date ON nse_swing_daily_delivery (trade_date DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_nse_swing_rule_res_run_passed ON nse_swing_rule_results (run_id, passed, instrument_id)",
+            "CREATE INDEX IF NOT EXISTS ix_nse_swing_stock_res_run_score ON nse_swing_stock_results (run_id, score DESC, symbol ASC)",
+            "CREATE INDEX IF NOT EXISTS ix_nse_swing_scan_runs_created ON nse_swing_scan_runs (created_at DESC)",
+        ]
+        with active_engine.connect() as conn:
+            for ddl in perf_indexes:
+                try:
+                    conn.execute(text(ddl))
+                except Exception:
+                    pass
+            conn.commit()
+        _record_migration_version(active_engine, 13, "013_nse_swing_freshness_and_query_perf_indexes")
+
+        # Migration v14: Chart Pattern Intelligence (72-entry) & Stock Event-Response Learning (412-entry)
+        from app.pattern_event_intel import models as intel_models
+
+        for tbl in (
+            intel_models.IntelPatternCatalogue.__table__,
+            intel_models.IntelEventCatalogue.__table__,
+            intel_models.IntelModelVersion.__table__,
+            intel_models.ChartPatternDetection.__table__,
+            intel_models.ChartPatternStateTransition.__table__,
+            intel_models.ChartPatternOutcome.__table__,
+            intel_models.StockEventRecord.__table__,
+            intel_models.StockEventSourceDocument.__table__,
+            intel_models.StockEventWindowObservation.__table__,
+            intel_models.StockEventSignature.__table__,
+            intel_models.StockEventPatternCandidate.__table__,
+            intel_models.StockEventSignal.__table__,
+        ):
+            tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 14, "014_pattern_and_event_response_intelligence")
+
+        # Migration v15: Release Integrity Audit — TSR dividend adjustment, T0 timing precision,
+        # de-nested FDR, conditional signatures, promotion checklists & backfill reconciliation ledger
+        intel_models.IntelBackfillReconciliation.__table__.create(active_engine, checkfirst=True)
+        v15_additions: dict[str, dict[str, str]] = {
+            "stock_event_records": {
+                "event_anchor_type": "VARCHAR(32) DEFAULT 'ANNOUNCEMENT' NOT NULL",
+                "timing_precision": "VARCHAR(32) DEFAULT 'EXACT_IST_TIMESTAMP' NOT NULL",
+                "classification_confidence": "DOUBLE PRECISION DEFAULT 0.85 NOT NULL",
+                "cash_dividend_per_share": "DOUBLE PRECISION",
+                "proxy_surprise_tier": "VARCHAR(40) DEFAULT 'NOT_APPLICABLE' NOT NULL",
+                "is_forward_upcoming": "BOOLEAN DEFAULT FALSE NOT NULL",
+            },
+            "stock_event_window_observations": {
+                "return_basis": "VARCHAR(48) DEFAULT 'SPLIT_BONUS_ADJUSTED_PRICE' NOT NULL",
+                "cash_dividend_yield_pct": "DOUBLE PRECISION",
+                "proxy_surprise_tier": "VARCHAR(40)",
+            },
+            "stock_event_signatures": {
+                "fdr_eligible": "BOOLEAN DEFAULT TRUE NOT NULL",
+                "condition_bucket": "VARCHAR(48) DEFAULT 'ALL' NOT NULL",
+            },
+            "stock_event_signals": {
+                "promotion_checklist_json": "TEXT DEFAULT '[]' NOT NULL",
+                "missing_confirmations_json": "TEXT DEFAULT '[]' NOT NULL",
+                "upcoming_events_json": "TEXT DEFAULT '[]' NOT NULL",
+            },
+        }
+        insp15 = inspect(active_engine)
+        existing_tables15 = set(insp15.get_table_names())
+        with active_engine.connect() as conn:
+            for tname, col_map in v15_additions.items():
+                if tname not in existing_tables15:
+                    continue
+                cur_cols = {c["name"] for c in insp15.get_columns(tname)}
+                for cname, ctype in col_map.items():
+                    if cname not in cur_cols:
+                        try:
+                            conn.execute(text(f"ALTER TABLE {tname} ADD COLUMN {cname} {ctype}"))
+                            conn.commit()
+                        except Exception as col_exc:
+                            logger.debug("v15 column note (%s.%s): %s", tname, cname, col_exc)
+        _record_migration_version(active_engine, 15, "015_pattern_event_integrity_audit_and_tsr")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

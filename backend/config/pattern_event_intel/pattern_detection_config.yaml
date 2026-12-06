@@ -1,0 +1,55 @@
+version: 1.0.0
+scope:
+  universe: deduplicated union of configured 10 Nifty indices
+  holding_horizon_trading_sessions:
+    min: 1
+    max: 5
+  direction: LONG_ONLY
+timeframes:
+  weekly:
+    role: longer-term context; do not use as intraday trigger
+    bar_completion_required: true
+  daily:
+    role: primary stock selection and chart-pattern discovery
+    bar_completion_required: true
+  1h:
+    role: setup validation and intraday structure
+    bar_completion_required: true
+  15m:
+    role: opening-range/VWAP trigger confirmation and short-horizon pattern detection
+    bar_completion_required: true
+pattern_states:
+  - FORMING
+  - COMPLETED_UNCONFIRMED
+  - CONFIRMED
+  - FAILED
+  - EXPIRED
+  - NOT_EVALUABLE
+evidence_grade:
+  scale:
+    - A
+    - B
+    - C
+    - INSUFFICIENT
+  meaning: quality/completeness of geometric and confirmation evidence, NOT probability of profit
+catalogue:
+  source_entries: 72
+  catalogue_file: chart_pattern_catalogue_72.csv
+  bearish_patterns: context/risk flags only; never short entries
+policy:
+  pullback_method: DISABLED_BY_POLICY
+  atr_volatility_method: DISABLED_BY_POLICY
+  support_resistance: CONTEXT_ONLY
+  candlestick_patterns: DETECT_AND_DISPLAY_CONTEXT_ONLY; no standalone entries or score contribution
+  entry_engine: existing long-only confirmed breakout/momentum rules only
+detector_rules:
+  pivot_policy: Only use pivots after required right-side confirmation bars have completed; never repaint confirmed historical detections.
+  tolerance_policy: Use tick-size-aware and price-percentage tolerances; do not use ATR or other volatility indicators.
+  geometric_evidence: Persist pivot candle IDs/timestamps, boundaries, neckline/range, pattern start/end, breakout level and confirmation close.
+  confirmation: A pattern shape alone is not a trade signal. Require the existing daily breakout, 15m ORB, VWAP, volume, market, event and risk gates as applicable.
+  overlap_control: Cluster overlapping detections representing the same geometry; retain primary pattern and aliases; prevent duplicate score contribution.
+  llm_policy: LLM may explain stored deterministic detections; it cannot create or alter pattern coordinates, confidence, scores or trade permissions.
+timeframe_minimums:
+  weekly_context: Require sufficient completed weekly bars for the pattern-specific lookback; otherwise NOT_EVALUABLE.
+  daily_primary: At least the pattern-specific lookback; indicators have their own explicit history gates.
+  intraday: Require complete exchange-session aligned 1h/15m bars and provider freshness; do not fabricate missing bars.

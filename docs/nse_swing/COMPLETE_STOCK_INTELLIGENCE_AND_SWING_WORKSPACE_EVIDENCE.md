@@ -64,3 +64,4 @@
    - Verified `LUPIN` 6-tab Stock Research Terminal, `FRACTAL`, `BIRET`, `IDEA`, Tab 7 Rejection-Funnel & Sensitivity Audit (`DIAGNOSTIC ONLY`), Guide Modal `12 Methods, Patterns & Timeframes Reference`, Watchlist `+ Watchlist` persistence across full browser reload (`Page.reload`), Manual External Portfolio Holding + Partial Exit + deduplicated `STOP_BREACHED` alert + `STOP_MONITORING_IMPAIRED` banner.
    - Confirmed clean PostgreSQL 16 workspace cleanup after E2E (`wl: 0, port: 0, alerts: 0`).
    - Visual inspection completed on captured PNG screenshots (`e2e_v2_modal_overview_lupin.png`, `e2e_v2_modal_12methods_lupin.png`, `e2e_v2_modal_patterns_mtf_lupin.png`, `e2e_v2_modal_fractal_incomplete.png`, `e2e_v2_rejection_funnel_sensitivity.png`, `e2e_v2_guide_12methods.png`, `e2e_v2_workspace_watchlist.png`, `e2e_v2_workspace_portfolio.png`, `e2e_v2_workspace_alerts.png`).
+

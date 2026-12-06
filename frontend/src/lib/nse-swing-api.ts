@@ -14,34 +14,125 @@ import type {
   PortfolioIntelligenceResponse,
   RejectionFunnelResponse,
   SensitivityAuditResponse,
+  StockPatternEventIntelResponse,
   WatchlistItem,
   WorkspaceAlert,
 } from '../types/nse-swing';
 
+import { nseSwingQueryCache } from './nse-swing-query-cache';
+
 const BASE = '/api/nse-swing';
 
-async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const resp = await fetch(url, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(options?.headers || {}),
-    },
-  });
-  if (!resp.ok) {
-    let detail = `NSE Swing Engine API failed (${resp.status})`;
-    try {
-      const data = await resp.json();
-      if (typeof data?.detail === 'string') detail = data.detail;
-      else if (data?.detail) detail = JSON.stringify(data.detail);
-    } catch {
-      // ignore parse fallback
-    }
-    throw new Error(detail);
-  }
-  return resp.json() as Promise<T>;
+async function apiFetch<T>(url: string, options?: RequestInit & { forceRefresh?: boolean }): Promise<T> {
+  return nseSwingQueryCache.fetchJson<T>(url, options);
 }
+
+export interface MarketDataFreshnessSnapshot {
+  expected_session_date: string | null;
+  latest_index_data_session: string | null;
+  latest_stock_data_session: string | null;
+  latest_delivery_session: string | null;
+  latest_corporate_event_check: string | null;
+  latest_complete_data_session: string | null;
+  latest_completed_scan_session: string | null;
+  last_successful_ingestion_at: string | null;
+  last_successful_scan_at: string | null;
+  freshness_status: 'CURRENT' | 'BEHIND' | 'PARTIAL' | 'PROVIDER_DELAY' | 'INGESTION_FAILED' | 'SCAN_NOT_RUN' | 'CALENDAR_UNKNOWN';
+  missing_sessions: string[];
+  missing_sessions_count: number;
+  freshness_reason: string;
+  data_is_current: boolean;
+  scan_is_current: boolean;
+  is_current: boolean;
+  recommended_action: string;
+  calendar_version: string;
+  evaluated_at_ist: string;
+  evaluated_at_utc: string;
+  latest_scan_run_id: string | null;
+  latest_scan_status: string | null;
+  coverage_on_expected?: {
+    expected_index_count: number;
+    index_bars_present: number;
+    eligible_stock_count: number;
+    universe_total_count: number;
+    stock_bars_present: number;
+    missing_constituents_count: number;
+    missing_constituents_sample: string[];
+    delivery_rows_present: number;
+    corporate_feeds_complete_on_expected: number;
+    corporate_feeds_required: number;
+  };
+  pipeline_state?: {
+    running: boolean;
+    pipeline_id: string | null;
+    stage: string;
+    target_session: string | null;
+    last_result?: Record<string, any> | null;
+  };
+}
+
+export interface DashboardHighlightsResponse {
+  run_id: string;
+  trade_date: string;
+  status: string;
+  state_counts: Record<string, number>;
+  cleared_candidates: NseSwingLedgerRow[];
+  provisional_candidates: NseSwingLedgerRow[];
+  pre_breakout_watchlist: NseSwingLedgerRow[];
+}
+
+export interface LiveStopMonitorSnapshot {
+  execution_mode: string;
+  live_order_execution_enabled: boolean;
+  cache_policy: string;
+  eod_cache_isolated: boolean;
+  separate_live_quote_path: boolean;
+  stop_monitoring_status: string;
+  monitoring_impaired: boolean;
+  monitoring_warning: string | null;
+  feed_healthy: boolean;
+  live_quotes_received: number;
+  open_holdings_monitored: number;
+  last_tick_timestamp: string | null;
+  monitoring_heartbeat_utc: string | null;
+  worker_started_at_utc: string;
+  worker_restart_recovery: string;
+  feed_freshness_seconds: number | null;
+  consecutive_feed_failures: number;
+  evaluations_completed: number;
+  breached_count: number;
+  approaching_count: number;
+  new_breach_alerts_persisted: number;
+  deduplicated_breach_alerts: number;
+  active_urgent_alerts: number;
+  evaluated_at_utc: string;
+  breaches: Array<Record<string, any>>;
+  approaching: Array<Record<string, any>>;
+  positions: Array<Record<string, any>>;
+}
+
+export const getNseSwingFreshness = () =>
+  apiFetch<MarketDataFreshnessSnapshot>(`${BASE}/freshness`);
+
+export const getNseSwingPipelineStatus = () =>
+  apiFetch<{ pipeline: Record<string, any>; freshness: MarketDataFreshnessSnapshot }>(`${BASE}/pipeline/status`);
+
+export const getNseSwingCacheStats = () =>
+  apiFetch<Record<string, any>>(`${BASE}/cache/stats`);
+
+export const invalidateNseSwingBackendCache = (scope: 'tab' | 'summaries' | 'all', tab?: string) =>
+  apiFetch<Record<string, any>>(`${BASE}/cache/invalidate`, {
+    method: 'POST',
+    body: JSON.stringify({ scope, tab }),
+  });
+
+export const getNseSwingDashboardHighlights = (runId: string) =>
+  apiFetch<DashboardHighlightsResponse>(`${BASE}/scans/${encodeURIComponent(runId)}/dashboard-highlights`);
+
+export const getWorkspaceLiveStopMonitor = (allowLiveQuotes = true) =>
+  apiFetch<LiveStopMonitorSnapshot>(
+    `${BASE}/workspace/stop-monitor?allow_live_quotes=${allowLiveQuotes ? 'true' : 'false'}`
+  );
 
 export const getNseSwingConfig = () => apiFetch<Record<string, any>>(`${BASE}/config`);
 
@@ -56,18 +147,21 @@ export const listNseSwingIngestionRuns = (page = 1, pageSize = 15) =>
     `${BASE}/ingestion/runs?page=${page}&page_size=${pageSize}`
   );
 
-export const triggerNseSwingIngestion = (payload: {
+export const triggerNseSwingIngestion = async (payload: {
   run_type: string;
   target_trade_date?: string | null;
   window_sessions?: number;
   delivery_days?: number;
   dry_run?: boolean;
   force_new?: boolean;
-}) =>
-  apiFetch<Record<string, any>>(`${BASE}/ingestion/runs`, {
+}) => {
+  const res = await apiFetch<Record<string, any>>(`${BASE}/ingestion/runs`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidateAfterIngestion();
+  return res;
+};
 
 export const listNseSwingDataQuality = (
   page = 1,
@@ -91,7 +185,7 @@ export const listNseSwingDataQuality = (
 };
 
 export const getLatestNseSwingScan = () =>
-  apiFetch<{ has_scan: boolean; scan: NseSwingScanSummary | null }>(`${BASE}/scans/latest`);
+  apiFetch<{ has_scan: boolean; scan: NseSwingScanSummary | null; freshness?: MarketDataFreshnessSnapshot }>(`${BASE}/scans/latest`);
 
 export const getNseSwingScanById = (runId: string) =>
   apiFetch<NseSwingScanSummary>(`${BASE}/scans/${encodeURIComponent(runId)}`);
@@ -99,16 +193,22 @@ export const getNseSwingScanById = (runId: string) =>
 export const listNseSwingScans = (page = 1, pageSize = 25) =>
   apiFetch<{ total: number; items: NseSwingScanSummary[] }>(`${BASE}/scans?page=${page}&page_size=${pageSize}`);
 
-export const triggerNseSwingScan = (payload: {
+export const triggerNseSwingScan = async (payload: {
   trade_date?: string | null;
   reference_capital?: number;
   risk_per_trade_pct?: number;
   sync_execute?: boolean;
-}) =>
-  apiFetch<NseSwingScanSummary>(`${BASE}/scans/run`, {
+  auto_ingest_if_behind?: boolean;
+  force_reingest?: boolean;
+  sync_platform_phases?: boolean;
+}) => {
+  const res = await apiFetch<any>(`${BASE}/scans/run`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidateAfterScan();
+  return res;
+};
 
 export const getNseSwingScanLedger = (
   runId: string,
@@ -148,13 +248,14 @@ export const getNseSwingStockDetail = (runId: string, symbol: string) =>
 
 export const getNseSwingRejections = (
   runId: string,
-  params: { page?: number; page_size?: number; rule_id?: string; state?: string } = {}
+  params: { page?: number; page_size?: number; rule_id?: string; state?: string; search?: string } = {}
 ) => {
   const qs = new URLSearchParams();
   if (params.page) qs.set('page', String(params.page));
   if (params.page_size) qs.set('page_size', String(params.page_size));
   if (params.rule_id) qs.set('rule_id', params.rule_id);
   if (params.state) qs.set('state', params.state);
+  if (params.search) qs.set('search', params.search);
   return apiFetch<{
     run_id: string;
     total: number;
@@ -211,30 +312,39 @@ export const listNseSwingPaperTrades = () =>
     items: NseSwingPaperTrade[];
   }>(`${BASE}/paper/trades`);
 
-export const enterNseSwingPaperTrade = (planId: string, observedFillPrice?: number) =>
-  apiFetch<NseSwingPaperTrade>(`${BASE}/paper/enter`, {
+export const enterNseSwingPaperTrade = async (planId: string, observedFillPrice?: number) => {
+  const res = await apiFetch<NseSwingPaperTrade>(`${BASE}/paper/enter`, {
     method: 'POST',
     body: JSON.stringify({ plan_id: planId, observed_fill_price: observedFillPrice }),
   });
+  nseSwingQueryCache.invalidatePaperTrading();
+  return res;
+};
 
-export const closeNseSwingPaperTrade = (paperTradeId: string, exitPrice: number, exitReason = 'MANUAL_PAPER_EXIT') =>
-  apiFetch<NseSwingPaperTrade>(`${BASE}/paper/trades/${encodeURIComponent(paperTradeId)}/close`, {
+export const closeNseSwingPaperTrade = async (paperTradeId: string, exitPrice: number, exitReason = 'MANUAL_PAPER_EXIT') => {
+  const res = await apiFetch<NseSwingPaperTrade>(`${BASE}/paper/trades/${encodeURIComponent(paperTradeId)}/close`, {
     method: 'POST',
     body: JSON.stringify({ exit_price: exitPrice, exit_reason: exitReason }),
   });
+  nseSwingQueryCache.invalidatePaperTrading();
+  return res;
+};
 
-export const runNseSwingBacktest = (payload: {
+export const runNseSwingBacktest = async (payload: {
   start_date: string;
   end_date: string;
   initial_capital: number;
   risk_per_trade_pct: number;
   exit_target_mode: 'target_1' | 'target_2';
   slippage_bps: number;
-}) =>
-  apiFetch<NseSwingBacktestReport>(`${BASE}/backtests/run`, {
+}) => {
+  const res = await apiFetch<NseSwingBacktestReport>(`${BASE}/backtests/run`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidateBacktests();
+  return res;
+};
 
 export const listNseSwingBacktests = () =>
   apiFetch<{ count: number; items: Array<Record<string, any>> }>(`${BASE}/backtests`);
@@ -272,7 +382,7 @@ export const listWorkspaceWatchlist = (params: { status?: string; priority?: str
   );
 };
 
-export const addWorkspaceWatchlist = (payload: {
+export const addWorkspaceWatchlist = async (payload: {
   symbol: string;
   scan_run_id?: string | null;
   intended_entry_trigger?: number | null;
@@ -280,27 +390,36 @@ export const addWorkspaceWatchlist = (payload: {
   priority?: 'HIGH' | 'MEDIUM' | 'LOW';
   status?: string;
   user_notes?: string;
-}) =>
-  apiFetch<WatchlistItem>(`${BASE}/workspace/watchlist`, {
+}) => {
+  const res = await apiFetch<WatchlistItem>(`${BASE}/workspace/watchlist`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidateWatchlist();
+  return res;
+};
 
-export const patchWorkspaceWatchlist = (
+export const patchWorkspaceWatchlist = async (
   itemId: string,
   payload: { status?: string; priority?: 'HIGH' | 'MEDIUM' | 'LOW'; user_notes?: string; intended_entry_trigger?: number; invalidation_level?: number }
-) =>
-  apiFetch<WatchlistItem>(`${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}`, {
+) => {
+  const res = await apiFetch<WatchlistItem>(`${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidateWatchlist();
+  return res;
+};
 
-export const deleteWorkspaceWatchlist = (itemId: string) =>
-  apiFetch<{ deleted: boolean; id: string; symbol: string }>(`${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}`, {
+export const deleteWorkspaceWatchlist = async (itemId: string) => {
+  const res = await apiFetch<{ deleted: boolean; id: string; symbol: string }>(`${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}`, {
     method: 'DELETE',
   });
+  nseSwingQueryCache.invalidateWatchlist();
+  return res;
+};
 
-export const promoteWorkspaceWatchlist = (
+export const promoteWorkspaceWatchlist = async (
   itemId: string,
   payload: {
     holding_type: 'PAPER_POSITION' | 'MANUALLY_RECORDED_EXTERNAL_HOLDING';
@@ -313,11 +432,15 @@ export const promoteWorkspaceWatchlist = (
     entry_charges_inr?: number;
     notes?: string;
   }
-) =>
-  apiFetch<{ watchlist_item_id: string; holding: PortfolioHoldingIntelligence }>(
+) => {
+  const res = await apiFetch<{ watchlist_item_id: string; holding: PortfolioHoldingIntelligence }>(
     `${BASE}/workspace/watchlist/${encodeURIComponent(itemId)}/promote`,
     { method: 'POST', body: JSON.stringify(payload) }
   );
+  nseSwingQueryCache.invalidateWatchlist();
+  nseSwingQueryCache.invalidatePortfolio();
+  return res;
+};
 
 export const getWorkspacePortfolio = (params: { allow_live_quotes?: boolean; symbol?: string } = {}) => {
   const qs = new URLSearchParams();
@@ -328,7 +451,7 @@ export const getWorkspacePortfolio = (params: { allow_live_quotes?: boolean; sym
   );
 };
 
-export const createWorkspaceHolding = (payload: {
+export const createWorkspaceHolding = async (payload: {
   symbol: string;
   holding_type: 'PAPER_POSITION' | 'MANUALLY_RECORDED_EXTERNAL_HOLDING';
   entry_price: number;
@@ -343,49 +466,64 @@ export const createWorkspaceHolding = (payload: {
   strategy_thesis?: string;
   scan_run_id?: string | null;
   notes?: string;
-}) =>
-  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings`, {
+}) => {
+  const res = await apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidatePortfolio();
+  return res;
+};
 
-export const partialExitWorkspaceHolding = (
+export const partialExitWorkspaceHolding = async (
   holdingId: string,
   payload: { exit_qty: number; exit_price: number; exit_date?: string; exit_charges_inr?: number; reason?: string }
-) =>
-  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/partial-exit`, {
+) => {
+  const res = await apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/partial-exit`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidatePortfolio();
+  return res;
+};
 
-export const addWorkspaceHolding = (
+export const addWorkspaceHolding = async (
   holdingId: string,
   payload: { add_qty: number; add_price: number; add_date?: string; charges_inr?: number; reason?: string }
-) =>
-  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/add`, {
+) => {
+  const res = await apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/add`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidatePortfolio();
+  return res;
+};
 
-export const updateWorkspaceHoldingStop = (holdingId: string, payload: { new_stop: number; reason?: string }) =>
-  apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/stop`, {
+export const updateWorkspaceHoldingStop = async (holdingId: string, payload: { new_stop: number; reason?: string }) => {
+  const res = await apiFetch<PortfolioHoldingIntelligence>(`${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}/stop`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidatePortfolio();
+  return res;
+};
 
-export const deleteWorkspaceHolding = (holdingId: string) =>
-  apiFetch<{ deleted: boolean; id: string; symbol: string }>(
+export const deleteWorkspaceHolding = async (holdingId: string) => {
+  const res = await apiFetch<{ deleted: boolean; id: string; symbol: string }>(
     `${BASE}/workspace/portfolio/holdings/${encodeURIComponent(holdingId)}`,
     { method: 'DELETE' }
   );
+  nseSwingQueryCache.invalidatePortfolio();
+  return res;
+};
 
 export const listWorkspaceAlerts = (status?: string) =>
   apiFetch<{ total: number; active_count: number; urgent_active_count: number; items: WorkspaceAlert[] }>(
     `${BASE}/workspace/alerts${status ? `?status=${encodeURIComponent(status)}` : ''}`
   );
 
-export const evaluateWorkspaceAlerts = (payload: { allow_live_quotes?: boolean; price_overrides?: Record<string, number>; as_of_date?: string } = {}) =>
-  apiFetch<{
+export const evaluateWorkspaceAlerts = async (payload: { allow_live_quotes?: boolean; price_overrides?: Record<string, number>; as_of_date?: string } = {}) => {
+  const res = await apiFetch<{
     evaluated_date: string;
     created_count: number;
     deduplicated_existing_count: number;
@@ -398,12 +536,38 @@ export const evaluateWorkspaceAlerts = (payload: { allow_live_quotes?: boolean; 
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  nseSwingQueryCache.invalidateAlerts();
+  return res;
+};
 
-export const acknowledgeWorkspaceAlert = (alertId: string) =>
-  apiFetch<WorkspaceAlert>(`${BASE}/workspace/alerts/${encodeURIComponent(alertId)}/acknowledge`, { method: 'POST' });
+export const acknowledgeWorkspaceAlert = async (alertId: string) => {
+  const res = await apiFetch<WorkspaceAlert>(`${BASE}/workspace/alerts/${encodeURIComponent(alertId)}/acknowledge`, { method: 'POST' });
+  nseSwingQueryCache.invalidateAlerts();
+  return res;
+};
 
-export const resolveWorkspaceAlert = (alertId: string) =>
-  apiFetch<WorkspaceAlert>(`${BASE}/workspace/alerts/${encodeURIComponent(alertId)}/resolve`, { method: 'POST' });
+export const resolveWorkspaceAlert = async (alertId: string) => {
+  const res = await apiFetch<WorkspaceAlert>(`${BASE}/workspace/alerts/${encodeURIComponent(alertId)}/resolve`, { method: 'POST' });
+  nseSwingQueryCache.invalidateAlerts();
+  return res;
+};
 
 export const getWorkspaceDailyActionPlan = (allowLiveQuotes = false) =>
   apiFetch<DailyActionPlanResponse>(`${BASE}/workspace/daily-action-plan${allowLiveQuotes ? '?allow_live_quotes=true' : ''}`);
+
+// =============================================================================
+// Pattern Intelligence (72 Entries) & Event-Response Learning (412 Entries)
+// =============================================================================
+
+export const getStockPatternEventIntel = (symbol: string, scanId?: string) =>
+  apiFetch<StockPatternEventIntelResponse>(
+    `${BASE}/intel/stock/${encodeURIComponent(symbol.toUpperCase())}${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`
+  );
+
+export const getPatternEventCoverage = (scanId?: string) =>
+  apiFetch<Record<string, any>>(
+    `${BASE}/intel/coverage${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`
+  );
+
+export const getPatternEventCatalogues = () =>
+  apiFetch<Record<string, any>>(`${BASE}/intel/catalogues`);

@@ -6,27 +6,10 @@ import type {
   Phase3StockResult,
 } from '../types/phase23-screening';
 
+import { nseSwingQueryCache } from './nse-swing-query-cache';
+
 async function apiFetch<T>(url: string, options?: RequestInit): Promise<T> {
-  const resp = await fetch(url, {
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(options?.headers || {}),
-    },
-  });
-  if (!resp.ok) {
-    let detail = `Phase 2/3 API failed (${resp.status})`;
-    try {
-      const data = await resp.json();
-      if (typeof data?.detail === 'string') detail = data.detail;
-      else if (data?.detail) detail = JSON.stringify(data.detail);
-    } catch {
-      // ignore parse fallback
-    }
-    throw new Error(detail);
-  }
-  return resp.json() as Promise<T>;
+  return nseSwingQueryCache.fetchJson<T>(url, options);
 }
 
 export const getLatestScreeningRun = () =>

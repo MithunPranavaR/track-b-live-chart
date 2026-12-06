@@ -633,3 +633,289 @@ export interface DailyActionPlanResponse {
     clearance_note: string;
   };
 }
+
+// =============================================================================
+// Pattern Intelligence (72 Entries) & Event-Response Learning (412 Entries)
+// =============================================================================
+
+export interface PatternHitRateStat {
+  n: number;
+  hit_rate_5d: number;
+  median_ret_5d_pct: number | null;
+  median_mfe_5d_pct: number | null;
+  worst_mae_5d_pct: number | null;
+  target_before_stop_rate: number | null;
+  evidence_tier: string;
+}
+
+export interface ChartPatternDetectionItem {
+  pattern_detection_id: string;
+  symbol: string;
+  source_scan_id: string;
+  as_of_date: string;
+  timeframe: '1W' | '1D' | '1H' | '15M' | string;
+  pattern_id: string;
+  source_pattern_ids: number[];
+  pattern_name: string;
+  pattern_family: string;
+  state: string;
+  direction: 'BULLISH' | 'BEARISH' | 'NEUTRAL' | 'MIXED' | string;
+  policy_role: string;
+  trade_eligibility_impact: string;
+  evidence_grade: string;
+  quality_score: number;
+  formation_started_at: string | null;
+  formation_ended_at: string;
+  detected_at: string;
+  confirmed_at: string | null;
+  trigger_level: number | null;
+  invalidation_level: number | null;
+  measured_target: number | null;
+  volume_ratio: number | null;
+  benchmark_aligned: boolean | null;
+  overlap_cluster_id: string | null;
+  is_primary_in_cluster: boolean;
+  aliases: string[];
+  pivots: Array<{ time: string; price: number; kind: 'HIGH' | 'LOW' | string; confirmed_time?: string }>;
+  overlay: Record<string, any>;
+  tolerances: Record<string, any>;
+  explanation: string;
+  contradictions: string[];
+  dq_flags: string[];
+  historical_hit_rate_stock?: PatternHitRateStat | null;
+  historical_hit_rate_universe?: PatternHitRateStat | null;
+  baseline_excess_edge?: {
+    deoverlapped_n: number;
+    raw_median_5d_pct: number | null;
+    baseline_median_5d_pct: number | null;
+    excess_median_5d_pct: number | null;
+    oos_n: number;
+    oos_excess_median_pct: number | null;
+    fdr_q_value: number | null;
+    validation_tier: string;
+  } | null;
+}
+
+export interface StockEventSignatureItem {
+  signature_id: string;
+  scope_level: 'STOCK' | 'SECTOR' | 'UNIVERSE' | string;
+  scope_key: string;
+  canonical_event_key: string;
+  source_event_group: string;
+  horizon: string;
+  condition_bucket?: string;
+  fdr_eligible?: boolean;
+  sample_n: number;
+  clean_non_overlap_n: number;
+  positive_count: number;
+  negative_count: number;
+  flat_count: number;
+  hit_rate: number | null;
+  wilson_ci_low: number | null;
+  wilson_ci_high: number | null;
+  median_return_pct: number | null;
+  mean_return_pct: number | null;
+  median_abn_nifty_pct: number | null;
+  median_abn_sector_pct: number | null;
+  iqr_low_pct: number | null;
+  iqr_high_pct: number | null;
+  worst_mae_pct: number | null;
+  best_mfe_pct: number | null;
+  vol_expansion_rate: number | null;
+  deliv_expansion_rate: number | null;
+  shrunk_hit_rate: number | null;
+  shrunk_abn_return_pct: number | null;
+  shrinkage_weight_stock: number | null;
+  p_value: number | null;
+  fdr_q_value: number | null;
+  oos_sample_n: number;
+  oos_hit_rate: number | null;
+  oos_median_abn_pct: number | null;
+  evidence_tier: string;
+  dominant_archetype: string;
+  signal_classification: string;
+  lifecycle_status: string;
+  regime_breakdown: Record<string, { n: number; hit_rate: number; median_abn_pct: number }>;
+  model_version: string;
+}
+
+export interface EventStudySessionRow {
+  offset: number;
+  label: string;
+  trade_date?: string;
+  status: string;
+  close_adj?: number;
+  raw_return_pct?: number;
+  adj_return_pct?: number;
+  cum_return_from_tm1_pct?: number;
+  gap_pct?: number;
+  intraday_pct?: number;
+  nifty_return_pct?: number;
+  sector_return_pct?: number;
+  abn_nifty_pct?: number;
+  abn_sector_pct?: number;
+  car_nifty_pct?: number | null;
+  car_sector_pct?: number | null;
+  rel_vol_20d?: number | null;
+  delivery_pct?: number | null;
+  delivery_vs_median?: number | null;
+}
+
+export interface StockEventTimelineItem {
+  event_id: string;
+  source_event_id: number;
+  canonical_event_key: string;
+  source_event_group: string;
+  attention_tier: string;
+  headline: string;
+  announcement_date: string;
+  reaction_session_date: string;
+  t0_alignment_rule: string;
+  event_anchor_type?: string;
+  timing_precision?: string;
+  classification_confidence?: number;
+  cash_dividend_per_share?: number | null;
+  proxy_surprise_tier?: string;
+  is_forward_upcoming?: boolean;
+  ex_date: string | null;
+  record_date: string | null;
+  board_meeting_date?: string | null;
+  financial_period: string | null;
+  accounting_basis: string | null;
+  surprise_status: string;
+  materiality_status: string;
+  event_status: string;
+  impact_direction: string;
+  overlap_flag: boolean;
+  source_code: string;
+  primary_source_url: string | null;
+  sources: Array<{
+    source_code: string;
+    publisher: string;
+    source_tier: string;
+    source_url: string | null;
+    attachment_url: string | null;
+    checksum: string;
+  }>;
+  study: {
+    study_status: string;
+    return_basis?: string;
+    cash_dividend_yield_pct?: number | null;
+    proxy_surprise_tier?: string | null;
+    pre_run_t5_t1_pct: number | null;
+    day0_gap_pct: number | null;
+    day0_intraday_pct: number | null;
+    day0_return_pct: number | null;
+    day0_abn_nifty_pct: number | null;
+    day0_rel_vol_20d: number | null;
+    day0_delivery_pct: number | null;
+    t1_return_pct: number | null;
+    t1_t3_return_pct: number | null;
+    t0_t5_return_pct: number | null;
+    t0_t5_abn_nifty_pct: number | null;
+    t0_t5_abn_sector_pct: number | null;
+    mfe_t5_pct: number | null;
+    mae_t5_pct: number | null;
+    gap_held: boolean | null;
+    gap_filled_within_3d: boolean | null;
+    market_regime: string;
+    overlap_confounded: boolean;
+    reaction_archetype: string;
+    sessions: EventStudySessionRow[];
+  } | null;
+}
+
+export interface EventAlignedOverlaySeries {
+  canonical_event_key: string;
+  instance_count: number;
+  latest_event_id: string;
+  median_curve: Array<{ offset: number; label: string; median_cum_ret_pct: number; n: number }>;
+  instances: Array<{
+    event_id: string;
+    reaction_session_date: string;
+    headline: string;
+    canonical_event_key: string;
+    study_status: string;
+    t0_t5_return_pct: number | null;
+    t0_t5_abn_nifty_pct: number | null;
+    archetype: string;
+    overlap_confounded: boolean;
+    points: Array<{ offset: number; label: string; cum_ret_pct: number; car_nifty_pct: number | null; trade_date?: string }>;
+  }>;
+}
+
+export interface AdaptiveEventMotifItem {
+  candidate_key: string;
+  motif_label: string;
+  description: string;
+  train_sample_n: number;
+  train_hit_rate: number | null;
+  train_median_t5_abn_pct: number | null;
+  dispersion_mad_pct: number | null;
+  oos_sample_n: number;
+  oos_hit_rate: number | null;
+  oos_median_t5_abn_pct: number | null;
+  promotion_status: 'VALIDATED' | 'CANDIDATE' | 'REJECTED' | string;
+  centroid_profile: Record<string, number>;
+  top_event_keys: string[];
+}
+
+export interface UnifiedComposedSignal {
+  composed_state: string;
+  pattern_coverage_status: string;
+  event_coverage_status: string;
+  primary_pattern_id: string | null;
+  primary_pattern_timeframe: string | null;
+  primary_event_id: string | null;
+  primary_event_signal: string | null;
+  timeframe_alignment_summary: string;
+  next_timeframe_to_inspect: string;
+  supporting_evidence: string[];
+  contradicting_evidence: string[];
+  conflicts: string[];
+  invalidation_condition: string | null;
+  expires_on_date: string | null;
+  expected_move: Record<string, any>;
+  confidence_label: string;
+  promotion_checklist?: Array<{ gate: string; passed: boolean; detail: string }>;
+  missing_confirmations?: string[];
+  upcoming_events?: Array<{ event_id: string; scheduled_date: string; days_away: number; canonical_event_key: string; headline: string; source_url?: string | null }>;
+  model_version: string;
+}
+
+export interface StockPatternEventIntelResponse {
+  symbol: string;
+  company_name: string;
+  scan_id: string;
+  as_of_date: string;
+  sector_benchmark_id: string;
+  intel_version: string;
+  policy_enforced: Record<string, string>;
+  patterns_by_timeframe: Record<string, ChartPatternDetectionItem[]>;
+  total_patterns_detected: number;
+  daily_chart_series: Array<{ date: string; open: number; high: number; low: number; close: number; volume: number }>;
+  event_flags_on_chart: Array<{
+    event_id: string;
+    date: string;
+    label: string;
+    source_event_group: string;
+    headline: string;
+    impact_direction: string;
+    t0_t5_abn_nifty_pct: number | null;
+  }>;
+  same_stock_signatures: StockEventSignatureItem[];
+  sector_priors: StockEventSignatureItem[];
+  universe_priors: StockEventSignatureItem[];
+  conditional_universe_signatures?: StockEventSignatureItem[];
+  event_aligned_series: Record<string, EventAlignedOverlaySeries>;
+  events_timeline: StockEventTimelineItem[];
+  upcoming_events?: StockEventTimelineItem[];
+  total_events_count: number;
+  event_coverage_412_summary?: {
+    ingestion_status_counts?: Record<string, number>;
+    by_group?: Record<string, { catalogue_types: number; observed_types: number; observed_events: number; complete_studies: number }>;
+  };
+  adaptive_motifs: AdaptiveEventMotifItem[];
+  composed_signal: UnifiedComposedSignal | null;
+  source_coverage: Record<string, string>;
+}

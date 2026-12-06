@@ -1,0 +1,413 @@
+source_event_id,source_event_group,source_event_type,canonical_event_key,default_attention_tier,event_study_enabled
+1,Financial results and earnings events,Quarterly Results (Q1),quarterly_results_q1,TIER_1,true
+2,Financial results and earnings events,Quarterly Results (Q2),quarterly_results_q2,TIER_1,true
+3,Financial results and earnings events,Quarterly Results (Q3),quarterly_results_q3,TIER_1,true
+4,Financial results and earnings events,Annual Results (Q4/FY),annual_results_q4_fy,TIER_1,true
+5,Financial results and earnings events,Monthly Business Updates,monthly_business_updates,TIER_1,true
+6,Financial results and earnings events,Revenue Growth Announcement,revenue_growth_announcement,TIER_1,true
+7,Financial results and earnings events,Profit Growth Announcement,profit_growth_announcement,TIER_1,true
+8,Financial results and earnings events,EBITDA Announcement,ebitda_announcement,TIER_1,true
+9,Financial results and earnings events,Margin Expansion/Contraction,margin_expansion_contraction,TIER_1,true
+10,Financial results and earnings events,EPS Announcement,eps_announcement,TIER_1,true
+11,Financial results and earnings events,Exceptional Gains/Losses,exceptional_gains_losses,TIER_1,true
+12,Financial results and earnings events,Audited Financial Results,audited_financial_results,TIER_1,true
+13,Financial results and earnings events,Unaudited Financial Results,unaudited_financial_results,TIER_1,true
+14,Financial results and earnings events,Standalone Results,standalone_results,TIER_1,true
+15,Financial results and earnings events,Consolidated Results,consolidated_results,TIER_1,true
+16,Financial results and earnings events,Results Restatement,results_restatement,TIER_1,true
+17,Financial results and earnings events,Earnings Guidance,earnings_guidance,TIER_1,true
+18,Financial results and earnings events,Revenue Guidance Revision,revenue_guidance_revision,TIER_1,true
+19,Financial results and earnings events,Profit Warning,profit_warning,TIER_1,true
+20,Financial results and earnings events,Earnings Surprise,earnings_surprise,TIER_1,true
+21,Financial results and earnings events,Dividend Announcement Alongside Results,dividend_announcement_alongside_results,TIER_1,true
+22,Financial results and earnings events,Auditor Qualification,auditor_qualification,TIER_1,true
+23,Corporate actions,Bonus Issue,bonus_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+24,Corporate actions,Stock Split,stock_split,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+25,Corporate actions,Share Consolidation,share_consolidation,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+26,Corporate actions,Final Dividend,final_dividend,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+27,Corporate actions,Interim Dividend,interim_dividend,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+28,Corporate actions,Special Dividend,special_dividend,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+29,Corporate actions,Buyback Announcement,buyback_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+30,Corporate actions,Rights Issue,rights_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+31,Corporate actions,Preferential Allotment,preferential_allotment,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+32,Corporate actions,Qualified Institutional Placement (QIP),qualified_institutional_placement_qip,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+33,Corporate actions,Follow-on Public Offer (FPO),follow_on_public_offer_fpo,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+34,Corporate actions,Offer for Sale (OFS),offer_for_sale_ofs,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+35,Corporate actions,Initial Public Offering (IPO),initial_public_offering_ipo,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+36,Corporate actions,Convertible Securities Issue,convertible_securities_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+37,Corporate actions,Warrants Issue,warrants_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+38,Corporate actions,Sweat Equity Issue,sweat_equity_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+39,Corporate actions,Employee Stock Option (ESOP),employee_stock_option_esop,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+40,Corporate actions,ESOP Exercise,esop_exercise,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+41,Corporate actions,Capital Reduction,capital_reduction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+42,Corporate actions,Share Cancellation,share_cancellation,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+43,Corporate actions,Partly Paid Shares Conversion,partly_paid_shares_conversion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+44,Corporate actions,Calls on Shares,calls_on_shares,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+45,Corporate actions,Change in Face Value,change_in_face_value,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+46,Corporate actions,Change in ISIN,change_in_isin,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+47,"Mergers, acquisitions and restructuring",Merger,merger,TIER_1,true
+48,"Mergers, acquisitions and restructuring",Amalgamation,amalgamation,TIER_1,true
+49,"Mergers, acquisitions and restructuring",Acquisition,acquisition,TIER_1,true
+50,"Mergers, acquisitions and restructuring",Company Takeover,company_takeover,TIER_1,true
+51,"Mergers, acquisitions and restructuring",Strategic Acquisition,strategic_acquisition,TIER_1,true
+52,"Mergers, acquisitions and restructuring",Subsidiary Acquisition,subsidiary_acquisition,TIER_1,true
+53,"Mergers, acquisitions and restructuring",Stake Acquisition,stake_acquisition,TIER_1,true
+54,"Mergers, acquisitions and restructuring",Stake Sale,stake_sale,TIER_1,true
+55,"Mergers, acquisitions and restructuring",Divestment,divestment,TIER_1,true
+56,"Mergers, acquisitions and restructuring",Demerger,demerger,TIER_1,true
+57,"Mergers, acquisitions and restructuring",Spin-off,spin_off,TIER_1,true
+58,"Mergers, acquisitions and restructuring",Subsidiary Separation,subsidiary_separation,TIER_1,true
+59,"Mergers, acquisitions and restructuring",Corporate Restructuring,corporate_restructuring,TIER_1,true
+60,"Mergers, acquisitions and restructuring",Scheme of Arrangement,scheme_of_arrangement,TIER_1,true
+61,"Mergers, acquisitions and restructuring",Business Transfer Agreement,business_transfer_agreement,TIER_1,true
+62,"Mergers, acquisitions and restructuring",Slump Sale,slump_sale,TIER_1,true
+63,"Mergers, acquisitions and restructuring",Asset Sale,asset_sale,TIER_1,true
+64,"Mergers, acquisitions and restructuring",Joint Venture Formation,joint_venture_formation,TIER_1,true
+65,"Mergers, acquisitions and restructuring",Joint Venture Dissolution,joint_venture_dissolution,TIER_1,true
+66,"Mergers, acquisitions and restructuring",Strategic Partnership,strategic_partnership,TIER_1,true
+67,"Mergers, acquisitions and restructuring",Cross-border Acquisition,cross_border_acquisition,TIER_1,true
+68,"Mergers, acquisitions and restructuring",Acquisition Deal Cancellation,acquisition_deal_cancellation,TIER_1,true
+69,"Mergers, acquisitions and restructuring",Merger Approval,merger_approval,TIER_1,true
+70,"Mergers, acquisitions and restructuring",Merger Completion,merger_completion,TIER_1,true
+71,"Dividend, shareholder entitlement and meeting events",Record Date Announcement,record_date_announcement,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+72,"Dividend, shareholder entitlement and meeting events",Ex-Dividend Date,ex_dividend_date,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+73,"Dividend, shareholder entitlement and meeting events",Dividend Payment Date,dividend_payment_date,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+74,"Dividend, shareholder entitlement and meeting events",Book Closure,book_closure,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+75,"Dividend, shareholder entitlement and meeting events",Bonus Record Date,bonus_record_date,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+76,"Dividend, shareholder entitlement and meeting events",Split Record Date,split_record_date,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+77,"Dividend, shareholder entitlement and meeting events",Rights Record Date,rights_record_date,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+78,"Dividend, shareholder entitlement and meeting events",Buyback Record Date,buyback_record_date,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+79,"Dividend, shareholder entitlement and meeting events",Annual General Meeting (AGM),annual_general_meeting_agm,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+80,"Dividend, shareholder entitlement and meeting events",Extraordinary General Meeting (EGM),extraordinary_general_meeting_egm,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+81,"Dividend, shareholder entitlement and meeting events",Postal Ballot,postal_ballot,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+82,"Dividend, shareholder entitlement and meeting events",Shareholder Resolution,shareholder_resolution,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+83,"Dividend, shareholder entitlement and meeting events",Shareholder Approval,shareholder_approval,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+84,"Dividend, shareholder entitlement and meeting events",Shareholder Approval Rejection,shareholder_approval_rejection,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+85,"Dividend, shareholder entitlement and meeting events",Voting Results,voting_results,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+86,"Dividend, shareholder entitlement and meeting events",Dividend Approval,dividend_approval,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+87,"Dividend, shareholder entitlement and meeting events",AGM Outcome,agm_outcome,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+88,"Dividend, shareholder entitlement and meeting events",EGM Outcome,egm_outcome,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+89,Fundraising and capital-raising events,IPO,ipo,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+90,Fundraising and capital-raising events,FPO,fpo,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+91,Fundraising and capital-raising events,Rights Issue,rights_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+92,Fundraising and capital-raising events,QIP,qip,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+93,Fundraising and capital-raising events,Preferential Share Allotment,preferential_share_allotment,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+94,Fundraising and capital-raising events,Private Placement,private_placement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+95,Fundraising and capital-raising events,Institutional Placement,institutional_placement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+96,Fundraising and capital-raising events,Qualified Institutional Investor Participation,qualified_institutional_investor_participation,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+97,Fundraising and capital-raising events,Foreign Currency Convertible Bonds (FCCB),foreign_currency_convertible_bonds_fccb,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+98,Fundraising and capital-raising events,American Depository Receipt (ADR) Issue,american_depository_receipt_adr_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+99,Fundraising and capital-raising events,Global Depository Receipt (GDR) Issue,global_depository_receipt_gdr_issue,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+100,Fundraising and capital-raising events,Warrant Issuance,warrant_issuance,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+101,Fundraising and capital-raising events,Warrant Conversion,warrant_conversion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+102,Fundraising and capital-raising events,Convertible Debenture Issuance,convertible_debenture_issuance,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+103,Fundraising and capital-raising events,Convertible Preference Shares,convertible_preference_shares,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+104,Fundraising and capital-raising events,Non-Convertible Debentures (NCD),non_convertible_debentures_ncd,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+105,Fundraising and capital-raising events,Employee Stock Option Issuance,employee_stock_option_issuance,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+106,Fundraising and capital-raising events,Share Capital Increase,share_capital_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+107,Fundraising and capital-raising events,Share Capital Reduction,share_capital_reduction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+108,Fundraising and capital-raising events,Fundraising Approval,fundraising_approval,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+109,Fundraising and capital-raising events,Fundraising Completion,fundraising_completion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+110,Fundraising and capital-raising events,Fundraising Cancellation,fundraising_cancellation,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+111,"Debt, loans and credit-related events",New Bank Loan,new_bank_loan,TIER_1,true
+112,"Debt, loans and credit-related events",Loan Facility Approval,loan_facility_approval,TIER_1,true
+113,"Debt, loans and credit-related events",Loan Disbursement,loan_disbursement,TIER_1,true
+114,"Debt, loans and credit-related events",Loan Repayment,loan_repayment,TIER_1,true
+115,"Debt, loans and credit-related events",Debt Repayment,debt_repayment,TIER_1,true
+116,"Debt, loans and credit-related events",Debt Reduction,debt_reduction,TIER_1,true
+117,"Debt, loans and credit-related events",Debt Refinancing,debt_refinancing,TIER_1,true
+118,"Debt, loans and credit-related events",Debt Restructuring,debt_restructuring,TIER_1,true
+119,"Debt, loans and credit-related events",Debt-to-Equity Conversion,debt_to_equity_conversion,TIER_1,true
+120,"Debt, loans and credit-related events",One-Time Settlement (OTS),one_time_settlement_ots,TIER_1,true
+121,"Debt, loans and credit-related events",Interest Rate Change on Debt,interest_rate_change_on_debt,TIER_1,true
+122,"Debt, loans and credit-related events",Working Capital Facility,working_capital_facility,TIER_1,true
+123,"Debt, loans and credit-related events",Additional Credit Facility,additional_credit_facility,TIER_1,true
+124,"Debt, loans and credit-related events",Loan Default,loan_default,TIER_1,true
+125,"Debt, loans and credit-related events",Interest Payment Default,interest_payment_default,TIER_1,true
+126,"Debt, loans and credit-related events",Non-Performing Asset (NPA) Recognition,non_performing_asset_npa_recognition,TIER_1,true
+127,"Debt, loans and credit-related events",Debt Moratorium,debt_moratorium,TIER_1,true
+128,"Debt, loans and credit-related events",Insolvency Proceedings,insolvency_proceedings,TIER_1,true
+129,"Debt, loans and credit-related events",Corporate Insolvency Resolution Process (CIRP),corporate_insolvency_resolution_process_cirp,TIER_1,true
+130,"Debt, loans and credit-related events",Resolution Plan Approval,resolution_plan_approval,TIER_1,true
+131,"Debt, loans and credit-related events",Resolution Plan Rejection,resolution_plan_rejection,TIER_1,true
+132,"Debt, loans and credit-related events",Debt Waiver,debt_waiver,TIER_1,true
+133,"Debt, loans and credit-related events",Credit Rating Upgrade,credit_rating_upgrade,TIER_1,true
+134,"Debt, loans and credit-related events",Credit Rating Downgrade,credit_rating_downgrade,TIER_1,true
+135,"Debt, loans and credit-related events",Credit Rating Outlook Changed,credit_rating_outlook_changed,TIER_1,true
+136,"Debt, loans and credit-related events",Credit Rating Watch / Review,credit_rating_watch_review,TIER_1,true
+137,"Debt, loans and credit-related events",Default Rating,default_rating,TIER_1,true
+138,"Debt, loans and credit-related events",Rating Agency Withdrawal,rating_agency_withdrawal,TIER_1,true
+139,Business operations and commercial developments,New Order Received,new_order_received,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+140,Business operations and commercial developments,Major Contract Awarded,major_contract_awarded,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+141,Business operations and commercial developments,Government Contract Award,government_contract_award,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+142,Business operations and commercial developments,Defence Order Win,defence_order_win,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+143,Business operations and commercial developments,Infrastructure Project Award,infrastructure_project_award,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+144,Business operations and commercial developments,EPC Contract Award,epc_contract_award,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+145,Business operations and commercial developments,International Order Win,international_order_win,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+146,Business operations and commercial developments,Export Contract,export_contract,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+147,Business operations and commercial developments,Letter of Intent (LOI),letter_of_intent_loi,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+148,Business operations and commercial developments,Letter of Award (LOA),letter_of_award_loa,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+149,Business operations and commercial developments,Memorandum of Understanding (MoU),memorandum_of_understanding_mou,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+150,Business operations and commercial developments,Contract Signing,contract_signing,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+151,Business operations and commercial developments,Contract Value Increase,contract_value_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+152,Business operations and commercial developments,Contract Extension,contract_extension,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+153,Business operations and commercial developments,Contract Renewal,contract_renewal,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+154,Business operations and commercial developments,Contract Cancellation,contract_cancellation,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+155,Business operations and commercial developments,Order Execution Update,order_execution_update,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+156,Business operations and commercial developments,Order Book Increase,order_book_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+157,Business operations and commercial developments,Order Book Decrease,order_book_decrease,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+158,Business operations and commercial developments,New Product Launch,new_product_launch,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+159,Business operations and commercial developments,New Service Launch,new_service_launch,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+160,Business operations and commercial developments,New Business Segment,new_business_segment,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+161,Business operations and commercial developments,Entry into New Market,entry_into_new_market,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+162,Business operations and commercial developments,International Market Expansion,international_market_expansion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+163,Business operations and commercial developments,New Plant Announcement,new_plant_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+164,Business operations and commercial developments,New Factory Construction,new_factory_construction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+165,Business operations and commercial developments,Factory Commissioning,factory_commissioning,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+166,Business operations and commercial developments,Commercial Production Commencement,commercial_production_commencement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+167,Business operations and commercial developments,Production Capacity Expansion,production_capacity_expansion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+168,Business operations and commercial developments,Capacity Utilisation Increase,capacity_utilisation_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+169,Business operations and commercial developments,Capacity Utilisation Decrease,capacity_utilisation_decrease,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+170,Business operations and commercial developments,Production Increase,production_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+171,Business operations and commercial developments,Production Decrease,production_decrease,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+172,Business operations and commercial developments,Manufacturing Shutdown,manufacturing_shutdown,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+173,Business operations and commercial developments,Plant Maintenance Shutdown,plant_maintenance_shutdown,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+174,Business operations and commercial developments,Production Resumption,production_resumption,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+175,Business operations and commercial developments,New Manufacturing Technology,new_manufacturing_technology,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+176,Business operations and commercial developments,Research and Development Breakthrough,research_and_development_breakthrough,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+177,Business operations and commercial developments,Patent Granted,patent_granted,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+178,Business operations and commercial developments,Patent Acquisition,patent_acquisition,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+179,Business operations and commercial developments,Patent Dispute,patent_dispute,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+180,Business operations and commercial developments,Supply Chain Disruption,supply_chain_disruption,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+181,Business operations and commercial developments,Raw Material Shortage,raw_material_shortage,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+182,Business operations and commercial developments,Major Customer Acquisition,major_customer_acquisition,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+183,Business operations and commercial developments,Major Customer Loss,major_customer_loss,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+184,Business operations and commercial developments,New Distribution Agreement,new_distribution_agreement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+185,Business operations and commercial developments,Strategic Technology Partnership,strategic_technology_partnership,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+186,Business operations and commercial developments,Franchise Agreement,franchise_agreement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+187,Business operations and commercial developments,Licensing Agreement,licensing_agreement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+188,Business operations and commercial developments,Business Expansion,business_expansion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+189,Business operations and commercial developments,Business Closure,business_closure,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+190,Business operations and commercial developments,Business Segment Sale,business_segment_sale,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+191,Management and corporate governance events,CEO Appointment,ceo_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+192,Management and corporate governance events,CEO Resignation,ceo_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+193,Management and corporate governance events,CEO Removal,ceo_removal,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+194,Management and corporate governance events,Managing Director Appointment,managing_director_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+195,Management and corporate governance events,Managing Director Resignation,managing_director_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+196,Management and corporate governance events,CFO Appointment,cfo_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+197,Management and corporate governance events,CFO Resignation,cfo_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+198,Management and corporate governance events,Company Secretary Appointment,company_secretary_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+199,Management and corporate governance events,Company Secretary Resignation,company_secretary_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+200,Management and corporate governance events,Chairman Appointment,chairman_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+201,Management and corporate governance events,Chairman Resignation,chairman_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+202,Management and corporate governance events,Board Director Appointment,board_director_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+203,Management and corporate governance events,Board Director Resignation,board_director_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+204,Management and corporate governance events,Independent Director Appointment,independent_director_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+205,Management and corporate governance events,Independent Director Resignation,independent_director_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+206,Management and corporate governance events,Auditor Appointment,auditor_appointment,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+207,Management and corporate governance events,Auditor Resignation,auditor_resignation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+208,Management and corporate governance events,Auditor Removal,auditor_removal,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+209,Management and corporate governance events,Auditor Qualification,auditor_qualification,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+210,Management and corporate governance events,Key Management Personnel Changes,key_management_personnel_changes,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+211,Management and corporate governance events,Senior Management Changes,senior_management_changes,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+212,Management and corporate governance events,Promoter Group Changes,promoter_group_changes,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+213,Management and corporate governance events,Change in Company Control,change_in_company_control,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+214,Management and corporate governance events,Change in Management Structure,change_in_management_structure,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+215,Management and corporate governance events,Board Restructuring,board_restructuring,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+216,Management and corporate governance events,Related Party Transaction,related_party_transaction,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+217,Management and corporate governance events,Corporate Governance Violation,corporate_governance_violation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+218,Management and corporate governance events,Whistleblower Complaint,whistleblower_complaint,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+219,Management and corporate governance events,Internal Investigation,internal_investigation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+220,Management and corporate governance events,Management Fraud Allegation,management_fraud_allegation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+221,Management and corporate governance events,Management Fraud Confirmation,management_fraud_confirmation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+222,Management and corporate governance events,Corporate Governance Audit Findings,corporate_governance_audit_findings,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+223,"Promoter, insider and institutional ownership events",Promoter Shareholding Increase,promoter_shareholding_increase,TIER_1,true
+224,"Promoter, insider and institutional ownership events",Promoter Shareholding Decrease,promoter_shareholding_decrease,TIER_1,true
+225,"Promoter, insider and institutional ownership events",Promoter Open-Market Purchase,promoter_open_market_purchase,TIER_1,true
+226,"Promoter, insider and institutional ownership events",Promoter Open-Market Sale,promoter_open_market_sale,TIER_1,true
+227,"Promoter, insider and institutional ownership events",Promoter Share Pledge Creation,promoter_share_pledge_creation,TIER_1,true
+228,"Promoter, insider and institutional ownership events",Promoter Share Pledge Release,promoter_share_pledge_release,TIER_1,true
+229,"Promoter, insider and institutional ownership events",Promoter Share Pledge Invocation,promoter_share_pledge_invocation,TIER_1,true
+230,"Promoter, insider and institutional ownership events",Promoter Pledge Increase,promoter_pledge_increase,TIER_1,true
+231,"Promoter, insider and institutional ownership events",Promoter Pledge Decrease,promoter_pledge_decrease,TIER_1,true
+232,"Promoter, insider and institutional ownership events",Promoter Reclassification,promoter_reclassification,TIER_1,true
+233,"Promoter, insider and institutional ownership events",Promoter Group Reclassification,promoter_group_reclassification,TIER_1,true
+234,"Promoter, insider and institutional ownership events",Insider Buying,insider_buying,TIER_1,true
+235,"Promoter, insider and institutional ownership events",Insider Selling,insider_selling,TIER_1,true
+236,"Promoter, insider and institutional ownership events",Director Share Purchase,director_share_purchase,TIER_1,true
+237,"Promoter, insider and institutional ownership events",Director Share Sale,director_share_sale,TIER_1,true
+238,"Promoter, insider and institutional ownership events",Employee Share Purchase,employee_share_purchase,TIER_1,true
+239,"Promoter, insider and institutional ownership events",Foreign Institutional Investor (FII/FPI) Holding Change,foreign_institutional_investor_fii_fpi_holding_change,TIER_1,true
+240,"Promoter, insider and institutional ownership events",Domestic Institutional Investor (DII) Holding Change,domestic_institutional_investor_dii_holding_change,TIER_1,true
+241,"Promoter, insider and institutional ownership events",Mutual Fund Holding Change,mutual_fund_holding_change,TIER_1,true
+242,"Promoter, insider and institutional ownership events",Insurance Company Holding Change,insurance_company_holding_change,TIER_1,true
+243,"Promoter, insider and institutional ownership events",Institutional Block Deal,institutional_block_deal,TIER_1,true
+244,"Promoter, insider and institutional ownership events",Institutional Bulk Deal,institutional_bulk_deal,TIER_1,true
+245,"Promoter, insider and institutional ownership events",Large Shareholder Exit,large_shareholder_exit,TIER_1,true
+246,"Promoter, insider and institutional ownership events",Large Shareholder Entry,large_shareholder_entry,TIER_1,true
+247,"Promoter, insider and institutional ownership events",Strategic Investor Entry,strategic_investor_entry,TIER_1,true
+248,"Promoter, insider and institutional ownership events",Strategic Investor Exit,strategic_investor_exit,TIER_1,true
+249,"Promoter, insider and institutional ownership events",Open Offer Announcement,open_offer_announcement,TIER_1,true
+250,"Promoter, insider and institutional ownership events",Open Offer Price Revision,open_offer_price_revision,TIER_1,true
+251,"Promoter, insider and institutional ownership events",Open Offer Completion,open_offer_completion,TIER_1,true
+252,"Promoter, insider and institutional ownership events",Mandatory Tender Offer,mandatory_tender_offer,TIER_1,true
+253,"Legal, regulatory and government events",SEBI Investigation,sebi_investigation,TIER_1,true
+254,"Legal, regulatory and government events",SEBI Notice,sebi_notice,TIER_1,true
+255,"Legal, regulatory and government events",SEBI Penalty,sebi_penalty,TIER_1,true
+256,"Legal, regulatory and government events",SEBI Order,sebi_order,TIER_1,true
+257,"Legal, regulatory and government events",RBI Regulatory Action,rbi_regulatory_action,TIER_1,true
+258,"Legal, regulatory and government events",RBI Approval,rbi_approval,TIER_1,true
+259,"Legal, regulatory and government events",Government Investigation,government_investigation,TIER_1,true
+260,"Legal, regulatory and government events",Income Tax Department Search,income_tax_department_search,TIER_1,true
+261,"Legal, regulatory and government events",Income Tax Demand,income_tax_demand,TIER_1,true
+262,"Legal, regulatory and government events",GST Notice,gst_notice,TIER_1,true
+263,"Legal, regulatory and government events",GST Penalty,gst_penalty,TIER_1,true
+264,"Legal, regulatory and government events",Enforcement Directorate (ED) Investigation,enforcement_directorate_ed_investigation,TIER_1,true
+265,"Legal, regulatory and government events",CBI Investigation,cbi_investigation,TIER_1,true
+266,"Legal, regulatory and government events",CCI Investigation,cci_investigation,TIER_1,true
+267,"Legal, regulatory and government events",Competition Commission Approval,competition_commission_approval,TIER_1,true
+268,"Legal, regulatory and government events",Court Case Filing,court_case_filing,TIER_1,true
+269,"Legal, regulatory and government events",Court Judgement,court_judgement,TIER_1,true
+270,"Legal, regulatory and government events",Supreme Court Judgement,supreme_court_judgement,TIER_1,true
+271,"Legal, regulatory and government events",High Court Judgement,high_court_judgement,TIER_1,true
+272,"Legal, regulatory and government events",NCLT Approval,nclt_approval,TIER_1,true
+273,"Legal, regulatory and government events",NCLT Rejection,nclt_rejection,TIER_1,true
+274,"Legal, regulatory and government events",NCLAT Order,nclat_order,TIER_1,true
+275,"Legal, regulatory and government events",Arbitration Outcome,arbitration_outcome,TIER_1,true
+276,"Legal, regulatory and government events",Litigation Settlement,litigation_settlement,TIER_1,true
+277,"Legal, regulatory and government events",Insolvency Petition,insolvency_petition,TIER_1,true
+278,"Legal, regulatory and government events",Bankruptcy Proceedings,bankruptcy_proceedings,TIER_1,true
+279,"Legal, regulatory and government events",License Approval,license_approval,TIER_1,true
+280,"Legal, regulatory and government events",License Suspension,license_suspension,TIER_1,true
+281,"Legal, regulatory and government events",License Cancellation,license_cancellation,TIER_1,true
+282,"Legal, regulatory and government events",Environmental Clearance,environmental_clearance,TIER_1,true
+283,"Legal, regulatory and government events",Environmental Violation,environmental_violation,TIER_1,true
+284,"Legal, regulatory and government events",Pollution Control Board Action,pollution_control_board_action,TIER_1,true
+285,"Legal, regulatory and government events",Regulatory Ban,regulatory_ban,TIER_1,true
+286,"Legal, regulatory and government events",Regulatory Restriction,regulatory_restriction,TIER_1,true
+287,"Legal, regulatory and government events",Import/Export Restriction,import_export_restriction,TIER_1,true
+288,"Legal, regulatory and government events",Government Policy Change,government_policy_change,TIER_1,true
+289,"Legal, regulatory and government events",Tax Policy Change,tax_policy_change,TIER_1,true
+290,"Legal, regulatory and government events",Industry Regulation Change,industry_regulation_change,TIER_1,true
+291,"Legal, regulatory and government events",Business Operating Approval,business_operating_approval,TIER_1,true
+292,"Legal, regulatory and government events",Fraud or Embezzlement Disclosure,fraud_or_embezzlement_disclosure,TIER_1,true
+293,"Legal, regulatory and government events",Cybersecurity Incident,cybersecurity_incident,TIER_1,true
+294,"Legal, regulatory and government events",Data Breach Disclosure,data_breach_disclosure,TIER_1,true
+295,Investor relations and information events,Board Meeting Announcement,board_meeting_announcement,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+296,Investor relations and information events,Board Meeting Outcome,board_meeting_outcome,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+297,Investor relations and information events,AGM Announcement,agm_announcement,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+298,Investor relations and information events,EGM Announcement,egm_announcement,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+299,Investor relations and information events,Analyst Meeting,analyst_meeting,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+300,Investor relations and information events,Investor Meeting,investor_meeting,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+301,Investor relations and information events,Institutional Investor Meeting,institutional_investor_meeting,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+302,Investor relations and information events,Earnings Conference Call,earnings_conference_call,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+303,Investor relations and information events,Earnings Call Transcript,earnings_call_transcript,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+304,Investor relations and information events,Investor Presentation,investor_presentation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+305,Investor relations and information events,Corporate Presentation,corporate_presentation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+306,Investor relations and information events,Investor Day,investor_day,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+307,Investor relations and information events,Annual Report Publication,annual_report_publication,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+308,Investor relations and information events,Sustainability Report,sustainability_report,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+309,Investor relations and information events,Business Outlook Update,business_outlook_update,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+310,Investor relations and information events,Management Guidance,management_guidance,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+311,Investor relations and information events,Guidance Upgrade,guidance_upgrade,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+312,Investor relations and information events,Guidance Downgrade,guidance_downgrade,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+313,Investor relations and information events,Shareholding Pattern Filing,shareholding_pattern_filing,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+314,Investor relations and information events,Annual Secretarial Compliance Report,annual_secretarial_compliance_report,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+315,Investor relations and information events,Corporate Governance Report,corporate_governance_report,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+316,Investor relations and information events,Analyst Recommendation Change,analyst_recommendation_change,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+317,Investor relations and information events,Research Coverage Initiation,research_coverage_initiation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+318,Investor relations and information events,Research Coverage Discontinuation,research_coverage_discontinuation,TIER_2_OR_3_CONTEXT_DEPENDENT,true
+319,"Industry, sector and macroeconomic events",RBI Monetary Policy Announcement,rbi_monetary_policy_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+320,"Industry, sector and macroeconomic events",Repo Rate Change,repo_rate_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+321,"Industry, sector and macroeconomic events",Reverse Repo / Policy Rate Change,reverse_repo_policy_rate_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+322,"Industry, sector and macroeconomic events",Cash Reserve Ratio (CRR) Change,cash_reserve_ratio_crr_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+323,"Industry, sector and macroeconomic events",Statutory Liquidity Ratio (SLR) Change,statutory_liquidity_ratio_slr_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+324,"Industry, sector and macroeconomic events",RBI Liquidity Measures,rbi_liquidity_measures,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+325,"Industry, sector and macroeconomic events",CPI Inflation Data,cpi_inflation_data,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+326,"Industry, sector and macroeconomic events",WPI Inflation Data,wpi_inflation_data,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+327,"Industry, sector and macroeconomic events",GDP Growth Announcement,gdp_growth_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+328,"Industry, sector and macroeconomic events",Union Budget Announcement,union_budget_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+329,"Industry, sector and macroeconomic events",Interim Budget Announcement,interim_budget_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+330,"Industry, sector and macroeconomic events",Government Tax Changes,government_tax_changes,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+331,"Industry, sector and macroeconomic events",Import Duty Change,import_duty_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+332,"Industry, sector and macroeconomic events",Export Duty Change,export_duty_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+333,"Industry, sector and macroeconomic events",Production-Linked Incentive (PLI) Announcement,production_linked_incentive_pli_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+334,"Industry, sector and macroeconomic events",Government Subsidy Announcement,government_subsidy_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+335,"Industry, sector and macroeconomic events",Government Disinvestment,government_disinvestment,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+336,"Industry, sector and macroeconomic events",Government Privatisation,government_privatisation,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+337,"Industry, sector and macroeconomic events",Infrastructure Spending Announcement,infrastructure_spending_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+338,"Industry, sector and macroeconomic events",Government Sector Reforms,government_sector_reforms,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+339,"Industry, sector and macroeconomic events",Crude Oil Price Shock,crude_oil_price_shock,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+340,"Industry, sector and macroeconomic events",Natural Gas Price Change,natural_gas_price_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+341,"Industry, sector and macroeconomic events",Electricity Price Change,electricity_price_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+342,"Industry, sector and macroeconomic events",Gold Price Movement,gold_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+343,"Industry, sector and macroeconomic events",Silver Price Movement,silver_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+344,"Industry, sector and macroeconomic events",Copper Price Movement,copper_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+345,"Industry, sector and macroeconomic events",Aluminium Price Movement,aluminium_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+346,"Industry, sector and macroeconomic events",Steel Price Movement,steel_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+347,"Industry, sector and macroeconomic events",Coal Price Movement,coal_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+348,"Industry, sector and macroeconomic events",Cement Price Movement,cement_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+349,"Industry, sector and macroeconomic events",Agricultural Commodity Price Movement,agricultural_commodity_price_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+350,"Industry, sector and macroeconomic events",USD/INR Exchange Rate Movement,usd_inr_exchange_rate_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+351,"Industry, sector and macroeconomic events",Foreign Exchange Volatility,foreign_exchange_volatility,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+352,"Industry, sector and macroeconomic events",US Federal Reserve Rate Decision,us_federal_reserve_rate_decision,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+353,"Industry, sector and macroeconomic events",US Inflation Announcement,us_inflation_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+354,"Industry, sector and macroeconomic events",US Employment Data,us_employment_data,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+355,"Industry, sector and macroeconomic events",Global Bond Yield Movement,global_bond_yield_movement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+356,"Industry, sector and macroeconomic events",International Trade Agreement,international_trade_agreement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+357,"Industry, sector and macroeconomic events",International Tariff Announcement,international_tariff_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+358,"Industry, sector and macroeconomic events",International Sanctions,international_sanctions,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+359,"Industry, sector and macroeconomic events",Geopolitical Conflict,geopolitical_conflict,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+360,"Industry, sector and macroeconomic events",Global Supply Chain Disruption,global_supply_chain_disruption,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+361,"Industry, sector and macroeconomic events",Monsoon Forecast,monsoon_forecast,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+362,"Industry, sector and macroeconomic events",Actual Monsoon Performance,actual_monsoon_performance,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+363,"Industry, sector and macroeconomic events",Extreme Weather Event,extreme_weather_event,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+364,"Industry, sector and macroeconomic events",Flood / Cyclone / Drought,flood_cyclone_drought,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+365,"Industry, sector and macroeconomic events",Sector-wide Regulatory Change,sector_wide_regulatory_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+366,"Industry, sector and macroeconomic events",Competitor Earnings Announcement,competitor_earnings_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+367,"Industry, sector and macroeconomic events",Competitor Order Win,competitor_order_win,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+368,"Industry, sector and macroeconomic events",Competitor Product Launch,competitor_product_launch,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+369,"Industry, sector and macroeconomic events",Competitor Merger or Acquisition,competitor_merger_or_acquisition,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+370,"Industry, sector and macroeconomic events",Sector Demand Increase,sector_demand_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+371,"Industry, sector and macroeconomic events",Sector Demand Decline,sector_demand_decline,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+372,"Industry, sector and macroeconomic events",Industry Inventory Increase,industry_inventory_increase,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+373,"Industry, sector and macroeconomic events",Industry Inventory Decrease,industry_inventory_decrease,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+374,"Industry, sector and macroeconomic events",Industry Capacity Expansion,industry_capacity_expansion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+375,"Industry, sector and macroeconomic events",Industry Capacity Reduction,industry_capacity_reduction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+376,Stock exchange and market-structure events,Nifty 50 Index Inclusion,nifty_50_index_inclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+377,Stock exchange and market-structure events,Nifty 50 Index Exclusion,nifty_50_index_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+378,Stock exchange and market-structure events,Nifty Next 50 Inclusion / Exclusion,nifty_next_50_inclusion_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+379,Stock exchange and market-structure events,Nifty Midcap Index Inclusion / Exclusion,nifty_midcap_index_inclusion_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+380,Stock exchange and market-structure events,Nifty Smallcap Index Inclusion / Exclusion,nifty_smallcap_index_inclusion_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+381,Stock exchange and market-structure events,Bank Nifty Inclusion / Exclusion,bank_nifty_inclusion_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+382,Stock exchange and market-structure events,Sectoral Index Inclusion / Exclusion,sectoral_index_inclusion_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+383,Stock exchange and market-structure events,MSCI Index Inclusion,msci_index_inclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+384,Stock exchange and market-structure events,MSCI Index Exclusion,msci_index_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+385,Stock exchange and market-structure events,FTSE Index Inclusion / Exclusion,ftse_index_inclusion_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+386,Stock exchange and market-structure events,BSE Index Rebalancing,bse_index_rebalancing,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+387,Stock exchange and market-structure events,NSE Index Rebalancing,nse_index_rebalancing,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+388,Stock exchange and market-structure events,F&O Segment Inclusion,f_o_segment_inclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+389,Stock exchange and market-structure events,F&O Segment Exclusion,f_o_segment_exclusion,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+390,Stock exchange and market-structure events,Futures and Options Ban,futures_and_options_ban,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+391,Stock exchange and market-structure events,F&O Contract Specification Change,f_o_contract_specification_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+392,Stock exchange and market-structure events,Derivative Lot Size Change,derivative_lot_size_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+393,Stock exchange and market-structure events,Stock Price Band Change,stock_price_band_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+394,Stock exchange and market-structure events,Upper Circuit Hit,upper_circuit_hit,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+395,Stock exchange and market-structure events,Lower Circuit Hit,lower_circuit_hit,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+396,Stock exchange and market-structure events,Additional Surveillance Measure (ASM),additional_surveillance_measure_asm,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+397,Stock exchange and market-structure events,Graded Surveillance Measure (GSM),graded_surveillance_measure_gsm,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+398,Stock exchange and market-structure events,Trade-to-Trade Segment Migration,trade_to_trade_segment_migration,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+399,Stock exchange and market-structure events,Trading Suspension,trading_suspension,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+400,Stock exchange and market-structure events,Trading Resumption,trading_resumption,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+401,Stock exchange and market-structure events,Delisting Announcement,delisting_announcement,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+402,Stock exchange and market-structure events,Voluntary Delisting,voluntary_delisting,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+403,Stock exchange and market-structure events,Compulsory Delisting,compulsory_delisting,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+404,Stock exchange and market-structure events,Relisting,relisting,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+405,Stock exchange and market-structure events,Exchange Trading Restriction,exchange_trading_restriction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+406,Stock exchange and market-structure events,Settlement Cycle Change,settlement_cycle_change,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+407,Stock exchange and market-structure events,Liquidity Reduction,liquidity_reduction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+408,Stock exchange and market-structure events,Unusual Bulk Deal Activity,unusual_bulk_deal_activity,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+409,Stock exchange and market-structure events,Unusual Block Deal Activity,unusual_block_deal_activity,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+410,Stock exchange and market-structure events,Sudden Delivery Volume Surge,sudden_delivery_volume_surge,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+411,Stock exchange and market-structure events,Short-selling Restriction,short_selling_restriction,TIER_1_OR_2_CONTEXT_DEPENDENT,true
+412,Stock exchange and market-structure events,Market-wide Circuit Breaker,market_wide_circuit_breaker,TIER_1_OR_2_CONTEXT_DEPENDENT,true

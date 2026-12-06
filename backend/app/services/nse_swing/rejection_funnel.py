@@ -12,7 +12,7 @@ from collections import Counter
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.services.nse_swing.config_loader import load_swing_config
 from app.services.nse_swing.models import NseSwingRuleResult, NseSwingScanRun, NseSwingStockResult
@@ -50,17 +50,27 @@ WATERFALL_STAGES: list[tuple[int, str, str, tuple[str, ...]]] = [
 ]
 
 
-def _load_run_records(session: Session, run_id: str) -> tuple[NseSwingScanRun, list[NseSwingStockResult], list[NseSwingRuleResult]]:
+def _load_run_records(
+    session: Session,
+    run_id: str,
+    *,
+    include_heavy_json: bool = False,
+) -> tuple[NseSwingScanRun, list[NseSwingStockResult], list[NseSwingRuleResult]]:
     scan_run = session.get(NseSwingScanRun, run_id)
     if scan_run is None:
         raise ValueError(f"Scan run {run_id} not found")
-    stocks = list(
-        session.scalars(
-            select(NseSwingStockResult)
-            .where(NseSwingStockResult.run_id == run_id)
-            .order_by(NseSwingStockResult.score.desc(), NseSwingStockResult.symbol.asc())
-        ).all()
+    q = (
+        select(NseSwingStockResult)
+        .where(NseSwingStockResult.run_id == run_id)
+        .order_by(NseSwingStockResult.score.desc(), NseSwingStockResult.symbol.asc())
     )
+    if not include_heavy_json:
+        q = q.options(
+            defer(NseSwingStockResult.insight_report_json),
+            defer(NseSwingStockResult.features_json),
+            defer(NseSwingStockResult.score_breakdown_json),
+        )
+    stocks = list(session.scalars(q).all())
     rules = list(
         session.scalars(
             select(NseSwingRuleResult).where(NseSwingRuleResult.run_id == run_id)
@@ -239,7 +249,7 @@ def run_threshold_sensitivity_diagnostic(session: Session, run_id: str) -> dict[
     NEVER alters YAML configs, database rows, scan results, or holdout partitions.
     """
     cfg = load_swing_config()
-    scan_run, stocks, rules = _load_run_records(session, run_id)
+    scan_run, stocks, rules = _load_run_records(session, run_id, include_heavy_json=True)
 
     failed_by_iid: dict[str, dict[str, NseSwingRuleResult]] = {}
     for rr in rules:
@@ -408,3 +418,4 @@ def run_threshold_sensitivity_diagnostic(session: Session, run_id: str) -> dict[
         "universe_total_stocks": len(stocks),
         "scenarios": scenarios,
     }
+
