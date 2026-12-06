@@ -1,0 +1,1074 @@
+{
+  "generated_at_utc": "2026-12-06T18:22:36.260297+00:00",
+  "window_start": "2023-11-10",
+  "window_end": "2026-12-04",
+  "total_trading_sessions": 761,
+  "indices_configured": 10,
+  "total_membership_intervals_persisted": 857,
+  "total_session_reconciliation_rows": 7610,
+  "official_rebalance_prs_parsed": 13,
+  "direct_monthly_files_parsed": 185,
+  "historical_removed_members_discovered": 120,
+  "removed_member_daily_bars_audit": {
+    "attempted_with_isin": 109,
+    "fetched_ok": 109,
+    "delisted_or_unavailable": 11,
+    "bars_inserted": 0
+  },
+  "by_index": {
+    "NIFTY_50": {
+      "display_name": "Nifty 50",
+      "expected_constituents": 50,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 48,
+      "max_resolved_count": 51,
+      "unique_historical_identities": 61,
+      "removed_historical_identities": 2,
+      "official_rebalance_prs_applied": 3,
+      "direct_monthly_snapshots": 37,
+      "monthly_cross_validation": {
+        "months_verified": 37,
+        "pre_reconcile_concordance_pct": 96.93,
+        "sample_months": [
+          {
+            "month": "2023-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 46
+          },
+          {
+            "month": "2024-05",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 46
+          },
+          {
+            "month": "2024-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 48
+          },
+          {
+            "month": "2025-05",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 50
+          },
+          {
+            "month": "2025-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 50
+          },
+          {
+            "month": "2026-05",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 50
+          },
+          {
+            "month": "2026-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 50
+          }
+        ]
+      },
+      "session_status_counts": {
+        "SOURCE_VERIFIED_PIT": 761
+      }
+    },
+    "NIFTY_AUTO": {
+      "display_name": "Nifty Auto",
+      "expected_constituents": 15,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 15,
+      "max_resolved_count": 15,
+      "unique_historical_identities": 18,
+      "removed_historical_identities": 0,
+      "official_rebalance_prs_applied": 3,
+      "direct_monthly_snapshots": 0,
+      "monthly_cross_validation": null,
+      "session_status_counts": {
+        "RECONSTRUCTED_OFFICIAL_CIRCULARS": 761
+      }
+    },
+    "NIFTY_BANK": {
+      "display_name": "Nifty Bank",
+      "expected_constituents": 14,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 12,
+      "max_resolved_count": 14,
+      "unique_historical_identities": 15,
+      "removed_historical_identities": 0,
+      "official_rebalance_prs_applied": 0,
+      "direct_monthly_snapshots": 37,
+      "monthly_cross_validation": {
+        "months_verified": 37,
+        "pre_reconcile_concordance_pct": 97.86,
+        "sample_months": [
+          {
+            "month": "2023-11",
+            "official_count": 12,
+            "replayed_count": 14,
+            "overlap": 11
+          },
+          {
+            "month": "2024-05",
+            "official_count": 12,
+            "replayed_count": 14,
+            "overlap": 11
+          },
+          {
+            "month": "2024-11",
+            "official_count": 12,
+            "replayed_count": 14,
+            "overlap": 12
+          },
+          {
+            "month": "2025-05",
+            "official_count": 12,
+            "replayed_count": 14,
+            "overlap": 12
+          },
+          {
+            "month": "2025-11",
+            "official_count": 12,
+            "replayed_count": 14,
+            "overlap": 12
+          },
+          {
+            "month": "2026-05",
+            "official_count": 14,
+            "replayed_count": 14,
+            "overlap": 14
+          },
+          {
+            "month": "2026-11",
+            "official_count": 14,
+            "replayed_count": 14,
+            "overlap": 14
+          }
+        ]
+      },
+      "session_status_counts": {
+        "SOURCE_VERIFIED_PIT": 761
+      }
+    },
+    "NIFTY_FINANCIAL_SERVICES": {
+      "display_name": "Nifty Financial Services",
+      "expected_constituents": 20,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 19,
+      "max_resolved_count": 20,
+      "unique_historical_identities": 25,
+      "removed_historical_identities": 0,
+      "official_rebalance_prs_applied": 4,
+      "direct_monthly_snapshots": 37,
+      "monthly_cross_validation": {
+        "months_verified": 37,
+        "pre_reconcile_concordance_pct": 99.32,
+        "sample_months": [
+          {
+            "month": "2023-11",
+            "official_count": 20,
+            "replayed_count": 21,
+            "overlap": 20
+          },
+          {
+            "month": "2024-05",
+            "official_count": 20,
+            "replayed_count": 21,
+            "overlap": 20
+          },
+          {
+            "month": "2024-11",
+            "official_count": 20,
+            "replayed_count": 20,
+            "overlap": 19
+          },
+          {
+            "month": "2025-05",
+            "official_count": 20,
+            "replayed_count": 20,
+            "overlap": 20
+          },
+          {
+            "month": "2025-11",
+            "official_count": 20,
+            "replayed_count": 20,
+            "overlap": 20
+          },
+          {
+            "month": "2026-05",
+            "official_count": 20,
+            "replayed_count": 20,
+            "overlap": 20
+          },
+          {
+            "month": "2026-11",
+            "official_count": 20,
+            "replayed_count": 20,
+            "overlap": 20
+          }
+        ]
+      },
+      "session_status_counts": {
+        "SOURCE_VERIFIED_PIT": 761
+      }
+    },
+    "NIFTY_IT": {
+      "display_name": "Nifty IT",
+      "expected_constituents": 10,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 10,
+      "max_resolved_count": 10,
+      "unique_historical_identities": 11,
+      "removed_historical_identities": 0,
+      "official_rebalance_prs_applied": 0,
+      "direct_monthly_snapshots": 37,
+      "monthly_cross_validation": {
+        "months_verified": 37,
+        "pre_reconcile_concordance_pct": 95.68,
+        "sample_months": [
+          {
+            "month": "2023-11",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 9
+          },
+          {
+            "month": "2024-05",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 9
+          },
+          {
+            "month": "2024-11",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 9
+          },
+          {
+            "month": "2025-05",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 10
+          },
+          {
+            "month": "2025-11",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 10
+          },
+          {
+            "month": "2026-05",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 10
+          },
+          {
+            "month": "2026-11",
+            "official_count": 10,
+            "replayed_count": 10,
+            "overlap": 10
+          }
+        ]
+      },
+      "session_status_counts": {
+        "SOURCE_VERIFIED_PIT": 761
+      }
+    },
+    "NIFTY_METAL": {
+      "display_name": "Nifty Metal",
+      "expected_constituents": 15,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 15,
+      "max_resolved_count": 23,
+      "unique_historical_identities": 25,
+      "removed_historical_identities": 5,
+      "official_rebalance_prs_applied": 2,
+      "direct_monthly_snapshots": 0,
+      "monthly_cross_validation": null,
+      "session_status_counts": {
+        "PARTIAL_UNRECONCILED": 344,
+        "RECONSTRUCTED_OFFICIAL_CIRCULARS": 417
+      }
+    },
+    "NIFTY_MIDCAP_150": {
+      "display_name": "Nifty Midcap 150",
+      "expected_constituents": 150,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 143,
+      "max_resolved_count": 150,
+      "unique_historical_identities": 202,
+      "removed_historical_identities": 8,
+      "official_rebalance_prs_applied": 4,
+      "direct_monthly_snapshots": 0,
+      "monthly_cross_validation": null,
+      "session_status_counts": {
+        "RECONSTRUCTED_OFFICIAL_CIRCULARS": 761
+      }
+    },
+    "NIFTY_NEXT_50": {
+      "display_name": "Nifty Next 50",
+      "expected_constituents": 50,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 44,
+      "max_resolved_count": 54,
+      "unique_historical_identities": 87,
+      "removed_historical_identities": 6,
+      "official_rebalance_prs_applied": 4,
+      "direct_monthly_snapshots": 37,
+      "monthly_cross_validation": {
+        "months_verified": 37,
+        "pre_reconcile_concordance_pct": 91.51,
+        "sample_months": [
+          {
+            "month": "2023-11",
+            "official_count": 50,
+            "replayed_count": 48,
+            "overlap": 40
+          },
+          {
+            "month": "2024-05",
+            "official_count": 50,
+            "replayed_count": 47,
+            "overlap": 39
+          },
+          {
+            "month": "2024-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 43
+          },
+          {
+            "month": "2025-05",
+            "official_count": 51,
+            "replayed_count": 50,
+            "overlap": 50
+          },
+          {
+            "month": "2025-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 50
+          },
+          {
+            "month": "2026-05",
+            "official_count": 54,
+            "replayed_count": 50,
+            "overlap": 50
+          },
+          {
+            "month": "2026-11",
+            "official_count": 50,
+            "replayed_count": 50,
+            "overlap": 50
+          }
+        ]
+      },
+      "session_status_counts": {
+        "SOURCE_VERIFIED_PIT": 645,
+        "PARTIAL_UNRECONCILED": 116
+      }
+    },
+    "NIFTY_PHARMA": {
+      "display_name": "Nifty Pharma",
+      "expected_constituents": 20,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 20,
+      "max_resolved_count": 20,
+      "unique_historical_identities": 25,
+      "removed_historical_identities": 2,
+      "official_rebalance_prs_applied": 3,
+      "direct_monthly_snapshots": 0,
+      "monthly_cross_validation": null,
+      "session_status_counts": {
+        "RECONSTRUCTED_OFFICIAL_CIRCULARS": 761
+      }
+    },
+    "NIFTY_SMALLCAP_250": {
+      "display_name": "Nifty Smallcap 250",
+      "expected_constituents": 250,
+      "sessions_reconciled": 761,
+      "min_resolved_count": 237,
+      "max_resolved_count": 251,
+      "unique_historical_identities": 372,
+      "removed_historical_identities": 105,
+      "official_rebalance_prs_applied": 12,
+      "direct_monthly_snapshots": 0,
+      "monthly_cross_validation": null,
+      "session_status_counts": {
+        "RECONSTRUCTED_OFFICIAL_CIRCULARS": 761
+      }
+    }
+  },
+  "sample_removed_members": [
+    {
+      "symbol": "AARTIDRUGS",
+      "isin": "INE767A01016",
+      "company_name": "Aarti Drugs Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ABFRL",
+      "isin": "INE647O01011",
+      "company_name": "Aditya Birla Fashion and Retail Ltd.",
+      "indices": [
+        "NIFTY_MIDCAP_150",
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ABLBL",
+      "isin": "INE14LE01019",
+      "company_name": "Aditya Birla Lifestyle Brands Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2025-09-30",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "AGARWALEYE",
+      "isin": "INE943P01029",
+      "company_name": "Dr. Agarwal's Health Care Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2025-09-30",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "AKUMS",
+      "isin": "INE09XN01023",
+      "company_name": "Akums Drugs and Pharmaceuticals Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2024-10-16",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ALIVUS",
+      "isin": "INE03Q201024",
+      "company_name": "Alivus Life Sciences Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ALKYLAMINE",
+      "isin": "INE150B01039",
+      "company_name": "Alkyl Amines Chemicals Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ALOKINDS",
+      "isin": "INE270A01029",
+      "company_name": "Alok Industries Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "APLLTD",
+      "isin": "INE901L01018",
+      "company_name": "Alembic Pharmaceuticals Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ASTRAZEN",
+      "isin": "INE203A01020",
+      "company_name": "AstraZenca Pharma India Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2024-03-28",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BASF",
+      "isin": "INE373A01013",
+      "company_name": "BASF India Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BAYERCROP",
+      "isin": "INE462A01022",
+      "company_name": "Bayer Cropscience Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BBTC",
+      "isin": "INE050A01025",
+      "company_name": "Bombay Burmah Trading Corporation Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BCG",
+      "isin": "INE425B01027",
+      "company_name": "Brightcom Group Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BIKAJI",
+      "isin": "INE00E101023",
+      "company_name": "Bikaji Foods International Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BLUEDART",
+      "isin": "INE233B01017",
+      "company_name": "Blue Dart Express Ltd.",
+      "indices": [
+        "NIFTY_MIDCAP_150",
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "BLUEJET",
+      "isin": "INE0KBH01020",
+      "company_name": "Blue Jet Healthcare Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2025-09-30",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "CAMPUS",
+      "isin": "INE278Y01022",
+      "company_name": "Campus Activewear Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "CCAVENUE",
+      "isin": "INE483S01038",
+      "company_name": "Infibeam Avenues Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "CENTURYPLY",
+      "isin": "INE348B01021",
+      "company_name": "Century Plyboards (India) Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "CERA",
+      "isin": "INE739E01017",
+      "company_name": "Cera Sanitaryware Ltd",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "CHALET",
+      "isin": "INE427F01016",
+      "company_name": "Chalet Hotels Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "DBREALTY",
+      "isin": "INE879I01012",
+      "company_name": "Valor Estate Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "DCMSHRIRAM",
+      "isin": "INE499A01024",
+      "company_name": "DCM Shriram Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "DELTACORP",
+      "isin": "INE124G01033",
+      "company_name": "Delta Corp Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "DUMMYHDLVR",
+      "isin": null,
+      "company_name": "DUMMYHDLVR",
+      "indices": [
+        "NIFTY_50"
+      ],
+      "effective_start": "2025-12-01",
+      "effective_end": "2026-01-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "DUMMYSIEMS",
+      "isin": null,
+      "company_name": "DUMMYSIEMS",
+      "indices": [
+        "NIFTY_NEXT_50"
+      ],
+      "effective_start": "2025-04-01",
+      "effective_end": "2025-05-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "DUMMYTATAM",
+      "isin": null,
+      "company_name": "DUMMYTATAM",
+      "indices": [
+        "NIFTY_50"
+      ],
+      "effective_start": "2025-10-01",
+      "effective_end": "2025-10-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "DUMMYVEDL1",
+      "isin": null,
+      "company_name": "DUMMYVEDL1",
+      "indices": [
+        "NIFTY_NEXT_50"
+      ],
+      "effective_start": "2026-04-01",
+      "effective_end": "2026-05-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "DUMMYVEDL2",
+      "isin": null,
+      "company_name": "DUMMYVEDL2",
+      "indices": [
+        "NIFTY_NEXT_50"
+      ],
+      "effective_start": "2026-04-01",
+      "effective_end": "2026-05-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "DUMMYVEDL3",
+      "isin": null,
+      "company_name": "DUMMYVEDL3",
+      "indices": [
+        "NIFTY_NEXT_50"
+      ],
+      "effective_start": "2026-04-01",
+      "effective_end": "2026-05-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "DUMMYVEDL4",
+      "isin": null,
+      "company_name": "DUMMYVEDL4",
+      "indices": [
+        "NIFTY_NEXT_50"
+      ],
+      "effective_start": "2026-04-01",
+      "effective_end": "2026-05-31",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "EPIGRAL",
+      "isin": "INE071N01016",
+      "company_name": "Epigral Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ERIS",
+      "isin": "INE406M01024",
+      "company_name": "Eris Lifesciences Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "FINPIPE",
+      "isin": "INE183A01024",
+      "company_name": "Finolex Industries Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GALAXYSURF",
+      "isin": "INE600K01018",
+      "company_name": "Galaxy Surfactants Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GNFC",
+      "isin": "INE113A01013",
+      "company_name": "Gujarat Narmada Valley Fertilizers and Chemicals Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GOCOLORS",
+      "isin": "INE0BJS01011",
+      "company_name": "Go Fashion (India) Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GODIGIT",
+      "isin": "INE03JT01014",
+      "company_name": "Go Digit General Insurance Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2024-05-23",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GODREJAGRO",
+      "isin": "INE850D01014",
+      "company_name": "Godrej Agrovet Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GPPL",
+      "isin": "INE517F01014",
+      "company_name": "Gujarat Pipavav Port Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GRINFRA",
+      "isin": "INE201P01022",
+      "company_name": "G R Infraprojects Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GSPL",
+      "isin": null,
+      "company_name": "Gujarat State Petronet Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-05-11",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "GUJALKALI",
+      "isin": "INE186A01019",
+      "company_name": "Gujarat Alkalies & Chemicals Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "GUJENERGY",
+      "isin": "INE844O01030",
+      "company_name": "Gujarat Gas Ltd.",
+      "indices": [
+        "NIFTY_MIDCAP_150"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "HAPPSTMNDS",
+      "isin": "INE419U01012",
+      "company_name": "Happiest Minds Technologies Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "HLEGLAS",
+      "isin": "INE461D01028",
+      "company_name": "HLE Glascoat Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "INDGN",
+      "isin": "INE065X01017",
+      "company_name": "Indegene Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2024-05-13",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "INGERRAND",
+      "isin": "INE177A01018",
+      "company_name": "Ingersoll Rand (India) Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "ISEC",
+      "isin": null,
+      "company_name": "ICICI Securities Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-03-20",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "JAMNAAUTO",
+      "isin": "INE039C01032",
+      "company_name": "Jamna Auto Industries Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2024-03-27",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "JBCHEPHARM",
+      "isin": null,
+      "company_name": "J.B. Chemicals & Pharmaceuticals Ltd.",
+      "indices": [
+        "NIFTY_PHARMA",
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-07-16",
+      "daily_bars_available": false
+    },
+    {
+      "symbol": "JSWDULUX",
+      "isin": "INE133A01029",
+      "company_name": "JSW Dulux Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2025-09-30",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "JSWHL",
+      "isin": "INE824G01012",
+      "company_name": "JSW Holdings Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "JUBLPHARMA",
+      "isin": "INE700A01033",
+      "company_name": "Jubilant Pharmova Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "JUSTDIAL",
+      "isin": "INE599M01018",
+      "company_name": "Justdial Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "JYOTHYLAB",
+      "isin": "INE668F01031",
+      "company_name": "Jyothy Labs Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-03-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "KANSAINER",
+      "isin": "INE531A01024",
+      "company_name": "Kansai Nerolac Paints Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "KNRCON",
+      "isin": "INE634I01029",
+      "company_name": "KNR Constructions Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2025-09-29",
+      "daily_bars_available": true
+    },
+    {
+      "symbol": "LATENTVIEW",
+      "isin": "INE0I7C01011",
+      "company_name": "Latent View Analytics Ltd.",
+      "indices": [
+        "NIFTY_SMALLCAP_250"
+      ],
+      "effective_start": "2023-11-10",
+      "effective_end": "2026-09-29",
+      "daily_bars_available": true
+    }
+  ],
+  "survivorship_disclosure": "Point-in-time membership reconstructed from official NSE Indices monthly archives (mcwb/indices_data across 37 months for NIFTY 50, Next 50, Bank, Fin Services, IT) and official NSE Indices semi-annual/ad-hoc replacement press release PDFs across all 10 indices. Still-listed removed members have genuine Upstox 1D OHLCV fetched; delisted/merged historical entities without active Upstox ISIN candles are explicitly disclosed as residual survivorship limitation.",
+  "elapsed_seconds": 29.9
+}

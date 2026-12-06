@@ -171,3 +171,172 @@ class QuantForwardPaperLog(Base):
     ret_5d_excess_nifty_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     ret_5d_net_upstox_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     reconciled_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# =============================================================================
+# Migration v18: Track D — Point-in-Time Universe, Instrument Identity & Intraday Execution Audit
+# =============================================================================
+
+
+class PitInstrumentIdentityHistory(Base):
+    """Effective-dated NSE instrument identity registry reconciling ISINs, renames, series & delistings."""
+
+    __tablename__ = "pit_instrument_identity_history"
+    __table_args__ = (
+        UniqueConstraint(
+            "identity_id",
+            "historical_symbol",
+            "event_type",
+            "effective_from",
+            name="uq_pit_inst_identity_eff",
+        ),
+        Index("ix_pit_inst_hist_sym", "historical_symbol"),
+        Index("ix_pit_inst_cur_sym", "current_symbol"),
+        Index("ix_pit_inst_isin", "isin"),
+    )
+
+    record_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    identity_id: Mapped[str] = mapped_column(String(64), nullable=False)  # Canonical ISIN or deterministic issuer UUID
+    isin: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    current_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    historical_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    company_name: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    series: Mapped[str] = mapped_column(String(16), nullable=False, default="EQ")
+    listing_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    delisting_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    effective_from: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    instrument_eligibility: Mapped[str] = mapped_column(String(40), nullable=False, default="ELIGIBLE_EQUITY")
+    corporate_action_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class PitIndexMembershipHistory(Base):
+    """Effective-dated constituent membership intervals for the exact 10 configured Nifty indices."""
+
+    __tablename__ = "pit_index_membership_history"
+    __table_args__ = (
+        UniqueConstraint(
+            "index_code",
+            "identity_id",
+            "effective_start_date",
+            name="uq_pit_idx_member_interval",
+        ),
+        Index("ix_pit_idx_mem_code_dates", "index_code", "effective_start_date", "effective_end_date"),
+        Index("ix_pit_idx_mem_sym", "symbol"),
+    )
+
+    membership_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    index_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    identity_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    historical_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    isin: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    company_name: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    effective_start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    effective_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)  # NULL = active as of 2026-12-04
+    announcement_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    rebalance_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    change_reason: Mapped[str] = mapped_column(String(64), nullable=False, default="CURRENT_ANCHOR")
+    verification_tier: Mapped[str] = mapped_column(String(48), nullable=False, default="OFFICIAL_REBALANCE_REPLAY")
+    source_document_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class PitIndexSessionReconciliation(Base):
+    """Explicit per-index x per-session historical constituent reconciliation & research eligibility."""
+
+    __tablename__ = "pit_index_session_reconciliation"
+    __table_args__ = (
+        UniqueConstraint("index_code", "trade_date", name="uq_pit_idx_sess_rec"),
+        Index("ix_pit_idx_sess_date", "trade_date"),
+    )
+
+    rec_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    index_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    trade_date: Mapped[date] = mapped_column(Date, nullable=False)
+    expected_constituent_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    resolved_constituent_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    active_with_price_bars_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    historical_removed_members_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    coverage_status: Mapped[str] = mapped_column(String(48), nullable=False)
+    research_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    survivorship_risk_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    source_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+
+class PitIntradayCoverageAudit(Base):
+    """Per-symbol historical 15-minute OHLCV coverage, missing interval, duplicate & 1H aggregation audit."""
+
+    __tablename__ = "pit_intraday_coverage_audit"
+    __table_args__ = (
+        UniqueConstraint("symbol", "interval", name="uq_pit_intraday_cov_sym"),
+        Index("ix_pit_intraday_cov_status", "audit_status"),
+    )
+
+    audit_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    instrument_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    isin: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    interval: Mapped[str] = mapped_column(String(12), nullable=False, default="15m")
+    provider_name: Mapped[str] = mapped_column(String(48), nullable=False, default="UPSTOX_V3_15M")
+    min_session_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    max_session_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    sessions_with_bars: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    expected_sessions_in_window: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_bars: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    expected_bars_in_covered_sessions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    missing_intervals: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicate_candles: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    invalid_ohlc_bars: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    valid_1h_bars_built: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    incomplete_1h_bars_flagged: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    coverage_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    timestamp_convention: Mapped[str] = mapped_column(String(64), nullable=False, default="IST_BAR_START_0915_TO_1515")
+    audit_status: Mapped[str] = mapped_column(String(32), nullable=False, default="NOT_AVAILABLE")
+    source_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class PitIntradayExecutionRun(Base):
+    """Reproducible genuine 15-minute ORB/VWAP execution simulation & daily-vs-15m parity audit run."""
+
+    __tablename__ = "pit_intraday_execution_runs"
+    __table_args__ = (
+        Index("ix_pit_exec_runs_created", "created_at"),
+    )
+
+    run_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    strategy_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    symbols_tested: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sessions_evaluated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_signals: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    filled_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    partial_fills: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unfilled_orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    same_candle_ambiguous_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    gap_through_stop_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    circuit_halt_skips: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    gross_return_mean_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_return_mean_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_cost_drag_bps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    win_rate_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    daily_approx_gross_mean_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    daily_approx_net_mean_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    execution_parity_gap_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fill_precision_label: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="APPROXIMATE_15M_CONSERVATIVE_STOP_FIRST"
+    )
+    config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    summary_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    trades_sample_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

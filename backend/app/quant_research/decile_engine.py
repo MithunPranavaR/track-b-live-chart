@@ -21,7 +21,7 @@ import math
 import statistics
 import subprocess
 from collections import defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -35,11 +35,13 @@ from app.quant_research import (
     QUANT_RESEARCH_VERSION,
 )
 from app.quant_research.models import (
+    PitIndexMembershipHistory,
     QuantDecileResult,
     QuantExperimentRun,
     QuantForwardPaperLog,
     QuantHypothesisRegistry,
 )
+from app.storage.database import CandleRecord
 from app.quant_research.stats_math import (
     assign_cross_sectional_deciles,
     benjamini_hochberg_fdr,
@@ -627,8 +629,16 @@ def run_stock_day_decile_study(
     session: Session,
     *,
     min_history_sessions: int = 200,
+    use_pit_universe: bool = False,
 ) -> dict[str, Any]:
-    """Execute the full ~356k stock-day cross-sectional decile, regime-gate, cost-drag & parity study."""
+    """Execute the full ~356k stock-day cross-sectional decile, regime-gate, cost-drag & parity study.
+
+    When `use_pit_universe=True` (Track D):
+    - Enforces per-session point-in-time constituent membership from `pit_index_membership_history`
+      (excluding stocks BEFORE their verified index inclusion effective_start_date).
+    - Loads genuine Upstox 1D OHLCV bars for historically removed/excluded index members stored in
+      `chart_candles` (`interval='1d'`), including them strictly DURING their historical membership dates!
+    """
     hyp_map = ensure_pre_registered_hypotheses(session)
     cost_matrix = compute_cost_drag_matrix(BURNED_HISTORICAL_CUTOFF)
     rt_cost_upstox_pct = float(cost_matrix["reference_100k_costs"]["UPSTOX"]["round_trip_total_pct"])
@@ -753,6 +763,65 @@ def run_stock_day_decile_study(
         tv = float(row[11]) if row[11] is not None else float(row[5]) * v
         raw_bars_by_sym[sym].append((row[1], o, h, lo, c, v, tv))
         total_stock_days += 1
+
+    # 3b. Track D Point-in-Time Membership Loader & Historically Removed Index Members (from chart_candles 1d)
+    pit_intervals_by_sym: dict[str, list[tuple[date, date | None]]] = defaultdict(list)
+    pit_removed_syms_loaded: set[str] = set()
+    pit_excluded_late_entrant_sdays = 0
+    pit_included_removed_member_sdays = 0
+    if use_pit_universe:
+        pit_rows = session.scalars(select(PitIndexMembershipHistory)).all()
+        isin_to_removed_sym: dict[str, str] = {}
+        for pr in pit_rows:
+            su = pr.symbol.upper()
+            pit_intervals_by_sym[su].append((pr.effective_start_date, pr.effective_end_date))
+            if su not in raw_bars_by_sym and pr.isin:
+                isin_to_removed_sym[pr.isin.upper()] = su
+
+        if isin_to_removed_sym:
+            target_keys = [f"NSE_EQ|{k}" for k in isin_to_removed_sym.keys()]
+            ist_tz = timezone(timedelta(hours=5, minutes=30))
+            rem_rows = session.execute(
+                select(
+                    CandleRecord.instrument_key,
+                    CandleRecord.candle_time,
+                    CandleRecord.open,
+                    CandleRecord.high,
+                    CandleRecord.low,
+                    CandleRecord.close,
+                    CandleRecord.volume,
+                )
+                .where(
+                    CandleRecord.interval == "1d",
+                    CandleRecord.instrument_key.in_(target_keys),
+                )
+                .order_by(CandleRecord.instrument_key.asc(), CandleRecord.candle_time.asc())
+            ).all()
+            seen_rem_sd: set[tuple[str, date]] = set()
+            for ik, ct, ro, rh, rl, rc, rv in rem_rows:
+                isin_k = ik.split("|", 1)[1].upper()
+                rsym = isin_to_removed_sym.get(isin_k)
+                if not rsym:
+                    continue
+                td_r = ct.astimezone(ist_tz).date()
+                if (rsym, td_r) in seen_rem_sd:
+                    continue
+                seen_rem_sd.add((rsym, td_r))
+                rv_i = int(rv or 0)
+                raw_bars_by_sym[rsym].append((td_r, float(ro), float(rh), float(rl), float(rc), rv_i, float(rc) * rv_i))
+                pit_removed_syms_loaded.add(rsym)
+                total_stock_days += 1
+
+    def _is_pit_member_on(sym_u: str, td: date) -> bool:
+        if not use_pit_universe:
+            return True
+        ivs = pit_intervals_by_sym.get(sym_u)
+        if not ivs:
+            return False
+        for s_d, e_d in ivs:
+            if s_d <= td and (e_d is None or td <= e_d):
+                return True
+        return False
 
     # 4. Load delivery records (explicitly audited for historical depth!)
     deliv_by_sym: dict[str, dict[date, float]] = defaultdict(dict)
@@ -982,6 +1051,14 @@ def run_stock_day_decile_study(
             # Store record if at least 1D forward return exists (for cross-sectional testing)
             if fwd_c2c[1] is None:
                 continue
+
+            # Track D Point-in-Time Membership Gate: NEVER include future entrants before official index entry!
+            if use_pit_universe:
+                if not _is_pit_member_on(sym, d):
+                    pit_excluded_late_entrant_sdays += 1
+                    continue
+                if sym in pit_removed_syms_loaded:
+                    pit_included_removed_member_sdays += 1
 
             valid_stock_days += 1
             trend_composite = (
@@ -1523,9 +1600,19 @@ def run_stock_day_decile_study(
             "delivery_sessions_available": len(deliv_dates_sorted),
             "delivery_min_date": deliv_dates_sorted[0].isoformat() if deliv_dates_sorted else None,
             "delivery_max_date": deliv_dates_sorted[-1].isoformat() if deliv_dates_sorted else None,
-            "point_in_time_constituents_available": False,
+            "point_in_time_constituents_available": bool(use_pit_universe),
+            "pit_removed_members_with_bars": len(pit_removed_syms_loaded),
+            "pit_excluded_late_entrant_stock_days": pit_excluded_late_entrant_sdays,
+            "pit_included_removed_member_stock_days": pit_included_removed_member_sdays,
             "india_vix_available": False,
-            "survivorship_bias_warning": "Historical universe uses current 10-index constituents (effective_from IS NULL) — backtest returns carry positive survivorship bias.",
+            "survivorship_bias_warning": (
+                "Point-in-time 10-index membership enforced from official NSE Indices archives + PRs "
+                f"({len(pit_removed_syms_loaded)} removed historical members included, "
+                f"{pit_excluded_late_entrant_sdays:,} future-entrant stock-days excluded; "
+                "residual survivorship remains only for 11 delisted/merged symbols without active Upstox ISIN candles)."
+                if use_pit_universe
+                else "Historical universe uses current 10-index constituents (effective_from IS NULL) — backtest returns carry positive survivorship bias."
+            ),
         },
         "verdict_counts_5d_close_to_close": dict(verdict_counts_5d_c2c),
         "verdict_counts_5d_next_open_to_close": dict(verdict_counts_5d_o2c),
@@ -1535,7 +1622,7 @@ def run_stock_day_decile_study(
     }
 
     exp = QuantExperimentRun(
-        experiment_type="STOCK_DAY_DECILE_STUDY",
+        experiment_type="PIT_UNIVERSE_DECILE_STUDY" if use_pit_universe else "STOCK_DAY_DECILE_STUDY",
         quant_version=QUANT_RESEARCH_VERSION,
         git_commit_hash=git_hash,
         config_hash=cfg_hash,
@@ -1551,8 +1638,13 @@ def run_stock_day_decile_study(
         walk_forward_folds=4,
         holdout_disclosure=(
             "HONEST HOLDOUT POLICY: All historical sessions <= 2026-12-04 are labelled DISCOVERY_BURNED_HOLDOUT "
-            "because the 2026-06-01 split has been repeatedly inspected across v3.0–v3.1 iterations, and historical "
-            "constituents lack point-in-time membership. Only forward signals logged BEFORE outcomes in "
+            "because the 2026-06-01 split has been repeatedly inspected across v3.0–v3.1 iterations"
+            + (
+                "; point-in-time 10-index membership is enforced with explicit 11-symbol delisted residual disclosure. "
+                if use_pit_universe
+                else ", and historical constituents lack point-in-time membership. "
+            )
+            + "Only forward signals logged BEFORE outcomes in "
             "`quant_forward_paper_log` (> 2026-12-04) qualify as clean out-of-sample verification."
         ),
         cost_profile_json=json.dumps(cost_matrix["reference_100k_costs"]),

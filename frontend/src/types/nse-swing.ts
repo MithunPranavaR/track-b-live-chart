@@ -1274,3 +1274,128 @@ export interface IntelClassificationV32Audit {
     audit_bucket: string;
   }>;
 }
+
+// Track D — Point-in-Time 10-Index Universe, Instrument Master, Genuine 15m Coverage & ORB/VWAP Execution Parity
+export interface QuantTrackDIntegrityResponse {
+  pit_universe: {
+    window_start?: string;
+    window_end?: string;
+    total_trading_sessions?: number;
+    indices_configured?: number;
+    total_membership_intervals_persisted?: number;
+    total_session_reconciliation_rows?: number;
+    official_rebalance_prs_parsed?: number;
+    direct_monthly_files_parsed?: number;
+    historical_removed_members_discovered?: number;
+    removed_member_daily_bars_audit?: {
+      attempted_with_isin: number;
+      fetched_ok: number;
+      delisted_or_unavailable: number;
+      bars_inserted: number;
+    };
+    by_index?: Record<string, {
+      display_name: string;
+      expected_constituents: number;
+      sessions_reconciled: number;
+      min_resolved_count: number;
+      max_resolved_count: number;
+      unique_historical_identities: number;
+      removed_historical_identities: number;
+      official_rebalance_prs_applied: number;
+      direct_monthly_snapshots: number;
+      monthly_cross_validation?: {
+        months_verified: number;
+        pre_reconcile_concordance_pct: number;
+      } | null;
+      session_status_counts: Record<string, number>;
+    }>;
+    survivorship_disclosure?: string;
+  };
+  instrument_identity_audit: {
+    persisted_identity_rows?: number;
+    universe_501_reconciled?: number;
+    universe_eq_series?: number;
+    universe_be_series?: number;
+    universe_rr_reit_excluded?: string[];
+    universe_renames_matched_count?: number;
+    sources?: Record<string, { url: string; status: number; rows: number; sha256: string }>;
+  };
+  intraday_15m_summary: {
+    provider_name?: string;
+    timestamp_convention?: string;
+    one_hour_aggregation_convention?: string;
+    symbols_with_15m_bars?: number;
+    liquid_core_ge_200_sessions?: number;
+    total_15m_bars_persisted?: number;
+    min_15m_date?: string | null;
+    max_15m_date?: string | null;
+    missing_15m_intervals_in_covered_sessions?: number;
+    duplicate_15m_candles_in_db?: number;
+    invalid_ohlc_bars_in_db?: number;
+    valid_complete_1h_bars_built?: number;
+    incomplete_1h_bars_flagged?: number;
+    status_counts?: Record<string, number>;
+    provider_limitations?: Record<string, any>;
+  };
+  orb_vwap_parity: {
+    run_id?: string;
+    summary?: {
+      strategy_name: string;
+      window: string;
+      symbols_tested: number;
+      sessions_evaluated: number;
+      total_signals: number;
+      filled_trades: number;
+      partial_fills: number;
+      unfilled_orders: number;
+      circuit_halt_skips: number;
+      same_candle_ambiguous_count: number;
+      same_candle_ambiguous_pct: number;
+      gap_through_stop_count: number;
+      gross_return_mean_pct: number;
+      net_return_mean_pct: number;
+      avg_statutory_cost_bps: number;
+      win_rate_pct: number;
+      profit_factor: number | null;
+      max_drawdown_pct: number;
+      daily_approx_gross_mean_pct: number;
+      daily_approx_net_mean_pct: number;
+      execution_parity_gap_pct: number;
+      parity_interpretation: string;
+      fill_precision_label: string;
+      exit_reason_counts: Record<string, number>;
+    };
+    sample_trades?: Array<Record<string, any>>;
+  };
+  corporate_action_audit: {
+    total_corporate_action_events_in_window?: number;
+    counts_by_event_type?: Record<string, number>;
+    splits_and_bonuses_continuous_count?: number;
+    splits_and_bonuses_tested_count?: number;
+    price_series_storage_audit?: Record<string, any>;
+    verified_examples?: Array<Record<string, any>>;
+  };
+  pit_backtest_comparison: {
+    before_experiment_id: string | null;
+    after_experiment_id: string | null;
+    before_data_depth?: Record<string, any> | null;
+    after_data_depth?: Record<string, any> | null;
+    rows: Array<{
+      hypothesis_code: string;
+      factor_name: string;
+      before_stock_days: number;
+      after_stock_days: number;
+      before_d10_minus_d1_pct: number | null;
+      after_d10_minus_d1_pct: number | null;
+      delta_spread_pct: number;
+      before_nw_t: number | null;
+      after_nw_t: number | null;
+      before_fdr_q: number | null;
+      after_fdr_q: number | null;
+      before_ex_nifty_net_pct: number | null;
+      after_ex_nifty_net_pct: number | null;
+      before_verdict: string;
+      after_verdict: string;
+    }>;
+  };
+}

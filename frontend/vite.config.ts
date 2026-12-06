@@ -15,17 +15,20 @@ logger.error = (msg, options) => {
   originalError(msg, options);
 };
 
+const API_TARGET = process.env.VITE_API_TARGET || 'http://127.0.0.1:8000';
+const WS_TARGET = API_TARGET.replace(/^http/, 'ws');
+
 export default defineConfig({
   customLogger: logger,
   plugins: [react()],
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: API_TARGET,
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://127.0.0.1:8000',
+        target: WS_TARGET,
         ws: true,
         changeOrigin: true,
       },

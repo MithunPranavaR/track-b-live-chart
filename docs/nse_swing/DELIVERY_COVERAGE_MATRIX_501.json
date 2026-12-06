@@ -13,6 +13,29 @@
   "constituents_complete_ge_98pct": 464,
   "constituents_partial_gaps": 34,
   "constituents_non_equity_or_no_bars": 3,
+  "non_equity_or_no_bars_accounting": [
+    {
+      "symbol": "BAGMANE",
+      "series": "RR",
+      "security_type": "REIT_NON_EQUITY",
+      "terminal_status": "EXCLUDED_NON_EQUITY_REIT",
+      "reason": "NSE RR-series Real Estate Investment Trust (non-equity; 0 cash-equity delivery rows by exchange rule)."
+    },
+    {
+      "symbol": "BIRET",
+      "series": "RR",
+      "security_type": "REIT_NON_EQUITY",
+      "terminal_status": "EXCLUDED_NON_EQUITY_REIT",
+      "reason": "NSE RR-series Real Estate Investment Trust (non-equity; 0 cash-equity delivery rows by exchange rule)."
+    },
+    {
+      "symbol": "EMBASSY",
+      "series": "RR",
+      "security_type": "REIT_NON_EQUITY",
+      "terminal_status": "EXCLUDED_NON_EQUITY_REIT",
+      "reason": "NSE RR-series Real Estate Investment Trust (non-equity; 0 cash-equity delivery rows by exchange rule)."
+    }
+  ],
   "survivorship_limitation": "Delivery history is backfilled for the current 501-stock 10-index union (nse_swing_index_constituents lacks historical effective_from/effective_to dates). Stocks added to indices after 2023 carry constituent survivorship bias until Track D point-in-time membership is implemented.",
   "independent_verification_passed": 10,
   "independent_verification_total": 10,

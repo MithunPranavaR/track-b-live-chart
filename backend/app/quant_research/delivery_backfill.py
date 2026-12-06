@@ -636,6 +636,17 @@ def build_501_delivery_coverage_matrix_and_verify(
         "constituents_complete_ge_98pct": full_cov_98,
         "constituents_partial_gaps": partial_cov,
         "constituents_non_equity_or_no_bars": zero_cov_non_eq,
+        "non_equity_or_no_bars_accounting": [
+            {
+                "symbol": r["symbol"],
+                "series": r["series"],
+                "security_type": r["security_type"],
+                "terminal_status": "EXCLUDED_NON_EQUITY_REIT" if r["series"] == "RR" else "EXCLUDED_NO_DAILY_BARS",
+                "reason": "NSE RR-series Real Estate Investment Trust (non-equity; 0 cash-equity delivery rows by exchange rule)." if r["series"] == "RR" else "No daily equity OHLCV bars available.",
+            }
+            for r in rows_501
+            if r["status"] == "NON_EQUITY_OR_NO_BARS"
+        ],
         "survivorship_limitation": (
             "Delivery history is backfilled for the current 501-stock 10-index union (nse_swing_index_constituents "
             "lacks historical effective_from/effective_to dates). Stocks added to indices after 2023 carry "

@@ -66,7 +66,11 @@ def _cached_json(
 def _latest_experiment(session: Any) -> QuantExperimentRun | None:
     return session.scalar(
         select(QuantExperimentRun)
-        .where(QuantExperimentRun.experiment_type == "STOCK_DAY_DECILE_STUDY")
+        .where(
+            QuantExperimentRun.experiment_type.in_(
+                ["STOCK_DAY_DECILE_STUDY", "PIT_UNIVERSE_DECILE_STUDY"]
+            )
+        )
         .order_by(desc(QuantExperimentRun.created_at))
         .limit(1)
     )
@@ -589,6 +593,97 @@ def get_quant_lab_delivery_features(
         response,
         key=f"quant_lab:delivery_features:{sym_u}:{as_of_date.isoformat() if as_of_date else 'latest'}",
         tags=["quant_lab", "delivery"],
+        ttl_seconds=300,
+        builder=_build,
+    )
+
+
+@router.get("/track-d-integrity")
+def get_quant_lab_track_d_integrity(request: Request, response: Response) -> Any:
+    """Serve Track D Point-in-Time 10-Index Coverage, Instrument Identity Master, 15m Coverage,
+    ORB/VWAP Execution Parity, Corporate-Action Audit & Before-vs-After PIT Backtest Comparison."""
+    docs_dir = Path(__file__).resolve().parents[3] / "docs" / "nse_swing"
+
+    def _load_json(fname: str) -> dict[str, Any] | None:
+        p = docs_dir / fname
+        if not p.exists():
+            return None
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+
+    def _build() -> dict[str, Any]:
+        pit_mat = _load_json("PIT_CONSTITUENT_COVERAGE_MATRIX.json") or {}
+        inst_aud = _load_json("INSTRUMENT_IDENTITY_MAPPING_AUDIT.json") or {}
+        intraday_mat = _load_json("INTRADAY_15M_COVERAGE_MATRIX.json") or {}
+        orb_parity = _load_json("ORB_VWAP_EXECUTION_PARITY_REPORT.json") or {}
+        ca_audit = _load_json("TRACK_D_CORPORATE_ACTION_ADJUSTMENT_AUDIT.json") or {}
+
+        with SessionLocal() as s:
+            # Build Before (latest non-PIT Exp) vs After (latest PIT Exp) 5D NextOpen->Close comparison across all 22 hypotheses!
+            exps = s.scalars(select(QuantExperimentRun).order_by(asc(QuantExperimentRun.created_at))).all()
+            non_pit_exp = next((e for e in reversed(exps) if e.experiment_type == "STOCK_DAY_DECILE_STUDY"), None)
+            pit_exp = next((e for e in reversed(exps) if e.experiment_type == "PIT_UNIVERSE_DECILE_STUDY"), None)
+
+            pit_comparison: list[dict[str, Any]] = []
+            if non_pit_exp and pit_exp:
+                def _load_5d_map(eid: str) -> dict[str, QuantDecileResult]:
+                    return {
+                        r.hypothesis_code: r
+                        for r in s.scalars(
+                            select(QuantDecileResult).where(
+                                QuantDecileResult.experiment_id == eid,
+                                QuantDecileResult.horizon_days == 5,
+                                QuantDecileResult.entry_basis == "NEXT_OPEN_TO_CLOSE",
+                            )
+                        ).all()
+                    }
+
+                b_map = _load_5d_map(non_pit_exp.experiment_id)
+                a_map = _load_5d_map(pit_exp.experiment_id)
+                for code in sorted(set(b_map.keys()) & set(a_map.keys())):
+                    br = b_map[code]
+                    ar = a_map[code]
+                    pit_comparison.append({
+                        "hypothesis_code": code,
+                        "factor_name": ar.factor_name,
+                        "before_stock_days": br.sample_stock_days,
+                        "after_stock_days": ar.sample_stock_days,
+                        "before_d10_minus_d1_pct": br.d10_minus_d1_gross_pct,
+                        "after_d10_minus_d1_pct": ar.d10_minus_d1_gross_pct,
+                        "delta_spread_pct": round((ar.d10_minus_d1_gross_pct or 0.0) - (br.d10_minus_d1_gross_pct or 0.0), 4),
+                        "before_nw_t": br.newey_west_t_stat,
+                        "after_nw_t": ar.newey_west_t_stat,
+                        "before_fdr_q": br.fdr_q_value,
+                        "after_fdr_q": ar.fdr_q_value,
+                        "before_ex_nifty_net_pct": br.d10_excess_nifty_net_pct,
+                        "after_ex_nifty_net_pct": ar.d10_excess_nifty_net_pct,
+                        "before_verdict": br.verdict,
+                        "after_verdict": ar.verdict,
+                    })
+
+            return {
+                "pit_universe": pit_mat,
+                "instrument_identity_audit": inst_aud,
+                "intraday_15m_summary": {k: v for k, v in intraday_mat.items() if k != "rows"},
+                "intraday_15m_top_rows": (intraday_mat.get("rows") or [])[:30],
+                "orb_vwap_parity": orb_parity,
+                "corporate_action_audit": ca_audit,
+                "pit_backtest_comparison": {
+                    "before_experiment_id": non_pit_exp.experiment_id if non_pit_exp else None,
+                    "after_experiment_id": pit_exp.experiment_id if pit_exp else None,
+                    "before_data_depth": (json.loads(non_pit_exp.summary_json or "{}").get("data_depth_audit") if non_pit_exp else None),
+                    "after_data_depth": (json.loads(pit_exp.summary_json or "{}").get("data_depth_audit") if pit_exp else None),
+                    "rows": pit_comparison,
+                },
+            }
+
+    return _cached_json(
+        request,
+        response,
+        key="quant_lab:track_d_integrity",
+        tags=["quant_lab", "track_d"],
         ttl_seconds=300,
         builder=_build,
     )

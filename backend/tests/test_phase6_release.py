@@ -780,7 +780,7 @@ def test_phase6_resilience_token_bucket_retry_breaker_and_encrypted_backup_resto
     print(f"\n[Phase 6 Backup/Restore Drill] passed={drill['drill_passed']} elapsed={drill['elapsed_seconds']}s tamper_caught={drill['tamper_detection_verified']} schema_v={drill['restored_ledger']['max_schema_version']}")
     assert drill["drill_passed"] is True
     assert drill["tamper_detection_verified"] is True
-    assert drill["restored_ledger"]["max_schema_version"] == 17
+    assert drill["restored_ledger"]["max_schema_version"] == 18
     assert drill["restored_ledger"]["table_counts"]["trading_paper_positions"] == 1
     assert drill["restored_ledger"]["table_counts"]["trading_paper_fills"] == 1
     assert drill["restored_ledger"]["table_counts"]["platform_audit_events"] == 1

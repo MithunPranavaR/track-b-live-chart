@@ -1,0 +1,1017 @@
+{
+  "generated_at_utc": "2026-12-06T18:22:36.261858+00:00",
+  "sources": {
+    "NSE_EQUITY_L": {
+      "url": "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+      "status": 200,
+      "rows": 2641,
+      "sha256": "3dd29ba7fafb2d83"
+    },
+    "NSE_SYMBOLCHANGE": {
+      "url": "https://nsearchives.nseindia.com/content/equities/symbolchange.csv",
+      "status": 200,
+      "rows": 1077,
+      "sha256": "6689cfb7cb40a430"
+    },
+    "NSE_DELISTED": {
+      "url": "https://nsearchives.nseindia.com/content/equities/delisted.csv",
+      "status": 200,
+      "rows": 328,
+      "sha256": "3ea822d7289b4ebe"
+    }
+  },
+  "persisted_identity_rows": 931,
+  "universe_501_reconciled": 501,
+  "universe_eq_series": 495,
+  "universe_be_series": 3,
+  "universe_rr_reit_excluded": [
+    "BAGMANE",
+    "BIRET",
+    "EMBASSY"
+  ],
+  "universe_renames_matched_count": 140,
+  "universe_renames_matched": [
+    {
+      "old_symbol": "IIFLWAM",
+      "new_symbol": "360ONE",
+      "isin": "INE466L01038",
+      "effective_date": "2023-01-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CENTURYTEX",
+      "new_symbol": "ABREL",
+      "isin": "INE055A01016",
+      "effective_date": "2024-10-10",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AMIORG",
+      "new_symbol": "ACUTAAS",
+      "isin": "INE00FF01025",
+      "effective_date": "2025-06-02",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ADANITRANS",
+      "new_symbol": "ADANIENSOL",
+      "isin": "INE931S01010",
+      "effective_date": "2023-08-24",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ADANIEXPO",
+      "new_symbol": "ADANIENT",
+      "isin": "INE423A01024",
+      "effective_date": "2006-09-20",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MUNDRAPORT",
+      "new_symbol": "ADANIPORTS",
+      "isin": "INE742F01042",
+      "effective_date": "2012-01-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AEGISCHEM",
+      "new_symbol": "AEGISLOG",
+      "isin": "INE208C01025",
+      "effective_date": "2024-06-07",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "GUJAMBCEM",
+      "new_symbol": "AMBUJACEM",
+      "isin": "INE079A01024",
+      "effective_date": "2007-07-24",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ANGELBRKG",
+      "new_symbol": "ANGELONE",
+      "isin": "INE732I01021",
+      "effective_date": "2021-11-11",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AMARAJABAT",
+      "new_symbol": "ARE&M",
+      "isin": "INE885A01032",
+      "effective_date": "2023-10-27",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ADANIGAS",
+      "new_symbol": "ATGL",
+      "isin": "INE399L01023",
+      "effective_date": "2021-01-13",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ATULPROD",
+      "new_symbol": "ATUL",
+      "isin": "INE100A01010",
+      "effective_date": "2005-03-10",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "UTIBANK",
+      "new_symbol": "AXISBANK",
+      "isin": "INE238A01034",
+      "effective_date": "2007-08-16",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "BAJAJAUTO",
+      "new_symbol": "BAJAJHLDNG",
+      "isin": "INE118A01012",
+      "effective_date": "2008-03-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "BAJAUTOFIN",
+      "new_symbol": "BAJFINANCE",
+      "isin": "INE296A01032",
+      "effective_date": "2010-09-29",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AVAYAGCL",
+      "new_symbol": "BBOX",
+      "isin": "INE676A01027",
+      "effective_date": "2010-06-08",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AGCNET",
+      "new_symbol": "BBOX",
+      "isin": "INE676A01027",
+      "effective_date": "2021-12-03",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATATELECM",
+      "new_symbol": "BBOX",
+      "isin": "INE676A01027",
+      "effective_date": "2004-11-01",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "BHARTI",
+      "new_symbol": "BHARTIARTL",
+      "isin": "INE397D01024",
+      "effective_date": "2006-06-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "LIST000857",
+      "new_symbol": "BHARTIHEXA",
+      "isin": "INE343G01021",
+      "effective_date": "2024-04-08",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MICO",
+      "new_symbol": "BOSCHLTD",
+      "isin": "INE323A01026",
+      "effective_date": "2008-02-28",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "KPIT",
+      "new_symbol": "BSOFT",
+      "isin": "INE836A01035",
+      "effective_date": "2019-02-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ITDCEM",
+      "new_symbol": "CEMPRO",
+      "isin": "INE686A01026",
+      "effective_date": "2025-09-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TRAFALHSE",
+      "new_symbol": "CEMPRO",
+      "isin": "INE686A01026",
+      "effective_date": "2005-08-16",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MMFSL",
+      "new_symbol": "CGCL",
+      "isin": "INE180C01042",
+      "effective_date": "2013-08-05",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CROMPGREAV",
+      "new_symbol": "CGPOWER",
+      "isin": "INE067A01029",
+      "effective_date": "2017-03-08",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MADRASREFN",
+      "new_symbol": "CHENNPETRO",
+      "isin": "INE178A01016",
+      "effective_date": "2000-08-09",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CHOLADBS",
+      "new_symbol": "CHOLAFIN",
+      "isin": "INE121A01024",
+      "effective_date": "2010-06-22",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CHOLAINV",
+      "new_symbol": "CHOLAFIN",
+      "isin": "INE121A01024",
+      "effective_date": "2006-06-01",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TIFIN",
+      "new_symbol": "CHOLAHLDNG",
+      "isin": "INE149A01033",
+      "effective_date": "2019-04-09",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MAHINDCIE",
+      "new_symbol": "CIEINDIA",
+      "isin": "INE536H01010",
+      "effective_date": "2023-06-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MAHINDFORG",
+      "new_symbol": "CIEINDIA",
+      "isin": "INE536H01010",
+      "effective_date": "2013-12-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "NIITTECH",
+      "new_symbol": "COFORGE",
+      "isin": "INE591G01025",
+      "effective_date": "2020-08-20",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SUVENPHAR",
+      "new_symbol": "COHANCE",
+      "isin": "INE03QK01018",
+      "effective_date": "2025-05-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "COROMNFERT",
+      "new_symbol": "COROMANDEL",
+      "isin": "INE169A01031",
+      "effective_date": "2009-10-12",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "KIRLOSKCUM",
+      "new_symbol": "CUMMINSIND",
+      "isin": "INE298A01020",
+      "effective_date": "2005-06-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "INFOTECENT",
+      "new_symbol": "CYIENT",
+      "isin": "INE136B01020",
+      "effective_date": "2014-05-22",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ELECONENGG",
+      "new_symbol": "ELECON",
+      "isin": "INE205B01031",
+      "effective_date": "2006-09-29",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ZOMATO",
+      "new_symbol": "ETERNAL",
+      "isin": "INE758T01015",
+      "effective_date": "2025-04-09",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CHLORIDIND",
+      "new_symbol": "EXIDEIND",
+      "isin": "INE302A01020",
+      "effective_date": "2005-09-12",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "BAJAJTEMPO",
+      "new_symbol": "FORCEMOT",
+      "isin": "INE451A01017",
+      "effective_date": "2019-08-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "INDSHAVING",
+      "new_symbol": "GILLETTE",
+      "isin": "INE322A01010",
+      "effective_date": "2006-04-04",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "GMRINFRA",
+      "new_symbol": "GMRAIRPORT",
+      "isin": "INE776C01039",
+      "effective_date": "2024-12-11",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CARBEVFLOW",
+      "new_symbol": "GRAPHITE",
+      "isin": "INE371A01025",
+      "effective_date": "2003-01-13",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "GECALSTHOM",
+      "new_symbol": "GVT&D",
+      "isin": "INE200A01026",
+      "effective_date": "2008-06-30",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ALSTOMT&D",
+      "new_symbol": "GVT&D",
+      "isin": "INE200A01026",
+      "effective_date": "2016-09-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AREVA",
+      "new_symbol": "GVT&D",
+      "isin": "INE200A01026",
+      "effective_date": "2008-07-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "AREVAT&D",
+      "new_symbol": "GVT&D",
+      "isin": "INE200A01026",
+      "effective_date": "2012-03-12",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "GET&D",
+      "new_symbol": "GVT&D",
+      "isin": "INE200A01026",
+      "effective_date": "2024-11-05",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HBLPOWER",
+      "new_symbol": "HBLENGINE",
+      "isin": "INE292B01021",
+      "effective_date": "2024-12-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HEG",
+      "new_symbol": "HEGAM",
+      "isin": "INE545A01024",
+      "effective_date": "2026-09-22",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HEROHONDA",
+      "new_symbol": "HEROMOTOCO",
+      "isin": "INE158A01026",
+      "effective_date": "2011-08-08",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HINDALC0",
+      "new_symbol": "HINDALCO",
+      "isin": "INE038A01020",
+      "effective_date": "2007-08-27",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HINDLEVER",
+      "new_symbol": "HINDUNILVR",
+      "isin": "INE030A01027",
+      "effective_date": "2007-07-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATAHONEY",
+      "new_symbol": "HONAUT",
+      "isin": "INE671A01010",
+      "effective_date": "2005-03-24",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HCIL",
+      "new_symbol": "HSCL",
+      "isin": "INE019C01026",
+      "effective_date": "2016-08-16",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HIMADCHEM",
+      "new_symbol": "HSCL",
+      "isin": "INE019C01026",
+      "effective_date": "2007-03-02",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ICICIPRULI",
+      "new_symbol": "ICICILIFE",
+      "isin": "INE726G01019",
+      "effective_date": "2026-10-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "IDFCBANK",
+      "new_symbol": "IDFCFIRSTB",
+      "isin": "INE092T01019",
+      "effective_date": "2019-01-16",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "IDFC",
+      "new_symbol": "IDFCFIRSTB",
+      "isin": "INE092T01019",
+      "effective_date": "VERIFIED_BHAVDATA_ALIAS",
+      "source": "VERIFIED_NSE_BHAVDATA_ALIAS"
+    },
+    {
+      "old_symbol": "INDIAINFO",
+      "new_symbol": "IIFL",
+      "isin": "INE530B01024",
+      "effective_date": "2014-03-13",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "INFRATEL",
+      "new_symbol": "INDUSTOWER",
+      "isin": "INE121J01017",
+      "effective_date": "2020-12-18",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "INFOSYSTCH",
+      "new_symbol": "INFY",
+      "isin": "INE009A01021",
+      "effective_date": "2011-06-29",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "JBMAUTOCOM",
+      "new_symbol": "JBMA",
+      "isin": "INE927D01051",
+      "effective_date": "2006-01-04",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SAWPIPES",
+      "new_symbol": "JINDALSAW",
+      "isin": "INE324A01032",
+      "effective_date": "2005-02-18",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "JPHYDRO",
+      "new_symbol": "JPPOWER",
+      "isin": "INE351F01018",
+      "effective_date": "2010-01-08",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "JSTAINLESS",
+      "new_symbol": "JSL",
+      "isin": "INE220G01021",
+      "effective_date": "2008-10-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "JSLHISAR",
+      "new_symbol": "JSL",
+      "isin": "INE220G01021",
+      "effective_date": "VERIFIED_BHAVDATA_ALIAS",
+      "source": "VERIFIED_NSE_BHAVDATA_ALIAS"
+    },
+    {
+      "old_symbol": "JSWSTL",
+      "new_symbol": "JSWSTEEL",
+      "isin": "INE019A01038",
+      "effective_date": "2005-09-16",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CEBBCO",
+      "new_symbol": "JWL",
+      "isin": "INE209L01016",
+      "effective_date": "2022-06-20",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "KOTAKMAH",
+      "new_symbol": "KOTAKBANK",
+      "isin": "INE237A01036",
+      "effective_date": "2003-04-21",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "KALPATPOWR",
+      "new_symbol": "KPIL",
+      "isin": "INE220B01022",
+      "effective_date": "2023-06-06",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "KSBPUMPS",
+      "new_symbol": "KSB",
+      "isin": "INE999A01023",
+      "effective_date": "2018-10-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "IOL",
+      "new_symbol": "LINDEINDIA",
+      "isin": "INE473A01011",
+      "effective_date": "2005-03-10",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "BOC",
+      "new_symbol": "LINDEINDIA",
+      "isin": "INE473A01011",
+      "effective_date": "2013-04-10",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "L&TFH",
+      "new_symbol": "LTF",
+      "isin": "INE498L01015",
+      "effective_date": "2024-04-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "DAAWAT",
+      "new_symbol": "LTFOODS",
+      "isin": "INE818H01020",
+      "effective_date": "2023-11-06",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "LTI",
+      "new_symbol": "LTM",
+      "isin": "INE214T01019",
+      "effective_date": "2022-12-05",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "LTIM",
+      "new_symbol": "LTM",
+      "isin": "INE214T01019",
+      "effective_date": "2026-02-27",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MINDTREE",
+      "new_symbol": "LTM",
+      "isin": "INE214T01019",
+      "effective_date": "VERIFIED_BHAVDATA_ALIAS",
+      "source": "VERIFIED_NSE_BHAVDATA_ALIAS"
+    },
+    {
+      "old_symbol": "MARICOIND",
+      "new_symbol": "MARICO",
+      "isin": "INE196A01026",
+      "effective_date": "2005-06-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MAX",
+      "new_symbol": "MFSL",
+      "isin": "INE180A01020",
+      "effective_date": "2016-02-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MAXINDIA",
+      "new_symbol": "MFSL",
+      "isin": "INE180A01020",
+      "effective_date": "VERIFIED_BHAVDATA_ALIAS",
+      "source": "VERIFIED_NSE_BHAVDATA_ALIAS"
+    },
+    {
+      "old_symbol": "MOTHERSUMI",
+      "new_symbol": "MOTHERSON",
+      "isin": "INE775A01035",
+      "effective_date": "2022-06-09",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MPHASISBFL",
+      "new_symbol": "MPHASIS",
+      "isin": "INE356A01018",
+      "effective_date": "2006-12-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "BFLSOFTWAR",
+      "new_symbol": "MPHASIS",
+      "isin": "INE356A01018",
+      "effective_date": "2004-06-15",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "RNAM",
+      "new_symbol": "NAM-INDIA",
+      "isin": "INE298J01013",
+      "effective_date": "2020-01-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "NAVBARFERO",
+      "new_symbol": "NAVA",
+      "isin": "INE725A01030",
+      "effective_date": "2006-07-31",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "NBVENTURES",
+      "new_symbol": "NAVA",
+      "isin": "INE725A01030",
+      "effective_date": "2022-07-29",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "NAGARCONST",
+      "new_symbol": "NCC",
+      "isin": "INE868B01028",
+      "effective_date": "2011-03-15",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "NEYVELILIG",
+      "new_symbol": "NLCINDIA",
+      "isin": "INE589A01014",
+      "effective_date": "2016-08-04",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "OBEROIREAL",
+      "new_symbol": "OBEROIRLTY",
+      "isin": "INE093I01010",
+      "effective_date": "2010-12-10",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "I-FLEX",
+      "new_symbol": "OFSS",
+      "isin": "INE881D01027",
+      "effective_date": "2008-09-18",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "GOLDTELE",
+      "new_symbol": "OLECTRA",
+      "isin": "INE260D01016",
+      "effective_date": "2008-02-29",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "GOLDINFRA",
+      "new_symbol": "OLECTRA",
+      "isin": "INE260D01016",
+      "effective_date": "2018-07-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "PIRHEALTH",
+      "new_symbol": "PIRAMALFIN",
+      "isin": "INE202B01038",
+      "effective_date": "2012-09-21",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "NICOLASPIR",
+      "new_symbol": "PIRAMALFIN",
+      "isin": "INE202B01038",
+      "effective_date": "2008-06-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "PEL",
+      "new_symbol": "PIRAMALFIN",
+      "isin": "INE202B01038",
+      "effective_date": "VERIFIED_BHAVDATA_ALIAS",
+      "source": "VERIFIED_NSE_BHAVDATA_ALIAS"
+    },
+    {
+      "old_symbol": "MAGMA",
+      "new_symbol": "POONAWALLA",
+      "isin": "INE511C01022",
+      "effective_date": "2021-08-05",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ADI",
+      "new_symbol": "PRIVISCL",
+      "isin": "INE959A01019",
+      "effective_date": "2017-01-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "FAIRCHEM",
+      "new_symbol": "PRIVISCL",
+      "isin": "INE959A01019",
+      "effective_date": "2020-10-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "PVR",
+      "new_symbol": "PVRINOX",
+      "isin": "INE191H01014",
+      "effective_date": "2023-05-12",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MADRASCEM",
+      "new_symbol": "RAMCOCEM",
+      "isin": "INE331A01037",
+      "effective_date": "2013-09-30",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ORIENTREF",
+      "new_symbol": "RHIM",
+      "isin": "INE743M01012",
+      "effective_date": "2021-07-22",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "IBULHSGFIN",
+      "new_symbol": "SAMMAANCAP",
+      "isin": "INE148I01020",
+      "effective_date": "2024-07-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "FAGPRECISN",
+      "new_symbol": "SCHAEFFLER",
+      "isin": "INE513A01022",
+      "effective_date": "2001-08-20",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "FAGBEARING",
+      "new_symbol": "SCHAEFFLER",
+      "isin": "INE513A01022",
+      "effective_date": "2017-08-01",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SRTRANSFIN",
+      "new_symbol": "SHRIRAMFIN",
+      "isin": "INE721A01047",
+      "effective_date": "2022-12-20",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SOLAREX",
+      "new_symbol": "SOLARINDS",
+      "isin": "INE343H01029",
+      "effective_date": "2009-04-13",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "STRTECH",
+      "new_symbol": "STLTECH",
+      "isin": "INE089C01029",
+      "effective_date": "2020-10-29",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "STROPTICAL",
+      "new_symbol": "STLTECH",
+      "isin": "INE089C01029",
+      "effective_date": "2007-12-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SWANENERGY",
+      "new_symbol": "SWANCORP",
+      "isin": "INE665A01038",
+      "effective_date": "2025-09-04",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TRIL",
+      "new_symbol": "TARIL",
+      "isin": "INE763I01026",
+      "effective_date": "2024-08-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "VSNL",
+      "new_symbol": "TATACOMM",
+      "isin": "INE151A01013",
+      "effective_date": "2008-02-25",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATAGLOBAL",
+      "new_symbol": "TATACONSUM",
+      "isin": "INE192A01025",
+      "effective_date": "2020-02-27",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATATEA",
+      "new_symbol": "TATACONSUM",
+      "isin": "INE192A01025",
+      "effective_date": "2010-07-21",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "INVESTCORP",
+      "new_symbol": "TATAINVEST",
+      "isin": "INE672A01026",
+      "effective_date": "2005-07-07",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TISCO",
+      "new_symbol": "TATASTEEL",
+      "isin": "INE081A01020",
+      "effective_date": "2005-10-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATATIMKEN",
+      "new_symbol": "TIMKEN",
+      "isin": "INE325A01013",
+      "effective_date": "2007-02-06",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TWL",
+      "new_symbol": "TITAGARH",
+      "isin": "INE615H01020",
+      "effective_date": "2023-06-19",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TELCO",
+      "new_symbol": "TMPV",
+      "isin": "INE155A01022",
+      "effective_date": "2003-12-26",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATAMOTORS",
+      "new_symbol": "TMPV",
+      "isin": "INE155A01022",
+      "effective_date": "2025-10-24",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "LAKME",
+      "new_symbol": "TRENT",
+      "isin": "INE849A01020",
+      "effective_date": "2004-06-07",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ABSHEKINDS",
+      "new_symbol": "TRIDENT",
+      "isin": "INE064C01022",
+      "effective_date": "2011-05-03",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "HUGHESTELE",
+      "new_symbol": "TTML",
+      "isin": "INE517B01013",
+      "effective_date": "2003-06-25",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TATATELSER",
+      "new_symbol": "TTML",
+      "isin": "INE517B01013",
+      "effective_date": "2005-01-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "TVS-SUZUKI",
+      "new_symbol": "TVSMOTOR",
+      "isin": "INE494B01023",
+      "effective_date": "2001-12-03",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MCDOWELL-N",
+      "new_symbol": "UNITDSPR",
+      "isin": "INE854D01024",
+      "effective_date": "2024-06-07",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MINDAIND",
+      "new_symbol": "UNOMINDA",
+      "isin": "INE405E01023",
+      "effective_date": "2022-08-05",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "UNIPHOS",
+      "new_symbol": "UPL",
+      "isin": "INE628A01036",
+      "effective_date": "2013-10-23",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "USHABEL",
+      "new_symbol": "USHAMART",
+      "isin": "INE228A01035",
+      "effective_date": "2004-10-20",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SSLT",
+      "new_symbol": "VEDL",
+      "isin": "INE205A01025",
+      "effective_date": "2015-05-07",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "SESAGOA",
+      "new_symbol": "VEDL",
+      "isin": "INE205A01025",
+      "effective_date": "2013-10-04",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "VPL",
+      "new_symbol": "VEDPOWER",
+      "isin": "INE694L01019",
+      "effective_date": "2026-06-11",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "MAHAVIRSPG",
+      "new_symbol": "VTL",
+      "isin": "INE825A01020",
+      "effective_date": "2006-10-11",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "WELGUJ",
+      "new_symbol": "WELCORP",
+      "isin": "INE191B01025",
+      "effective_date": "2010-05-17",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "WELSPUNIND",
+      "new_symbol": "WELSPUNLIV",
+      "isin": "INE192B01031",
+      "effective_date": "2023-12-14",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "ZEETELE",
+      "new_symbol": "ZEEL",
+      "isin": "INE256A01028",
+      "effective_date": "2007-02-28",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "FUJITSICIM",
+      "new_symbol": "ZENSARTECH",
+      "isin": "INE520A01027",
+      "effective_date": "2004-03-04",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    },
+    {
+      "old_symbol": "CADILAHC",
+      "new_symbol": "ZYDUSLIFE",
+      "isin": "INE010B01027",
+      "effective_date": "2022-03-07",
+      "source": "NSE_SYMBOLCHANGE_CSV"
+    }
+  ],
+  "symbol_reuse_conflicts_isolated": [],
+  "elapsed_seconds": 1.21
+}

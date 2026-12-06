@@ -20,6 +20,7 @@ import type {
   QuantLabOverview,
   QuantParityAudit,
   QuantRegimeRow,
+  QuantTrackDIntegrityResponse,
   IntelClassificationV32Audit,
   RejectionFunnelResponse,
   SensitivityAuditResponse,
@@ -624,3 +625,6 @@ export const getQuantLabDeliveryCoverage = () =>
 
 export const getIntelClassificationAuditV32 = () =>
   apiFetch<IntelClassificationV32Audit>(`${BASE}/intel/audit/classification-v32`);
+
+export const getQuantLabTrackDIntegrity = () =>
+  apiFetch<QuantTrackDIntegrityResponse>(`${BASE}/quant-lab/track-d-integrity`);

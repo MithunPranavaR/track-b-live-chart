@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Database, Layers, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Database, Layers, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   getQuantLabCostDrag,
   getQuantLabDeciles,
@@ -9,6 +9,7 @@ import {
   getQuantLabOverview,
   getQuantLabParityAudit,
   getQuantLabRegimeMatrix,
+  getQuantLabTrackDIntegrity,
   postQuantLabSnapshotForwardLog,
 } from '../../lib/nse-swing-api';
 import type {
@@ -20,9 +21,10 @@ import type {
   QuantLabOverview,
   QuantParityAudit,
   QuantRegimeRow,
+  QuantTrackDIntegrityResponse,
 } from '../../types/nse-swing';
 
-type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log' | 'delivery_trust';
+type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log' | 'delivery_trust' | 'track_d';
 
 const fmtPct = (v: number | null | undefined, digits = 2) => {
   if (v == null || Number.isNaN(v)) return '—';
@@ -76,6 +78,8 @@ export const QuantResearchLabPanel: React.FC = () => {
   const [hypotheses, setHypotheses] = useState<QuantHypothesisItem[]>([]);
   const [parity, setParity] = useState<QuantParityAudit | null>(null);
   const [deliveryCov, setDeliveryCov] = useState<QuantDeliveryCoverageResponse | null>(null);
+  const [trackD, setTrackD] = useState<QuantTrackDIntegrityResponse | null>(null);
+  const [showAllPitRows, setShowAllPitRows] = useState(false);
 
   const [fwdRows, setFwdRows] = useState<QuantForwardLogRow[]>([]);
   const [fwdTotal, setFwdTotal] = useState(0);
@@ -135,8 +139,10 @@ export const QuantResearchLabPanel: React.FC = () => {
       }
     } else if (section === 'delivery_trust' && !deliveryCov) {
       getQuantLabDeliveryCoverage().then(setDeliveryCov).catch(() => {});
+    } else if (section === 'track_d' && !trackD) {
+      getQuantLabTrackDIntegrity().then(setTrackD).catch(() => {});
     }
-  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity, deliveryCov]);
+  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity, deliveryCov, trackD]);
 
   const sortedDeciles = useMemo(() => {
     return [...deciles].sort((a, b) => (b.d10_minus_d1_gross_pct ?? -999) - (a.d10_minus_d1_gross_pct ?? -999));
@@ -208,8 +214,14 @@ export const QuantResearchLabPanel: React.FC = () => {
           >
             Delivery Depth: {dAudit.delivery_sessions_available ?? 0} sessions{(dAudit.delivery_sessions_available ?? 0) < 200 ? ' ONLY' : ''} ({dAudit.delivery_min_date || '—'}..{dAudit.delivery_max_date || '—'})
           </span>
-          <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-            PIT Constituents: {dAudit.point_in_time_constituents_available ? 'YES' : 'NO (Current Snapshot Only)'}
+          <span
+            className={`px-2 py-0.5 rounded border ${
+              dAudit.point_in_time_constituents_available
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+            }`}
+          >
+            PIT Constituents: {dAudit.point_in_time_constituents_available ? 'YES (10-Index Official PIT)' : 'NO (Current Snapshot Only)'}
           </span>
           <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
             8-Stock Parity: {overview?.parity_summary?.stocks_exact_parity ?? 0}/{overview?.parity_summary?.stocks_audited ?? 0} Exact Match
@@ -265,6 +277,7 @@ export const QuantResearchLabPanel: React.FC = () => {
             ['hypotheses', '4. Hypothesis Registry', ClipboardCheck],
             ['forward_log', '5. Forward Holdout & Parity', CheckCircle2],
             ['delivery_trust', '6. Delivery Trust & H09/H16', Database],
+            ['track_d', '7. PIT Universe & 15m ORB/VWAP', Activity],
           ] as const).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -912,7 +925,277 @@ export const QuantResearchLabPanel: React.FC = () => {
                   </table>
                 </div>
                 <p className="text-[11px] text-amber-200/80 pt-1">
-                  <strong>Survivorship &amp; BE-Series Note:</strong> {deliveryCov.summary.survivorship_limitation} Partial-gap stocks ({deliveryCov.summary.constituents_partial_gaps}) reflect NSE Trade-to-Trade (`BE`) surveillance sessions where official NSE reports publish `'-'` for delivery quantity (never fabricated or forward-filled).
+                  <strong>Survivorship &amp; BE-Series Note:</strong> {deliveryCov.summary.survivorship_limitation} Partial-gap stocks ({deliveryCov.summary.constituents_partial_gaps}) reflect NSE Trade-to-Trade (`BE`) surveillance sessions where official NSE reports publish `'-'` for delivery quantity (never fabricated or forward-filled). The 3 excluded non-equity constituents (`BAGMANE`, `BIRET`, `EMBASSY`) are NSE `RR`-series REITs.
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* SECTION 7: TRACK D — POINT-IN-TIME 10-INDEX UNIVERSE & GENUINE 15M ORB/VWAP EXECUTION */}
+      {section === 'track_d' && (
+        <div className="space-y-4">
+          {!trackD ? (
+            <div className="nse-panel p-4 text-xs font-mono text-slate-400">
+              Loading Track D Point-in-Time 10-Index Universe &amp; 15-Minute ORB/VWAP Execution Integrity Audit…
+            </div>
+          ) : (
+            <>
+              {/* KPI Strip */}
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 font-mono">
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>PIT Membership Intervals</span></div>
+                  <div className="nse-kpi-value text-emerald-400">
+                    {(trackD.pit_universe.total_membership_intervals_persisted ?? 0).toLocaleString()}
+                  </div>
+                  <div className="nse-kpi-sub">
+                    <span>{trackD.pit_universe.direct_monthly_files_parsed ?? 0} monthly + {trackD.pit_universe.official_rebalance_prs_parsed ?? 0} PRs</span>
+                  </div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Removed Members Recovered</span></div>
+                  <div className="nse-kpi-value text-sky-400">
+                    {trackD.pit_universe.removed_member_daily_bars_audit?.fetched_ok ?? 0}/{trackD.pit_universe.historical_removed_members_discovered ?? 0}
+                  </div>
+                  <div className="nse-kpi-sub">
+                    <span>{trackD.pit_universe.removed_member_daily_bars_audit?.delisted_or_unavailable ?? 0} delisted residual</span>
+                  </div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Genuine 15m Bars Persisted</span></div>
+                  <div className="nse-kpi-value text-white">
+                    {(trackD.intraday_15m_summary.total_15m_bars_persisted ?? 0).toLocaleString()}
+                  </div>
+                  <div className="nse-kpi-sub">
+                    <span>{trackD.intraday_15m_summary.symbols_with_15m_bars ?? 0}/498 eq · {trackD.intraday_15m_summary.duplicate_15m_candles_in_db ?? 0} dup</span>
+                  </div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>15m ORB/VWAP Filled Trades</span></div>
+                  <div className="nse-kpi-value text-amber-300">
+                    {(trackD.orb_vwap_parity.summary?.filled_trades ?? 0).toLocaleString()}
+                  </div>
+                  <div className="nse-kpi-sub">
+                    <span>{trackD.orb_vwap_parity.summary?.unfilled_orders ?? 0} unfilled · {trackD.orb_vwap_parity.summary?.partial_fills ?? 0} partial</span>
+                  </div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Daily vs 15m Parity Gap</span></div>
+                  <div className="nse-kpi-value text-rose-300">
+                    {fmtPct(trackD.orb_vwap_parity.summary?.execution_parity_gap_pct)}
+                  </div>
+                  <div className="nse-kpi-sub">
+                    <span>15m Net {fmtPct(trackD.orb_vwap_parity.summary?.net_return_mean_pct)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 10-Index PIT Constituent Coverage Matrix */}
+              <div className="nse-panel p-4 space-y-3">
+                <div>
+                  <h3 className="text-xs font-semibold text-white">
+                    10-Index Effective-Dated Point-in-Time Membership Coverage ({trackD.pit_universe.window_start} → {trackD.pit_universe.window_end})
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Direct 37-month official NSE Indices archives (Nifty 50, Next 50, Bank, Fin Services, IT) + official replacement press releases across all 10 indices ({(trackD.pit_universe.total_session_reconciliation_rows ?? 0).toLocaleString()} index-session reconciliations).
+                  </p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[11px] font-mono">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-slate-800 text-left">
+                        <th className="py-1.5 px-1.5">Index</th>
+                        <th className="py-1.5 px-1.5 text-right">Exp</th>
+                        <th className="py-1.5 px-1.5 text-right">Min–Max Resolved</th>
+                        <th className="py-1.5 px-1.5 text-right">Unique / Removed</th>
+                        <th className="py-1.5 px-1.5 text-right">Monthly / PRs</th>
+                        <th className="py-1.5 px-1.5 text-right">Concordance</th>
+                        <th className="py-1.5 px-1.5">Session Coverage Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {Object.entries(trackD.pit_universe.by_index || {}).map(([code, info]) => (
+                        <tr key={code} className="hover:bg-slate-800/35">
+                          <td className="py-1.5 px-1.5 text-white font-bold">{info.display_name}</td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-300">{info.expected_constituents}</td>
+                          <td className="py-1.5 px-1.5 text-right text-sky-300">{info.min_resolved_count}–{info.max_resolved_count}</td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-200">{info.unique_historical_identities} / <span className="text-amber-300">{info.removed_historical_identities}</span></td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-300">{info.direct_monthly_snapshots} mo · {info.official_rebalance_prs_applied} PR</td>
+                          <td className="py-1.5 px-1.5 text-right text-emerald-300">
+                            {info.monthly_cross_validation ? `${info.monthly_cross_validation.pre_reconcile_concordance_pct}%` : 'PR Replay'}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-[10px]">
+                            {Object.entries(info.session_status_counts || {}).map(([st, cnt]) => (
+                              <span
+                                key={st}
+                                className={`mr-1.5 px-1.5 py-0.5 rounded border ${
+                                  st === 'SOURCE_VERIFIED_PIT'
+                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                    : st === 'RECONSTRUCTED_OFFICIAL_CIRCULARS'
+                                      ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
+                                      : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                }`}
+                              >
+                                {st}: {cnt}
+                              </span>
+                            ))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Before vs After Point-in-Time Backtest Comparison */}
+              {trackD.pit_backtest_comparison.rows.length > 0 && (
+                <div className="nse-panel p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-semibold text-white">
+                        Backtest Comparison: Before vs After Point-in-Time Correction (5D NextOpen→Close)
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        Before ({trackD.pit_backtest_comparison.before_experiment_id?.slice(0, 8)} Current-501 Snapshot) vs After ({trackD.pit_backtest_comparison.after_experiment_id?.slice(0, 8)} PIT-Corrected: {(trackD.pit_backtest_comparison.after_data_depth?.pit_excluded_late_entrant_stock_days ?? 0).toLocaleString()} future-entrant stock-days excluded, {(trackD.pit_backtest_comparison.after_data_depth?.pit_included_removed_member_stock_days ?? 0).toLocaleString()} removed-member stock-days added).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllPitRows((v) => !v)}
+                      className="nse-ghost-btn text-[11px] font-mono"
+                    >
+                      {showAllPitRows ? 'Show Key 8 Factors' : `Show All ${trackD.pit_backtest_comparison.rows.length} Hypotheses`}
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] font-mono">
+                      <thead>
+                        <tr className="text-slate-400 border-b border-slate-800 text-left">
+                          <th className="py-1.5 px-1.5">Hypothesis</th>
+                          <th className="py-1.5 px-1.5 text-right">Before Spread</th>
+                          <th className="py-1.5 px-1.5 text-right">PIT Spread</th>
+                          <th className="py-1.5 px-1.5 text-right">PIT Δ</th>
+                          <th className="py-1.5 px-1.5 text-right">Before → PIT t</th>
+                          <th className="py-1.5 px-1.5 text-right">Before → PIT Net ExN</th>
+                          <th className="py-1.5 px-1.5">PIT Verdict</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60">
+                        {trackD.pit_backtest_comparison.rows
+                          .filter(
+                            (r) =>
+                              showAllPitRows ||
+                              [
+                                'H01_PROD_SCORE_90PT_TECH',
+                                'H02_PROD_SCORE_WITH_EVENTS',
+                                'H04_M01_BREAKOUT_CONFIRMED_20D_50D',
+                                'H09_M05_DELIVERY_RATIO_20D',
+                                'H11_M06_RS_VS_SECTOR_5D',
+                                'H16_M11_PROMOTER_SAST_PIT_BUY',
+                                'H18_RES_WEEKLY_REVERSAL_5D',
+                                'H19_RES_1D_SHORT_REVERSAL',
+                              ].includes(r.hypothesis_code)
+                          )
+                          .map((r) => (
+                            <tr key={r.hypothesis_code} className="hover:bg-slate-800/35">
+                              <td className="py-1.5 px-1.5 text-white font-semibold">{r.hypothesis_code}</td>
+                              <td className="py-1.5 px-1.5 text-right text-slate-300">{fmtPct(r.before_d10_minus_d1_pct)}</td>
+                              <td className={`py-1.5 px-1.5 text-right font-bold ${(r.after_d10_minus_d1_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                {fmtPct(r.after_d10_minus_d1_pct)}
+                              </td>
+                              <td className="py-1.5 px-1.5 text-right text-sky-300">{fmtPct(r.delta_spread_pct)}</td>
+                              <td className="py-1.5 px-1.5 text-right text-slate-300">
+                                {r.before_nw_t?.toFixed(2) ?? '—'} → <strong className="text-white">{r.after_nw_t?.toFixed(2) ?? '—'}</strong>
+                              </td>
+                              <td className="py-1.5 px-1.5 text-right text-slate-300">
+                                {fmtPct(r.before_ex_nifty_net_pct)} → <span className={(r.after_ex_nifty_net_pct ?? 0) >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300'}>{fmtPct(r.after_ex_nifty_net_pct)}</span>
+                              </td>
+                              <td className="py-1.5 px-1.5">
+                                <span className={`px-1.5 py-0.5 rounded border text-[10px] ${verdictBadge(r.after_verdict)}`}>
+                                  {prettyVerdict(r.after_verdict)}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Genuine 15m ORB/VWAP Execution Reconstruction & Parity Report */}
+              {trackD.orb_vwap_parity.summary && (
+                <div className="nse-panel p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-semibold text-white">
+                        Genuine 15-Minute ORB / VWAP Execution Reconstruction &amp; Daily-Approximation Parity Report
+                      </h3>
+                      <p className="text-[11px] text-slate-400">
+                        {trackD.orb_vwap_parity.summary.parity_interpretation}
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                      {trackD.orb_vwap_parity.summary.fill_precision_label}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-[11px] font-mono">
+                    <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">15m Reconstructed Mean</div>
+                      <div className="text-sm font-bold text-white mt-0.5">
+                        Gross {fmtPct(trackD.orb_vwap_parity.summary.gross_return_mean_pct)} · Net {fmtPct(trackD.orb_vwap_parity.summary.net_return_mean_pct)}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Win {trackD.orb_vwap_parity.summary.win_rate_pct}% · PF {trackD.orb_vwap_parity.summary.profit_factor ?? '—'} · Cost {trackD.orb_vwap_parity.summary.avg_statutory_cost_bps} bps
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">Naive Daily Approximation</div>
+                      <div className="text-sm font-bold text-rose-300 mt-0.5">
+                        Gross {fmtPct(trackD.orb_vwap_parity.summary.daily_approx_gross_mean_pct)} · Net {fmtPct(trackD.orb_vwap_parity.summary.daily_approx_net_mean_pct)}
+                      </div>
+                      <div className="text-[10px] text-amber-300">
+                        Overstatement Bias: {fmtPct(trackD.orb_vwap_parity.summary.execution_parity_gap_pct)} / trade
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">Order Realism &amp; Friction</div>
+                      <div className="text-sm font-bold text-sky-300 mt-0.5">
+                        {trackD.orb_vwap_parity.summary.partial_fills} Partial · {trackD.orb_vwap_parity.summary.unfilled_orders} Unfilled
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {trackD.orb_vwap_parity.summary.circuit_halt_skips} Halt/Circuit skips · {trackD.orb_vwap_parity.summary.gap_through_stop_count} Stop Gaps
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
+                      <div className="text-slate-400">15m Ambiguity &amp; 1H Grid</div>
+                      <div className="text-sm font-bold text-amber-300 mt-0.5">
+                        {trackD.orb_vwap_parity.summary.same_candle_ambiguous_count} Ambiguous ({trackD.orb_vwap_parity.summary.same_candle_ambiguous_pct}%)
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        1H Valid: {(trackD.intraday_15m_summary.valid_complete_1h_bars_built ?? 0).toLocaleString()} · Inc: {(trackD.intraday_15m_summary.incomplete_1h_bars_flagged ?? 0).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Instrument Identity & Corporate Actions Adjustment Audit Strip */}
+              <div className="nse-panel p-4 space-y-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-white font-sans">
+                    Instrument Identity Master &amp; Corporate-Action Adjustment Verification
+                  </h3>
+                  <span className="text-emerald-300">
+                    Splits/Bonuses Continuous: {trackD.corporate_action_audit.splits_and_bonuses_continuous_count ?? 0}/{trackD.corporate_action_audit.splits_and_bonuses_tested_count ?? 0} · Identity Rows: {trackD.instrument_identity_audit.persisted_identity_rows ?? 0}
+                  </span>
+                </div>
+                <p className="text-slate-400 font-sans">
+                  {trackD.corporate_action_audit.price_series_storage_audit?.provider_basis_disclosure}
+                </p>
+                <p className="text-amber-200/80 font-sans">
+                  <strong>PIT Disclosure:</strong> {trackD.pit_universe.survivorship_disclosure}
                 </p>
               </div>
             </>

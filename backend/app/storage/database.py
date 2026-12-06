@@ -1168,6 +1168,17 @@ def _run_schema_migrations(active_engine) -> None:
                             logger.debug("v17 column note (%s.%s): %s", tname, cname, col_exc)
         _record_migration_version(active_engine, 17, "017_event_classification_v32_and_audit")
 
+        # Migration v18: Track D — Point-in-Time 10-Index Membership, Instrument Identity Master & Genuine 15m Execution Audit
+        for d_tbl in (
+            quant_models.PitInstrumentIdentityHistory.__table__,
+            quant_models.PitIndexMembershipHistory.__table__,
+            quant_models.PitIndexSessionReconciliation.__table__,
+            quant_models.PitIntradayCoverageAudit.__table__,
+            quant_models.PitIntradayExecutionRun.__table__,
+        ):
+            d_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 18, "018_track_d_pit_universe_and_intraday_execution")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 
