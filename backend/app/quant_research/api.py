@@ -6,10 +6,12 @@ Frozen Forward-Only Paper Signal Log). ZERO live broker order routes; NEVER muta
 from __future__ import annotations
 
 import json
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
-from sqlalchemy import desc, func, select
+from sqlalchemy import asc, desc, func, select
 
 from app.quant_research import (
     BURNED_HISTORICAL_CUTOFF,
@@ -22,6 +24,10 @@ from app.quant_research.decile_engine import (
     run_stock_day_decile_study,
     snapshot_forward_paper_log,
 )
+from app.quant_research.delivery_backfill import (
+    build_501_delivery_coverage_matrix_and_verify,
+    compute_delivery_intelligence_features,
+)
 from app.quant_research.models import (
     QuantDecileResult,
     QuantExperimentRun,
@@ -29,6 +35,11 @@ from app.quant_research.models import (
     QuantHypothesisRegistry,
 )
 from app.services.nse_swing.cache_service import nse_swing_cache
+from app.services.nse_swing.models import (
+    NseSwingDailyDelivery,
+    NseSwingDailyStockBar,
+    NseSwingInstrument,
+)
 from app.storage.database import SessionLocal
 
 router = APIRouter()
@@ -412,3 +423,172 @@ def post_run_decile_study() -> dict[str, Any]:
         res = run_stock_day_decile_study(s)
     nse_swing_cache.invalidate_tags(["quant_lab"])
     return res
+
+
+@router.get("/delivery-coverage")
+def get_quant_lab_delivery_coverage(request: Request, response: Response) -> Any:
+    """Return Track B 501-stock historical NSE delivery coverage matrix, 10 raw-CSV checks & H09/H16 before-vs-after runs."""
+    matrix_path = Path(__file__).resolve().parents[3] / "docs" / "nse_swing" / "DELIVERY_COVERAGE_MATRIX_501.json"
+
+    def _serialize_decile_row(r: QuantDecileResult, exp: QuantExperimentRun) -> dict[str, Any]:
+        sum_j = json.loads(exp.summary_json or "{}")
+        dd = sum_j.get("data_depth_audit") or {}
+        return {
+            "experiment_id": exp.experiment_id,
+            "created_at": exp.created_at.isoformat(),
+            "delivery_sessions_available": dd.get("delivery_sessions_available"),
+            "delivery_min_date": dd.get("delivery_min_date"),
+            "delivery_max_date": dd.get("delivery_max_date"),
+            "horizon_days": r.horizon_days,
+            "entry_basis": r.entry_basis,
+            "sample_dates": r.sample_dates,
+            "sample_stock_days": r.sample_stock_days,
+            "d1_mean_gross_pct": r.d1_mean_gross_pct,
+            "d10_mean_gross_pct": r.d10_mean_gross_pct,
+            "d10_minus_d1_gross_pct": r.d10_minus_d1_gross_pct,
+            "d10_excess_nifty_gross_pct": r.d10_excess_nifty_gross_pct,
+            "d10_excess_nifty_net_pct": r.d10_excess_nifty_net_pct,
+            "d10_hit_rate": r.d10_hit_rate,
+            "newey_west_t_stat": r.newey_west_t_stat,
+            "newey_west_p_value": r.newey_west_p_value,
+            "fdr_q_value": r.fdr_q_value,
+            "rank_ic_mean": r.rank_ic_mean,
+            "deflated_sharpe_prob": r.deflated_sharpe_prob,
+            "positive_folds_count": r.positive_folds_count,
+            "total_folds_count": r.total_folds_count,
+            "verdict": r.verdict,
+            "policy_scope": r.policy_scope,
+            "data_caveat": r.data_caveat,
+            "folds": json.loads(r.walk_forward_folds_json or "[]"),
+        }
+
+    def _build() -> dict[str, Any]:
+        with SessionLocal() as s:
+            if matrix_path.exists():
+                mat = json.loads(matrix_path.read_text(encoding="utf-8"))
+            else:
+                mat = build_501_delivery_coverage_matrix_and_verify(s, verify_live_samples=False)
+
+            exps = s.scalars(
+                select(QuantExperimentRun).order_by(asc(QuantExperimentRun.created_at))
+            ).all()
+            exp_by_id = {e.experiment_id: e for e in exps}
+
+            def _history_for(hyp_code: str) -> list[dict[str, Any]]:
+                out: list[dict[str, Any]] = []
+                for e in exps:
+                    rows = s.scalars(
+                        select(QuantDecileResult).where(
+                            QuantDecileResult.experiment_id == e.experiment_id,
+                            QuantDecileResult.hypothesis_code == hyp_code,
+                            QuantDecileResult.horizon_days == 5,
+                        )
+                    ).all()
+                    for r in rows:
+                        out.append(_serialize_decile_row(r, e))
+                return out
+
+            h09_history = _history_for("H09_M05_DELIVERY_RATIO_20D")
+            h16_history = _history_for("H16_M11_PROMOTER_SAST_PIT_BUY")
+
+            # Include full 501 rows summary + top partial gaps so UI stays fast
+            all_rows = mat.get("rows") or []
+            partial_gaps = [r for r in all_rows if r.get("status") == "PARTIAL_GAPS"]
+            partial_gaps.sort(key=lambda x: x.get("coverage_pct", 0.0))
+
+            return {
+                "summary": {k: v for k, v in mat.items() if k not in {"rows", "independent_verification_samples"}},
+                "independent_verification_samples": mat.get("independent_verification_samples") or [],
+                "partial_gap_stocks": partial_gaps[:40],
+                "total_rows_in_matrix": len(all_rows),
+                "experiments_count": len(exps),
+                "experiments_timeline": [
+                    {
+                        "experiment_id": e.experiment_id,
+                        "created_at": e.created_at.isoformat(),
+                        "total_sessions": e.total_sessions,
+                        "valid_stock_days": e.valid_stock_days,
+                        "delivery_sessions_available": (json.loads(e.summary_json or "{}").get("data_depth_audit") or {}).get(
+                            "delivery_sessions_available"
+                        ),
+                    }
+                    for e in exps
+                ],
+                "h09_before_after": h09_history,
+                "h16_before_after": h16_history,
+            }
+
+    return _cached_json(
+        request,
+        response,
+        key="quant_lab:delivery_coverage",
+        tags=["quant_lab", "delivery"],
+        ttl_seconds=300,
+        builder=_build,
+    )
+
+
+@router.get("/delivery-features/{symbol}")
+def get_quant_lab_delivery_features(
+    symbol: str,
+    request: Request,
+    response: Response,
+    as_of_date: date | None = Query(None),
+) -> Any:
+    """Zero-lookahead Track B Delivery Intelligence Features for a single NSE symbol."""
+    sym_u = symbol.strip().upper()
+
+    def _build() -> dict[str, Any]:
+        with SessionLocal() as s:
+            inst = s.scalar(
+                select(NseSwingInstrument).where(func.upper(NseSwingInstrument.trading_symbol) == sym_u)
+            )
+            if inst is None:
+                raise HTTPException(status_code=404, detail=f"Symbol '{sym_u}' not found in 501-stock universe")
+
+            bar_rows = s.execute(
+                select(
+                    NseSwingDailyStockBar.trade_date,
+                    NseSwingDailyStockBar.close,
+                    NseSwingDailyStockBar.volume,
+                )
+                .where(
+                    NseSwingDailyStockBar.instrument_id == inst.id,
+                    NseSwingDailyStockBar.interval == "1d",
+                )
+                .order_by(NseSwingDailyStockBar.trade_date.asc())
+            ).all()
+            if not bar_rows:
+                return {"symbol": sym_u, "status": "NOT_EVALUABLE", "available": False}
+
+            target_d = as_of_date or bar_rows[-1][0]
+            bars = [{"trade_date": r[0], "close": float(r[1]), "volume": int(r[2] or 0)} for r in bar_rows]
+            deliv_rows = s.execute(
+                select(
+                    NseSwingDailyDelivery.trade_date,
+                    NseSwingDailyDelivery.delivery_pct,
+                    NseSwingDailyDelivery.deliverable_quantity,
+                    NseSwingDailyDelivery.total_traded_quantity,
+                ).where(NseSwingDailyDelivery.instrument_id == inst.id)
+            ).all()
+            deliv_map = {
+                r[0]: {
+                    "delivery_pct": float(r[1]) if r[1] is not None else None,
+                    "deliverable_quantity": int(r[2] or 0),
+                    "total_traded_quantity": int(r[3] or 0),
+                }
+                for r in deliv_rows
+            }
+            feats = compute_delivery_intelligence_features(bars, deliv_map, target_d)
+            feats["symbol"] = sym_u
+            feats["total_delivery_sessions_stored"] = len(deliv_map)
+            return feats
+
+    return _cached_json(
+        request,
+        response,
+        key=f"quant_lab:delivery_features:{sym_u}:{as_of_date.isoformat() if as_of_date else 'latest'}",
+        tags=["quant_lab", "delivery"],
+        ttl_seconds=300,
+        builder=_build,
+    )

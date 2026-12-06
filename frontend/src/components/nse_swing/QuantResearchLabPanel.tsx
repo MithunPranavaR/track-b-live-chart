@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Layers, RefreshCw, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, BarChart3, CheckCircle2, ClipboardCheck, Database, Layers, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   getQuantLabCostDrag,
   getQuantLabDeciles,
+  getQuantLabDeliveryCoverage,
   getQuantLabForwardLog,
   getQuantLabHypotheses,
   getQuantLabOverview,
@@ -13,6 +14,7 @@ import {
 import type {
   QuantCostDragMatrix,
   QuantDecileRow,
+  QuantDeliveryCoverageResponse,
   QuantForwardLogRow,
   QuantHypothesisItem,
   QuantLabOverview,
@@ -20,7 +22,7 @@ import type {
   QuantRegimeRow,
 } from '../../types/nse-swing';
 
-type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log';
+type LabSection = 'deciles' | 'regime' | 'cost_drag' | 'hypotheses' | 'forward_log' | 'delivery_trust';
 
 const fmtPct = (v: number | null | undefined, digits = 2) => {
   if (v == null || Number.isNaN(v)) return '—';
@@ -73,6 +75,7 @@ export const QuantResearchLabPanel: React.FC = () => {
   const [costDrag, setCostDrag] = useState<QuantCostDragMatrix | null>(null);
   const [hypotheses, setHypotheses] = useState<QuantHypothesisItem[]>([]);
   const [parity, setParity] = useState<QuantParityAudit | null>(null);
+  const [deliveryCov, setDeliveryCov] = useState<QuantDeliveryCoverageResponse | null>(null);
 
   const [fwdRows, setFwdRows] = useState<QuantForwardLogRow[]>([]);
   const [fwdTotal, setFwdTotal] = useState(0);
@@ -130,8 +133,10 @@ export const QuantResearchLabPanel: React.FC = () => {
       if (!parity) {
         getQuantLabParityAudit().then(setParity).catch(() => {});
       }
+    } else if (section === 'delivery_trust' && !deliveryCov) {
+      getQuantLabDeliveryCoverage().then(setDeliveryCov).catch(() => {});
     }
-  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity]);
+  }, [section, regimeRows.length, costDrag, hypotheses.length, fwdDecile, fwdPage, parity, deliveryCov]);
 
   const sortedDeciles = useMemo(() => {
     return [...deciles].sort((a, b) => (b.d10_minus_d1_gross_pct ?? -999) - (a.d10_minus_d1_gross_pct ?? -999));
@@ -194,8 +199,14 @@ export const QuantResearchLabPanel: React.FC = () => {
           <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
             Daily Bars: {(overview?.total_stock_days ?? 0).toLocaleString()} ({overview?.total_sessions ?? 0} eval sessions · ≥200d valid: {(overview?.valid_stock_days ?? 0).toLocaleString()})
           </span>
-          <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
-            Delivery Depth: {dAudit.delivery_sessions_available ?? 0} sessions ONLY ({dAudit.delivery_min_date || '—'}..{dAudit.delivery_max_date || '—'})
+          <span
+            className={`px-2 py-0.5 rounded border ${
+              (dAudit.delivery_sessions_available ?? 0) >= 200
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+            }`}
+          >
+            Delivery Depth: {dAudit.delivery_sessions_available ?? 0} sessions{(dAudit.delivery_sessions_available ?? 0) < 200 ? ' ONLY' : ''} ({dAudit.delivery_min_date || '—'}..{dAudit.delivery_max_date || '—'})
           </span>
           <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
             PIT Constituents: {dAudit.point_in_time_constituents_available ? 'YES' : 'NO (Current Snapshot Only)'}
@@ -253,6 +264,7 @@ export const QuantResearchLabPanel: React.FC = () => {
             ['cost_drag', '3. Cost-to-R Viability', ShieldAlert],
             ['hypotheses', '4. Hypothesis Registry', ClipboardCheck],
             ['forward_log', '5. Forward Holdout & Parity', CheckCircle2],
+            ['delivery_trust', '6. Delivery Trust & H09/H16', Database],
           ] as const).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -688,6 +700,223 @@ export const QuantResearchLabPanel: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* SECTION 6: TRACK B HISTORICAL DELIVERY TRUST & H09/H16 BEFORE-VS-AFTER */}
+      {section === 'delivery_trust' && (
+        <div className="space-y-4">
+          {!deliveryCov ? (
+            <div className="nse-panel p-4 text-xs font-mono text-slate-400">
+              Loading Track B 501-stock historical NSE delivery coverage &amp; experiment comparison…
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono">
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Official NSE Delivery Depth</span></div>
+                  <div className="nse-kpi-value text-emerald-400">{deliveryCov.summary.distinct_delivery_sessions}</div>
+                  <div className="nse-kpi-sub">
+                    <span>{deliveryCov.summary.min_delivery_date} → {deliveryCov.summary.max_delivery_date}</span>
+                  </div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Persisted Delivery Rows</span></div>
+                  <div className="nse-kpi-value text-white">{deliveryCov.summary.total_delivery_rows.toLocaleString()}</div>
+                  <div className="nse-kpi-sub">
+                    <span>{deliveryCov.summary.constituents_complete_ge_98pct}/{deliveryCov.summary.total_universe_constituents} ≥98% · {deliveryCov.summary.constituents_partial_gaps} partial (BE/T2T)</span>
+                  </div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Live Raw-CSV Verification</span></div>
+                  <div className="nse-kpi-value text-emerald-400">
+                    {deliveryCov.summary.independent_verification_passed}/{deliveryCov.summary.independent_verification_total}
+                  </div>
+                  <div className="nse-kpi-sub"><span>Exact qty &amp; % vs nsearchives.nseindia.com</span></div>
+                </div>
+                <div className="nse-kpi-card">
+                  <div className="nse-kpi-label"><span>Data Integrity Invariants</span></div>
+                  <div className="nse-kpi-value text-sky-400">
+                    {deliveryCov.summary.duplicate_symbol_date_pairs} Dup · {deliveryCov.summary.invalid_quantity_rows_in_db} Inv
+                  </div>
+                  <div className="nse-kpi-sub"><span>Zero forward-fill · Zero fabricated zeros</span></div>
+                </div>
+              </div>
+
+              {/* H09 BEFORE vs AFTER Table */}
+              <div className="nse-panel p-4 space-y-3">
+                <div>
+                  <h3 className="text-xs font-semibold text-white">
+                    Track B Impact — H09 (M05 Delivery Ratio vs Own Prior-20D Median): Before vs After 761-Session Backfill
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    Immutable experiment timeline preserved in PostgreSQL (never overwriting Track A v1). Same Newey-West HAC SEs, BH-FDR (22 hypotheses), DSR, 4 purged folds &amp; Upstox 0.3933% statutory costs.
+                  </p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[11px] font-mono">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-slate-800 text-left">
+                        <th className="py-1.5 px-1.5">Experiment</th>
+                        <th className="py-1.5 px-1.5">Delivery Depth</th>
+                        <th className="py-1.5 px-1.5">5D Entry Basis</th>
+                        <th className="py-1.5 px-1.5 text-right">Valid Dates</th>
+                        <th className="py-1.5 px-1.5 text-right">D10−D1 Gross</th>
+                        <th className="py-1.5 px-1.5 text-right">NW t-stat</th>
+                        <th className="py-1.5 px-1.5 text-right">BH-FDR q</th>
+                        <th className="py-1.5 px-1.5 text-right">Rank IC</th>
+                        <th className="py-1.5 px-1.5 text-right">D10 Ex-Nifty Net</th>
+                        <th className="py-1.5 px-1.5 text-right">DSR</th>
+                        <th className="py-1.5 px-1.5">Verdict</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {deliveryCov.h09_before_after.map((r, idx) => (
+                        <tr key={`${r.experiment_id}-${r.entry_basis}-${idx}`} className="hover:bg-slate-800/35">
+                          <td className="py-1.5 px-1.5 text-slate-300">{r.experiment_id.slice(0, 8)}</td>
+                          <td className="py-1.5 px-1.5 text-sky-300">{r.delivery_sessions_available ?? '—'} sess</td>
+                          <td className="py-1.5 px-1.5 text-slate-300">{r.entry_basis === 'CLOSE_TO_CLOSE' ? 'Close→Close' : 'NextOpen→Close'}</td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-200">{r.sample_dates}</td>
+                          <td className={`py-1.5 px-1.5 text-right font-bold ${(r.d10_minus_d1_gross_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                            {fmtPct(r.d10_minus_d1_gross_pct)}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-200">{r.newey_west_t_stat != null ? r.newey_west_t_stat.toFixed(2) : '—'}</td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-300">{r.fdr_q_value != null ? r.fdr_q_value.toFixed(4) : 'N/A'}</td>
+                          <td className="py-1.5 px-1.5 text-right text-sky-300">{r.rank_ic_mean != null ? r.rank_ic_mean.toFixed(4) : '—'}</td>
+                          <td className={`py-1.5 px-1.5 text-right ${(r.d10_excess_nifty_net_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                            {fmtPct(r.d10_excess_nifty_net_pct)}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-300">{r.deflated_sharpe_prob != null ? `${(r.deflated_sharpe_prob * 100).toFixed(1)}%` : '—'}</td>
+                          <td className="py-1.5 px-1.5">
+                            <span className={`px-1.5 py-0.5 rounded border text-[10px] ${verdictBadge(r.verdict)}`}>
+                              {prettyVerdict(r.verdict)}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* H16 BEFORE vs AFTER Track C SAST Fix Table */}
+              {deliveryCov.h16_before_after.length > 0 && (
+                <div className="nse-panel p-4 space-y-3">
+                  <div>
+                    <h3 className="text-xs font-semibold text-white">
+                      Track C Impact — H16 (M11 Official SEBI SAST/PIT Promoter Acquisition): Before vs After Classification Fix
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Compares Track A/B (pre-fix SAST/PIT + non-promoter leakage) against Track C v3.2 (pure promoter_shareholding_increase + promoter_open_market_purchase, zero Reg 31A reclassification leakage).
+                    </p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] font-mono">
+                      <thead>
+                        <tr className="text-slate-400 border-b border-slate-800 text-left">
+                          <th className="py-1.5 px-1.5">Experiment</th>
+                          <th className="py-1.5 px-1.5">5D Entry Basis</th>
+                          <th className="py-1.5 px-1.5 text-right">Active Dates</th>
+                          <th className="py-1.5 px-1.5 text-right">Active−Inactive</th>
+                          <th className="py-1.5 px-1.5 text-right">NW t-stat</th>
+                          <th className="py-1.5 px-1.5 text-right">BH-FDR q</th>
+                          <th className="py-1.5 px-1.5 text-right">Active Ex-Nifty Net</th>
+                          <th className="py-1.5 px-1.5 text-right">Pos Folds</th>
+                          <th className="py-1.5 px-1.5">Verdict</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/60">
+                        {deliveryCov.h16_before_after.map((r, idx) => (
+                          <tr key={`${r.experiment_id}-h16-${r.entry_basis}-${idx}`} className="hover:bg-slate-800/35">
+                            <td className="py-1.5 px-1.5 text-slate-300">{r.experiment_id.slice(0, 8)}</td>
+                            <td className="py-1.5 px-1.5 text-slate-300">{r.entry_basis === 'CLOSE_TO_CLOSE' ? 'Close→Close' : 'NextOpen→Close'}</td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-200">{r.sample_dates}</td>
+                            <td className={`py-1.5 px-1.5 text-right font-bold ${(r.d10_minus_d1_gross_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                              {fmtPct(r.d10_minus_d1_gross_pct)}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-200">{r.newey_west_t_stat != null ? r.newey_west_t_stat.toFixed(2) : '—'}</td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-300">{r.fdr_q_value != null ? r.fdr_q_value.toFixed(4) : '—'}</td>
+                            <td className={`py-1.5 px-1.5 text-right ${(r.d10_excess_nifty_net_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                              {fmtPct(r.d10_excess_nifty_net_pct)}
+                            </td>
+                            <td className="py-1.5 px-1.5 text-right text-slate-300">{r.positive_folds_count}/{r.total_folds_count}</td>
+                            <td className="py-1.5 px-1.5">
+                              <span className={`px-1.5 py-0.5 rounded border text-[10px] ${verdictBadge(r.verdict)}`}>
+                                {prettyVerdict(r.verdict)}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 10 Independent Raw-CSV Verification Samples */}
+              <div className="nse-panel p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-xs font-semibold text-white">
+                      10 Independent Live Raw-CSV Verification Samples (2023–2026)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Cross-checked live against official NSE `sec_bhavdata_full_DDMMYYYY.csv` files (including historical rename ZOMATO → ETERNAL).
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                    {deliveryCov.summary.independent_verification_passed}/{deliveryCov.summary.independent_verification_total} EXACT MATCH
+                  </span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[11px] font-mono">
+                    <thead>
+                      <tr className="text-slate-400 border-b border-slate-800 text-left">
+                        <th className="py-1.5 px-1.5">Date</th>
+                        <th className="py-1.5 px-1.5">Symbol (Raw NSE)</th>
+                        <th className="py-1.5 px-1.5 text-right">Raw / DB Traded Qty</th>
+                        <th className="py-1.5 px-1.5 text-right">Raw / DB Deliv Qty</th>
+                        <th className="py-1.5 px-1.5 text-right">Raw / DB Deliv %</th>
+                        <th className="py-1.5 px-1.5">SHA-256</th>
+                        <th className="py-1.5 px-1.5">Match</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {deliveryCov.independent_verification_samples.map((s) => (
+                        <tr key={`${s.symbol}-${s.trade_date}`} className="hover:bg-slate-800/35">
+                          <td className="py-1.5 px-1.5 text-slate-300">{s.trade_date}</td>
+                          <td className="py-1.5 px-1.5 text-white font-bold">
+                            {s.symbol}
+                            {s.raw_nse_symbol !== s.symbol && (
+                              <span className="ml-1 text-[10px] text-sky-300 font-normal">(raw: {s.raw_nse_symbol})</span>
+                            )}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-200">
+                            {s.raw_traded_qty?.toLocaleString() ?? '—'} / {s.db_traded_qty?.toLocaleString() ?? '—'}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-200">
+                            {s.raw_deliv_qty?.toLocaleString() ?? '—'} / {s.db_deliv_qty?.toLocaleString() ?? '—'}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-right text-emerald-300">
+                            {s.raw_deliv_pct?.toFixed(2) ?? '—'}% / {s.db_deliv_pct?.toFixed(2) ?? '—'}%
+                          </td>
+                          <td className="py-1.5 px-1.5 text-slate-400">{s.source_checksum_sha256 || '—'}</td>
+                          <td className="py-1.5 px-1.5">
+                            <span className={`px-1.5 py-0.5 rounded border text-[10px] ${s.exact_match ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35'}`}>
+                              {s.exact_match ? 'EXACT' : 'MISMATCH'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[11px] text-amber-200/80 pt-1">
+                  <strong>Survivorship &amp; BE-Series Note:</strong> {deliveryCov.summary.survivorship_limitation} Partial-gap stocks ({deliveryCov.summary.constituents_partial_gaps}) reflect NSE Trade-to-Trade (`BE`) surveillance sessions where official NSE reports publish `'-'` for delivery quantity (never fabricated or forward-filled).
+                </p>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
