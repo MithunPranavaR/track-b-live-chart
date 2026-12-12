@@ -147,10 +147,95 @@ const shortArchetype = (raw?: string | null): { label: string; cls: string } => 
   };
 };
 
-const buildSingleEventInsight = (ev: StockEventTimelineItem) => {
+const extendSessionsTo21Client = (
+  rawSessions: EventStudySessionRow[],
+  t0Iso: string,
+  dailySeries?: Array<{ date: string; open: number; high: number; low: number; close: number; volume: number }>,
+): EventStudySessionRow[] => {
+  const byOff = new Map<number, EventStudySessionRow>();
+  rawSessions.forEach((s) => byOff.set(s.offset, { ...s }));
+  const series = dailySeries || [];
+  const idxByDate = new Map<string, number>();
+  series.forEach((b, idx) => idxByDate.set(b.date.slice(0, 10), idx));
+
+  // If backend already returned full T-10..T+10 (21 sessions), just ensure weekday & volume fallback are populated
+  const hasExtended = byOff.has(-10) || byOff.has(10) || rawSessions.length >= 16;
+  if (hasExtended) {
+    return rawSessions.map((s) => {
+      const td = s.trade_date?.slice(0, 10);
+      const bi = td ? idxByDate.get(td) : undefined;
+      return {
+        ...s,
+        day_of_week: s.day_of_week || dayNameFromIso(s.trade_date),
+        volume: s.volume ?? (bi != null ? series[bi].volume : null),
+      };
+    });
+  }
+
+  // Client-side fallback for un-restarted backend: extend T-10..T-6 and T+6..T+10 from daily_chart_series (120 bars)
+  let t0Idx = idxByDate.get(t0Iso.slice(0, 10));
+  if (t0Idx == null) {
+    const s0 = byOff.get(0);
+    if (s0?.trade_date) t0Idx = idxByDate.get(s0.trade_date.slice(0, 10));
+  }
+  const tm1Close =
+    (t0Idx != null && t0Idx > 0 ? series[t0Idx - 1].close : undefined) ??
+    byOff.get(-1)?.close_adj;
+
+  const out: EventStudySessionRow[] = [];
+  for (let off = -10; off <= 10; off++) {
+    const label = off < 0 ? `T${off}` : off > 0 ? `T+${off}` : 'T0';
+    const existing = byOff.get(off);
+    if (existing && existing.status === 'AVAILABLE') {
+      const td = existing.trade_date?.slice(0, 10);
+      const bi = td ? idxByDate.get(td) : undefined;
+      out.push({
+        ...existing,
+        day_of_week: existing.day_of_week || dayNameFromIso(existing.trade_date),
+        volume: existing.volume ?? (bi != null ? series[bi].volume : null),
+      });
+      continue;
+    }
+    if (t0Idx == null) {
+      if (existing) out.push({ ...existing, day_of_week: existing.day_of_week || dayNameFromIso(existing.trade_date) });
+      continue;
+    }
+    const bi = t0Idx + off;
+    if (bi < 0) {
+      out.push({ offset: off, label, status: 'INSUFFICIENT_HISTORY' });
+      continue;
+    }
+    if (bi >= series.length) {
+      out.push({ offset: off, label, status: 'PENDING_FUTURE_SESSION' });
+      continue;
+    }
+    const bar = series[bi];
+    const prevC = bi > 0 ? series[bi - 1].close : null;
+    const adjRet = prevC && prevC > 0 ? Number((((bar.close - prevC) / prevC) * 100).toFixed(2)) : undefined;
+    const cumRet = tm1Close && tm1Close > 0 ? Number((((bar.close - tm1Close) / tm1Close) * 100).toFixed(2)) : undefined;
+    const priorVols = series.slice(Math.max(0, bi - 20), bi).map((x) => x.volume).filter((v) => v > 0);
+    const rvol = priorVols.length ? Number((bar.volume / (priorVols.reduce((a, b) => a + b, 0) / priorVols.length)).toFixed(2)) : null;
+    out.push({
+      offset: off,
+      label,
+      trade_date: bar.date,
+      day_of_week: dayNameFromIso(bar.date),
+      status: 'AVAILABLE',
+      close_adj: bar.close,
+      raw_return_pct: adjRet,
+      adj_return_pct: adjRet,
+      cum_return_from_tm1_pct: cumRet,
+      volume: bar.volume,
+      rel_vol_20d: rvol,
+    });
+  }
+  return out;
+};
+
+const buildSingleEventInsight = (ev: StockEventTimelineItem, sessions21: EventStudySessionRow[]) => {
   const st = ev.study;
-  if (!st || !st.sessions || st.sessions.length === 0) return null;
-  const avail = st.sessions.filter((s: EventStudySessionRow) => s.status === 'AVAILABLE' && s.adj_return_pct != null);
+  if (!st || sessions21.length === 0) return null;
+  const avail = sessions21.filter((s: EventStudySessionRow) => s.status === 'AVAILABLE' && s.adj_return_pct != null);
   const xs: number[] = [];
   const ys: number[] = [];
   avail.forEach((s) => {
@@ -164,26 +249,35 @@ const buildSingleEventInsight = (ev: StockEventTimelineItem) => {
   const dnVols = avail.filter((s) => (s.adj_return_pct ?? 0) < 0 && s.rel_vol_20d != null).map((s) => s.rel_vol_20d!);
   const avgUpVol = upVols.length ? upVols.reduce((a, b) => a + b, 0) / upVols.length : null;
   const avgDnVol = dnVols.length ? dnVols.reduce((a, b) => a + b, 0) / dnVols.length : null;
+
+  const sM10 = sessions21.find((s) => s.offset === -10 && s.status === 'AVAILABLE');
+  const sM1 = sessions21.find((s) => s.offset === -1 && s.status === 'AVAILABLE');
+  const sP10 = sessions21.find((s) => s.offset === 10 && s.status === 'AVAILABLE');
+  const pre10 = (sM10?.close_adj && sM1?.close_adj && sM10.close_adj > 0)
+    ? ((sM1.close_adj - sM10.close_adj) / sM10.close_adj) * 100
+    : null;
+  const post10 = sP10?.cum_return_from_tm1_pct ?? null;
+
   const pre = st.pre_run_t5_t1_pct;
-  const post = st.t0_t5_return_pct;
-  const abn = st.t0_t5_abn_nifty_pct;
+  const post5 = st.t0_t5_return_pct;
+  const abn5 = st.t0_t5_abn_nifty_pct;
   const rvol0 = st.day0_rel_vol_20d;
 
   let take = '';
-  if ((pre ?? 0) >= 2.0 && (post ?? 0) < 0) {
-    take = `Classic sell-the-news fade: stock rallied ${fmtPct(pre)} before T0 and dropped ${fmtPct(post)} (${fmtPct(abn)} vs Nifty) over T0..T+5.`;
-  } else if ((post ?? 0) >= 2.0 && (rvol0 ?? 0) >= 1.5) {
-    take = `Volume-backed post-event advance: Day-0 RVol ${rvol0?.toFixed(1)}x carried into ${fmtPct(post)} (${fmtPct(abn)} vs Nifty) with MFE ${fmtPct(st.mfe_t5_pct)}.`;
-  } else if ((post ?? 0) <= -2.0) {
-    take = `Post-event downside pressure (${fmtPct(post)} raw / ${fmtPct(abn)} abnormal, max drawdown ${fmtPct(st.mae_t5_pct)})${ev.overlap_flag ? ' alongside overlapping corporate events' : ''}.`;
+  if ((pre ?? 0) >= 2.0 && (post5 ?? 0) < 0) {
+    take = `Classic sell-the-news fade: stock rallied ${fmtPct(pre)} before T0 (10D pre ${fmtPct(pre10)}) and dropped ${fmtPct(post5)} over T0..T+5 (${fmtPct(abn5)} vs Nifty)${post10 != null ? `, sitting at ${fmtPct(post10)} by T+10` : ''}.`;
+  } else if ((post5 ?? 0) >= 2.0 && (rvol0 ?? 0) >= 1.5) {
+    take = `Volume-backed post-event advance: Day-0 RVol ${rvol0?.toFixed(1)}x carried into ${fmtPct(post5)} by T+5 (${fmtPct(abn5)} vs Nifty, MFE ${fmtPct(st.mfe_t5_pct)})${post10 != null ? ` and ${fmtPct(post10)} by T+10` : ''}.`;
+  } else if ((post5 ?? 0) <= -2.0) {
+    take = `Post-event downside pressure (${fmtPct(post5)} at T+5 / ${fmtPct(abn5)} abnormal, max 5D drawdown ${fmtPct(st.mae_t5_pct)}${post10 != null ? `; ${fmtPct(post10)} by T+10` : ''})${ev.overlap_flag ? ' alongside overlapping corporate events' : ''}.`;
   } else {
-    take = `Balanced 2-week event reaction (Pre ${fmtPct(pre)} → T0..T+5 ${fmtPct(post)}, Abnormal ${fmtPct(abn)}).`;
+    take = `Balanced reaction across the full window: 10D Pre ${fmtPct(pre10)} (5D Pre ${fmtPct(pre)}) → T0..T+5 ${fmtPct(post5)} (Abn ${fmtPct(abn5)})${post10 != null ? ` → T+10 ${fmtPct(post10)}` : ''}.`;
   }
   const corrNote = pvCorr != null
-    ? `11-session Price–RelVol correlation r = ${pvCorr >= 0 ? '+' : ''}${pvCorr.toFixed(2)} (${pvCorr >= 0.3 ? 'volume expanded on up-days' : pvCorr <= -0.3 ? 'heavier volume on down-days / distribution' : 'mixed volume conviction'}${avgUpVol != null && avgDnVol != null ? `; up-day avg ${avgUpVol.toFixed(2)}x vs down-day ${avgDnVol.toFixed(2)}x` : ''}).`
-    : 'Insufficient volume series for 11-session correlation.';
+    ? `${avail.length}-session Price–RelVol correlation r = ${pvCorr >= 0 ? '+' : ''}${pvCorr.toFixed(2)} (${pvCorr >= 0.3 ? 'volume expanded on up-days' : pvCorr <= -0.3 ? 'heavier volume on down-days / distribution' : 'mixed volume conviction'}${avgUpVol != null && avgDnVol != null ? `; up-day avg ${avgUpVol.toFixed(2)}x vs down-day ${avgDnVol.toFixed(2)}x` : ''}).`
+    : 'Insufficient volume series for window correlation.';
 
-  return { pvCorr, avgUpVol, avgDnVol, take, corrNote };
+  return { pvCorr, avgUpVol, avgDnVol, pre10, post10, take, corrNote };
 };
 
 type OutcomeFilter = 'ALL' | 'POSITIVE' | 'NEGATIVE' | 'PENDING';
@@ -356,9 +450,9 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     triggerCsvDownload(`${intel.symbol}_${tag}_events.csv`, lines);
   };
 
-  const handleDownloadSingleEvent2WCsv = (ev: StockEventTimelineItem) => {
+  const handleDownloadSingleEvent2WCsv = (ev: StockEventTimelineItem, sessions21: EventStudySessionRow[]) => {
     if (!intel || !ev.study) return;
-    const insight = buildSingleEventInsight(ev);
+    const insight = buildSingleEventInsight(ev, sessions21);
     const headers = [
       'Offset',
       'Date',
@@ -373,7 +467,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
       'Status',
     ];
     const lines = [headers.join(',')];
-    ev.study.sessions.forEach((s) => {
+    sessions21.forEach((s) => {
       lines.push(
         [
           s.label,
@@ -392,12 +486,14 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     });
     if (insight) {
       lines.push('');
-      lines.push(['Event_2W_Insight', ev.headline].map(escCsv).join(','));
+      lines.push(['Event_Window_Insight', ev.headline].map(escCsv).join(','));
+      lines.push(['Pre_10D_Pct', insight.pre10 != null ? insight.pre10.toFixed(2) : 'N/A'].map(escCsv).join(','));
+      lines.push(['Post_10D_Cum_Pct', insight.post10 != null ? insight.post10.toFixed(2) : 'N/A'].map(escCsv).join(','));
       lines.push(['Price_RelVol_Corr_r', insight.pvCorr != null ? insight.pvCorr.toFixed(2) : 'N/A'].map(escCsv).join(','));
       lines.push(['Takeaway', insight.take].map(escCsv).join(','));
       lines.push(['Correlation_Note', insight.corrNote].map(escCsv).join(','));
     }
-    triggerCsvDownload(`${intel.symbol}_${ev.reaction_session_date}_${ev.canonical_event_key}_2week_study.csv`, lines);
+    triggerCsvDownload(`${intel.symbol}_${ev.reaction_session_date}_${ev.canonical_event_key}_T-10_to_T+10_study.csv`, lines);
   };
 
   // Actionable plain-English event insight derived strictly from activeCardEvents + activeSig!
@@ -578,12 +674,21 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     const maxV = rawMax + padVal;
     const spanV = Math.max(0.5, maxV - minV);
 
-    const getX = (off: number) => padL + ((off + 5) / 10) * plotW;
+    const medCurve = bundle.median_curve;
+    const allOffsets = medCurve.map((m) => m.offset);
+    const isExtended21 = allOffsets.some((o) => o < -5 || o > 5);
+    const minOff = isExtended21 ? -10 : -5;
+    const maxOff = isExtended21 ? 10 : 5;
+    const offSpan = maxOff - minOff;
+    const tickOffsets = isExtended21
+      ? [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10]
+      : [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+
+    const getX = (off: number) => padL + ((off - minOff) / offSpan) * plotW;
     const getY = (val: number) => padT + (1 - (val - minV) / spanV) * plotH;
     const zeroY = getY(0);
     const t0X = getX(0);
 
-    const medCurve = bundle.median_curve;
     const medPath = medCurve
       .map((m) => `${getX(m.offset).toFixed(1)},${getY(m.median_cum_ret_pct).toFixed(1)}`)
       .join(' ');
@@ -598,13 +703,13 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
       : null;
 
     const latestInst = bundle.instances.find((x) => x.event_id === bundle.latest_event_id) || bundle.instances[bundle.instances.length - 1];
-    const medT5Pt = medCurve.find((m) => m.offset === 5) || medCurve[medCurve.length - 1];
+    const medEndPt = medCurve.find((m) => m.offset === maxOff) || medCurve[medCurve.length - 1];
     const medT0Pt = medCurve.find((m) => m.offset === 0);
 
     return (
       <div className="space-y-2.5">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-64 bg-[#060a12] rounded-lg border border-slate-800/90">
-          {/* Subtle Post-Event Window Shading (T0..T+5) */}
+          {/* Subtle Post-Event Window Shading */}
           <rect x={t0X} y={padT} width={W - padR - t0X} height={plotH} fill="rgba(56, 189, 248, 0.035)" />
 
           {/* Y-axis Gridlines */}
@@ -630,10 +735,10 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
             T0 EVENT SESSION
           </text>
           <text x={padL + 6} y={padT + 12} fontSize="8.5" fill="#64748b" fontFamily="monospace">
-            PRE-EVENT (T-5..T-1)
+            {isExtended21 ? 'PRE-EVENT (T-10..T-1)' : 'PRE-EVENT (T-5..T-1)'}
           </text>
           <text x={t0X + 8} y={padT + 12} fontSize="8.5" fill="#38bdf8" fontFamily="monospace">
-            POST-EVENT DRIFT (T0..T+5)
+            {isExtended21 ? 'POST-EVENT DRIFT (T0..T+10)' : 'POST-EVENT DRIFT (T0..T+5)'}
           </text>
 
           {/* P25–P75 Interquartile Band */}
@@ -717,21 +822,21 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               </text>
             </g>
           )}
-          {medT5Pt && (
+          {medEndPt && (
             <text
-              x={getX(medT5Pt.offset) + 6}
-              y={getY(medT5Pt.median_cum_ret_pct) + 3}
+              x={getX(medEndPt.offset) + 6}
+              y={getY(medEndPt.median_cum_ret_pct) + 3}
               fontSize="10"
-              fill={medT5Pt.median_cum_ret_pct >= 0 ? '#6ee7b7' : '#fda4af'}
+              fill={medEndPt.median_cum_ret_pct >= 0 ? '#6ee7b7' : '#fda4af'}
               fontFamily="monospace"
               fontWeight="bold"
             >
-              {fmtPct(medT5Pt.median_cum_ret_pct, 1)}
+              {fmtPct(medEndPt.median_cum_ret_pct, 1)}
             </text>
           )}
 
           {/* X-axis Session Offsets */}
-          {[-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((off) => (
+          {tickOffsets.map((off) => (
             <text
               key={off}
               x={getX(off)}
@@ -971,10 +1076,10 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold uppercase text-indigo-300">
-              Event-Aligned T-5..T+5 Trajectory — {activeKey ? prettyKey(activeKey) : 'Select a Signature Card Above'}
+              Event-Aligned T-10..T+10 Trajectory — {activeKey ? prettyKey(activeKey) : 'Select a Signature Card Above'}
             </h3>
             <span className="text-[10px] font-mono text-slate-400">
-              Automatically synced to selected signature card · Showing only matching {intel.symbol} events
+              10 working days before &amp; 10 working days after T0 · Automatically synced to selected signature card
             </span>
           </div>
           {activeSig && (
@@ -994,7 +1099,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               Historical Official Events &amp; Window Studies ({filteredEvents.length})
             </h3>
             <span className="text-[10px] font-mono text-slate-400">
-              Click any event row to expand its full 2-week (T-5..T+5) daily Price, %, Volume, Day, Insight &amp; CSV
+              Click any event row to expand 10 working days before &amp; 10 working days after (T-10..T+10) with Price, %, Volume, Day, Insight &amp; CSV
             </span>
           </div>
 
@@ -1131,7 +1236,8 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                   const st = ev.study;
                   const isExp = expandedEventId === ev.event_id;
                   const arch = shortArchetype(st?.reaction_archetype);
-                  const singleInsight = isExp ? buildSingleEventInsight(ev) : null;
+                  const sessions21 = isExp && st ? extendSessionsTo21Client(st.sessions, ev.reaction_session_date, intel.daily_chart_series) : [];
+                  const singleInsight = isExp ? buildSingleEventInsight(ev, sessions21) : null;
                   return (
                     <React.Fragment key={ev.event_id}>
                       <tr
@@ -1207,28 +1313,28 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                           </span>
                         </td>
                       </tr>
-                      {isExp && st && st.sessions.length > 0 && (
+                      {isExp && st && sessions21.length > 0 && (
                         <tr className="bg-[#070b12]">
                           <td colSpan={8} className="p-3 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <div className="text-[11px] text-sky-300 font-bold">
-                                  2-Week Event Window Study (T-5..T+5 · {st.sessions.length} Sessions) — {intel.symbol} · T0 {ev.reaction_session_date} ({dayNameFromIso(ev.reaction_session_date)})
+                                  Event Window Study (T-10..T+10 · 10 Working Days Before &amp; After · {sessions21.length} Sessions) — {intel.symbol} · T0 {ev.reaction_session_date} ({dayNameFromIso(ev.reaction_session_date)})
                                 </div>
                                 <div className="text-[10px] text-slate-400">
-                                  Regime {st.market_regime || '—'} · MFE {fmtPct(st.mfe_t5_pct)} / MAE {fmtPct(st.mae_t5_pct)} · Day-0 Delivery {st.day0_delivery_pct != null ? `${st.day0_delivery_pct.toFixed(1)}%` : '—'}
+                                  Regime {st.market_regime || '—'} · 5D MFE {fmtPct(st.mfe_t5_pct)} / MAE {fmtPct(st.mae_t5_pct)} · Day-0 Delivery {st.day0_delivery_pct != null ? `${st.day0_delivery_pct.toFixed(1)}%` : '—'}
                                 </div>
                               </div>
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleDownloadSingleEvent2WCsv(ev);
+                                  handleDownloadSingleEvent2WCsv(ev, sessions21);
                                 }}
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0b111e] border border-sky-500/40 hover:border-sky-400 text-[10px] text-sky-300"
                               >
                                 <Download size={11} aria-hidden="true" focusable="false" />
-                                <span>Download Event 2W CSV</span>
+                                <span>Download T-10..T+10 CSV</span>
                               </button>
                             </div>
 
@@ -1249,12 +1355,12 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-800/60">
-                                  {st.sessions.map((s) => {
+                                  {sessions21.map((s) => {
                                     const isT0 = s.offset === 0;
                                     const avail = s.status === 'AVAILABLE';
                                     return (
                                       <tr key={s.label} className={isT0 ? 'bg-amber-500/10' : 'hover:bg-slate-800/25'}>
-                                        <td className={`py-1 px-2 font-bold ${isT0 ? 'text-amber-300' : 'text-slate-200'}`}>
+                                        <td className={`py-1 px-2 font-bold ${isT0 ? 'text-amber-300' : s.offset < 0 ? 'text-slate-300' : 'text-sky-200'}`}>
                                           {s.label}{isT0 ? ' ★' : ''}
                                         </td>
                                         <td className="py-1 px-2 text-slate-300">{s.trade_date || '—'}</td>
@@ -1290,7 +1396,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                             {singleInsight && (
                               <div className="p-2.5 rounded bg-[#0b111e] border border-slate-800 space-y-1 text-[11px]">
                                 <div className="font-mono text-[10px] font-bold uppercase text-indigo-300">
-                                  Event 2-Week Price, Volume &amp; Correlation Takeaway
+                                  Event T-10..T+10 Price, Volume &amp; Correlation Takeaway
                                 </div>
                                 <p className="font-sans text-slate-200 leading-relaxed">{singleInsight.take}</p>
                                 <p className="font-mono text-[10px] text-slate-400">{singleInsight.corrNote}</p>

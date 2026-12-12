@@ -91,11 +91,15 @@ def test_live_priviscl_two_week_activity_and_event_overlay_iqr_and_all_dividends
     assert "all_dividends" in smap
     assert "all_quarterly_financial_results" in smap
     q_med = smap["all_quarterly_financial_results"]["median_curve"]
-    assert len(q_med) >= 5
+    offsets = {pt["offset"] for pt in q_med}
+    assert -10 in offsets and 0 in offsets and 10 in offsets
     assert all("p25_cum_ret_pct" in pt and "p75_cum_ret_pct" in pt for pt in q_med)
 
-    ev_with_study = next(e for e in r2.json()["events_timeline"] if e.get("study") and e["study"].get("sessions"))
-    avail_sess = [s for s in ev_with_study["study"]["sessions"] if s.get("status") == "AVAILABLE"]
-    assert len(avail_sess) >= 5
-    assert avail_sess[0]["day_of_week"] in {"Mon", "Tue", "Wed", "Thu", "Fri"}
+    ev_with_study = next(e for e in r2.json()["events_timeline"] if e.get("study") and len(e["study"].get("sessions") or []) >= 21)
+    sess_list = ev_with_study["study"]["sessions"]
+    assert len(sess_list) == 21
+    assert sess_list[0]["label"] == "T-10" and sess_list[10]["label"] == "T0" and sess_list[20]["label"] == "T+10"
+    avail_sess = [s for s in sess_list if s.get("status") == "AVAILABLE"]
+    assert len(avail_sess) >= 15
+    assert avail_sess[0]["day_of_week"] in {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
     assert avail_sess[0]["volume"] is not None and avail_sess[0]["volume"] >= 0

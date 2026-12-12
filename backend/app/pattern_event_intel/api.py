@@ -40,7 +40,10 @@ from app.pattern_event_intel.models import (
 )
 from app.services.nse_swing.cache_service import nse_swing_cache
 from app.services.nse_swing.models import (
+    NseSwingDailyDelivery,
+    NseSwingDailyIndexBar,
     NseSwingDailyStockBar,
+    NseSwingIndexDefinition,
     NseSwingInstrument,
     NseSwingScanRun,
     NseSwingStockResult,
@@ -219,6 +222,7 @@ def _compute_pattern_hit_rates(session: Session, symbol: str, pattern_ids: set[s
 def _build_event_aligned_overlay(
     events: list[StockEventRecord],
     obs_by_ev: dict[str, StockEventWindowObservation],
+    sessions_by_ev: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     grouped: dict[str, list[dict[str, Any]]] = {}
     all_quarterly: list[dict[str, Any]] = []
@@ -243,7 +247,7 @@ def _build_event_aligned_overlay(
         obs = obs_by_ev.get(ev.event_id)
         if obs is None or obs.return_basis == "ENTITLEMENT_UNADJUSTED_EXCLUDED":
             continue
-        sess = _parse_json(obs.sessions_json, [])
+        sess = (sessions_by_ev.get(ev.event_id) if sessions_by_ev else None) or _parse_json(obs.sessions_json, [])
         pts = [
             {
                 "offset": int(s["offset"]),
@@ -292,7 +296,7 @@ def _build_event_aligned_overlay(
     for ckey, curves in grouped.items():
         curves_sorted = sorted(curves, key=lambda c: c["reaction_session_date"])
         med_pts: list[dict[str, Any]] = []
-        for off in range(-5, 6):
+        for off in range(-10, 11):
             vals = sorted(
                 p["cum_ret_pct"]
                 for c in curves_sorted
@@ -408,32 +412,171 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "checksum": doc.checksum,
             })
 
-    bar_vol_by_date: dict[str, int] = {}
+    # Load full daily bar + delivery + Nifty 50 series so every event study displays
+    # 10 working days before (T-10..T-1) + T0 + 10 working days after (T+1..T+10) = 21 sessions!
+    ordered_bars: list[dict[str, Any]] = []
+    idx_by_date: dict[str, int] = {}
+    deliv_by_date: dict[str, float] = {}
+    nifty_ret_by_date: dict[str, float] = {}
     if inst is not None:
-        all_vol_rows = session.execute(
-            select(NseSwingDailyStockBar.trade_date, NseSwingDailyStockBar.volume)
+        raw_bar_rows = session.execute(
+            select(
+                NseSwingDailyStockBar.trade_date,
+                NseSwingDailyStockBar.close,
+                NseSwingDailyStockBar.adjusted_close,
+                NseSwingDailyStockBar.volume,
+            )
             .where(
                 NseSwingDailyStockBar.instrument_id == inst.id,
                 NseSwingDailyStockBar.interval == "1d",
+                NseSwingDailyStockBar.trade_date <= scan.trade_date,
             )
+            .order_by(NseSwingDailyStockBar.trade_date.asc())
         ).all()
-        bar_vol_by_date = {r[0].isoformat(): int(r[1] or 0) for r in all_vol_rows}
+        seen_bar_dates: dict[str, dict[str, Any]] = {}
+        for r in raw_bar_rows:
+            td_iso = r[0].isoformat()
+            seen_bar_dates[td_iso] = {
+                "trade_date": td_iso,
+                "close": round(float(r[2] if r[2] is not None else r[1]), 2),
+                "volume": int(r[3] or 0),
+            }
+        ordered_bars = [seen_bar_dates[k] for k in sorted(seen_bar_dates.keys())]
+        idx_by_date = {b["trade_date"]: i for i, b in enumerate(ordered_bars)}
 
-    def _enrich_study_sessions(raw_sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        out: list[dict[str, Any]] = []
+        deliv_rows = session.execute(
+            select(NseSwingDailyDelivery.trade_date, NseSwingDailyDelivery.delivery_pct)
+            .where(NseSwingDailyDelivery.instrument_id == inst.id)
+        ).all()
+        for r in deliv_rows:
+            if r[1] is not None:
+                deliv_by_date[r[0].isoformat()] = round(float(r[1]), 1)
+
+        nifty_idx = session.scalar(select(NseSwingIndexDefinition).where(NseSwingIndexDefinition.code == "NIFTY_50"))
+        if nifty_idx is not None:
+            n_rows = session.execute(
+                select(NseSwingDailyIndexBar.trade_date, NseSwingDailyIndexBar.close)
+                .where(
+                    NseSwingDailyIndexBar.index_id == nifty_idx.id,
+                    NseSwingDailyIndexBar.interval == "1d",
+                    NseSwingDailyIndexBar.trade_date <= scan.trade_date,
+                )
+                .order_by(NseSwingDailyIndexBar.trade_date.asc())
+            ).all()
+            n_by_d = {r[0].isoformat(): float(r[1]) for r in n_rows if r[1] is not None}
+            n_dates = sorted(n_by_d.keys())
+            for i in range(1, len(n_dates)):
+                prev_c = n_by_d[n_dates[i - 1]]
+                cur_c = n_by_d[n_dates[i]]
+                if prev_c > 0:
+                    nifty_ret_by_date[n_dates[i]] = round(((cur_c - prev_c) / prev_c) * 100.0, 2)
+
+    def _extend_study_sessions_21(
+        raw_sessions: list[dict[str, Any]],
+        t0_iso: str,
+        cash_div_per_share: float | None = None,
+        return_basis: str | None = None,
+    ) -> list[dict[str, Any]]:
+        stored_by_off: dict[int, dict[str, Any]] = {}
         for s_row in raw_sessions:
-            item = dict(s_row)
-            td = item.get("trade_date")
-            if isinstance(td, str) and len(td) >= 10:
-                try:
-                    item["day_of_week"] = date.fromisoformat(td[:10]).strftime("%a")
-                except Exception:
-                    item["day_of_week"] = None
-                if item.get("volume") is None and td[:10] in bar_vol_by_date:
-                    item["volume"] = bar_vol_by_date[td[:10]]
-            out.append(item)
+            if s_row.get("offset") is not None:
+                stored_by_off[int(s_row["offset"])] = dict(s_row)
+
+        t0_idx = idx_by_date.get(t0_iso)
+        if t0_idx is None:
+            # Fallback: anchor via stored T0 trade_date if aligned differently
+            s0 = stored_by_off.get(0)
+            if s0 and isinstance(s0.get("trade_date"), str):
+                t0_idx = idx_by_date.get(s0["trade_date"][:10])
+
+        tm1_close: float | None = None
+        if t0_idx is not None and t0_idx > 0:
+            tm1_close = ordered_bars[t0_idx - 1]["close"]
+        elif stored_by_off.get(-1) and stored_by_off[-1].get("close_adj") is not None:
+            tm1_close = float(stored_by_off[-1]["close_adj"])
+
+        # Preserve dividend TSR offset on T+6..T+10 if this study is dividend-inclusive TSR
+        tsr_div_bonus = (
+            float(cash_div_per_share)
+            if (return_basis == "TOTAL_SHAREHOLDER_RETURN_DIVIDEND_INCLUSIVE" and cash_div_per_share and cash_div_per_share > 0)
+            else 0.0
+        )
+
+        out: list[dict[str, Any]] = []
+        for off in range(-10, 11):
+            label = f"T{off}" if off < 0 else (f"T+{off}" if off > 0 else "T0")
+            stored = stored_by_off.get(off)
+            if stored and stored.get("status") == "AVAILABLE":
+                item = dict(stored)
+                td = item.get("trade_date")
+                if isinstance(td, str) and len(td) >= 10:
+                    td10 = td[:10]
+                    try:
+                        item["day_of_week"] = date.fromisoformat(td10).strftime("%a")
+                    except Exception:
+                        item["day_of_week"] = None
+                    b_i = idx_by_date.get(td10)
+                    if item.get("volume") is None and b_i is not None:
+                        item["volume"] = ordered_bars[b_i]["volume"]
+                    if item.get("delivery_pct") is None and td10 in deliv_by_date:
+                        item["delivery_pct"] = deliv_by_date[td10]
+                out.append(item)
+                continue
+
+            if t0_idx is None:
+                if stored:
+                    out.append(dict(stored))
+                continue
+
+            b_idx = t0_idx + off
+            if b_idx < 0:
+                out.append({"offset": off, "label": label, "trade_date": None, "day_of_week": None, "status": "INSUFFICIENT_HISTORY"})
+                continue
+            if b_idx >= len(ordered_bars):
+                out.append({"offset": off, "label": label, "trade_date": None, "day_of_week": None, "status": "PENDING_FUTURE_SESSION"})
+                continue
+
+            bar = ordered_bars[b_idx]
+            td10 = bar["trade_date"]
+            close_v = bar["close"]
+            vol_v = bar["volume"]
+            try:
+                dow = date.fromisoformat(td10).strftime("%a")
+            except Exception:
+                dow = None
+
+            prev_c = ordered_bars[b_idx - 1]["close"] if b_idx > 0 else None
+            adj_ret = round(((close_v - prev_c) / prev_c) * 100.0, 2) if (prev_c and prev_c > 0) else None
+            if tm1_close and tm1_close > 0:
+                eff_c = close_v + (tsr_div_bonus if off >= 0 else 0.0)
+                cum_ret = round(((eff_c - tm1_close) / tm1_close) * 100.0, 2)
+            else:
+                cum_ret = None
+
+            prior_vols = [ordered_bars[j]["volume"] for j in range(max(0, b_idx - 20), b_idx) if ordered_bars[j]["volume"] > 0]
+            rvol = round(vol_v / (sum(prior_vols) / len(prior_vols)), 2) if (prior_vols and vol_v >= 0) else None
+            n_ret = nifty_ret_by_date.get(td10)
+            abn_n = round(adj_ret - n_ret, 2) if (adj_ret is not None and n_ret is not None) else None
+
+            out.append({
+                "offset": off,
+                "label": label,
+                "trade_date": td10,
+                "day_of_week": dow,
+                "status": "AVAILABLE",
+                "close_adj": close_v,
+                "raw_return_pct": adj_ret,
+                "adj_return_pct": adj_ret,
+                "cum_return_from_tm1_pct": cum_ret,
+                "nifty_return_pct": n_ret,
+                "abn_nifty_pct": abn_n,
+                "volume": vol_v,
+                "rel_vol_20d": rvol,
+                "delivery_pct": deliv_by_date.get(td10),
+            })
         return out
 
+    enriched_sessions_by_ev: dict[str, list[dict[str, Any]]] = {}
     chart_dates = {b["date"] for b in daily_series}
     event_flags_on_chart: list[dict[str, Any]] = []
     events_timeline: list[dict[str, Any]] = []
@@ -441,6 +584,18 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
     for ev in ev_rows:
         obs = obs_by_ev.get(ev.event_id)
         t0_iso = ev.reaction_session_date.isoformat()
+        ev_sessions_21 = (
+            _extend_study_sessions_21(
+                _parse_json(obs.sessions_json, []),
+                t0_iso,
+                cash_div_per_share=ev.cash_dividend_per_share,
+                return_basis=obs.return_basis,
+            )
+            if obs
+            else []
+        )
+        if obs:
+            enriched_sessions_by_ev[ev.event_id] = ev_sessions_21
         ev_item = {
             "event_id": ev.event_id,
             "source_event_id": ev.source_event_id,
@@ -499,7 +654,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "market_regime": obs.market_regime,
                 "overlap_confounded": obs.overlap_confounded,
                 "reaction_archetype": obs.reaction_archetype,
-                "sessions": _enrich_study_sessions(_parse_json(obs.sessions_json, [])),
+                "sessions": ev_sessions_21,
             } if obs else None,
         }
         if ev.is_forward_upcoming:
@@ -637,7 +792,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "sector_priors": [_serialize_signature(s) for s in sec_sigs],
         "universe_priors": [_serialize_signature(s) for s in uni_sigs],
         "conditional_universe_signatures": [_serialize_signature(s) for s in cond_uni_sigs],
-        "event_aligned_series": _build_event_aligned_overlay(ev_rows, obs_by_ev),
+        "event_aligned_series": _build_event_aligned_overlay(ev_rows, obs_by_ev, enriched_sessions_by_ev),
         "events_timeline": events_timeline,
         "upcoming_events": upcoming_events_list,
         "total_events_count": len(events_timeline),
