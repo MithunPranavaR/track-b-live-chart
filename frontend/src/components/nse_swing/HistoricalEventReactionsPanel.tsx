@@ -232,6 +232,22 @@ const extendSessionsTo21Client = (
   return out;
 };
 
+const getPre10ReturnPct = (sessions?: EventStudySessionRow[]): number | null => {
+  if (!sessions || sessions.length === 0) return null;
+  const sM10 = sessions.find((s) => s.offset === -10 && s.status === 'AVAILABLE' && s.close_adj != null);
+  const sM1 = sessions.find((s) => s.offset === -1 && s.status === 'AVAILABLE' && s.close_adj != null);
+  if (sM10?.close_adj && sM1?.close_adj && sM10.close_adj > 0) {
+    return ((sM1.close_adj - sM10.close_adj) / sM10.close_adj) * 100;
+  }
+  return null;
+};
+
+const getPost10ReturnPct = (sessions?: EventStudySessionRow[]): number | null => {
+  if (!sessions || sessions.length === 0) return null;
+  const sP10 = sessions.find((s) => s.offset === 10 && s.status === 'AVAILABLE' && s.cum_return_from_tm1_pct != null);
+  return sP10?.cum_return_from_tm1_pct ?? null;
+};
+
 const buildSingleEventInsight = (ev: StockEventTimelineItem, sessions21: EventStudySessionRow[]) => {
   const st = ev.study;
   if (!st || sessions21.length === 0) return null;
@@ -409,10 +425,12 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
       'Event_ID',
       'Event_Type',
       'Headline',
+      'Pre_10D_Pct',
       'Pre_T5_T1_Pct',
       'Day0_Gap_Pct',
       'Day0_Ret_Pct',
       'T0_T5_Stock_Pct',
+      'T0_T10_Stock_Pct',
       'T0_T5_Abn_Nifty_Pct',
       'Day0_RVol_x',
       'Day0_Delivery_Pct',
@@ -432,10 +450,12 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
           ev.source_event_id,
           ev.canonical_event_key,
           ev.headline,
+          getPre10ReturnPct(st?.sessions)?.toFixed(2) ?? '',
           st?.pre_run_t5_t1_pct ?? '',
           st?.day0_gap_pct ?? '',
           st?.day0_return_pct ?? '',
           st?.t0_t5_return_pct ?? '',
+          getPost10ReturnPct(st?.sessions)?.toFixed(2) ?? '',
           st?.t0_t5_abn_nifty_pct ?? '',
           st?.day0_rel_vol_20d ?? '',
           st?.day0_delivery_pct ?? '',
@@ -502,15 +522,19 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     const completed = activeCardEvents.filter(
       (e) => e.study && e.study.study_status !== 'PENDING_FUTURE_SESSIONS' && e.study.return_basis !== 'ENTITLEMENT_UNADJUSTED_EXCLUDED'
     );
+    const pre10s = completed.map((e) => getPre10ReturnPct(e.study?.sessions)).filter((v): v is number => v != null);
     const preRuns = completed.map((e) => e.study?.pre_run_t5_t1_pct).filter((v): v is number => v != null);
     const day0s = completed.map((e) => e.study?.day0_return_pct).filter((v): v is number => v != null);
     const post5s = completed.map((e) => e.study?.t0_t5_return_pct).filter((v): v is number => v != null);
+    const post10s = completed.map((e) => getPost10ReturnPct(e.study?.sessions)).filter((v): v is number => v != null);
     const abn5s = completed.map((e) => e.study?.t0_t5_abn_nifty_pct).filter((v): v is number => v != null);
     const maes = completed.map((e) => e.study?.mae_t5_pct).filter((v): v is number => v != null);
 
+    const medPre10 = calcMedian(pre10s);
     const medPre = calcMedian(preRuns);
     const medD0 = calcMedian(day0s);
     const medT5 = calcMedian(post5s);
+    const medT10 = calcMedian(post10s);
     const medAbnAll = calcMedian(abn5s);
     const hitRateAll = abn5s.length > 0 ? abn5s.filter((v) => v > 0).length / abn5s.length : null;
     const medAbnClean = activeSig?.median_abn_nifty_pct ?? null;
@@ -569,8 +593,14 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
 
     const bullets: string[] = [];
     bullets.push(
-      `Timeline split (all n=${sampleN} medians): Pre-Event T-5..T-1 ${fmtPct(medPre)} → Day-0 ${fmtPct(medD0)} → Full T0..T+5 Raw ${fmtPct(medT5)} / Abnormal vs Nifty ${fmtPct(medAbnAll)}${cleanN < sampleN && medAbnClean != null ? ` (Clean non-overlapping ${cleanN}/${sampleN}: ${fmtPct(medAbnClean)})` : ''}.`
+      `T-10..T+10 Timeline (all n=${sampleN} medians): Pre-10D ${fmtPct(medPre10)} (Pre-5D ${fmtPct(medPre)}) → Day-0 ${fmtPct(medD0)} → T0..T+5 Raw ${fmtPct(medT5)} / Abn ${fmtPct(medAbnAll)} → T0..T+10 Raw ${fmtPct(medT10)}${cleanN < sampleN && medAbnClean != null ? ` (Clean ${cleanN}/${sampleN}: ${fmtPct(medAbnClean)})` : ''}.`
     );
+    if (medT5 != null && medT10 != null) {
+      const tailDelta = medT10 - medT5;
+      bullets.push(
+        `T+5 → T+10 follow-through: Median move from T+5 to T+10 was ${fmtPct(tailDelta)} (${tailDelta >= 0.5 ? 'continued higher past the 5D swing window' : tailDelta <= -0.5 ? 'gave back / faded after T+5' : 'mostly consolidated between T+5 and T+10'}).`
+      );
+    }
     if (hiVolAbn.length >= 2 && loVolAbn.length >= 2) {
       bullets.push(
         `Volume confirmation clue: When Day-0 RVol >= 1.5x (n=${hiVolAbn.length}), median T0..T+5 abnormal was ${fmtPct(medHiVol)} vs ${fmtPct(medLoVol)} on low-volume days (n=${loVolAbn.length}).`
@@ -796,7 +826,17 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
             </g>
           )}
 
-          {/* Direct Value Callouts on Median T0 and T+5 */}
+          {/* T+5 Swing Boundary Reference Line (shown on T-10..T+10 view) */}
+          {isExtended21 && (
+            <g>
+              <line x1={getX(5)} y1={padT} x2={getX(5)} y2={H - padB} stroke="#6366f1" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.55" />
+              <text x={getX(5)} y={padT + 12} textAnchor="middle" fontSize="8" fill="#818cf8" fontFamily="monospace">
+                T+5 (5D)
+              </text>
+            </g>
+          )}
+
+          {/* Direct Value Callouts on Median T0, T+5 and Endpoint */}
           {medT0Pt && (
             <g>
               <rect
@@ -822,6 +862,36 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               </text>
             </g>
           )}
+          {isExtended21 && (() => {
+            const medT5 = medCurve.find((m) => m.offset === 5);
+            if (!medT5) return null;
+            return (
+              <g>
+                <rect
+                  x={getX(5) - 34}
+                  y={getY(medT5.median_cum_ret_pct) - 20}
+                  width="68"
+                  height="14"
+                  rx="3"
+                  fill="#060a12"
+                  fillOpacity="0.9"
+                  stroke="#312e81"
+                  strokeWidth="0.7"
+                />
+                <text
+                  x={getX(5)}
+                  y={getY(medT5.median_cum_ret_pct) - 10}
+                  textAnchor="middle"
+                  fontSize="8.5"
+                  fill="#a5b4fc"
+                  fontFamily="monospace"
+                  fontWeight="bold"
+                >
+                  T+5: {fmtPct(medT5.median_cum_ret_pct, 1)}
+                </text>
+              </g>
+            );
+          })()}
           {medEndPt && (
             <text
               x={getX(medEndPt.offset) + 6}
@@ -852,24 +922,24 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
           ))}
         </svg>
 
-        {/* Clean Chart Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-          <div className="flex flex-wrap items-center gap-3.5">
-            <span className="flex items-center gap-1.5">
+        {/* Clean Chart Legend with Explicit Inline Spacing */}
+        <div className="flex flex-wrap items-center justify-between text-[10px] font-mono text-slate-400" style={{ gap: '10px' }}>
+          <div className="flex flex-wrap items-center" style={{ gap: '16px' }}>
+            <span className="inline-flex items-center" style={{ gap: '6px' }}>
               <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="#38bdf8" strokeWidth="2.6" /></svg>
-              Median Path ({bundle.instance_count} events)
+              <span>Median Path ({bundle.instance_count} events)</span>
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className="inline-flex items-center" style={{ gap: '6px' }}>
               <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><rect x="1" y="1" width="14" height="8" rx="1.5" fill="rgba(56, 189, 248, 0.22)" stroke="rgba(56, 189, 248, 0.55)" strokeWidth="1" /></svg>
-              P25–P75 Spread Band
+              <span>P25–P75 Spread Band</span>
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className="inline-flex items-center" style={{ gap: '6px' }}>
               <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="#f59e0b" strokeWidth="2.2" strokeDasharray="4 2" /></svg>
-              Latest Event ({latestInst?.reaction_session_date})
+              <span>Latest Event ({latestInst?.reaction_session_date})</span>
             </span>
-            <span className="flex items-center gap-1.5">
+            <span className="inline-flex items-center" style={{ gap: '6px' }}>
               <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true"><line x1="0" y1="2.5" x2="18" y2="2.5" stroke="#10b981" strokeWidth="1.4" strokeOpacity="0.75" /><line x1="0" y1="6" x2="18" y2="6" stroke="#f43f5e" strokeWidth="1.4" strokeOpacity="0.75" /></svg>
-              Individual Past Events (Green/Red)
+              <span>Past Events (Green/Red)</span>
             </span>
           </div>
           <span>Cumulative adjusted return from T-1 close (%)</span>
@@ -955,7 +1025,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               <span>Same-Stock Learned Event Signatures ({sameStockSigs.length}) · Benchmark {intel.sector_benchmark_id}</span>
             </h3>
             <span className="text-[10px] font-mono text-slate-400">
-              Click any card to focus both the T-5..T+5 chart &amp; events table below · Click the active card again to deselect
+              Click any card to focus both the T-10..T+10 chart &amp; events table below · Click the active card again to deselect
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
@@ -1212,20 +1282,20 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               <colgroup>
                 <col style={{ width: '112px' }} />
                 <col />
+                <col style={{ width: '78px' }} />
+                <col style={{ width: '90px' }} />
+                <col style={{ width: '82px' }} />
                 <col style={{ width: '68px' }} />
-                <col style={{ width: '92px' }} />
-                <col style={{ width: '74px' }} />
-                <col style={{ width: '72px' }} />
-                <col style={{ width: '48px' }} />
-                <col style={{ width: '108px' }} />
+                <col style={{ width: '46px' }} />
+                <col style={{ width: '104px' }} />
               </colgroup>
               <thead>
                 <tr className="text-slate-400 border-b border-slate-800 text-left">
                   <th className="py-1.5 px-1.5">T0 Session</th>
                   <th className="py-1.5 px-1.5">Event (412-Cat) &amp; Source</th>
-                  <th className="py-1.5 px-1 text-right">Pre 5D</th>
+                  <th className="py-1.5 px-1 text-right">Pre 10D/5D</th>
                   <th className="py-1.5 px-1 text-right">D0 Gap/Ret</th>
-                  <th className="py-1.5 px-1 text-right">T0..T+5</th>
+                  <th className="py-1.5 px-1 text-right">T+5 / T+10</th>
                   <th className="py-1.5 px-1 text-right">5D Abn</th>
                   <th className="py-1.5 px-1 text-right">RVol</th>
                   <th className="py-1.5 px-1.5 text-right">Archetype</th>
@@ -1288,15 +1358,37 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                             )}
                           </div>
                         </td>
-                        <td className="py-1.5 px-1 text-right text-slate-300 align-top whitespace-nowrap">{fmtPct(st?.pre_run_t5_t1_pct)}</td>
+                        <td className="py-1.5 px-1 text-right text-slate-300 align-top whitespace-nowrap">
+                          {(() => {
+                            const p10 = getPre10ReturnPct(st?.sessions);
+                            return (
+                              <>
+                                <div>{p10 != null ? fmtPct(p10, 1) : fmtPct(st?.pre_run_t5_t1_pct, 1)}</div>
+                                <div className="text-[9px] text-slate-500">5D {fmtPct(st?.pre_run_t5_t1_pct, 1)}</div>
+                              </>
+                            );
+                          })()}
+                        </td>
                         <td className="py-1.5 px-1 text-right text-slate-300 align-top whitespace-nowrap">
                           {fmtPct(st?.day0_gap_pct, 1)}/
                           <span className={(st?.day0_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
                             {fmtPct(st?.day0_return_pct, 1)}
                           </span>
                         </td>
-                        <td className={`py-1.5 px-1 text-right font-bold align-top whitespace-nowrap ${(st?.t0_t5_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PEND' : fmtPct(st?.t0_t5_return_pct)}
+                        <td className="py-1.5 px-1 text-right align-top whitespace-nowrap">
+                          {(() => {
+                            const p10 = getPost10ReturnPct(st?.sessions);
+                            return (
+                              <>
+                                <div className={`font-bold ${(st?.t0_t5_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                  {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PEND' : fmtPct(st?.t0_t5_return_pct, 1)}
+                                </div>
+                                <div className={`text-[9px] ${p10 == null ? 'text-slate-500' : p10 >= 0 ? 'text-emerald-300/80' : 'text-rose-300/80'}`}>
+                                  10D {p10 != null ? fmtPct(p10, 1) : '—'}
+                                </div>
+                              </>
+                            );
+                          })()}
                         </td>
                         <td className={`py-1.5 px-1 text-right font-bold align-top whitespace-nowrap ${(st?.t0_t5_abn_nifty_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
                           {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PEND' : fmtPct(st?.t0_t5_abn_nifty_pct)}
@@ -1361,7 +1453,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                                     return (
                                       <tr key={s.label} className={isT0 ? 'bg-amber-500/10' : 'hover:bg-slate-800/25'}>
                                         <td className={`py-1 px-2 font-bold ${isT0 ? 'text-amber-300' : s.offset < 0 ? 'text-slate-300' : 'text-sky-200'}`}>
-                                          {s.label}{isT0 ? ' ★' : ''}
+                                          {s.label}{isT0 ? ' ★' : ''}{s.offset === 5 ? <span className="ml-1 text-[8px] px-1 rounded bg-indigo-500/20 text-indigo-300">5D</span> : null}
                                         </td>
                                         <td className="py-1 px-2 text-slate-300">{s.trade_date || '—'}</td>
                                         <td className="py-1 px-2 text-sky-300">{s.day_of_week || dayNameFromIso(s.trade_date)}</td>

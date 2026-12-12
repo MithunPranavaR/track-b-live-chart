@@ -1116,7 +1116,7 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-audit"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v2"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1144,7 +1144,7 @@ def get_stock_patterns(symbol: str, request: Request, scan_id: str | None = Quer
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-audit"},
+        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v2"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1180,7 +1180,7 @@ def get_stock_events_paginated(
     return nse_swing_cache.build_http_response(
         request,
         "intel_event_reactions",
-        {"sub": "events", "symbol": sym_u, "page": page, "ps": page_size, "grp": event_group or "ALL"},
+        {"sub": "events", "symbol": sym_u, "page": page, "ps": page_size, "grp": event_group or "ALL", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v2"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1213,7 +1213,7 @@ def get_stock_event_reactions(symbol: str, request: Request, scan_id: str | None
     return nse_swing_cache.build_http_response(
         request,
         "intel_event_reactions",
-        {"sub": "reactions", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-audit"},
+        {"sub": "reactions", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v2"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )

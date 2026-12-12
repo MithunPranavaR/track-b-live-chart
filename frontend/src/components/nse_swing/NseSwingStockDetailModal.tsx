@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import {
+  STOCK_INTEL_SCHEMA_VERSION,
   addWorkspaceWatchlist,
   createWorkspaceHolding,
   getStockPatternEventIntel,
@@ -279,7 +280,7 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
     return () => {
       cancelled = true;
     };
-  }, [detail.symbol, detail.run_id]);
+  }, [detail.symbol, detail.run_id, STOCK_INTEL_SCHEMA_VERSION]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -252,9 +252,12 @@ export const getNseSwingScanLedger = (
   );
 };
 
+export const STOCK_DETAIL_SCHEMA_VERSION = '2wv2';
+export const STOCK_INTEL_SCHEMA_VERSION = 't10v2';
+
 export const getNseSwingStockDetail = (runId: string, symbol: string) =>
   apiFetch<NseSwingStockDetailResponse>(
-    `${BASE}/scans/${encodeURIComponent(runId)}/stock/${encodeURIComponent(symbol)}`
+    `${BASE}/scans/${encodeURIComponent(runId)}/stock/${encodeURIComponent(symbol)}?v=${STOCK_DETAIL_SCHEMA_VERSION}`
   );
 
 export const getNseSwingRejections = (
@@ -570,10 +573,14 @@ export const getWorkspaceDailyActionPlan = (allowLiveQuotes = false) =>
 // Pattern Intelligence (72 Entries) & Event-Response Learning (412 Entries)
 // =============================================================================
 
-export const getStockPatternEventIntel = (symbol: string, scanId?: string) =>
-  apiFetch<StockPatternEventIntelResponse>(
-    `${BASE}/intel/stock/${encodeURIComponent(symbol.toUpperCase())}${scanId ? `?scan_id=${encodeURIComponent(scanId)}` : ''}`
+export const getStockPatternEventIntel = (symbol: string, scanId?: string) => {
+  const qs = new URLSearchParams();
+  if (scanId) qs.set('scan_id', scanId);
+  qs.set('v', STOCK_INTEL_SCHEMA_VERSION);
+  return apiFetch<StockPatternEventIntelResponse>(
+    `${BASE}/intel/stock/${encodeURIComponent(symbol.toUpperCase())}?${qs.toString()}`
   );
+};
 
 export const getPatternEventCoverage = (scanId?: string) =>
   apiFetch<Record<string, any>>(
