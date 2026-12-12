@@ -1045,6 +1045,57 @@ def api_stock_insight_detail(request: Request, run_id: str, symbol: str) -> Resp
                 )
                 insight_rep.update(intel_v2)
                 insight_rep.setdefault("data_lineage_and_versions", {})["stock_intelligence_version"] = STOCK_INTELLIGENCE_VERSION
+
+            # Always ensure 2-week (10 NSE business days) price/volume/delivery/event-linked activity & insight is populated
+            if scan_run is not None and rec.instrument_id and (
+                "two_week_activity" not in insight_rep
+                or not (insight_rep.get("two_week_activity") or {}).get("rows")
+            ):
+                from app.pattern_event_intel.models import StockEventRecord
+                from app.services.nse_swing.stock_intelligence import build_two_week_activity
+
+                td_2w = scan_run.trade_date
+                bars_dicts_2w = [
+                    {
+                        "trade_date": b.trade_date,
+                        "open": float(b.adjusted_open or b.open),
+                        "high": float(b.adjusted_high or b.high),
+                        "low": float(b.adjusted_low or b.low),
+                        "close": float(b.adjusted_close or b.close),
+                        "volume": int(b.volume or 0),
+                        "turnover": float(b.turnover) if b.turnover is not None else None,
+                    }
+                    for b in bars
+                ]
+                delivs_2w = _load_delivery_bulk(s, [rec.instrument_id], td_2w).get(rec.instrument_id, [])
+                nifty_2w = _load_index_bars(s, td_2w).get("NIFTY_50", [])
+                min_win_d = bars[max(0, len(bars) - 12)].trade_date if bars else td_2w
+                ev_2w_rows = s.scalars(
+                    select(StockEventRecord).where(
+                        StockEventRecord.symbol == rec.symbol.upper(),
+                        StockEventRecord.reaction_session_date >= min_win_d,
+                        StockEventRecord.reaction_session_date <= td_2w,
+                    )
+                ).all()
+                ev_2w_dicts = [
+                    {
+                        "reaction_session_date": e.reaction_session_date.isoformat(),
+                        "announcement_date": e.announcement_date.isoformat(),
+                        "canonical_event_key": e.canonical_event_key,
+                        "source_event_group": e.source_event_group,
+                        "headline": e.headline,
+                    }
+                    for e in ev_2w_rows
+                ]
+                insight_rep["two_week_activity"] = build_two_week_activity(
+                    bars=bars_dicts_2w,
+                    delivery_records=delivs_2w,
+                    nifty_bars=nifty_2w,
+                    benchmark_5d_return=None,
+                    trade_date=td_2w,
+                    events_in_window=ev_2w_dicts,
+                    window_sessions=10,
+                )
         hdr = insight_rep.setdefault("header_and_decision", {})
         hdr.setdefault("run_id", run_id)
         if scan_run is not None:

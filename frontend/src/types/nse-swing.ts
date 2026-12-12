@@ -367,12 +367,14 @@ export interface NseSwingBacktestReport {
 
 export interface FiveSessionActivityRow {
   trade_date: string;
+  day_of_week?: string;
   open: number;
   high: number;
   low: number;
   close: number;
   abs_change: number | null;
   pct_change: number | null;
+  cum_return_from_start_pct?: number | null;
   volume: number;
   prior_20d_avg_volume: number | null;
   relative_volume: number | null;
@@ -382,7 +384,50 @@ export interface FiveSessionActivityRow {
   own_20d_delivery_median_pct: number | null;
   delivery_expansion_ratio: number | null;
   delivery_status: 'AVAILABLE' | 'NOT_EVALUABLE';
+  events_on_date?: Array<{ canonical_event_key: string; headline: string; source_event_group?: string }>;
   interpretation: string;
+}
+
+export interface TwoWeekActivityInsight {
+  risk_stance: string;
+  headline: string;
+  why_its_happening: string;
+  practical_take: string;
+  price_volume_corr_r: number | null;
+  price_volume_relation: string;
+  price_delivery_corr_r: number | null;
+  up_day_avg_rvol: number | null;
+  down_day_avg_rvol: number | null;
+  up_day_avg_delivery_pct: number | null;
+  down_day_avg_delivery_pct: number | null;
+  event_sessions_count: number;
+  event_catalyst_linkage: string;
+  key_takeaways: string[];
+}
+
+export interface TwoWeekActivityBlock {
+  sessions_evaluated: number;
+  window_label?: string;
+  rows: FiveSessionActivityRow[];
+  summary?: {
+    compounded_10d_return_pct: number | null;
+    compounded_5d_return_pct: number | null;
+    high_10d: number | null;
+    low_10d: number | null;
+    range_10d_pct: number | null;
+    cumulative_10d_volume: number;
+    avg_daily_volume_10d: number;
+    avg_relative_volume_10d: number | null;
+    avg_delivery_pct_10d: number | null;
+    valid_delivery_days: string;
+    nifty_10d_return_pct: number | null;
+    rs_vs_nifty_10d_pp: number | null;
+    up_days: number;
+    down_days: number;
+    flat_days: number;
+  };
+  insight?: TwoWeekActivityInsight;
+  institutional_identity_disclaimer?: string;
 }
 
 export interface TwelveMethodEntry {
@@ -829,15 +874,30 @@ export interface EventAlignedOverlaySeries {
   canonical_event_key: string;
   instance_count: number;
   latest_event_id: string;
-  median_curve: Array<{ offset: number; label: string; median_cum_ret_pct: number; n: number }>;
+  median_curve: Array<{
+    offset: number;
+    label: string;
+    median_cum_ret_pct: number;
+    p25_cum_ret_pct?: number;
+    p75_cum_ret_pct?: number;
+    n: number;
+  }>;
   instances: Array<{
     event_id: string;
     reaction_session_date: string;
     headline: string;
     canonical_event_key: string;
     study_status: string;
+    return_basis?: string;
+    pre_run_t5_t1_pct?: number | null;
+    day0_gap_pct?: number | null;
+    day0_return_pct?: number | null;
+    day0_rel_vol_20d?: number | null;
     t0_t5_return_pct: number | null;
     t0_t5_abn_nifty_pct: number | null;
+    mfe_t5_pct?: number | null;
+    mae_t5_pct?: number | null;
+    market_regime?: string | null;
     archetype: string;
     overlap_confounded: boolean;
     points: Array<{ offset: number; label: string; cum_ret_pct: number; car_nifty_pct: number | null; trade_date?: string }>;

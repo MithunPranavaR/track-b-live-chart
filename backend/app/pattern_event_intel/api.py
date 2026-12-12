@@ -221,6 +221,7 @@ def _build_event_aligned_overlay(
 ) -> dict[str, Any]:
     grouped: dict[str, list[dict[str, Any]]] = {}
     all_quarterly: list[dict[str, Any]] = []
+    all_dividends: list[dict[str, Any]] = []
     q_keys = {
         "quarterly_results_q1",
         "quarterly_results_q2",
@@ -228,6 +229,11 @@ def _build_event_aligned_overlay(
         "annual_results_q4_fy",
         "audited_financial_results",
         "unaudited_financial_results",
+    }
+    div_keys = {
+        "final_dividend",
+        "interim_dividend",
+        "special_dividend",
     }
 
     for ev in events:
@@ -257,8 +263,15 @@ def _build_event_aligned_overlay(
             "canonical_event_key": ev.canonical_event_key,
             "study_status": obs.study_status,
             "return_basis": obs.return_basis,
+            "pre_run_t5_t1_pct": obs.pre_run_t5_t1_pct,
+            "day0_gap_pct": obs.day0_gap_pct,
+            "day0_return_pct": obs.day0_return_pct,
+            "day0_rel_vol_20d": obs.day0_rel_vol_20d,
             "t0_t5_return_pct": obs.t0_t5_return_pct,
             "t0_t5_abn_nifty_pct": obs.t0_t5_abn_nifty_pct,
+            "mfe_t5_pct": obs.mfe_t5_pct,
+            "mae_t5_pct": obs.mae_t5_pct,
+            "market_regime": obs.market_regime,
             "archetype": obs.reaction_archetype,
             "overlap_confounded": obs.overlap_confounded,
             "points": pts,
@@ -266,34 +279,43 @@ def _build_event_aligned_overlay(
         grouped.setdefault(ev.canonical_event_key, []).append(curve)
         if ev.canonical_event_key in q_keys:
             all_quarterly.append(curve)
+        if ev.canonical_event_key in div_keys:
+            all_dividends.append(curve)
 
     if len(all_quarterly) >= 2:
         grouped["all_quarterly_financial_results"] = all_quarterly
+    if len(all_dividends) >= 2:
+        grouped["all_dividends"] = all_dividends
 
     series_by_key: dict[str, Any] = {}
     for ckey, curves in grouped.items():
         curves_sorted = sorted(curves, key=lambda c: c["reaction_session_date"])
         med_pts: list[dict[str, Any]] = []
         for off in range(-5, 6):
-            vals = [
+            vals = sorted(
                 p["cum_ret_pct"]
                 for c in curves_sorted
                 for p in c["points"]
                 if p["offset"] == off and p["cum_ret_pct"] is not None
-            ]
+            )
             if vals:
+                n_v = len(vals)
+                p25 = vals[max(0, int(0.25 * (n_v - 1)))]
+                p75 = vals[min(n_v - 1, int(0.75 * (n_v - 1)))]
                 med_pts.append({
                     "offset": off,
                     "label": f"T{off}" if off < 0 else (f"T+{off}" if off > 0 else "T0"),
                     "median_cum_ret_pct": round(median(vals), 2),
-                    "n": len(vals),
+                    "p25_cum_ret_pct": round(p25, 2),
+                    "p75_cum_ret_pct": round(p75, 2),
+                    "n": n_v,
                 })
         series_by_key[ckey] = {
             "canonical_event_key": ckey,
             "instance_count": len(curves_sorted),
             "latest_event_id": curves_sorted[-1]["event_id"],
             "median_curve": med_pts,
-            "instances": curves_sorted[-12:],
+            "instances": curves_sorted[-16:],
         }
     return series_by_key
 

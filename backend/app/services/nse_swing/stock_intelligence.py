@@ -14,6 +14,7 @@ STRICT STRATEGY & HONESTY LOCKS:
 """
 from __future__ import annotations
 
+import math
 import statistics
 from datetime import date, datetime, time, timedelta
 from typing import Any
@@ -221,6 +222,436 @@ def build_five_session_activity(
         },
         "institutional_identity_disclaimer": (
             "Exchange delivery percentage and bulk/block disclosures confirm cash-market participation only; "
+            "institutional buyer identity is never inferred."
+        ),
+    }
+
+
+def _pearson_corr(xs: list[float], ys: list[float]) -> float | None:
+    """Compute finite-sample Pearson correlation coefficient r (returns None if n < 4 or zero variance)."""
+    n = min(len(xs), len(ys))
+    if n < 4:
+        return None
+    mx = sum(xs[:n]) / n
+    my = sum(ys[:n]) / n
+    num = sum((xs[i] - mx) * (ys[i] - my) for i in range(n))
+    dx = math.sqrt(sum((xs[i] - mx) ** 2 for i in range(n)))
+    dy = math.sqrt(sum((ys[i] - my) ** 2 for i in range(n)))
+    if dx <= 1e-12 or dy <= 1e-12:
+        return None
+    return round(num / (dx * dy), 3)
+
+
+def build_two_week_activity(
+    bars: list[dict[str, Any]],
+    delivery_records: list[dict[str, Any]] | None,
+    nifty_bars: list[dict[str, Any]] | None,
+    benchmark_5d_return: float | None,
+    trade_date: date,
+    events_in_window: list[dict[str, Any]] | None = None,
+    window_sessions: int = 10,
+) -> dict[str, Any]:
+    """Build exact 2-week (10 NSE business days) price, %, volume, date, weekday, delivery & event-linked insight."""
+    ordered = sorted([b for b in bars if b["trade_date"] <= trade_date], key=lambda x: x["trade_date"])
+    if not ordered:
+        return {
+            "sessions_evaluated": 0,
+            "window_label": "Last 2 Weeks (10 NSE Business Days)",
+            "rows": [],
+            "summary": {
+                "compounded_10d_return_pct": None,
+                "compounded_5d_return_pct": None,
+                "high_10d": None,
+                "low_10d": None,
+                "range_10d_pct": None,
+                "cumulative_10d_volume": 0,
+                "avg_daily_volume_10d": 0,
+                "avg_relative_volume_10d": None,
+                "avg_delivery_pct_10d": None,
+                "valid_delivery_days": "0/0",
+                "nifty_10d_return_pct": None,
+                "rs_vs_nifty_10d_pp": None,
+                "up_days": 0,
+                "down_days": 0,
+                "flat_days": 0,
+            },
+            "insight": {
+                "risk_stance": "INSUFFICIENT_DATA",
+                "headline": "Insufficient trading sessions available for 2-week analysis.",
+                "why_its_happening": "Fewer than 2 sessions stored in database for this symbol.",
+                "practical_take": "Wait for sufficient official NSE OHLCV history before assessing price-volume behavior.",
+                "price_volume_corr_r": None,
+                "price_volume_relation": "NOT_EVALUABLE",
+                "price_delivery_corr_r": None,
+                "up_day_avg_rvol": None,
+                "down_day_avg_rvol": None,
+                "up_day_avg_delivery_pct": None,
+                "down_day_avg_delivery_pct": None,
+                "event_sessions_count": 0,
+                "event_catalyst_linkage": "No official NSE filings linked in this 2-week window.",
+                "key_takeaways": [],
+            },
+            "institutional_identity_disclaimer": (
+                "Exchange delivery percentage and volume expansion confirm cash-market participation only; "
+                "institutional buyer identity is never inferred."
+            ),
+        }
+
+    deliv_by_date: dict[date, dict[str, Any]] = {}
+    for d in (delivery_records or []):
+        td = d["trade_date"]
+        if td <= trade_date:
+            deliv_by_date[td] = d
+
+    events_by_date: dict[str, list[dict[str, Any]]] = {}
+    for ev in (events_in_window or []):
+        ed_key = str(ev.get("reaction_session_date") or ev.get("announcement_date") or ev.get("event_date") or "")[:10]
+        if ed_key:
+            events_by_date.setdefault(ed_key, []).append(
+                {
+                    "canonical_event_key": ev.get("canonical_event_key") or "corporate_event",
+                    "headline": str(ev.get("headline") or ev.get("title") or "")[:140],
+                    "source_event_group": ev.get("source_event_group") or "",
+                }
+            )
+
+    n_win = max(1, int(window_sessions))
+    window_start = max(0, len(ordered) - n_win)
+    base_close = (
+        float(ordered[window_start - 1]["close"])
+        if window_start > 0 and float(ordered[window_start - 1]["close"]) > 0
+        else float(ordered[window_start]["open"])
+    )
+
+    rows: list[dict[str, Any]] = []
+    rel_vols: list[float] = []
+    deliv_vals: list[float] = []
+    valid_deliv_cnt = 0
+    up_days = 0
+    down_days = 0
+    flat_days = 0
+    up_rvols: list[float] = []
+    down_rvols: list[float] = []
+    up_delivs: list[float] = []
+    down_delivs: list[float] = []
+    up_rets: list[float] = []
+    down_rets: list[float] = []
+    corr_rets_v: list[float] = []
+    corr_rvols: list[float] = []
+    corr_rets_d: list[float] = []
+    corr_delivs: list[float] = []
+    event_sessions: list[dict[str, Any]] = []
+
+    for idx in range(window_start, len(ordered)):
+        b = ordered[idx]
+        td: date = b["trade_date"]
+        td_iso = td.isoformat()
+        dow = td.strftime("%a")
+        o_p = float(b["open"])
+        h_p = float(b["high"])
+        l_p = float(b["low"])
+        c_p = float(b["close"])
+        vol = int(b.get("volume") or 0)
+        turnover = float(b.get("turnover") if b.get("turnover") is not None else (c_p * vol))
+
+        prev_close = float(ordered[idx - 1]["close"]) if idx > 0 else None
+        abs_chg = round(c_p - prev_close, 2) if prev_close is not None else None
+        pct_chg = round(((c_p / prev_close) - 1.0) * 100.0, 2) if (prev_close and prev_close > 0) else None
+        cum_ret = round(((c_p / base_close) - 1.0) * 100.0, 2) if base_close > 0 else None
+
+        prior_vol_slice = [int(ordered[j].get("volume") or 0) for j in range(max(0, idx - 20), idx)]
+        prior_20_avg_vol = round(sum(prior_vol_slice) / len(prior_vol_slice), 2) if len(prior_vol_slice) >= 5 else None
+        rel_vol = round(vol / prior_20_avg_vol, 2) if (prior_20_avg_vol and prior_20_avg_vol > 0) else None
+        if rel_vol is not None:
+            rel_vols.append(rel_vol)
+
+        d_rec = deliv_by_date.get(td)
+        if d_rec and d_rec.get("delivery_pct") is not None:
+            deliv_status = "AVAILABLE"
+            deliv_pct = round(float(d_rec["delivery_pct"]), 2)
+            deliv_qty = int(d_rec["deliverable_quantity"]) if d_rec.get("deliverable_quantity") is not None else None
+            valid_deliv_cnt += 1
+            deliv_vals.append(deliv_pct)
+            prior_deliv_vals = [
+                float(deliv_by_date[ordered[j]["trade_date"]]["delivery_pct"])
+                for j in range(max(0, idx - 20), idx)
+                if ordered[j]["trade_date"] in deliv_by_date
+                and deliv_by_date[ordered[j]["trade_date"]].get("delivery_pct") is not None
+            ]
+            own_med = round(float(statistics.median(prior_deliv_vals)), 2) if prior_deliv_vals else None
+            deliv_exp = round(deliv_pct / own_med, 2) if (own_med and own_med > 0) else None
+        else:
+            deliv_status = "NOT_EVALUABLE"
+            deliv_pct = None
+            deliv_qty = None
+            own_med = None
+            deliv_exp = None
+
+        if pct_chg is not None:
+            if pct_chg > 0.05:
+                up_days += 1
+                up_rets.append(pct_chg)
+                if rel_vol is not None:
+                    up_rvols.append(rel_vol)
+                if deliv_pct is not None:
+                    up_delivs.append(deliv_pct)
+            elif pct_chg < -0.05:
+                down_days += 1
+                down_rets.append(pct_chg)
+                if rel_vol is not None:
+                    down_rvols.append(rel_vol)
+                if deliv_pct is not None:
+                    down_delivs.append(deliv_pct)
+            else:
+                flat_days += 1
+
+            if rel_vol is not None:
+                corr_rets_v.append(pct_chg)
+                corr_rvols.append(rel_vol)
+            if deliv_pct is not None:
+                corr_rets_d.append(pct_chg)
+                corr_delivs.append(deliv_pct)
+
+        day_evs = events_by_date.get(td_iso, [])
+        if day_evs:
+            event_sessions.append(
+                {
+                    "trade_date": td_iso,
+                    "day_of_week": dow,
+                    "pct_change": pct_chg,
+                    "relative_volume": rel_vol,
+                    "events": day_evs[:3],
+                }
+            )
+
+        is_up = (pct_chg is not None and pct_chg > 0) or (pct_chg is None and c_p >= o_p)
+        is_down = pct_chg is not None and pct_chg < 0
+        if rel_vol is not None and rel_vol >= 1.5 and is_up:
+            if deliv_exp is not None and deliv_exp >= 1.0:
+                interp = f"High-volume advance ({rel_vol:.2f}x) with strong delivery ({deliv_pct:.1f}% vs {own_med:.1f}% med)"
+            elif deliv_status == "NOT_EVALUABLE":
+                interp = f"High-volume advance ({rel_vol:.2f}x); delivery NOT_EVALUABLE"
+            else:
+                interp = f"High-volume advance ({rel_vol:.2f}x) with softer delivery ({deliv_exp:.2f}x med)" if deliv_exp else f"High-volume advance ({rel_vol:.2f}x)"
+        elif rel_vol is not None and rel_vol >= 1.5 and is_down:
+            interp = f"Heavy-volume decline ({rel_vol:.2f}x avg) — distribution/supply pressure"
+        elif is_up:
+            interp = (f"Advance on {rel_vol:.2f}x vol" if rel_vol is not None else "Advance") + (
+                "" if deliv_pct is None else f" · deliv {deliv_pct:.1f}%"
+            )
+        elif is_down:
+            interp = (f"Pullback on {rel_vol:.2f}x vol" if rel_vol is not None else "Decline") + (
+                "" if deliv_pct is None else f" · deliv {deliv_pct:.1f}%"
+            )
+        else:
+            interp = "Flat consolidation"
+
+        rows.append(
+            {
+                "trade_date": td_iso,
+                "day_of_week": dow,
+                "open": round(o_p, 2),
+                "high": round(h_p, 2),
+                "low": round(l_p, 2),
+                "close": round(c_p, 2),
+                "abs_change": abs_chg,
+                "pct_change": pct_chg,
+                "cum_return_from_start_pct": cum_ret,
+                "volume": vol,
+                "prior_20d_avg_volume": prior_20_avg_vol,
+                "relative_volume": rel_vol,
+                "turnover_inr": round(turnover, 2),
+                "deliverable_quantity": deliv_qty,
+                "delivery_pct": deliv_pct,
+                "own_20d_delivery_median_pct": own_med,
+                "delivery_expansion_ratio": deliv_exp,
+                "delivery_status": deliv_status,
+                "events_on_date": day_evs[:3],
+                "interpretation": interp,
+            }
+        )
+
+    recent_bars = ordered[window_start:]
+    comp_10d = (
+        round(((ordered[-1]["close"] / base_close) - 1.0) * 100.0, 2)
+        if base_close > 0
+        else None
+    )
+    comp_5d = (
+        round(((ordered[-1]["close"] / ordered[-6]["close"]) - 1.0) * 100.0, 2)
+        if len(ordered) >= 6 and ordered[-6]["close"] > 0
+        else None
+    )
+    high_10d = round(max(float(b["high"]) for b in recent_bars), 2)
+    low_10d = round(min(float(b["low"]) for b in recent_bars), 2)
+    range_10d_pct = round(((high_10d - low_10d) / low_10d) * 100.0, 2) if low_10d > 0 else None
+    tot_vol_10d = sum(r["volume"] for r in rows)
+    avg_vol_10d = int(round(tot_vol_10d / max(len(rows), 1)))
+    avg_rvol_10d = round(sum(rel_vols) / len(rel_vols), 2) if rel_vols else None
+    avg_deliv_10d = round(sum(deliv_vals) / len(deliv_vals), 2) if deliv_vals else None
+
+    nifty_ord = sorted([b for b in (nifty_bars or []) if b["trade_date"] <= trade_date], key=lambda x: x["trade_date"])
+    nifty_10d_pct = (
+        round(((nifty_ord[-1]["close"] / nifty_ord[-(n_win + 1)]["close"]) - 1.0) * 100.0, 2)
+        if len(nifty_ord) >= n_win + 1 and nifty_ord[-(n_win + 1)]["close"] > 0
+        else None
+    )
+    rs_nifty_10d_pp = (
+        round(comp_10d - nifty_10d_pct, 2) if (comp_10d is not None and nifty_10d_pct is not None) else None
+    )
+
+    # Correlation & behavioural insight synthesis (strictly deterministic from observed 10 sessions!)
+    pv_corr = _pearson_corr(corr_rets_v, corr_rvols)
+    pd_corr = _pearson_corr(corr_rets_d, corr_delivs)
+    up_avg_rv = round(sum(up_rvols) / len(up_rvols), 2) if up_rvols else None
+    dn_avg_rv = round(sum(down_rvols) / len(down_rvols), 2) if down_rvols else None
+    up_avg_dl = round(sum(up_delivs) / len(up_delivs), 1) if up_delivs else None
+    dn_avg_dl = round(sum(down_delivs) / len(down_delivs), 1) if down_delivs else None
+    avg_up_ret = round(sum(up_rets) / len(up_rets), 2) if up_rets else None
+    avg_dn_ret = round(sum(down_rets) / len(down_rets), 2) if down_rets else None
+
+    valid_ret_rows = [r for r in rows if r["pct_change"] is not None]
+    best_row = max(valid_ret_rows, key=lambda r: r["pct_change"]) if valid_ret_rows else None
+    worst_row = min(valid_ret_rows, key=lambda r: r["pct_change"]) if valid_ret_rows else None
+    max_vol_row = max(rows, key=lambda r: r["relative_volume"] or 0.0) if rows else None
+
+    if pv_corr is not None and pv_corr >= 0.35 and (up_avg_rv or 0) > (dn_avg_rv or 0):
+        pv_relation = "ACCUMULATION_BACKED"
+    elif pv_corr is not None and pv_corr <= -0.35 and (dn_avg_rv or 0) > (up_avg_rv or 0):
+        pv_relation = "DISTRIBUTION_RISK"
+    elif (comp_10d or 0) > 2.0 and (avg_rvol_10d or 1.0) < 0.85:
+        pv_relation = "LOW_VOLUME_DRIFT"
+    else:
+        pv_relation = "MIXED_NO_STRONG_LINK"
+
+    # Determine practical risk stance & plain-English explanation
+    high_vol_down = sum(1 for r in rows if (r["pct_change"] or 0) < -0.5 and (r["relative_volume"] or 0) >= 1.5)
+    high_vol_up = sum(1 for r in rows if (r["pct_change"] or 0) > 0.5 and (r["relative_volume"] or 0) >= 1.5)
+    last_row = rows[-1]
+
+    if (comp_10d or 0) >= 8.0 or ((last_row.get("pct_change") or 0) >= 3.5 and (last_row.get("relative_volume") or 0) >= 2.0):
+        stance = "EXTENDED_NO_CHASE"
+        headline = f"Sharp 2-week expansion ({comp_10d:+.2f}%) — strong participation, but short-term extended."
+        practical_take = (
+            "Avoid chasing immediately after a steep 2-week/single-day surge (historical Track A/D/E evidence shows "
+            "chasing extended 5D breakouts mean-reverts after costs). Wait for tight multi-day consolidation or a clean low-risk base."
+        )
+    elif pv_relation == "DISTRIBUTION_RISK" or (high_vol_down >= 2 and (comp_10d or 0) < 0):
+        stance = "DISTRIBUTION_CAUTION"
+        headline = f"2-week pullback ({comp_10d:+.2f}%) with heavier volume on red days (r={pv_corr})."
+        practical_take = (
+            "Stay away on the long side for now — sellers are showing up on heavier volume than buyers. "
+            "Wait until volume dries up on down days and demand reclaims key levels."
+        )
+    elif event_sessions and any(abs(es.get("pct_change") or 0) >= 2.5 for es in event_sessions):
+        stance = "EVENT_VOLATILITY_CAUTION"
+        headline = f"Event-driven 2-week swing ({comp_10d:+.2f}%) linked to {len(event_sessions)} official NSE event session(s)."
+        practical_take = (
+            "Recent price spikes coincided with official corporate filings. Inspect Tab 6 (Historical Event Reactions) "
+            "to see whether this stock historically drifts further or fades over T+1..T+5 after this event type."
+        )
+    elif pv_relation == "ACCUMULATION_BACKED" and (comp_10d or 0) > 0:
+        stance = "CONSTRUCTIVE_WATCH"
+        headline = f"Constructive 2-week accumulation ({comp_10d:+.2f}%) backed by higher up-day volume (r={pv_corr:+.2f})."
+        practical_take = (
+            "Demand exceeded supply over the past 10 sessions without extreme vertical exhaustion. "
+            "Keep on watchlist and verify structural stop <= 2.5% and clean corporate calendar before any paper plan."
+        )
+    else:
+        stance = "NEUTRAL_RANGE"
+        headline = f"Mixed 2-week action ({comp_10d:+.2f}% across {up_days} up / {down_days} down days)."
+        practical_take = (
+            "No decisive price-volume imbalance over the last 10 business days. Stay patient — wait for clear relative-strength "
+            "expansion backed by both above-average volume and delivery."
+        )
+
+    why_parts: list[str] = []
+    if comp_10d is not None:
+        rs_txt = f" ({rs_nifty_10d_pp:+.2f}pp vs Nifty 50's {nifty_10d_pct:+.2f}%)" if (rs_nifty_10d_pp is not None and nifty_10d_pct is not None) else ""
+        why_parts.append(
+            f"Over the last {len(rows)} NSE business days, the stock moved {comp_10d:+.2f}%{rs_txt} across {up_days} green, {down_days} red, and {flat_days} flat sessions (range {low_10d:.2f}–{high_10d:.2f})."
+        )
+    if pv_corr is not None and up_avg_rv is not None and dn_avg_rv is not None:
+        why_parts.append(
+            f"Price–Volume correlation is r = {pv_corr:+.2f} (up days averaged {up_avg_rv:.2f}x volume vs down days {dn_avg_rv:.2f}x; {high_vol_up} high-vol advances vs {high_vol_down} high-vol declines)."
+        )
+    if up_avg_dl is not None and dn_avg_dl is not None:
+        deliv_dir = "higher on green days (cash buying support)" if up_avg_dl >= dn_avg_dl + 2.0 else (
+            "higher on red days (cash supply / delivery selling)" if dn_avg_dl >= up_avg_dl + 2.0 else "balanced across up and down sessions"
+        )
+        why_parts.append(
+            f"Delivery participation averaged {avg_deliv_10d:.1f}% overall ({up_avg_dl:.1f}% on up days vs {dn_avg_dl:.1f}% on down days — {deliv_dir}, r = {pd_corr if pd_corr is not None else 'N/A'})."
+        )
+
+    if event_sessions:
+        ev_desc = "; ".join(
+            f"{es['trade_date']} ({es['day_of_week']}, "
+            + (f"{es['pct_change']:+.2f}%" if es["pct_change"] is not None else "—")
+            + f"): {es['events'][0]['headline'][:75]}"
+            for es in event_sessions[:3]
+        )
+        ev_linkage = f"{len(event_sessions)} session(s) had official NSE filings/events in the last 2 weeks — {ev_desc}."
+        why_parts.append(ev_linkage)
+    else:
+        ev_linkage = "No official NSE corporate filings/events recorded inside these 10 business days — moves were primarily technical / sector-flow driven."
+        why_parts.append(ev_linkage)
+
+    takeaways: list[str] = []
+    if best_row and worst_row:
+        takeaways.append(
+            f"Best session: {best_row['trade_date']} ({best_row['day_of_week']}) {best_row['pct_change']:+.2f}% on {best_row['relative_volume'] or '—'}x vol · Worst: {worst_row['trade_date']} ({worst_row['day_of_week']}) {worst_row['pct_change']:+.2f}% on {worst_row['relative_volume'] or '—'}x vol."
+        )
+    if max_vol_row and max_vol_row.get("relative_volume"):
+        takeaways.append(
+            f"Peak volume activity occurred on {max_vol_row['trade_date']} ({max_vol_row['day_of_week']}): {max_vol_row['volume']:,} shares ({max_vol_row['relative_volume']:.2f}x 20D avg, {max_vol_row['pct_change']:+.2f}% close)."
+            if max_vol_row.get("pct_change") is not None
+            else f"Peak volume activity occurred on {max_vol_row['trade_date']} ({max_vol_row['day_of_week']}): {max_vol_row['volume']:,} shares ({max_vol_row['relative_volume']:.2f}x 20D avg)."
+        )
+    if avg_up_ret is not None and avg_dn_ret is not None:
+        takeaways.append(
+            f"Asymmetry: average green day gained +{avg_up_ret:.2f}% vs average red day lost {avg_dn_ret:.2f}%."
+        )
+    takeaways.append(f"Practical Take: {practical_take}")
+
+    return {
+        "sessions_evaluated": len(rows),
+        "window_label": f"Last 2 Weeks ({len(rows)} NSE Business Days)",
+        "rows": rows,
+        "summary": {
+            "compounded_10d_return_pct": comp_10d,
+            "compounded_5d_return_pct": comp_5d,
+            "high_10d": high_10d,
+            "low_10d": low_10d,
+            "range_10d_pct": range_10d_pct,
+            "cumulative_10d_volume": tot_vol_10d,
+            "avg_daily_volume_10d": avg_vol_10d,
+            "avg_relative_volume_10d": avg_rvol_10d,
+            "avg_delivery_pct_10d": avg_deliv_10d,
+            "valid_delivery_days": f"{valid_deliv_cnt}/{len(rows)}",
+            "nifty_10d_return_pct": nifty_10d_pct,
+            "rs_vs_nifty_10d_pp": rs_nifty_10d_pp,
+            "up_days": up_days,
+            "down_days": down_days,
+            "flat_days": flat_days,
+        },
+        "insight": {
+            "risk_stance": stance,
+            "headline": headline,
+            "why_its_happening": " ".join(why_parts),
+            "practical_take": practical_take,
+            "price_volume_corr_r": pv_corr,
+            "price_volume_relation": pv_relation,
+            "price_delivery_corr_r": pd_corr,
+            "up_day_avg_rvol": up_avg_rv,
+            "down_day_avg_rvol": dn_avg_rv,
+            "up_day_avg_delivery_pct": up_avg_dl,
+            "down_day_avg_delivery_pct": dn_avg_dl,
+            "event_sessions_count": len(event_sessions),
+            "event_catalyst_linkage": ev_linkage,
+            "key_takeaways": takeaways,
+        },
+        "institutional_identity_disclaimer": (
+            "Exchange delivery percentage and volume expansion confirm cash-market participation only; "
             "institutional buyer identity is never inferred."
         ),
     }
@@ -1407,6 +1838,14 @@ def build_complete_stock_intelligence(
         benchmark_5d_return=bench_info.get("return_5d"),
         trade_date=trade_date,
     )
+    two_week_sess = build_two_week_activity(
+        bars=bars,
+        delivery_records=delivery_records,
+        nifty_bars=nifty_bars,
+        benchmark_5d_return=bench_info.get("return_5d"),
+        trade_date=trade_date,
+        events_in_window=legacy_events,
+    )
     sr_v2 = build_support_resistance_context(
         bars=bars,
         intraday_bars=intraday_bars,
@@ -1496,6 +1935,7 @@ def build_complete_stock_intelligence(
             "as_of_date": trade_date.isoformat(),
         },
         "five_session_activity": five_sess,
+        "two_week_activity": two_week_sess,
         "support_resistance_context_v2": sr_v2,
         "news_and_corporate_intelligence": news_intel,
         "pattern_recognition": patterns,

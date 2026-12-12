@@ -1,0 +1,95 @@
+"""Unit & integration tests for 2-week (10 business days) price/volume/event insight & Tab 6 event-aligned overlay."""
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.services.nse_swing.stock_intelligence import build_two_week_activity
+
+
+def test_build_two_week_activity_10_business_days_correlation_and_event_linkage():
+    # Generate 35 weekday bars ending Fri 2026-12-11
+    bars = []
+    delivs = []
+    nifty = []
+    d = date(2026, 10, 20)
+    px = 1000.0
+    nx = 24000.0
+    idx = 0
+    while len(bars) < 35:
+        if d.weekday() < 5:
+            # Make up days have higher volume & delivery so Pearson r > 0
+            is_up = (idx % 3 != 0)
+            chg = 1.015 if is_up else 0.994
+            px = round(px * chg, 2)
+            nx = round(nx * 1.001, 2)
+            vol = 250_000 if is_up else 90_000
+            bars.append({
+                "trade_date": d,
+                "open": round(px * 0.995, 2),
+                "high": round(px * 1.008, 2),
+                "low": round(px * 0.99, 2),
+                "close": px,
+                "volume": vol,
+                "turnover": px * vol,
+            })
+            delivs.append({
+                "trade_date": d,
+                "delivery_pct": 64.0 if is_up else 44.0,
+                "deliverable_quantity": int(vol * (0.64 if is_up else 0.44)),
+            })
+            nifty.append({"trade_date": d, "close": nx})
+            idx += 1
+        d += timedelta(days=1)
+
+    last_td = bars[-1]["trade_date"]
+    ev_td = bars[-3]["trade_date"]
+    out = build_two_week_activity(
+        bars=bars,
+        delivery_records=delivs,
+        nifty_bars=nifty,
+        benchmark_5d_return=0.01,
+        trade_date=last_td,
+        events_in_window=[
+            {
+                "reaction_session_date": ev_td.isoformat(),
+                "canonical_event_key": "quarterly_results_q2",
+                "headline": "Q2 Financial Results Approved",
+                "source_event_group": "FINANCIAL_RESULTS",
+            }
+        ],
+        window_sessions=10,
+    )
+    assert out["sessions_evaluated"] == 10
+    assert len(out["rows"]) == 10
+    assert all(r["day_of_week"] in {"Mon", "Tue", "Wed", "Thu", "Fri"} for r in out["rows"])
+    assert out["summary"]["compounded_10d_return_pct"] > 0
+    assert out["insight"]["price_volume_corr_r"] is not None and out["insight"]["price_volume_corr_r"] > 0.5
+    assert out["insight"]["price_delivery_corr_r"] is not None and out["insight"]["price_delivery_corr_r"] > 0.5
+    assert out["insight"]["event_sessions_count"] == 1
+    assert any(r["trade_date"] == ev_td.isoformat() and len(r["events_on_date"]) == 1 for r in out["rows"])
+
+
+def test_live_priviscl_two_week_activity_and_event_overlay_iqr_and_all_dividends():
+    client = TestClient(app)
+    scans = client.get("/api/nse-swing/scans").json()
+    run_id = (scans.get("scans") or scans.get("items") or scans)[0]["run_id"]
+
+    r = client.get(f"/api/nse-swing/scans/{run_id}/stock/PRIVISCL")
+    assert r.status_code == 200
+    tw = r.json()["insight_report"]["two_week_activity"]
+    assert len(tw["rows"]) == 10
+    assert all("day_of_week" in row and "volume" in row and "pct_change" in row for row in tw["rows"])
+    assert tw["insight"]["headline"]
+    assert tw["insight"]["practical_take"]
+
+    r2 = client.get(f"/api/nse-swing/intel/stock/PRIVISCL?scan_id={run_id}")
+    assert r2.status_code == 200
+    smap = r2.json()["event_aligned_series"]
+    assert "all_dividends" in smap
+    assert "all_quarterly_financial_results" in smap
+    q_med = smap["all_quarterly_financial_results"]["median_curve"]
+    assert len(q_med) >= 5
+    assert all("p25_cum_ret_pct" in pt and "p75_cum_ret_pct" in pt for pt in q_med)

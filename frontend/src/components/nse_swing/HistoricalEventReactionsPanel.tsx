@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Activity, AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, Sparkles } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Filter,
+  Info,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type {
   StockEventSignatureItem,
   StockEventTimelineItem,
@@ -11,6 +21,32 @@ interface Props {
   loading: boolean;
   error: string | null;
 }
+
+const QUARTERLY_ROLLUP_KEYS = new Set([
+  'quarterly_results_q1',
+  'quarterly_results_q2',
+  'quarterly_results_q3',
+  'annual_results_q4_fy',
+  'audited_financial_results',
+  'unaudited_financial_results',
+]);
+
+const DIVIDEND_ROLLUP_KEYS = new Set([
+  'final_dividend',
+  'interim_dividend',
+  'special_dividend',
+]);
+
+const matchesSignatureKey = (eventCanonicalKey: string, sigKey: string): boolean => {
+  if (sigKey === 'ALL') return true;
+  if (sigKey === 'all_quarterly_financial_results') {
+    return eventCanonicalKey === 'all_quarterly_financial_results' || QUARTERLY_ROLLUP_KEYS.has(eventCanonicalKey);
+  }
+  if (sigKey === 'all_dividends') {
+    return eventCanonicalKey === 'all_dividends' || DIVIDEND_ROLLUP_KEYS.has(eventCanonicalKey);
+  }
+  return eventCanonicalKey === sigKey;
+};
 
 const fmtPct = (v: number | null | undefined, digits = 2) => {
   if (v == null || Number.isNaN(v)) return '—';
@@ -47,40 +83,216 @@ const signalBadgeClass = (sig: string) => {
   return 'bg-slate-800/80 text-slate-300 border-slate-700';
 };
 
+const calcMedian = (vals: number[]): number | null => {
+  if (vals.length === 0) return null;
+  const s = [...vals].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
+};
+
+type OutcomeFilter = 'ALL' | 'POSITIVE' | 'NEGATIVE' | 'PENDING';
+type SortMode = 'NEWEST' | 'BEST_ABN' | 'WORST_ABN' | 'HIGHEST_RVOL';
+
 export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading, error }) => {
+  // Single unified selection driven directly by clicking any Same-Stock Signature Card!
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null);
-  const [groupFilter, setGroupFilter] = useState<string>('ALL');
+  const [tableShowAllEvents, setTableShowAllEvents] = useState<boolean>(false);
+  const [sigGroupFilter, setSigGroupFilter] = useState<string>('ALL');
+  const [showAllSignatures, setShowAllSignatures] = useState<boolean>(false);
+  const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>('ALL');
+  const [sortMode, setSortMode] = useState<SortMode>('NEWEST');
   const [page, setPage] = useState(1);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
+  const [showAllCondSlices, setShowAllCondSlices] = useState<boolean>(false);
   const pageSize = 8;
 
+  const sameStockSigs = intel?.same_stock_signatures || [];
   const seriesMap = intel?.event_aligned_series || {};
-  const availableKeys = useMemo(() => {
-    const keys = Object.keys(seriesMap);
-    return keys.sort((a, b) => (seriesMap[b]?.instance_count || 0) - (seriesMap[a]?.instance_count || 0));
-  }, [seriesMap]);
-
-  const activeKey = useMemo(() => {
-    if (selectedEventKey && seriesMap[selectedEventKey]) return selectedEventKey;
-    if (seriesMap['all_quarterly_financial_results']) return 'all_quarterly_financial_results';
-    return availableKeys[0] || null;
-  }, [selectedEventKey, seriesMap, availableKeys]);
-
   const timeline = intel?.events_timeline || [];
-  const groups = useMemo(() => {
+
+  // Default to the top Same-Stock Signature (or Quarterly Results if present) so chart & table stay 100% synced!
+  const activeKey = useMemo(() => {
+    if (selectedEventKey) return selectedEventKey;
+    if (sameStockSigs.some((s) => s.canonical_event_key === 'all_quarterly_financial_results') && seriesMap['all_quarterly_financial_results']) {
+      return 'all_quarterly_financial_results';
+    }
+    const firstWithSeries = sameStockSigs.find((s) => Boolean(seriesMap[s.canonical_event_key]));
+    if (firstWithSeries) return firstWithSeries.canonical_event_key;
+    if (sameStockSigs.length > 0) return sameStockSigs[0].canonical_event_key;
+    const keys = Object.keys(seriesMap);
+    return keys[0] || null;
+  }, [selectedEventKey, sameStockSigs, seriesMap]);
+
+  const activeSig = useMemo(
+    () => sameStockSigs.find((s) => s.canonical_event_key === activeKey) || null,
+    [sameStockSigs, activeKey]
+  );
+
+  const sigGroups = useMemo(() => {
     const set = new Set<string>();
-    timeline.forEach((e) => set.add(e.source_event_group));
+    sameStockSigs.forEach((s) => {
+      if (s.source_event_group) set.add(s.source_event_group);
+    });
     return ['ALL', ...Array.from(set).sort()];
-  }, [timeline]);
+  }, [sameStockSigs]);
+
+  const visibleSignatures = useMemo(() => {
+    const base = sigGroupFilter === 'ALL'
+      ? sameStockSigs
+      : sameStockSigs.filter((s) => s.source_event_group === sigGroupFilter);
+    return showAllSignatures ? base : base.slice(0, 8);
+  }, [sameStockSigs, sigGroupFilter, showAllSignatures]);
+
+  const totalMatchingSigsInGroup = useMemo(() => {
+    return sigGroupFilter === 'ALL'
+      ? sameStockSigs.length
+      : sameStockSigs.filter((s) => s.source_event_group === sigGroupFilter).length;
+  }, [sameStockSigs, sigGroupFilter]);
+
+  // Events strictly matching the active card (used BOTH for the chart insight AND auto-filtered table!)
+  const activeCardEvents = useMemo(() => {
+    if (!activeKey) return timeline;
+    return timeline.filter((e) => matchesSignatureKey(e.canonical_event_key, activeKey));
+  }, [timeline, activeKey]);
 
   const filteredEvents = useMemo(() => {
-    if (groupFilter === 'ALL') return timeline;
-    return timeline.filter((e) => e.source_event_group === groupFilter);
-  }, [timeline, groupFilter]);
+    let rows = tableShowAllEvents || !activeKey ? [...timeline] : [...activeCardEvents];
+    if (outcomeFilter === 'POSITIVE') {
+      rows = rows.filter((e) => e.study?.study_status !== 'PENDING_FUTURE_SESSIONS' && (e.study?.t0_t5_abn_nifty_pct ?? e.study?.t0_t5_return_pct ?? -1) > 0);
+    } else if (outcomeFilter === 'NEGATIVE') {
+      rows = rows.filter((e) => e.study?.study_status !== 'PENDING_FUTURE_SESSIONS' && (e.study?.t0_t5_abn_nifty_pct ?? e.study?.t0_t5_return_pct ?? 1) < 0);
+    } else if (outcomeFilter === 'PENDING') {
+      rows = rows.filter((e) => e.study?.study_status === 'PENDING_FUTURE_SESSIONS');
+    }
+
+    if (sortMode === 'BEST_ABN') {
+      rows.sort((a, b) => (b.study?.t0_t5_abn_nifty_pct ?? -999) - (a.study?.t0_t5_abn_nifty_pct ?? -999));
+    } else if (sortMode === 'WORST_ABN') {
+      rows.sort((a, b) => (a.study?.t0_t5_abn_nifty_pct ?? 999) - (b.study?.t0_t5_abn_nifty_pct ?? 999));
+    } else if (sortMode === 'HIGHEST_RVOL') {
+      rows.sort((a, b) => (b.study?.day0_rel_vol_20d ?? -1) - (a.study?.day0_rel_vol_20d ?? -1));
+    } else {
+      rows.sort((a, b) => b.reaction_session_date.localeCompare(a.reaction_session_date));
+    }
+    return rows;
+  }, [timeline, activeCardEvents, tableShowAllEvents, activeKey, outcomeFilter, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageRows = filteredEvents.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const handleSelectSignatureCard = (canonicalKey: string) => {
+    setSelectedEventKey(canonicalKey);
+    setTableShowAllEvents(false);
+    setPage(1);
+    setExpandedEventId(null);
+  };
+
+  // Actionable plain-English event insight derived strictly from activeCardEvents + activeSig!
+  const eventInsight = useMemo(() => {
+    if (!activeKey) return null;
+    const completed = activeCardEvents.filter(
+      (e) => e.study && e.study.study_status !== 'PENDING_FUTURE_SESSIONS' && e.study.return_basis !== 'ENTITLEMENT_UNADJUSTED_EXCLUDED'
+    );
+    const preRuns = completed.map((e) => e.study?.pre_run_t5_t1_pct).filter((v): v is number => v != null);
+    const day0s = completed.map((e) => e.study?.day0_return_pct).filter((v): v is number => v != null);
+    const post5s = completed.map((e) => e.study?.t0_t5_return_pct).filter((v): v is number => v != null);
+    const abn5s = completed.map((e) => e.study?.t0_t5_abn_nifty_pct).filter((v): v is number => v != null);
+    const maes = completed.map((e) => e.study?.mae_t5_pct).filter((v): v is number => v != null);
+
+    const medPre = calcMedian(preRuns);
+    const medD0 = calcMedian(day0s);
+    const medT5 = calcMedian(post5s);
+    const medAbnAll = calcMedian(abn5s);
+    const hitRateAll = abn5s.length > 0 ? abn5s.filter((v) => v > 0).length / abn5s.length : null;
+    const medAbnClean = activeSig?.median_abn_nifty_pct ?? null;
+    const worstMae = maes.length > 0 ? Math.min(...maes) : activeSig?.worst_mae_pct ?? null;
+    const sampleN = completed.length || activeSig?.sample_n || 0;
+    const cleanN = activeSig?.clean_non_overlap_n ?? completed.filter((e) => !e.overlap_flag).length;
+    // Align insight stance with full plotted curve when clean non-overlapping count is tiny (<3)
+    const medAbn = (cleanN >= 3 && medAbnClean != null) ? medAbnClean : (medAbnAll ?? medAbnClean);
+    const hitRate = (cleanN >= 3 && activeSig?.hit_rate != null) ? activeSig.hit_rate : (hitRateAll ?? activeSig?.hit_rate ?? null);
+
+    // Volume-surge vs dry-volume conditional split on THIS stock's history for this event!
+    const hiVolAbn = completed
+      .filter((e) => (e.study?.day0_rel_vol_20d ?? 0) >= 1.5 && e.study?.t0_t5_abn_nifty_pct != null)
+      .map((e) => e.study!.t0_t5_abn_nifty_pct!);
+    const loVolAbn = completed
+      .filter((e) => e.study?.day0_rel_vol_20d != null && e.study.day0_rel_vol_20d < 1.5 && e.study?.t0_t5_abn_nifty_pct != null)
+      .map((e) => e.study!.t0_t5_abn_nifty_pct!);
+    const medHiVol = calcMedian(hiVolAbn);
+    const medLoVol = calcMedian(loVolAbn);
+
+    // Pre-run-up (>+2%) vs muted pre-run check (detects sell-the-news!)
+    const stretchedAbn = completed
+      .filter((e) => (e.study?.pre_run_t5_t1_pct ?? 0) >= 2.0 && e.study?.t0_t5_abn_nifty_pct != null)
+      .map((e) => e.study!.t0_t5_abn_nifty_pct!);
+    const mutedAbn = completed
+      .filter((e) => e.study?.pre_run_t5_t1_pct != null && e.study.pre_run_t5_t1_pct < 2.0 && e.study?.t0_t5_abn_nifty_pct != null)
+      .map((e) => e.study!.t0_t5_abn_nifty_pct!);
+    const medStretched = calcMedian(stretchedAbn);
+    const medMuted = calcMedian(mutedAbn);
+
+    let stanceLabel = 'NEUTRAL / MIXED — NO CLEAR EDGE';
+    let stanceClass = 'bg-slate-800 text-slate-200 border-slate-700';
+    let takeaway = '';
+
+    if (sampleN < 5) {
+      stanceLabel = 'SMALL SAMPLE — DESCRIPTIVE ONLY';
+      stanceClass = 'bg-slate-800 text-slate-300 border-slate-700';
+      takeaway = `Only ${sampleN} completed observation(s) exist for ${prettyKey(activeKey)}. Too few events to trade on statistically — use the individual traces below only as qualitative context.`;
+    } else if ((medAbn ?? 0) <= -0.75 || ((hitRate ?? 0.5) <= 0.35 && sampleN >= 5)) {
+      stanceLabel = 'STAY AWAY / DOWNSIDE RISK WARNING';
+      stanceClass = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+      takeaway = `Historically, ${prettyKey(activeKey)} has tended to underperform on ${intel?.symbol} (all n=${sampleN} median abnormal ${fmtPct(medAbnAll)}, hit rate ${fmtRate(hitRateAll)}, worst 5-day drawdown ${fmtPct(worstMae)}). Practical use: avoid fresh long entries right before or into this event.`;
+    } else if ((medPre ?? 0) >= 1.5 && (medAbn ?? 0) < 0) {
+      stanceLabel = 'PRE-RUN / SELL-THE-NEWS CAUTION';
+      stanceClass = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      takeaway = `Stock typically ran up before T0 (${fmtPct(medPre)}) and gave back gains after the announcement (all n=${sampleN} median abnormal ${fmtPct(medAbnAll)}). Avoid buying event-day spikes after a pre-event rally.`;
+    } else if ((medAbn ?? 0) >= 0.75 && (hitRate ?? 0) >= 0.6) {
+      stanceLabel = activeSig?.evidence_tier === 'VALIDATED'
+        ? 'VALIDATED POSITIVE RESPONSE'
+        : 'EXPLORATORY POSITIVE DRIFT — AWAIT CONFIRMATION';
+      stanceClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+      takeaway = `Historically leaned positive (${fmtRate(hitRate)} hit rate, median abnormal ${fmtPct(medAbn)} across n=${sampleN}), but remains ${activeSig?.evidence_tier || 'EXPLORATORY'} (not a standalone buy trigger; worst 5D MAE was ${fmtPct(worstMae)}). Require confirmed post-event price & volume breakout before risking capital.`;
+    } else {
+      takeaway = `Mixed historical reaction around ${prettyKey(activeKey)} (all n=${sampleN} median abnormal ${fmtPct(medAbnAll)}, hit rate ${fmtRate(hitRateAll)}${cleanN < sampleN && medAbnClean != null ? `; clean non-overlapping ${cleanN}/${sampleN}: ${fmtPct(medAbnClean)}` : ''}). No standalone directional edge — monitor risk and worst-case MAE (${fmtPct(worstMae)}).`;
+    }
+
+    const bullets: string[] = [];
+    bullets.push(
+      `Timeline split (all n=${sampleN} medians): Pre-Event T-5..T-1 ${fmtPct(medPre)} → Day-0 ${fmtPct(medD0)} → Full T0..T+5 Raw ${fmtPct(medT5)} / Abnormal vs Nifty ${fmtPct(medAbnAll)}${cleanN < sampleN && medAbnClean != null ? ` (Clean non-overlapping ${cleanN}/${sampleN}: ${fmtPct(medAbnClean)})` : ''}.`
+    );
+    if (hiVolAbn.length >= 2 && loVolAbn.length >= 2) {
+      bullets.push(
+        `Volume confirmation clue: When Day-0 RVol >= 1.5x (n=${hiVolAbn.length}), median T0..T+5 abnormal was ${fmtPct(medHiVol)} vs ${fmtPct(medLoVol)} on low-volume days (n=${loVolAbn.length}).`
+      );
+    }
+    if (stretchedAbn.length >= 2 && mutedAbn.length >= 2) {
+      bullets.push(
+        `Priced-in / run-up clue: After a >= +2% pre-run (n=${stretchedAbn.length}), post-event median abnormal was ${fmtPct(medStretched)} vs ${fmtPct(medMuted)} when entering from a flat/muted base (n=${mutedAbn.length}).`
+      );
+    }
+    if (cleanN < sampleN) {
+      bullets.push(
+        `Overlap caution: ${sampleN - cleanN} of ${sampleN} historical events clustered near other announcements (e.g. results + board meeting/call within days), so isolate clean reactions carefully.`
+      );
+    }
+
+    return {
+      stanceLabel,
+      stanceClass,
+      takeaway,
+      bullets,
+      sampleN,
+      medPre,
+      medD0,
+      medT5,
+      medAbn,
+      hitRate,
+      worstMae,
+    };
+  }, [activeKey, activeCardEvents, activeSig, intel?.symbol]);
 
   if (loading) {
     return (
@@ -97,9 +309,15 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     );
   }
 
-  const sameStockSigs = intel.same_stock_signatures || [];
   const upcomingEvents = intel.upcoming_events || [];
-  const condSigs = intel.conditional_universe_signatures || [];
+  const allCondSigs = intel.conditional_universe_signatures || [];
+  const matchingCondSigs = activeKey
+    ? allCondSigs.filter((cs) => matchesSignatureKey(cs.canonical_event_key, activeKey))
+    : [];
+  const condSigsToShow = !showAllCondSlices && matchingCondSigs.length > 0
+    ? matchingCondSigs.slice(0, 6)
+    : allCondSigs.slice(0, 6);
+
   const cov412 = intel.event_coverage_412_summary?.ingestion_status_counts || {};
   const obsTypes412 = cov412['SUPPORTED_AND_OBSERVED'] ?? 0;
   const sectorMap = new Map<string, StockEventSignatureItem>();
@@ -108,30 +326,35 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
   (intel.universe_priors || []).forEach((s) => univMap.set(s.canonical_event_key, s));
 
   const renderEventAlignedChart = () => {
-    if (!activeKey || !seriesMap[activeKey]) {
+    const bundle = activeKey ? seriesMap[activeKey] : null;
+    if (!activeKey || !bundle || bundle.instances.length === 0) {
       return (
         <div className="p-4 rounded bg-[#070b12] border border-slate-800 text-xs font-mono text-slate-400">
-          No multi-session T-5..T+5 event curves available for {intel.symbol}.
+          No completed multi-session T-5..T+5 price curves available for <strong>{activeKey ? prettyKey(activeKey) : intel.symbol}</strong> (events may be pending future sessions or excluded as unadjusted entitlements).
         </div>
       );
     }
-    const bundle = seriesMap[activeKey];
-    const W = 860;
-    const H = 220;
-    const padL = 56;
-    const padR = 24;
-    const padT = 18;
-    const padB = 28;
+
+    const W = 900;
+    const H = 265;
+    const padL = 58;
+    const padR = 52;
+    const padT = 26;
+    const padB = 34;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
     const allVals: number[] = [0];
     bundle.instances.forEach((inst) => inst.points.forEach((p) => allVals.push(p.cum_ret_pct)));
-    bundle.median_curve.forEach((m) => allVals.push(m.median_cum_ret_pct));
+    bundle.median_curve.forEach((m) => {
+      allVals.push(m.median_cum_ret_pct);
+      if (m.p25_cum_ret_pct != null) allVals.push(m.p25_cum_ret_pct);
+      if (m.p75_cum_ret_pct != null) allVals.push(m.p75_cum_ret_pct);
+    });
 
     const rawMin = Math.min(...allVals);
     const rawMax = Math.max(...allVals);
-    const padVal = Math.max(1.0, (rawMax - rawMin) * 0.12);
+    const padVal = Math.max(1.2, (rawMax - rawMin) * 0.14);
     const minV = rawMin - padVal;
     const maxV = rawMax + padVal;
     const spanV = Math.max(0.5, maxV - minV);
@@ -141,73 +364,161 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     const zeroY = getY(0);
     const t0X = getX(0);
 
-    const medPath = bundle.median_curve
+    const medCurve = bundle.median_curve;
+    const medPath = medCurve
       .map((m) => `${getX(m.offset).toFixed(1)},${getY(m.median_cum_ret_pct).toFixed(1)}`)
       .join(' ');
 
+    // Shaded P25–P75 Interquartile Band polygon
+    const iqrPts = medCurve.filter((m) => m.p25_cum_ret_pct != null && m.p75_cum_ret_pct != null);
+    const iqrPolygon = iqrPts.length >= 2
+      ? [
+          ...iqrPts.map((m) => `${getX(m.offset).toFixed(1)},${getY(m.p75_cum_ret_pct!).toFixed(1)}`),
+          ...[...iqrPts].reverse().map((m) => `${getX(m.offset).toFixed(1)},${getY(m.p25_cum_ret_pct!).toFixed(1)}`),
+        ].join(' ')
+      : null;
+
+    const latestInst = bundle.instances.find((x) => x.event_id === bundle.latest_event_id) || bundle.instances[bundle.instances.length - 1];
+    const medT5Pt = medCurve.find((m) => m.offset === 5) || medCurve[medCurve.length - 1];
+    const medT0Pt = medCurve.find((m) => m.offset === 0);
+
     return (
-      <div className="space-y-2">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-52 bg-[#070b12] rounded border border-slate-800">
-          {/* Y-axis Grid */}
+      <div className="space-y-2.5">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-64 bg-[#060a12] rounded-lg border border-slate-800/90">
+          {/* Subtle Post-Event Window Shading (T0..T+5) */}
+          <rect x={t0X} y={padT} width={W - padR - t0X} height={plotH} fill="rgba(56, 189, 248, 0.035)" />
+
+          {/* Y-axis Gridlines */}
           {[0, 0.25, 0.5, 0.75, 1].map((t) => {
             const y = padT + t * plotH;
             const v = maxV - t * spanV;
             return (
               <g key={t}>
-                <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#1e293b" strokeWidth="0.7" />
-                <text x={padL - 5} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="monospace">
+                <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#1e293b" strokeWidth="0.8" />
+                <text x={padL - 7} y={y + 3} textAnchor="end" fontSize="9.5" fill="#64748b" fontFamily="monospace">
                   {v >= 0 ? '+' : ''}{v.toFixed(1)}%
                 </text>
               </g>
             );
           })}
 
-          {/* Zero baseline */}
-          <line x1={padL} y1={zeroY} x2={W - padR} y2={zeroY} stroke="#475569" strokeWidth="1" strokeDasharray="3 3" />
+          {/* Zero Baseline */}
+          <line x1={padL} y1={zeroY} x2={W - padR} y2={zeroY} stroke="#475569" strokeWidth="1.1" strokeDasharray="3 3" />
 
-          {/* T0 Event Vertical Axis */}
-          <line x1={t0X} y1={padT} x2={t0X} y2={H - padB} stroke="#f59e0b" strokeWidth="1.3" strokeDasharray="4 3" />
-          <text x={t0X + 4} y={padT + 10} fontSize="9" fill="#fbbf24" fontFamily="monospace" fontWeight="bold">
-            T0 (Event Session)
+          {/* T0 Event Vertical Line */}
+          <line x1={t0X} y1={padT} x2={t0X} y2={H - padB} stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="4 3" />
+          <text x={t0X} y={padT - 8} textAnchor="middle" fontSize="9.5" fill="#fbbf24" fontFamily="monospace" fontWeight="bold">
+            T0 EVENT SESSION
+          </text>
+          <text x={padL + 6} y={padT + 12} fontSize="8.5" fill="#64748b" fontFamily="monospace">
+            PRE-EVENT (T-5..T-1)
+          </text>
+          <text x={t0X + 8} y={padT + 12} fontSize="8.5" fill="#38bdf8" fontFamily="monospace">
+            POST-EVENT DRIFT (T0..T+5)
           </text>
 
-          {/* Historical Event Curves */}
+          {/* P25–P75 Interquartile Band */}
+          {iqrPolygon && (
+            <polygon points={iqrPolygon} fill="rgba(56, 189, 248, 0.13)" stroke="none" />
+          )}
+
+          {/* Individual Historical Event Traces (ONLY for the selected card!) */}
           {bundle.instances.map((inst) => {
             const isLatest = inst.event_id === bundle.latest_event_id;
+            if (isLatest) return null; // draw latest on top of peers
             const ptsStr = inst.points
               .map((p) => `${getX(p.offset).toFixed(1)},${getY(p.cum_ret_pct).toFixed(1)}`)
               .join(' ');
+            const finalRet = inst.t0_t5_return_pct ?? 0;
             return (
-              <g key={inst.event_id}>
-                <polyline
-                  points={ptsStr}
-                  fill="none"
-                  stroke={isLatest ? '#f59e0b' : '#64748b'}
-                  strokeWidth={isLatest ? '2.2' : '1.1'}
-                  strokeOpacity={isLatest ? '0.95' : '0.45'}
-                >
-                  <title>{`${inst.reaction_session_date} · ${inst.headline}\nT0..T+5 Stock: ${fmtPct(inst.t0_t5_return_pct)} | Abn vs Nifty: ${fmtPct(inst.t0_t5_abn_nifty_pct)} | ${inst.archetype}`}</title>
-                </polyline>
-              </g>
+              <polyline
+                key={inst.event_id}
+                points={ptsStr}
+                fill="none"
+                stroke={finalRet >= 0 ? '#10b981' : '#f43f5e'}
+                strokeWidth="1.0"
+                strokeOpacity="0.28"
+              >
+                <title>{`${inst.reaction_session_date} · ${inst.headline}\nPre T-5..T-1: ${fmtPct(inst.pre_run_t5_t1_pct)} | Day-0: ${fmtPct(inst.day0_return_pct)} | T0..T+5: ${fmtPct(inst.t0_t5_return_pct)} (Abn ${fmtPct(inst.t0_t5_abn_nifty_pct)}) | RVol ${inst.day0_rel_vol_20d != null ? `${inst.day0_rel_vol_20d.toFixed(1)}x` : '—'}`}</title>
+              </polyline>
             );
           })}
 
-          {/* Bold Median Curve */}
-          {bundle.median_curve.length >= 2 && (
-            <polyline points={medPath} fill="none" stroke="#38bdf8" strokeWidth="2.8" strokeLinejoin="round" />
+          {/* Bold Median Trajectory */}
+          {medCurve.length >= 2 && (
+            <polyline points={medPath} fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinejoin="round" />
           )}
-          {bundle.median_curve.map((m) => (
-            <circle key={m.offset} cx={getX(m.offset)} cy={getY(m.median_cum_ret_pct)} r="2.8" fill="#38bdf8" />
+          {medCurve.map((m) => (
+            <circle key={m.offset} cx={getX(m.offset)} cy={getY(m.median_cum_ret_pct)} r="3.2" fill="#0ea5e9" stroke="#060a12" strokeWidth="1">
+              <title>{`${m.label} Median: ${fmtPct(m.median_cum_ret_pct)} (IQR ${fmtPct(m.p25_cum_ret_pct)} to ${fmtPct(m.p75_cum_ret_pct)}, n=${m.n})`}</title>
+            </circle>
           ))}
 
-          {/* X-axis Session Offsets T-5 .. T+5 */}
+          {/* Latest Event Highlight Trace */}
+          {latestInst && latestInst.points.length >= 2 && (
+            <g>
+              <polyline
+                points={latestInst.points.map((p) => `${getX(p.offset).toFixed(1)},${getY(p.cum_ret_pct).toFixed(1)}`).join(' ')}
+                fill="none"
+                stroke="#f59e0b"
+                strokeWidth="2.2"
+                strokeDasharray="5 2.5"
+              >
+                <title>{`LATEST (${latestInst.reaction_session_date}): ${latestInst.headline}\nT0..T+5: ${fmtPct(latestInst.t0_t5_return_pct)} | Abn: ${fmtPct(latestInst.t0_t5_abn_nifty_pct)}`}</title>
+              </polyline>
+              {latestInst.points.map((p) => (
+                <circle key={`latest-${p.offset}`} cx={getX(p.offset)} cy={getY(p.cum_ret_pct)} r="2.6" fill="#fbbf24" />
+              ))}
+            </g>
+          )}
+
+          {/* Direct Value Callouts on Median T0 and T+5 */}
+          {medT0Pt && (
+            <g>
+              <rect
+                x={getX(0) + 5}
+                y={getY(medT0Pt.median_cum_ret_pct) - 18}
+                width="82"
+                height="15"
+                rx="3"
+                fill="#060a12"
+                fillOpacity="0.9"
+                stroke="#1e293b"
+                strokeWidth="0.7"
+              />
+              <text
+                x={getX(0) + 9}
+                y={getY(medT0Pt.median_cum_ret_pct) - 7}
+                fontSize="9"
+                fill="#7dd3fc"
+                fontFamily="monospace"
+                fontWeight="bold"
+              >
+                Med T0: {fmtPct(medT0Pt.median_cum_ret_pct, 1)}
+              </text>
+            </g>
+          )}
+          {medT5Pt && (
+            <text
+              x={getX(medT5Pt.offset) + 6}
+              y={getY(medT5Pt.median_cum_ret_pct) + 3}
+              fontSize="10"
+              fill={medT5Pt.median_cum_ret_pct >= 0 ? '#6ee7b7' : '#fda4af'}
+              fontFamily="monospace"
+              fontWeight="bold"
+            >
+              {fmtPct(medT5Pt.median_cum_ret_pct, 1)}
+            </text>
+          )}
+
+          {/* X-axis Session Offsets */}
           {[-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((off) => (
             <text
               key={off}
               x={getX(off)}
-              y={H - 9}
+              y={H - 12}
               textAnchor="middle"
-              fontSize="9"
+              fontSize="9.5"
               fill={off === 0 ? '#fbbf24' : '#94a3b8'}
               fontWeight={off === 0 ? 'bold' : 'normal'}
               fontFamily="monospace"
@@ -217,23 +528,51 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
           ))}
         </svg>
 
+        {/* Clean Chart Legend */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3.5">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 bg-sky-400" />
+              <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="#38bdf8" strokeWidth="2.6" /></svg>
               Median Path ({bundle.instance_count} events)
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 bg-amber-400" />
-              Latest Event ({bundle.instances[bundle.instances.length - 1]?.reaction_session_date})
+              <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><rect x="1" y="1" width="14" height="8" rx="1.5" fill="rgba(56, 189, 248, 0.22)" stroke="rgba(56, 189, 248, 0.55)" strokeWidth="1" /></svg>
+              P25–P75 Spread Band
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 bg-slate-500" />
-              Prior Historical Instances
+              <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="#f59e0b" strokeWidth="2.2" strokeDasharray="4 2" /></svg>
+              Latest Event ({latestInst?.reaction_session_date})
+            </span>
+            <span className="flex items-center gap-1.5">
+              <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true"><line x1="0" y1="2.5" x2="18" y2="2.5" stroke="#10b981" strokeWidth="1.4" strokeOpacity="0.75" /><line x1="0" y1="6" x2="18" y2="6" stroke="#f43f5e" strokeWidth="1.4" strokeOpacity="0.75" /></svg>
+              Individual Past Events (Green/Red)
             </span>
           </div>
           <span>Cumulative adjusted return from T-1 close (%)</span>
         </div>
+
+        {/* Plain-English Actionable Insight directly under the chart */}
+        {eventInsight && (
+          <div className="p-3 rounded-lg bg-[#070b12] border border-slate-800 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[11px] font-mono">
+                <strong className="text-sky-300 uppercase">Event-Response Insight — {prettyKey(activeKey)}</strong>
+                <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${eventInsight.stanceClass}`}>
+                  {eventInsight.stanceLabel}
+                </span>
+              </div>
+              <span className="text-[10px] font-mono text-slate-400">
+                n={eventInsight.sampleN} · Hit {fmtRate(eventInsight.hitRate)} · Worst 5D MAE {fmtPct(eventInsight.worstMae)}
+              </span>
+            </div>
+            <p className="text-xs text-slate-200 leading-relaxed">{eventInsight.takeaway}</p>
+            <ul className="space-y-1 text-[11px] text-slate-400 list-disc pl-4">
+              {eventInsight.bullets.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     );
   };
@@ -264,7 +603,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
         )}
       </div>
 
-      {/* Upcoming Forward Event Calendar Strip (if stock has scheduled future events) */}
+      {/* Upcoming Forward Event Calendar Strip */}
       {upcomingEvents.length > 0 && (
         <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/35 space-y-1.5">
           <div className="text-[11px] font-mono font-bold uppercase text-sky-300">
@@ -283,16 +622,43 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
         </div>
       )}
 
-      {/* 1. Same-Stock Historical Event Signatures */}
+      {/* 1. Same-Stock Historical Event Signatures — Clicking ANY card drives BOTH the chart AND the events table below! */}
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase text-sky-400 flex items-center gap-1.5">
-            <Activity size={13} aria-hidden="true" focusable="false" />
-            <span>Same-Stock Learned Event Signatures ({sameStockSigs.length}) · Benchmark {intel.sector_benchmark_id}</span>
-          </h3>
-          <span className="text-[10px] font-mono text-slate-400">
-            Click a signature to load its T-5..T+5 overlay chart
-          </span>
+          <div>
+            <h3 className="text-xs font-bold uppercase text-sky-400 flex items-center gap-1.5">
+              <Activity size={13} aria-hidden="true" focusable="false" />
+              <span>Same-Stock Learned Event Signatures ({sameStockSigs.length}) · Benchmark {intel.sector_benchmark_id}</span>
+            </h3>
+            <span className="text-[10px] font-mono text-slate-400">
+              Click any card to automatically focus both the T-5..T+5 chart &amp; the Historical Events table below on that event
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            {sigGroups.length > 2 && (
+              <select
+                value={sigGroupFilter}
+                onChange={(e) => setSigGroupFilter(e.target.value)}
+                aria-label="Filter signature cards by group"
+                className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200 text-[11px]"
+              >
+                {sigGroups.map((g) => (
+                  <option key={g} value={g}>
+                    {g === 'ALL' ? `All Groups (${sameStockSigs.length})` : g}
+                  </option>
+                ))}
+              </select>
+            )}
+            {totalMatchingSigsInGroup > 8 && (
+              <button
+                type="button"
+                onClick={() => setShowAllSignatures((v) => !v)}
+                className="px-2.5 py-1 rounded bg-[#070b12] border border-slate-700 hover:border-sky-500/50 text-sky-300 text-[11px]"
+              >
+                {showAllSignatures ? 'Show Top 8' : `Show All (${totalMatchingSigsInGroup})`}
+              </button>
+            )}
+          </div>
         </div>
 
         {sameStockSigs.length === 0 ? (
@@ -301,7 +667,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {sameStockSigs.slice(0, 8).map((s) => {
+            {visibleSignatures.map((s) => {
               const secPrior = sectorMap.get(s.canonical_event_key);
               const uniPrior = univMap.get(s.canonical_event_key);
               const isSelected = activeKey === s.canonical_event_key;
@@ -309,16 +675,23 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                 <button
                   key={s.signature_id}
                   type="button"
-                  onClick={() => {
-                    if (seriesMap[s.canonical_event_key]) setSelectedEventKey(s.canonical_event_key);
-                  }}
+                  onClick={() => handleSelectSignatureCard(s.canonical_event_key)}
                   className={`flex flex-col items-stretch w-full text-left p-3 rounded-lg bg-[#070b12] border transition-colors gap-2 ${
-                    isSelected ? 'border-sky-500/70 ring-1 ring-sky-500/30' : 'border-slate-800 hover:border-slate-700'
+                    isSelected
+                      ? 'border-sky-400 ring-1 ring-sky-400/40 bg-sky-500/5'
+                      : 'border-slate-800 hover:border-slate-600'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5 font-mono">
                     <div>
-                      <strong className="text-white text-xs">{prettyKey(s.canonical_event_key)}</strong>
+                      <strong className="text-white text-xs flex items-center gap-1.5">
+                        <span>{prettyKey(s.canonical_event_key)}</span>
+                        {isSelected && (
+                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">
+                            ACTIVE
+                          </span>
+                        )}
+                      </strong>
                       <span className="text-[10px] text-slate-500 block">{s.source_event_group}</span>
                     </div>
                     <span className={`text-[9px] px-1.5 py-0.5 rounded border ${tierBadgeClass(s.evidence_tier)}`}>
@@ -374,50 +747,111 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
         )}
       </div>
 
-      {/* 2. Event-Aligned T-5..T+5 SVG Overlay Chart */}
+      {/* 2. Event-Aligned T-5..T+5 Professional Chart (Auto-driven strictly by selected card above — NO redundant selector!) */}
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase text-indigo-300">
-            Event-Aligned T-5..T+5 Reaction Overlay Chart
-          </h3>
-          {availableKeys.length > 0 && (
-            <select
-              value={activeKey || ''}
-              onChange={(e) => setSelectedEventKey(e.target.value)}
-              className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
-            >
-              {availableKeys.map((k) => (
-                <option key={k} value={k}>
-                  {prettyKey(k)} ({seriesMap[k]?.instance_count || 0} events)
-                </option>
-              ))}
-            </select>
+          <div>
+            <h3 className="text-xs font-bold uppercase text-indigo-300">
+              Event-Aligned T-5..T+5 Trajectory — {activeKey ? prettyKey(activeKey) : 'Select a Signature Card Above'}
+            </h3>
+            <span className="text-[10px] font-mono text-slate-400">
+              Automatically synced to selected signature card · Showing only matching {intel.symbol} events
+            </span>
+          </div>
+          {activeSig && (
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${tierBadgeClass(activeSig.evidence_tier)}`}>
+              {activeSig.evidence_tier} · n={activeSig.sample_n} · Hit {fmtRate(activeSig.hit_rate)}
+            </span>
           )}
         </div>
         {renderEventAlignedChart()}
       </div>
 
-      {/* 3. Paginated Historical Same-Stock Events Table (with official NSE links & expandable T-5..T+5 sessions) */}
+      {/* 3. Auto-Synced & Structured-Filter Historical Official Events Table */}
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase text-sky-400">
-            Historical Official Events &amp; Window Studies ({filteredEvents.length})
-          </h3>
-          <div className="flex items-center gap-2 font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xs font-bold uppercase text-sky-400">
+              Historical Official Events &amp; Window Studies ({filteredEvents.length})
+            </h3>
+            {!tableShowAllEvents && activeKey ? (
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35">
+                <Filter size={10} />
+                <span>Card Filter: {prettyKey(activeKey)}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTableShowAllEvents(true);
+                    setPage(1);
+                  }}
+                  title="Show all event types"
+                  className="hover:text-white inline-flex items-center"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            ) : (
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                Showing All {timeline.length} Events
+              </span>
+            )}
+          </div>
+
+          {/* Structured Filters (NO redundant search bar!) */}
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
             <select
-              value={groupFilter}
+              value={tableShowAllEvents ? 'ALL' : (activeKey || 'ALL')}
               onChange={(e) => {
-                setGroupFilter(e.target.value);
+                const v = e.target.value;
+                if (v === 'ALL') {
+                  setTableShowAllEvents(true);
+                } else {
+                  setSelectedEventKey(v);
+                  setTableShowAllEvents(false);
+                }
                 setPage(1);
               }}
+              aria-label="Filter by event type"
               className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
             >
-              {groups.map((g) => (
-                <option key={g} value={g}>
-                  {g === 'ALL' ? 'All Event Groups' : g}
+              <option value="ALL">All Event Types ({timeline.length})</option>
+              {sameStockSigs.map((s) => (
+                <option key={s.canonical_event_key} value={s.canonical_event_key}>
+                  {prettyKey(s.canonical_event_key)} ({s.sample_n})
                 </option>
               ))}
             </select>
+
+            <select
+              value={outcomeFilter}
+              onChange={(e) => {
+                setOutcomeFilter(e.target.value as OutcomeFilter);
+                setPage(1);
+              }}
+              aria-label="Filter by outcome direction"
+              className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+            >
+              <option value="ALL">All Outcomes</option>
+              <option value="POSITIVE">Positive T0..T+5</option>
+              <option value="NEGATIVE">Negative T0..T+5</option>
+              <option value="PENDING">Pending Future</option>
+            </select>
+
+            <select
+              value={sortMode}
+              onChange={(e) => {
+                setSortMode(e.target.value as SortMode);
+                setPage(1);
+              }}
+              aria-label="Sort events"
+              className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
+            >
+              <option value="NEWEST">Newest First</option>
+              <option value="BEST_ABN">Best T0..T+5 Abn</option>
+              <option value="WORST_ABN">Worst T0..T+5 Abn</option>
+              <option value="HIGHEST_RVOL">Highest Day-0 RVol</option>
+            </select>
+
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -444,142 +878,165 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px] font-mono">
-            <thead>
-              <tr className="text-slate-400 border-b border-slate-800 text-left">
-                <th className="py-1.5 px-1.5">T0 Session</th>
-                <th className="py-1.5 px-1.5">Event (412-Cat) &amp; Source</th>
-                <th className="py-1.5 px-1.5 text-right">Pre T-5..T-1</th>
-                <th className="py-1.5 px-1.5 text-right">Day 0 Gap/Ret</th>
-                <th className="py-1.5 px-1.5 text-right">T0..T+5 Stock</th>
-                <th className="py-1.5 px-1.5 text-right">T0..T+5 Abn</th>
-                <th className="py-1.5 px-1.5 text-right">RVol</th>
-                <th className="py-1.5 px-1.5">Archetype</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {pageRows.map((ev: StockEventTimelineItem) => {
-                const st = ev.study;
-                const isExp = expandedEventId === ev.event_id;
-                return (
-                  <React.Fragment key={ev.event_id}>
-                    <tr
-                      onClick={() => setExpandedEventId(isExp ? null : ev.event_id)}
-                      className="hover:bg-slate-800/35 cursor-pointer"
-                    >
-                      <td className="py-1.5 px-1.5 whitespace-nowrap">
-                        <div className="text-white font-bold">{ev.reaction_session_date}</div>
-                        <div className="text-[9px] text-slate-500">
-                          Ann {ev.announcement_date}
-                          {ev.ex_date ? ` · Ex ${ev.ex_date}` : ''}
-                        </div>
-                      </td>
-                      <td className="py-1.5 px-1.5 max-w-xs">
-                        <div className="font-sans text-slate-200 truncate" title={ev.headline}>
-                          {ev.headline}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[9px] text-slate-400">
-                          <span>ID #{ev.source_event_id} · {prettyKey(ev.canonical_event_key)}</span>
-                          {ev.study?.return_basis === 'TOTAL_SHAREHOLDER_RETURN_DIVIDEND_INCLUSIVE' && (
-                            <span className="px-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">TSR +₹{ev.cash_dividend_per_share}</span>
-                          )}
-                          {ev.study?.return_basis === 'ENTITLEMENT_UNADJUSTED_EXCLUDED' && (
-                            <span className="px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">UNADJ_EXCL</span>
-                          )}
-                          {ev.proxy_surprise_tier && ev.proxy_surprise_tier.startsWith('PROXY_') && (
-                            <span className="px-1 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/35">{ev.proxy_surprise_tier.replace('PROXY_', '')}</span>
-                          )}
-                          {ev.timing_precision === 'DATE_ONLY_CONSERVATIVE' && (
-                            <span className="px-1 rounded bg-slate-800 text-slate-300 border border-slate-700">T+1 CONS</span>
-                          )}
-                          {ev.overlap_flag && (
-                            <span className="px-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/35">OVERLAP</span>
-                          )}
-                          {ev.primary_source_url && (
-                            <a
-                              href={ev.primary_source_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="text-sky-400 hover:underline inline-flex items-center gap-0.5"
-                            >
-                              NSE Filing <ExternalLink size={9} />
-                            </a>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-1.5 px-1.5 text-right text-slate-300">{fmtPct(st?.pre_run_t5_t1_pct)}</td>
-                      <td className="py-1.5 px-1.5 text-right text-slate-300">
-                        {fmtPct(st?.day0_gap_pct, 1)} /{' '}
-                        <span className={(st?.day0_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                          {fmtPct(st?.day0_return_pct, 1)}
-                        </span>
-                      </td>
-                      <td className={`py-1.5 px-1.5 text-right font-bold ${(st?.t0_t5_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                        {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PENDING' : fmtPct(st?.t0_t5_return_pct)}
-                      </td>
-                      <td className={`py-1.5 px-1.5 text-right font-bold ${(st?.t0_t5_abn_nifty_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
-                        {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PENDING' : fmtPct(st?.t0_t5_abn_nifty_pct)}
-                      </td>
-                      <td className="py-1.5 px-1.5 text-right text-slate-300">
-                        {st?.day0_rel_vol_20d != null ? `${st.day0_rel_vol_20d.toFixed(1)}x` : '—'}
-                      </td>
-                      <td className="py-1.5 px-1.5 text-[10px] text-slate-300">{st?.reaction_archetype || '—'}</td>
-                    </tr>
-                    {isExp && st && st.sessions.length > 0 && (
-                      <tr className="bg-[#070b12]">
-                        <td colSpan={8} className="p-2.5">
-                          <div className="text-[10px] text-sky-300 mb-1.5 font-bold">
-                            Session-by-Session T-5..T+5 Study ({intel.symbol} · {ev.reaction_session_date} · Regime {st.market_regime} · MFE {fmtPct(st.mfe_t5_pct)} / MAE {fmtPct(st.mae_t5_pct)})
-                          </div>
-                          <div className="grid grid-cols-3 md:grid-cols-11 gap-1 text-[9px]">
-                            {st.sessions.map((s) => (
-                              <div
-                                key={s.label}
-                                className={`p-1.5 rounded border ${
-                                  s.offset === 0
-                                    ? 'bg-amber-500/10 border-amber-500/40'
-                                    : 'bg-[#0b111e] border-slate-800/80'
-                                }`}
-                              >
-                                <div className="font-bold text-slate-200">{s.label}</div>
-                                <div className="text-slate-500">{s.trade_date?.slice(5) || '—'}</div>
-                                {s.status === 'AVAILABLE' ? (
-                                  <>
-                                    <div className={(s.adj_return_pct ?? 0) >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
-                                      {fmtPct(s.adj_return_pct, 1)}
-                                    </div>
-                                    <div className="text-slate-400">Abn {fmtPct(s.abn_nifty_pct, 1)}</div>
-                                  </>
-                                ) : (
-                                  <div className="text-amber-300">{s.status === 'PENDING_FUTURE_SESSION' ? 'PENDING' : '—'}</div>
-                                )}
-                              </div>
-                            ))}
+        {pageRows.length === 0 ? (
+          <div className="p-3 rounded bg-[#070b12] border border-slate-800 text-xs font-mono text-slate-400">
+            No events match the active filters. Try switching Outcome to "All Outcomes" or clearing the card filter.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] font-mono">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800 text-left">
+                  <th className="py-1.5 px-1.5">T0 Session</th>
+                  <th className="py-1.5 px-1.5">Event (412-Cat) &amp; Source</th>
+                  <th className="py-1.5 px-1.5 text-right">Pre T-5..T-1</th>
+                  <th className="py-1.5 px-1.5 text-right">Day 0 Gap/Ret</th>
+                  <th className="py-1.5 px-1.5 text-right">T0..T+5 Stock</th>
+                  <th className="py-1.5 px-1.5 text-right">T0..T+5 Abn</th>
+                  <th className="py-1.5 px-1.5 text-right">RVol</th>
+                  <th className="py-1.5 px-1.5">Archetype</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {pageRows.map((ev: StockEventTimelineItem) => {
+                  const st = ev.study;
+                  const isExp = expandedEventId === ev.event_id;
+                  return (
+                    <React.Fragment key={ev.event_id}>
+                      <tr
+                        onClick={() => setExpandedEventId(isExp ? null : ev.event_id)}
+                        className="hover:bg-slate-800/35 cursor-pointer"
+                      >
+                        <td className="py-1.5 px-1.5 whitespace-nowrap">
+                          <div className="text-white font-bold">{ev.reaction_session_date}</div>
+                          <div className="text-[9px] text-slate-500">
+                            Ann {ev.announcement_date}
+                            {ev.ex_date ? ` · Ex ${ev.ex_date}` : ''}
                           </div>
                         </td>
+                        <td className="py-1.5 px-1.5 max-w-xs">
+                          <div className="font-sans text-slate-200 truncate" title={ev.headline}>
+                            {ev.headline}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[9px] text-slate-400">
+                            <span>ID #{ev.source_event_id} · {prettyKey(ev.canonical_event_key)}</span>
+                            {ev.study?.return_basis === 'TOTAL_SHAREHOLDER_RETURN_DIVIDEND_INCLUSIVE' && (
+                              <span className="px-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">TSR +₹{ev.cash_dividend_per_share}</span>
+                            )}
+                            {ev.study?.return_basis === 'ENTITLEMENT_UNADJUSTED_EXCLUDED' && (
+                              <span className="px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">UNADJ_EXCL</span>
+                            )}
+                            {ev.proxy_surprise_tier && ev.proxy_surprise_tier.startsWith('PROXY_') && (
+                              <span className="px-1 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/35">{ev.proxy_surprise_tier.replace('PROXY_', '')}</span>
+                            )}
+                            {ev.timing_precision === 'DATE_ONLY_CONSERVATIVE' && (
+                              <span className="px-1 rounded bg-slate-800 text-slate-300 border border-slate-700">T+1 CONS</span>
+                            )}
+                            {ev.overlap_flag && (
+                              <span className="px-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/35">OVERLAP</span>
+                            )}
+                            {ev.primary_source_url && (
+                              <a
+                                href={ev.primary_source_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-sky-400 hover:underline inline-flex items-center gap-0.5"
+                              >
+                                NSE Filing <ExternalLink size={9} />
+                              </a>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-1.5 px-1.5 text-right text-slate-300">{fmtPct(st?.pre_run_t5_t1_pct)}</td>
+                        <td className="py-1.5 px-1.5 text-right text-slate-300">
+                          {fmtPct(st?.day0_gap_pct, 1)} /{' '}
+                          <span className={(st?.day0_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                            {fmtPct(st?.day0_return_pct, 1)}
+                          </span>
+                        </td>
+                        <td className={`py-1.5 px-1.5 text-right font-bold ${(st?.t0_t5_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PENDING' : fmtPct(st?.t0_t5_return_pct)}
+                        </td>
+                        <td className={`py-1.5 px-1.5 text-right font-bold ${(st?.t0_t5_abn_nifty_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
+                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PENDING' : fmtPct(st?.t0_t5_abn_nifty_pct)}
+                        </td>
+                        <td className="py-1.5 px-1.5 text-right text-slate-300">
+                          {st?.day0_rel_vol_20d != null ? `${st.day0_rel_vol_20d.toFixed(1)}x` : '—'}
+                        </td>
+                        <td className="py-1.5 px-1.5 text-[10px] text-slate-300">{st?.reaction_archetype || '—'}</td>
                       </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      {isExp && st && st.sessions.length > 0 && (
+                        <tr className="bg-[#070b12]">
+                          <td colSpan={8} className="p-2.5">
+                            <div className="text-[10px] text-sky-300 mb-1.5 font-bold">
+                              Session-by-Session T-5..T+5 Study ({intel.symbol} · {ev.reaction_session_date} · Regime {st.market_regime} · MFE {fmtPct(st.mfe_t5_pct)} / MAE {fmtPct(st.mae_t5_pct)})
+                            </div>
+                            <div className="grid grid-cols-3 md:grid-cols-11 gap-1 text-[9px]">
+                              {st.sessions.map((s) => (
+                                <div
+                                  key={s.label}
+                                  className={`p-1.5 rounded border ${
+                                    s.offset === 0
+                                      ? 'bg-amber-500/10 border-amber-500/40'
+                                      : 'bg-[#0b111e] border-slate-800/80'
+                                  }`}
+                                >
+                                  <div className="font-bold text-slate-200">{s.label}</div>
+                                  <div className="text-slate-500">{s.trade_date?.slice(5) || '—'}</div>
+                                  {s.status === 'AVAILABLE' ? (
+                                    <>
+                                      <div className={(s.adj_return_pct ?? 0) >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
+                                        {fmtPct(s.adj_return_pct, 1)}
+                                      </div>
+                                      <div className="text-slate-400">Abn {fmtPct(s.abn_nifty_pct, 1)}</div>
+                                    </>
+                                  ) : (
+                                    <div className="text-amber-300">{s.status === 'PENDING_FUTURE_SESSION' ? 'PENDING' : '—'}</div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* 3b. Conditional Event-Response Discoveries (Proxy Growth, Pre-Run-Up, Volume Surge, Regime) */}
-      {condSigs.length > 0 && (
+      {/* 4. Universe Conditional Event-Response Slices (with plain-English explainer & card sync!) */}
+      {allCondSigs.length > 0 && (
         <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase text-emerald-300">
-              Universe Conditional Event-Response Slices (Growth Proxy, Pre-Run-Up, Volume &amp; Regime)
-            </h3>
-            <span className="text-[10px] font-mono text-slate-400">De-nested BH-FDR · OOS n &gt;= 10 &amp; &gt;= 0.40% after costs for VALIDATED</span>
+            <div>
+              <h3 className="text-xs font-bold uppercase text-emerald-300 flex items-center gap-1.5">
+                <Info size={13} aria-hidden="true" focusable="false" />
+                <span>Universe Conditional Event-Response Slices (Growth Proxy, Pre-Run-Up, Volume &amp; Regime)</span>
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Pools all 501 stocks to test how <strong>pre-event conditions known before T+1</strong> (XBRL YoY/QoQ growth, pre-run rally vs flat base, Day-0 volume surge, and market regime) change post-event T0..T+5 drift.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 font-mono text-[10px]">
+              {matchingCondSigs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCondSlices((v) => !v)}
+                  className="px-2 py-0.5 rounded bg-[#070b12] border border-slate-700 text-sky-300 hover:border-sky-500/50"
+                >
+                  {showAllCondSlices ? `Focus on ${prettyKey(activeKey || '')}` : `Show All Universe Slices (${allCondSigs.length})`}
+                </button>
+              )}
+              <span className="text-slate-400">BH-FDR · OOS n &gt;= 10</span>
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px]">
-            {condSigs.slice(0, 6).map((cs) => (
+            {condSigsToShow.map((cs) => (
               <div key={cs.signature_id} className="p-2 rounded bg-[#070b12] border border-slate-800 space-y-1">
                 <div className="flex items-center justify-between gap-1">
                   <strong className="text-white truncate">{prettyKey(cs.canonical_event_key)}</strong>
@@ -598,15 +1055,20 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
         </div>
       )}
 
-      {/* 4. Zero-Leakage T0 -> T+1..T+5 Adaptive Unsupervised Motifs */}
+      {/* 5. Zero-Leakage T0 -> T+1..T+5 Adaptive Motifs (with plain-English explainer!) */}
       {(intel.adaptive_motifs || []).length > 0 && (
         <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold uppercase text-purple-300 flex items-center gap-1.5">
-              <Sparkles size={13} aria-hidden="true" focusable="false" />
-              <span>Zero-Leakage T0-State → Future (T+1..T+5) Adaptive Motifs (OOS Holdout Tested)</span>
-            </h3>
-            <span className="text-[10px] font-mono text-slate-400">Strictly T0 features only · Predicts disjoint T+1..T+5 · Never alters 100-pt weights</span>
+            <div>
+              <h3 className="text-xs font-bold uppercase text-purple-300 flex items-center gap-1.5">
+                <Sparkles size={13} aria-hidden="true" focusable="false" />
+                <span>Zero-Leakage T0-State → Future (T+1..T+5) Adaptive Motifs (OOS Holdout Tested)</span>
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Unsupervised clusters built strictly from <strong>T0 observable state</strong> (pre-run, Day-0 gap/return, RVol, delivery — zero post-event leakage) and evaluated on unseen future T+1..T+5 outcomes in chronological OOS holdout.
+              </p>
+            </div>
+            <span className="text-[10px] font-mono text-slate-400">Never alters 100-pt weights</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 font-mono text-[10px]">
             {intel.adaptive_motifs.map((m) => (

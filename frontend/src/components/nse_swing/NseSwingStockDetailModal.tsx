@@ -21,6 +21,7 @@ import type {
   NseSwingStockDetailResponse,
   StockPatternEventIntelResponse,
   TwelveMethodEntry,
+  TwoWeekActivityBlock,
 } from '../../types/nse-swing';
 import { PatternIntelligencePanel } from './PatternIntelligencePanel';
 import { HistoricalEventReactionsPanel } from './HistoricalEventReactionsPanel';
@@ -43,6 +44,33 @@ const escHtml = (v: unknown) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+
+const escCsv = (v: unknown) => {
+  const s = String(v ?? '');
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+};
+
+const dayNameFromIso = (iso: string): string => {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return '—';
+  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()] || '—';
+};
+
+const stanceBadgeClass = (stance: string) => {
+  switch (stance) {
+    case 'CONSTRUCTIVE_WATCH':
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+    case 'EXTENDED_NO_CHASE':
+    case 'EVENT_VOLATILITY_CAUTION':
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+    case 'DISTRIBUTION_CAUTION':
+      return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+    default:
+      return 'bg-slate-800 text-slate-200 border-slate-700';
+  }
+};
 
 export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onEnterPaper, onWorkspaceMutated }) => {
   const [activeTab, setActiveTab] = useState<ModalTab>('overview');
@@ -94,6 +122,7 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
   const fno = rep.fno_and_institutional_context || {};
   const surv = rep.surveillance_status || {};
   const fiveSess = rep.five_session_activity || {};
+  const twoWeek: TwoWeekActivityBlock = rep.two_week_activity || {};
   const pat = rep.pattern_recognition || {};
   const mtf = rep.multi_timeframe_analysis || {};
   const twelve = rep.twelve_method_matrix || {};
@@ -245,8 +274,89 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
   const failedRules = (detail.rules || []).filter((r) => !r.passed);
   const passedRules = (detail.rules || []).filter((r) => r.passed);
   const fiveRows: FiveSessionActivityRow[] = fiveSess.rows || [];
+  const twoWeekRows: FiveSessionActivityRow[] = (twoWeek.rows && twoWeek.rows.length > 0) ? twoWeek.rows : fiveRows;
+  const twoWeekSummary = twoWeek.summary;
+  const twoWeekInsight = twoWeek.insight;
   const methods: TwelveMethodEntry[] = twelve.methods || [];
   const methodCats = ['Price Action', 'Volume & Flows', 'Technical Analysis', 'Market Intelligence'];
+
+  const handleDownloadTwoWeekCsv = () => {
+    const tradeDate = String(hdr.as_of_date || detail.trade_date || 'latest');
+    const headers = [
+      'Date',
+      'Day',
+      'Open',
+      'High',
+      'Low',
+      'Close',
+      '1D_Chg_Pct',
+      '2W_Cum_Pct',
+      'Volume_Shares',
+      'Prior_20D_Avg_Vol',
+      'Rel_Vol_x',
+      'Turnover_INR',
+      'Delivery_Pct',
+      'Own_20D_Deliv_Med_Pct',
+      'Deliv_Ratio_x',
+      'Events_On_Date',
+      'Interpretation',
+    ];
+    const csvLines: string[] = [headers.join(',')];
+    twoWeekRows.forEach((r) => {
+      const evStr = (r.events_on_date || []).map((e) => `${e.canonical_event_key}: ${e.headline}`).join(' | ');
+      csvLines.push(
+        [
+          r.trade_date,
+          r.day_of_week || dayNameFromIso(r.trade_date),
+          r.open.toFixed(2),
+          r.high.toFixed(2),
+          r.low.toFixed(2),
+          r.close.toFixed(2),
+          r.pct_change != null ? r.pct_change.toFixed(2) : '',
+          r.cum_return_from_start_pct != null ? r.cum_return_from_start_pct.toFixed(2) : '',
+          r.volume,
+          r.prior_20d_avg_volume != null ? r.prior_20d_avg_volume.toFixed(0) : '',
+          r.relative_volume != null ? r.relative_volume.toFixed(2) : '',
+          r.turnover_inr != null ? r.turnover_inr.toFixed(2) : '',
+          r.delivery_pct != null ? r.delivery_pct.toFixed(2) : '',
+          r.own_20d_delivery_median_pct != null ? r.own_20d_delivery_median_pct.toFixed(2) : '',
+          r.delivery_expansion_ratio != null ? r.delivery_expansion_ratio.toFixed(2) : '',
+          evStr,
+          r.interpretation || '',
+        ]
+          .map(escCsv)
+          .join(',')
+      );
+    });
+    if (twoWeekInsight) {
+      csvLines.push('');
+      csvLines.push(['2W_Insight_Metric', 'Value'].map(escCsv).join(','));
+      csvLines.push(['Risk_Stance', twoWeekInsight.risk_stance].map(escCsv).join(','));
+      csvLines.push(['Headline', twoWeekInsight.headline].map(escCsv).join(','));
+      csvLines.push(['10D_Compounded_Return_Pct', twoWeekSummary?.compounded_10d_return_pct ?? ''].map(escCsv).join(','));
+      csvLines.push(['RS_vs_Nifty_10D_pp', twoWeekSummary?.rs_vs_nifty_10d_pp ?? ''].map(escCsv).join(','));
+      csvLines.push(['Price_Volume_Corr_r', twoWeekInsight.price_volume_corr_r ?? ''].map(escCsv).join(','));
+      csvLines.push(['Price_Volume_Relation', twoWeekInsight.price_volume_relation].map(escCsv).join(','));
+      csvLines.push(['Up_Day_Avg_RVol_x', twoWeekInsight.up_day_avg_rvol ?? ''].map(escCsv).join(','));
+      csvLines.push(['Down_Day_Avg_RVol_x', twoWeekInsight.down_day_avg_rvol ?? ''].map(escCsv).join(','));
+      csvLines.push(['Price_Delivery_Corr_r', twoWeekInsight.price_delivery_corr_r ?? ''].map(escCsv).join(','));
+      csvLines.push(['Why_Its_Happening', twoWeekInsight.why_its_happening].map(escCsv).join(','));
+      csvLines.push(['Practical_Take', twoWeekInsight.practical_take].map(escCsv).join(','));
+    }
+
+    const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeSym = String(detail.symbol || 'STOCK').replace(/[^A-Za-z0-9_-]/g, '_');
+    const safeDate = tradeDate.replace(/[^0-9-]/g, '');
+    a.href = url;
+    a.download = `${safeSym}_${safeDate}_2week_activity.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setActionMsg({ tone: 'ok', text: `Downloaded ${safeSym}_${safeDate}_2week_activity.csv (${twoWeekRows.length} business days).` });
+  };
 
   const rawScoreBand = String(hdr.score_band || '').trim();
   const cleanScoreBand = rawScoreBand
@@ -342,14 +452,20 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
     </div>
   </section>` : ''}
 
-  ${fiveRows.length > 0 ? `<section>
-    <h2>5-Session Price, Volume &amp; Delivery Activity</h2>
+  ${twoWeekRows.length > 0 ? `<section>
+    <h2>Last 2 Weeks (${twoWeekRows.length} Business Days) Price, % Change, Volume &amp; Delivery</h2>
     <table>
-      <thead><tr><th>Date</th><th class="num">Open</th><th class="num">High</th><th class="num">Low</th><th class="num">Close</th><th class="num">1D %</th><th class="num">Rel Vol</th><th class="num">Delivery %</th></tr></thead>
+      <thead><tr><th>Date</th><th>Day</th><th class="num">Open</th><th class="num">High</th><th class="num">Low</th><th class="num">Close</th><th class="num">1D %</th><th class="num">2W Cum %</th><th class="num">Volume</th><th class="num">Rel Vol</th><th class="num">Delivery %</th></tr></thead>
       <tbody>
-        ${fiveRows.map((r) => `<tr><td>${escHtml(r.trade_date)}</td><td class="num">${escHtml(fmtInr(r.open))}</td><td class="num">${escHtml(fmtInr(r.high))}</td><td class="num">${escHtml(fmtInr(r.low))}</td><td class="num">${escHtml(fmtInr(r.close))}</td><td class="num">${r.pct_change != null ? `${r.pct_change >= 0 ? '+' : ''}${r.pct_change.toFixed(2)}%` : '—'}</td><td class="num">${r.relative_volume != null ? `${r.relative_volume.toFixed(2)}x` : '—'}</td><td class="num">${r.delivery_pct != null ? `${r.delivery_pct.toFixed(1)}%` : escHtml(r.delivery_status || 'N/A')}</td></tr>`).join('')}
+        ${twoWeekRows.map((r) => `<tr><td>${escHtml(r.trade_date)}</td><td>${escHtml(r.day_of_week || dayNameFromIso(r.trade_date))}</td><td class="num">${escHtml(fmtInr(r.open))}</td><td class="num">${escHtml(fmtInr(r.high))}</td><td class="num">${escHtml(fmtInr(r.low))}</td><td class="num">${escHtml(fmtInr(r.close))}</td><td class="num">${r.pct_change != null ? `${r.pct_change >= 0 ? '+' : ''}${r.pct_change.toFixed(2)}%` : '—'}</td><td class="num">${r.cum_return_from_start_pct != null ? `${r.cum_return_from_start_pct >= 0 ? '+' : ''}${r.cum_return_from_start_pct.toFixed(2)}%` : '—'}</td><td class="num">${escHtml(r.volume.toLocaleString('en-IN'))}</td><td class="num">${r.relative_volume != null ? `${r.relative_volume.toFixed(2)}x` : '—'}</td><td class="num">${r.delivery_pct != null ? `${r.delivery_pct.toFixed(1)}%` : escHtml(r.delivery_status || 'N/A')}</td></tr>`).join('')}
       </tbody>
     </table>
+    ${twoWeekInsight ? `<div class="card" style="margin-top:12px;">
+      <div class="label">2-Week Correlation &amp; Price-Volume Insight · ${escHtml(twoWeekInsight.risk_stance)}</div>
+      <div class="val" style="margin-bottom:6px;">${escHtml(twoWeekInsight.headline)}</div>
+      <p style="margin:0 0 8px 0;font-size:12px;">${escHtml(twoWeekInsight.why_its_happening)}</p>
+      <p style="margin:0;font-size:12px;color:#7dd3fc;"><strong>Practical Take:</strong> ${escHtml(twoWeekInsight.practical_take)}</p>
+    </div>` : ''}
   </section>` : ''}
 
   ${methods.length > 0 ? `<section>
@@ -548,7 +664,7 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
         {/* 7-Tab Research Terminal Navigation */}
         <div className="px-5 py-2 bg-[#080d17] border-b border-slate-800 flex flex-wrap gap-1.5 text-xs font-mono">
           {([
-            { id: 'overview', label: '1. Overview & 5-Session Activity' },
+            { id: 'overview', label: '1. Overview & 2-Week Activity' },
             { id: 'methods', label: `2. 12-Method Matrix (${methods.length || 12})` },
             {
               id: 'patterns',
@@ -608,64 +724,182 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
                 {renderMiniChart()}
               </div>
 
-              {/* 5-Session Daily Activity Table */}
-              <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800/80 space-y-2">
+              {/* Last 2 Weeks (10 NSE Business Days) Price, % Change, Volume, Date, Day & Correlation Insight */}
+              <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800/80 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase text-sky-400">5-Session Daily Price, Volume &amp; Delivery Activity</h3>
-                  {fiveSess.summary && (
-                    <span className="font-mono text-[11px] text-slate-300">
-                      5D Compounded: <strong className={(fiveSess.summary.compounded_5d_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                        {fiveSess.summary.compounded_5d_return_pct != null ? `${fiveSess.summary.compounded_5d_return_pct >= 0 ? '+' : ''}${fiveSess.summary.compounded_5d_return_pct}%` : '—'}
-                      </strong> · RS vs Nifty: <strong>{fiveSess.summary.rs_vs_nifty_5d_pp != null ? `${fiveSess.summary.rs_vs_nifty_5d_pp >= 0 ? '+' : ''}${fiveSess.summary.rs_vs_nifty_5d_pp}pp` : '—'}</strong> · Deliv Days: {fiveSess.summary.valid_delivery_days}
-                    </span>
-                  )}
+                  <div>
+                    <h3 className="text-xs font-bold uppercase text-sky-400">
+                      Last 2 Weeks ({twoWeekRows.length} Business Days) Price, % Change, Volume &amp; Delivery
+                    </h3>
+                    {twoWeekSummary ? (
+                      <span className="font-mono text-[11px] text-slate-300">
+                        10D Compounded:{' '}
+                        <strong className={(twoWeekSummary.compounded_10d_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                          {twoWeekSummary.compounded_10d_return_pct != null ? `${twoWeekSummary.compounded_10d_return_pct >= 0 ? '+' : ''}${twoWeekSummary.compounded_10d_return_pct}%` : '—'}
+                        </strong>{' '}
+                        · RS vs Nifty:{' '}
+                        <strong className={(twoWeekSummary.rs_vs_nifty_10d_pp ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}>
+                          {twoWeekSummary.rs_vs_nifty_10d_pp != null ? `${twoWeekSummary.rs_vs_nifty_10d_pp >= 0 ? '+' : ''}${twoWeekSummary.rs_vs_nifty_10d_pp}pp` : '—'}
+                        </strong>{' '}
+                        · Up/Dn: {twoWeekSummary.up_days}/{twoWeekSummary.down_days} · Deliv: {twoWeekSummary.valid_delivery_days}
+                      </span>
+                    ) : fiveSess.summary ? (
+                      <span className="font-mono text-[11px] text-slate-300">
+                        5D Compounded: <strong className={(fiveSess.summary.compounded_5d_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                          {fiveSess.summary.compounded_5d_return_pct != null ? `${fiveSess.summary.compounded_5d_return_pct >= 0 ? '+' : ''}${fiveSess.summary.compounded_5d_return_pct}%` : '—'}
+                        </strong>
+                      </span>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadTwoWeekCsv}
+                    className="px-2.5 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-500/40 font-mono text-[11px] inline-flex items-center gap-1.5"
+                    title="Download last 2 weeks business-day price, volume & insight as CSV"
+                  >
+                    <Download size={12} aria-hidden="true" focusable="false" />
+                    <span>Download 2W CSV</span>
+                  </button>
                 </div>
+
                 <div className="overflow-x-auto">
                   <table className="w-full text-[11px] font-mono">
                     <thead>
                       <tr className="text-slate-400 border-b border-slate-800 text-left">
                         <th className="py-1.5 px-1.5">Date</th>
+                        <th className="py-1.5 px-1.5">Day</th>
                         <th className="py-1.5 px-1.5 text-right">Open / High / Low / Close</th>
-                        <th className="py-1.5 px-1.5 text-right">Chg %</th>
-                        <th className="py-1.5 px-1.5 text-right">Volume / 20D Avg</th>
+                        <th className="py-1.5 px-1.5 text-right">1D %</th>
+                        <th className="py-1.5 px-1.5 text-right">2W Cum %</th>
+                        <th className="py-1.5 px-1.5 text-right">Volume (Shares)</th>
                         <th className="py-1.5 px-1.5 text-right">Rel Vol</th>
-                        <th className="py-1.5 px-1.5 text-right">Delivery % (Med)</th>
-                        <th className="py-1.5 px-1.5">Interpretation</th>
+                        <th className="py-1.5 px-1.5 text-right">Delivery %</th>
+                        <th className="py-1.5 px-1.5">Event / Read</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/60">
-                      {fiveRows.map((row) => (
+                      {twoWeekRows.map((row) => (
                         <tr key={row.trade_date} className="hover:bg-slate-800/30">
-                          <td className="py-1.5 px-1.5 text-slate-200">{row.trade_date}</td>
-                          <td className="py-1.5 px-1.5 text-right text-slate-300">
+                          <td className="py-1.5 px-1.5 text-slate-200 whitespace-nowrap">{row.trade_date}</td>
+                          <td className="py-1.5 px-1.5 text-sky-300 font-semibold whitespace-nowrap">
+                            {row.day_of_week || dayNameFromIso(row.trade_date)}
+                          </td>
+                          <td className="py-1.5 px-1.5 text-right text-slate-300 whitespace-nowrap">
                             {row.open.toFixed(1)} / {row.high.toFixed(1)} / {row.low.toFixed(1)} / <strong className="text-white">{row.close.toFixed(2)}</strong>
                           </td>
-                          <td className={`py-1.5 px-1.5 text-right font-bold ${(row.pct_change ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          <td className={`py-1.5 px-1.5 text-right font-bold whitespace-nowrap ${(row.pct_change ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                             {row.pct_change != null ? `${row.pct_change >= 0 ? '+' : ''}${row.pct_change.toFixed(2)}%` : '—'}
                           </td>
-                          <td className="py-1.5 px-1.5 text-right text-slate-300">
-                            {(row.volume / 1e5).toFixed(2)}L / {row.prior_20d_avg_volume ? `${(row.prior_20d_avg_volume / 1e5).toFixed(2)}L` : '—'}
+                          <td className={`py-1.5 px-1.5 text-right whitespace-nowrap ${(row.cum_return_from_start_pct ?? 0) >= 0 ? 'text-emerald-300/90' : 'text-rose-300/90'}`}>
+                            {row.cum_return_from_start_pct != null ? `${row.cum_return_from_start_pct >= 0 ? '+' : ''}${row.cum_return_from_start_pct.toFixed(2)}%` : '—'}
                           </td>
-                          <td className={`py-1.5 px-1.5 text-right font-bold ${(row.relative_volume ?? 0) >= 1.5 ? 'text-sky-300' : 'text-slate-300'}`}>
+                          <td className="py-1.5 px-1.5 text-right text-slate-200 whitespace-nowrap">
+                            {row.volume.toLocaleString('en-IN')}
+                          </td>
+                          <td className={`py-1.5 px-1.5 text-right font-bold whitespace-nowrap ${(row.relative_volume ?? 0) >= 1.5 ? 'text-sky-300' : 'text-slate-300'}`}>
                             {row.relative_volume != null ? `${row.relative_volume.toFixed(2)}x` : '—'}
                           </td>
-                          <td className="py-1.5 px-1.5 text-right">
+                          <td className="py-1.5 px-1.5 text-right whitespace-nowrap">
                             {row.delivery_status === 'AVAILABLE' && row.delivery_pct != null ? (
                               <span className="text-emerald-300">
-                                {row.delivery_pct.toFixed(1)}% ({row.own_20d_delivery_median_pct ?? '—'}% · {row.delivery_expansion_ratio ?? '—'}x)
+                                {row.delivery_pct.toFixed(1)}%
+                                {row.delivery_expansion_ratio != null ? ` (${row.delivery_expansion_ratio.toFixed(2)}x)` : ''}
                               </span>
                             ) : (
-                              <span className="text-amber-300">NOT_EVALUABLE</span>
+                              <span className="text-amber-300">N/A</span>
                             )}
                           </td>
-                          <td className="py-1.5 px-1.5 font-sans text-slate-300">{row.interpretation}</td>
+                          <td className="py-1.5 px-1.5 font-sans text-slate-300">
+                            {row.events_on_date && row.events_on_date.length > 0 && (
+                              <span
+                                className="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/35 font-mono text-[9px]"
+                                title={row.events_on_date.map((e) => e.headline).join(' | ')}
+                              >
+                                NSE EVENT: {row.events_on_date[0].canonical_event_key.replace(/_/g, ' ')}
+                              </span>
+                            )}
+                            <span>{row.interpretation}</span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                {fiveSess.institutional_identity_disclaimer && (
-                  <p className="text-[10px] text-slate-400 italic">{fiveSess.institutional_identity_disclaimer}</p>
+
+                {/* 2-Week Price, Volume, Delivery & Event Correlation Insight */}
+                {twoWeekInsight && (
+                  <div className="p-3 rounded-lg bg-[#070b12] border border-slate-800 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                        <strong className="text-sky-300 uppercase">2-Week Price, Volume &amp; Correlation Insight</strong>
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${stanceBadgeClass(twoWeekInsight.risk_stance)}`}>
+                          {twoWeekInsight.risk_stance.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        Relation: {twoWeekInsight.price_volume_relation.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+
+                    <div className="text-xs font-semibold text-white">{twoWeekInsight.headline}</div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-[10px]">
+                      <div className="p-2 rounded bg-[#0b111e] border border-slate-800/80">
+                        <span className="text-slate-400 block">PRICE–VOLUME CORR (r)</span>
+                        <strong className={(twoWeekInsight.price_volume_corr_r ?? 0) >= 0.3 ? 'text-emerald-300' : (twoWeekInsight.price_volume_corr_r ?? 0) <= -0.3 ? 'text-rose-300' : 'text-slate-200'}>
+                          {twoWeekInsight.price_volume_corr_r != null ? `${twoWeekInsight.price_volume_corr_r >= 0 ? '+' : ''}${twoWeekInsight.price_volume_corr_r.toFixed(2)}` : '—'}
+                        </strong>
+                        <span className="text-[9px] text-slate-400 block">
+                          Up {twoWeekInsight.up_day_avg_rvol ?? '—'}x · Dn {twoWeekInsight.down_day_avg_rvol ?? '—'}x
+                        </span>
+                      </div>
+                      <div className="p-2 rounded bg-[#0b111e] border border-slate-800/80">
+                        <span className="text-slate-400 block">PRICE–DELIVERY CORR (r)</span>
+                        <strong className="text-sky-300">
+                          {twoWeekInsight.price_delivery_corr_r != null ? `${twoWeekInsight.price_delivery_corr_r >= 0 ? '+' : ''}${twoWeekInsight.price_delivery_corr_r.toFixed(2)}` : '—'}
+                        </strong>
+                        <span className="text-[9px] text-slate-400 block">
+                          Up {twoWeekInsight.up_day_avg_delivery_pct != null ? `${twoWeekInsight.up_day_avg_delivery_pct}%` : '—'} · Dn {twoWeekInsight.down_day_avg_delivery_pct != null ? `${twoWeekInsight.down_day_avg_delivery_pct}%` : '—'}
+                        </span>
+                      </div>
+                      <div className="p-2 rounded bg-[#0b111e] border border-slate-800/80">
+                        <span className="text-slate-400 block">2-WEEK RANGE &amp; AVG VOL</span>
+                        <strong className="text-white">
+                          {twoWeekSummary?.range_10d_pct != null ? `${twoWeekSummary.range_10d_pct.toFixed(1)}%` : '—'}
+                        </strong>
+                        <span className="text-[9px] text-slate-400 block">
+                          Avg {(twoWeekSummary?.avg_daily_volume_10d ?? 0).toLocaleString('en-IN')}/day
+                        </span>
+                      </div>
+                      <div className="p-2 rounded bg-[#0b111e] border border-slate-800/80">
+                        <span className="text-slate-400 block">NSE EVENTS IN 2W</span>
+                        <strong className={twoWeekInsight.event_sessions_count > 0 ? 'text-amber-300' : 'text-slate-200'}>
+                          {twoWeekInsight.event_sessions_count} session(s)
+                        </strong>
+                        <span className="text-[9px] text-slate-400 block">
+                          {twoWeekInsight.event_sessions_count > 0 ? 'Check Tab 6 Reactions' : 'Technical / Flow Driven'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-300 leading-relaxed">{twoWeekInsight.why_its_happening}</p>
+
+                    {twoWeekInsight.key_takeaways.length > 0 && (
+                      <ul className="space-y-1 text-[11px] text-slate-300 list-disc pl-4">
+                        {twoWeekInsight.key_takeaways.map((kt, idx) => (
+                          <li key={idx} className={kt.startsWith('Practical Take:') ? 'text-sky-200 font-medium' : ''}>
+                            {kt}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                {(twoWeek.institutional_identity_disclaimer || fiveSess.institutional_identity_disclaimer) && (
+                  <p className="text-[10px] text-slate-400 italic">
+                    {twoWeek.institutional_identity_disclaimer || fiveSess.institutional_identity_disclaimer}
+                  </p>
                 )}
               </div>
 
