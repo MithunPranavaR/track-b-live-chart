@@ -788,6 +788,7 @@ export interface EventStudySessionRow {
   offset: number;
   label: string;
   trade_date?: string;
+  day_of_week?: string | null;
   status: string;
   close_adj?: number;
   raw_return_pct?: number;
@@ -801,6 +802,7 @@ export interface EventStudySessionRow {
   abn_sector_pct?: number;
   car_nifty_pct?: number | null;
   car_sector_pct?: number | null;
+  volume?: number | null;
   rel_vol_20d?: number | null;
   delivery_pct?: number | null;
   delivery_vs_median?: number | null;

@@ -93,3 +93,9 @@ def test_live_priviscl_two_week_activity_and_event_overlay_iqr_and_all_dividends
     q_med = smap["all_quarterly_financial_results"]["median_curve"]
     assert len(q_med) >= 5
     assert all("p25_cum_ret_pct" in pt and "p75_cum_ret_pct" in pt for pt in q_med)
+
+    ev_with_study = next(e for e in r2.json()["events_timeline"] if e.get("study") and e["study"].get("sessions"))
+    avail_sess = [s for s in ev_with_study["study"]["sessions"] if s.get("status") == "AVAILABLE"]
+    assert len(avail_sess) >= 5
+    assert avail_sess[0]["day_of_week"] in {"Mon", "Tue", "Wed", "Thu", "Fri"}
+    assert avail_sess[0]["volume"] is not None and avail_sess[0]["volume"] >= 0

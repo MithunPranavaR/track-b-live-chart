@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from datetime import date
 from statistics import median
 from typing import Any
 
@@ -407,6 +408,32 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "checksum": doc.checksum,
             })
 
+    bar_vol_by_date: dict[str, int] = {}
+    if inst is not None:
+        all_vol_rows = session.execute(
+            select(NseSwingDailyStockBar.trade_date, NseSwingDailyStockBar.volume)
+            .where(
+                NseSwingDailyStockBar.instrument_id == inst.id,
+                NseSwingDailyStockBar.interval == "1d",
+            )
+        ).all()
+        bar_vol_by_date = {r[0].isoformat(): int(r[1] or 0) for r in all_vol_rows}
+
+    def _enrich_study_sessions(raw_sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for s_row in raw_sessions:
+            item = dict(s_row)
+            td = item.get("trade_date")
+            if isinstance(td, str) and len(td) >= 10:
+                try:
+                    item["day_of_week"] = date.fromisoformat(td[:10]).strftime("%a")
+                except Exception:
+                    item["day_of_week"] = None
+                if item.get("volume") is None and td[:10] in bar_vol_by_date:
+                    item["volume"] = bar_vol_by_date[td[:10]]
+            out.append(item)
+        return out
+
     chart_dates = {b["date"] for b in daily_series}
     event_flags_on_chart: list[dict[str, Any]] = []
     events_timeline: list[dict[str, Any]] = []
@@ -472,7 +499,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "market_regime": obs.market_regime,
                 "overlap_confounded": obs.overlap_confounded,
                 "reaction_archetype": obs.reaction_archetype,
-                "sessions": _parse_json(obs.sessions_json, []),
+                "sessions": _enrich_study_sessions(_parse_json(obs.sessions_json, [])),
             } if obs else None,
         }
         if ev.is_forward_upcoming:

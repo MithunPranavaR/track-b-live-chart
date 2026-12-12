@@ -2,15 +2,16 @@ import React, { useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
-  Filter,
   Info,
   Sparkles,
-  X,
 } from 'lucide-react';
 import type {
+  EventStudySessionRow,
   StockEventSignatureItem,
   StockEventTimelineItem,
   StockPatternEventIntelResponse,
@@ -90,13 +91,108 @@ const calcMedian = (vals: number[]): number | null => {
   return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
 };
 
+const dayNameFromIso = (iso?: string | null): string => {
+  if (!iso || iso.length < 10) return '—';
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return '—';
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()] || '—';
+};
+
+const pearsonCorr = (xs: number[], ys: number[]): number | null => {
+  if (xs.length !== ys.length || xs.length < 3) return null;
+  const n = xs.length;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let dx = 0;
+  let dy = 0;
+  for (let i = 0; i < n; i++) {
+    const vx = xs[i] - mx;
+    const vy = ys[i] - my;
+    num += vx * vy;
+    dx += vx * vx;
+    dy += vy * vy;
+  }
+  const denom = Math.sqrt(dx * dy);
+  if (denom <= 1e-12) return null;
+  return num / denom;
+};
+
+const escCsv = (val: unknown): string => {
+  const s = val == null ? '' : String(val);
+  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+};
+
+const shortArchetype = (raw?: string | null): { label: string; cls: string } => {
+  if (!raw) return { label: '—', cls: 'text-slate-500' };
+  const map: Record<string, { label: string; cls: string }> = {
+    EVENT_CLUSTER_OR_OVERLAP_RISK: { label: 'Overlap Cluster', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+    RUN_UP_SELL_THE_NEWS: { label: 'Run-Up Fade', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
+    GAP_AND_GO: { label: 'Gap & Go', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
+    GAP_AND_FADE: { label: 'Gap & Fade', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+    POST_EVENT_DRIFT_UP: { label: 'Drift Up', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
+    POST_EVENT_DRIFT_DOWN: { label: 'Drift Down', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/35' },
+    POST_EVENT_CONTINUATION: { label: 'Continuation', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' },
+    DIP_AND_RECOVER: { label: 'Dip & Recover', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/35' },
+    MUTED_REACTION: { label: 'Muted', cls: 'bg-slate-800 text-slate-300 border-slate-700' },
+    PENDING_FUTURE_SESSIONS: { label: 'Pending', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35' },
+  };
+  if (map[raw]) return map[raw];
+  return {
+    label: raw.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 18),
+    cls: 'bg-slate-800 text-slate-300 border-slate-700',
+  };
+};
+
+const buildSingleEventInsight = (ev: StockEventTimelineItem) => {
+  const st = ev.study;
+  if (!st || !st.sessions || st.sessions.length === 0) return null;
+  const avail = st.sessions.filter((s: EventStudySessionRow) => s.status === 'AVAILABLE' && s.adj_return_pct != null);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  avail.forEach((s) => {
+    if (s.adj_return_pct != null && s.rel_vol_20d != null) {
+      xs.push(s.adj_return_pct);
+      ys.push(s.rel_vol_20d);
+    }
+  });
+  const pvCorr = pearsonCorr(xs, ys);
+  const upVols = avail.filter((s) => (s.adj_return_pct ?? 0) > 0 && s.rel_vol_20d != null).map((s) => s.rel_vol_20d!);
+  const dnVols = avail.filter((s) => (s.adj_return_pct ?? 0) < 0 && s.rel_vol_20d != null).map((s) => s.rel_vol_20d!);
+  const avgUpVol = upVols.length ? upVols.reduce((a, b) => a + b, 0) / upVols.length : null;
+  const avgDnVol = dnVols.length ? dnVols.reduce((a, b) => a + b, 0) / dnVols.length : null;
+  const pre = st.pre_run_t5_t1_pct;
+  const post = st.t0_t5_return_pct;
+  const abn = st.t0_t5_abn_nifty_pct;
+  const rvol0 = st.day0_rel_vol_20d;
+
+  let take = '';
+  if ((pre ?? 0) >= 2.0 && (post ?? 0) < 0) {
+    take = `Classic sell-the-news fade: stock rallied ${fmtPct(pre)} before T0 and dropped ${fmtPct(post)} (${fmtPct(abn)} vs Nifty) over T0..T+5.`;
+  } else if ((post ?? 0) >= 2.0 && (rvol0 ?? 0) >= 1.5) {
+    take = `Volume-backed post-event advance: Day-0 RVol ${rvol0?.toFixed(1)}x carried into ${fmtPct(post)} (${fmtPct(abn)} vs Nifty) with MFE ${fmtPct(st.mfe_t5_pct)}.`;
+  } else if ((post ?? 0) <= -2.0) {
+    take = `Post-event downside pressure (${fmtPct(post)} raw / ${fmtPct(abn)} abnormal, max drawdown ${fmtPct(st.mae_t5_pct)})${ev.overlap_flag ? ' alongside overlapping corporate events' : ''}.`;
+  } else {
+    take = `Balanced 2-week event reaction (Pre ${fmtPct(pre)} → T0..T+5 ${fmtPct(post)}, Abnormal ${fmtPct(abn)}).`;
+  }
+  const corrNote = pvCorr != null
+    ? `11-session Price–RelVol correlation r = ${pvCorr >= 0 ? '+' : ''}${pvCorr.toFixed(2)} (${pvCorr >= 0.3 ? 'volume expanded on up-days' : pvCorr <= -0.3 ? 'heavier volume on down-days / distribution' : 'mixed volume conviction'}${avgUpVol != null && avgDnVol != null ? `; up-day avg ${avgUpVol.toFixed(2)}x vs down-day ${avgDnVol.toFixed(2)}x` : ''}).`
+    : 'Insufficient volume series for 11-session correlation.';
+
+  return { pvCorr, avgUpVol, avgDnVol, take, corrNote };
+};
+
 type OutcomeFilter = 'ALL' | 'POSITIVE' | 'NEGATIVE' | 'PENDING';
 type SortMode = 'NEWEST' | 'BEST_ABN' | 'WORST_ABN' | 'HIGHEST_RVOL';
 
 export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading, error }) => {
-  // Single unified selection driven directly by clicking any Same-Stock Signature Card!
+  // Single unified selection driven directly by clicking any Same-Stock Signature Card (click again to deselect!)
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null);
-  const [tableShowAllEvents, setTableShowAllEvents] = useState<boolean>(false);
+  const [userDeselected, setUserDeselected] = useState<boolean>(false);
   const [sigGroupFilter, setSigGroupFilter] = useState<string>('ALL');
   const [showAllSignatures, setShowAllSignatures] = useState<boolean>(false);
   const [outcomeFilter, setOutcomeFilter] = useState<OutcomeFilter>('ALL');
@@ -104,14 +200,16 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
   const [page, setPage] = useState(1);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [showAllCondSlices, setShowAllCondSlices] = useState<boolean>(false);
+  const [csvNotice, setCsvNotice] = useState<string | null>(null);
   const pageSize = 8;
 
   const sameStockSigs = intel?.same_stock_signatures || [];
   const seriesMap = intel?.event_aligned_series || {};
   const timeline = intel?.events_timeline || [];
 
-  // Default to the top Same-Stock Signature (or Quarterly Results if present) so chart & table stay 100% synced!
+  // Auto-select top signature on load; clicking the active card again deselects it cleanly (returns null -> All Events)!
   const activeKey = useMemo(() => {
+    if (userDeselected) return null;
     if (selectedEventKey) return selectedEventKey;
     if (sameStockSigs.some((s) => s.canonical_event_key === 'all_quarterly_financial_results') && seriesMap['all_quarterly_financial_results']) {
       return 'all_quarterly_financial_results';
@@ -121,7 +219,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
     if (sameStockSigs.length > 0) return sameStockSigs[0].canonical_event_key;
     const keys = Object.keys(seriesMap);
     return keys[0] || null;
-  }, [selectedEventKey, sameStockSigs, seriesMap]);
+  }, [userDeselected, selectedEventKey, sameStockSigs, seriesMap]);
 
   const activeSig = useMemo(
     () => sameStockSigs.find((s) => s.canonical_event_key === activeKey) || null,
@@ -156,7 +254,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
   }, [timeline, activeKey]);
 
   const filteredEvents = useMemo(() => {
-    let rows = tableShowAllEvents || !activeKey ? [...timeline] : [...activeCardEvents];
+    let rows = !activeKey ? [...timeline] : [...activeCardEvents];
     if (outcomeFilter === 'POSITIVE') {
       rows = rows.filter((e) => e.study?.study_status !== 'PENDING_FUTURE_SESSIONS' && (e.study?.t0_t5_abn_nifty_pct ?? e.study?.t0_t5_return_pct ?? -1) > 0);
     } else if (outcomeFilter === 'NEGATIVE') {
@@ -175,17 +273,131 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
       rows.sort((a, b) => b.reaction_session_date.localeCompare(a.reaction_session_date));
     }
     return rows;
-  }, [timeline, activeCardEvents, tableShowAllEvents, activeKey, outcomeFilter, sortMode]);
+  }, [timeline, activeCardEvents, activeKey, outcomeFilter, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(filteredEvents.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageRows = filteredEvents.slice((safePage - 1) * pageSize, safePage * pageSize);
 
+  // Clicking an active card again cleanly deselects it (returns to All Events without an extra filter pill!)
   const handleSelectSignatureCard = (canonicalKey: string) => {
-    setSelectedEventKey(canonicalKey);
-    setTableShowAllEvents(false);
+    if (activeKey === canonicalKey) {
+      setUserDeselected(true);
+      setSelectedEventKey(null);
+    } else {
+      setUserDeselected(false);
+      setSelectedEventKey(canonicalKey);
+    }
     setPage(1);
     setExpandedEventId(null);
+  };
+
+  const triggerCsvDownload = (filename: string, csvLines: string[]) => {
+    const blob = new Blob([csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setCsvNotice(`Downloaded ${filename}`);
+    window.setTimeout(() => setCsvNotice(null), 3500);
+  };
+
+  const handleDownloadEventsTableCsv = () => {
+    if (!intel) return;
+    const headers = [
+      'T0_Date',
+      'T0_Day',
+      'Announcement_Date',
+      'Event_ID',
+      'Event_Type',
+      'Headline',
+      'Pre_T5_T1_Pct',
+      'Day0_Gap_Pct',
+      'Day0_Ret_Pct',
+      'T0_T5_Stock_Pct',
+      'T0_T5_Abn_Nifty_Pct',
+      'Day0_RVol_x',
+      'Day0_Delivery_Pct',
+      'MFE_T5_Pct',
+      'MAE_T5_Pct',
+      'Archetype',
+      'Overlap',
+    ];
+    const lines = [headers.join(',')];
+    filteredEvents.forEach((ev) => {
+      const st = ev.study;
+      lines.push(
+        [
+          ev.reaction_session_date,
+          dayNameFromIso(ev.reaction_session_date),
+          ev.announcement_date,
+          ev.source_event_id,
+          ev.canonical_event_key,
+          ev.headline,
+          st?.pre_run_t5_t1_pct ?? '',
+          st?.day0_gap_pct ?? '',
+          st?.day0_return_pct ?? '',
+          st?.t0_t5_return_pct ?? '',
+          st?.t0_t5_abn_nifty_pct ?? '',
+          st?.day0_rel_vol_20d ?? '',
+          st?.day0_delivery_pct ?? '',
+          st?.mfe_t5_pct ?? '',
+          st?.mae_t5_pct ?? '',
+          st?.reaction_archetype ?? '',
+          ev.overlap_flag ? 'YES' : 'NO',
+        ].map(escCsv).join(',')
+      );
+    });
+    const tag = activeKey || 'all_events';
+    triggerCsvDownload(`${intel.symbol}_${tag}_events.csv`, lines);
+  };
+
+  const handleDownloadSingleEvent2WCsv = (ev: StockEventTimelineItem) => {
+    if (!intel || !ev.study) return;
+    const insight = buildSingleEventInsight(ev);
+    const headers = [
+      'Offset',
+      'Date',
+      'Day',
+      'Close_Adj',
+      '1D_Pct',
+      'Cum_From_Tm1_Pct',
+      'Abn_Vs_Nifty_Pct',
+      'Volume_Shares',
+      'Rel_Vol_20D_x',
+      'Delivery_Pct',
+      'Status',
+    ];
+    const lines = [headers.join(',')];
+    ev.study.sessions.forEach((s) => {
+      lines.push(
+        [
+          s.label,
+          s.trade_date || '',
+          s.day_of_week || dayNameFromIso(s.trade_date),
+          s.close_adj != null ? s.close_adj.toFixed(2) : '',
+          s.adj_return_pct != null ? s.adj_return_pct.toFixed(2) : '',
+          s.cum_return_from_tm1_pct != null ? s.cum_return_from_tm1_pct.toFixed(2) : '',
+          s.abn_nifty_pct != null ? s.abn_nifty_pct.toFixed(2) : '',
+          s.volume ?? '',
+          s.rel_vol_20d != null ? s.rel_vol_20d.toFixed(2) : '',
+          s.delivery_pct != null ? s.delivery_pct.toFixed(1) : '',
+          s.status,
+        ].map(escCsv).join(',')
+      );
+    });
+    if (insight) {
+      lines.push('');
+      lines.push(['Event_2W_Insight', ev.headline].map(escCsv).join(','));
+      lines.push(['Price_RelVol_Corr_r', insight.pvCorr != null ? insight.pvCorr.toFixed(2) : 'N/A'].map(escCsv).join(','));
+      lines.push(['Takeaway', insight.take].map(escCsv).join(','));
+      lines.push(['Correlation_Note', insight.corrNote].map(escCsv).join(','));
+    }
+    triggerCsvDownload(`${intel.symbol}_${ev.reaction_session_date}_${ev.canonical_event_key}_2week_study.csv`, lines);
   };
 
   // Actionable plain-English event insight derived strictly from activeCardEvents + activeSig!
@@ -326,11 +538,18 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
   (intel.universe_priors || []).forEach((s) => univMap.set(s.canonical_event_key, s));
 
   const renderEventAlignedChart = () => {
-    const bundle = activeKey ? seriesMap[activeKey] : null;
-    if (!activeKey || !bundle || bundle.instances.length === 0) {
+    if (!activeKey) {
       return (
         <div className="p-4 rounded bg-[#070b12] border border-slate-800 text-xs font-mono text-slate-400">
-          No completed multi-session T-5..T+5 price curves available for <strong>{activeKey ? prettyKey(activeKey) : intel.symbol}</strong> (events may be pending future sessions or excluded as unadjusted entitlements).
+          No signature card selected — showing all <strong>{timeline.length}</strong> events below. Click any signature card above to plot its isolated T-5..T+5 trajectory &amp; insight.
+        </div>
+      );
+    }
+    const bundle = seriesMap[activeKey] || null;
+    if (!bundle || bundle.instances.length === 0) {
+      return (
+        <div className="p-4 rounded bg-[#070b12] border border-slate-800 text-xs font-mono text-slate-400">
+          No completed multi-session T-5..T+5 price curves available for <strong>{prettyKey(activeKey)}</strong> (events may be pending future sessions or excluded as unadjusted entitlements).
         </div>
       );
     }
@@ -631,7 +850,7 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               <span>Same-Stock Learned Event Signatures ({sameStockSigs.length}) · Benchmark {intel.sector_benchmark_id}</span>
             </h3>
             <span className="text-[10px] font-mono text-slate-400">
-              Click any card to automatically focus both the T-5..T+5 chart &amp; the Historical Events table below on that event
+              Click any card to focus both the T-5..T+5 chart &amp; events table below · Click the active card again to deselect
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
@@ -770,46 +989,30 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
       {/* 3. Auto-Synced & Structured-Filter Historical Official Events Table */}
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div>
             <h3 className="text-xs font-bold uppercase text-sky-400">
               Historical Official Events &amp; Window Studies ({filteredEvents.length})
             </h3>
-            {!tableShowAllEvents && activeKey ? (
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/35">
-                <Filter size={10} />
-                <span>Card Filter: {prettyKey(activeKey)}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTableShowAllEvents(true);
-                    setPage(1);
-                  }}
-                  title="Show all event types"
-                  className="hover:text-white inline-flex items-center"
-                >
-                  <X size={11} />
-                </button>
-              </span>
-            ) : (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                Showing All {timeline.length} Events
-              </span>
-            )}
+            <span className="text-[10px] font-mono text-slate-400">
+              Click any event row to expand its full 2-week (T-5..T+5) daily Price, %, Volume, Day, Insight &amp; CSV
+            </span>
           </div>
 
-          {/* Structured Filters (NO redundant search bar!) */}
+          {/* Structured Filters + Export CSV */}
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
             <select
-              value={tableShowAllEvents ? 'ALL' : (activeKey || 'ALL')}
+              value={activeKey || 'ALL'}
               onChange={(e) => {
                 const v = e.target.value;
                 if (v === 'ALL') {
-                  setTableShowAllEvents(true);
+                  setUserDeselected(true);
+                  setSelectedEventKey(null);
                 } else {
+                  setUserDeselected(false);
                   setSelectedEventKey(v);
-                  setTableShowAllEvents(false);
                 }
                 setPage(1);
+                setExpandedEventId(null);
               }}
               aria-label="Filter by event type"
               className="bg-[#070b12] border border-slate-700 rounded px-2 py-1 text-slate-200"
@@ -852,6 +1055,16 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
               <option value="HIGHEST_RVOL">Highest Day-0 RVol</option>
             </select>
 
+            <button
+              type="button"
+              onClick={handleDownloadEventsTableCsv}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#070b12] border border-slate-700 hover:border-sky-500/60 text-sky-300"
+              title="Download filtered events table as CSV"
+            >
+              <Download size={11} aria-hidden="true" focusable="false" />
+              <span>CSV</span>
+            </button>
+
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -878,59 +1091,80 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
           </div>
         </div>
 
+        {csvNotice && (
+          <div className="px-2.5 py-1.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-mono text-emerald-300">
+            {csvNotice}
+          </div>
+        )}
+
         {pageRows.length === 0 ? (
           <div className="p-3 rounded bg-[#070b12] border border-slate-800 text-xs font-mono text-slate-400">
-            No events match the active filters. Try switching Outcome to "All Outcomes" or clearing the card filter.
+            No events match the active filters. Try switching Outcome to "All Outcomes" or clicking the active card again to deselect.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[11px] font-mono">
+          <div className="w-full" style={{ overflow: 'hidden' }}>
+            <table className="w-full text-[11px] font-mono" style={{ tableLayout: 'fixed', width: '100%' }}>
+              <colgroup>
+                <col style={{ width: '112px' }} />
+                <col />
+                <col style={{ width: '68px' }} />
+                <col style={{ width: '92px' }} />
+                <col style={{ width: '74px' }} />
+                <col style={{ width: '72px' }} />
+                <col style={{ width: '48px' }} />
+                <col style={{ width: '108px' }} />
+              </colgroup>
               <thead>
                 <tr className="text-slate-400 border-b border-slate-800 text-left">
                   <th className="py-1.5 px-1.5">T0 Session</th>
                   <th className="py-1.5 px-1.5">Event (412-Cat) &amp; Source</th>
-                  <th className="py-1.5 px-1.5 text-right">Pre T-5..T-1</th>
-                  <th className="py-1.5 px-1.5 text-right">Day 0 Gap/Ret</th>
-                  <th className="py-1.5 px-1.5 text-right">T0..T+5 Stock</th>
-                  <th className="py-1.5 px-1.5 text-right">T0..T+5 Abn</th>
-                  <th className="py-1.5 px-1.5 text-right">RVol</th>
-                  <th className="py-1.5 px-1.5">Archetype</th>
+                  <th className="py-1.5 px-1 text-right">Pre 5D</th>
+                  <th className="py-1.5 px-1 text-right">D0 Gap/Ret</th>
+                  <th className="py-1.5 px-1 text-right">T0..T+5</th>
+                  <th className="py-1.5 px-1 text-right">5D Abn</th>
+                  <th className="py-1.5 px-1 text-right">RVol</th>
+                  <th className="py-1.5 px-1.5 text-right">Archetype</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {pageRows.map((ev: StockEventTimelineItem) => {
                   const st = ev.study;
                   const isExp = expandedEventId === ev.event_id;
+                  const arch = shortArchetype(st?.reaction_archetype);
+                  const singleInsight = isExp ? buildSingleEventInsight(ev) : null;
                   return (
                     <React.Fragment key={ev.event_id}>
                       <tr
                         onClick={() => setExpandedEventId(isExp ? null : ev.event_id)}
-                        className="hover:bg-slate-800/35 cursor-pointer"
+                        className={`hover:bg-slate-800/35 cursor-pointer transition-colors ${isExp ? 'bg-sky-500/5' : ''}`}
                       >
-                        <td className="py-1.5 px-1.5 whitespace-nowrap">
-                          <div className="text-white font-bold">{ev.reaction_session_date}</div>
-                          <div className="text-[9px] text-slate-500">
-                            Ann {ev.announcement_date}
-                            {ev.ex_date ? ` · Ex ${ev.ex_date}` : ''}
+                        <td className="py-1.5 px-1.5 whitespace-nowrap align-top">
+                          <div className="text-white font-bold flex items-center gap-1">
+                            {isExp ? (
+                              <ChevronDown size={11} className="text-sky-400 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight size={11} className="text-slate-500 shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{ev.reaction_session_date}</span>
+                          </div>
+                          <div className="text-[9px] text-slate-500 pl-3.5">
+                            {dayNameFromIso(ev.reaction_session_date)} · Ann {ev.announcement_date.slice(5)}
                           </div>
                         </td>
-                        <td className="py-1.5 px-1.5 max-w-xs">
-                          <div className="font-sans text-slate-200 truncate" title={ev.headline}>
+                        <td className="py-1.5 px-1.5 align-top" style={{ overflow: 'hidden', minWidth: 0 }}>
+                          <div className="font-sans text-slate-200 truncate" style={{ maxWidth: '100%' }} title={ev.headline}>
                             {ev.headline}
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5 text-[9px] text-slate-400">
-                            <span>ID #{ev.source_event_id} · {prettyKey(ev.canonical_event_key)}</span>
+                          <div className="flex flex-wrap items-center gap-1 text-[9px] text-slate-400 mt-0.5">
+                            <span className="truncate max-w-[180px]">#{ev.source_event_id} · {prettyKey(ev.canonical_event_key)}</span>
                             {ev.study?.return_basis === 'TOTAL_SHAREHOLDER_RETURN_DIVIDEND_INCLUSIVE' && (
                               <span className="px-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">TSR +₹{ev.cash_dividend_per_share}</span>
                             )}
                             {ev.study?.return_basis === 'ENTITLEMENT_UNADJUSTED_EXCLUDED' && (
-                              <span className="px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">UNADJ_EXCL</span>
+                              <span className="px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/35">UNADJ</span>
                             )}
                             {ev.proxy_surprise_tier && ev.proxy_surprise_tier.startsWith('PROXY_') && (
                               <span className="px-1 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/35">{ev.proxy_surprise_tier.replace('PROXY_', '')}</span>
-                            )}
-                            {ev.timing_precision === 'DATE_ONLY_CONSERVATIVE' && (
-                              <span className="px-1 rounded bg-slate-800 text-slate-300 border border-slate-700">T+1 CONS</span>
                             )}
                             {ev.overlap_flag && (
                               <span className="px-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/35">OVERLAP</span>
@@ -943,60 +1177,125 @@ export const HistoricalEventReactionsPanel: React.FC<Props> = ({ intel, loading,
                                 onClick={(e) => e.stopPropagation()}
                                 className="text-sky-400 hover:underline inline-flex items-center gap-0.5"
                               >
-                                NSE Filing <ExternalLink size={9} />
+                                NSE <ExternalLink size={9} />
                               </a>
                             )}
                           </div>
                         </td>
-                        <td className="py-1.5 px-1.5 text-right text-slate-300">{fmtPct(st?.pre_run_t5_t1_pct)}</td>
-                        <td className="py-1.5 px-1.5 text-right text-slate-300">
-                          {fmtPct(st?.day0_gap_pct, 1)} /{' '}
+                        <td className="py-1.5 px-1 text-right text-slate-300 align-top whitespace-nowrap">{fmtPct(st?.pre_run_t5_t1_pct)}</td>
+                        <td className="py-1.5 px-1 text-right text-slate-300 align-top whitespace-nowrap">
+                          {fmtPct(st?.day0_gap_pct, 1)}/
                           <span className={(st?.day0_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
                             {fmtPct(st?.day0_return_pct, 1)}
                           </span>
                         </td>
-                        <td className={`py-1.5 px-1.5 text-right font-bold ${(st?.t0_t5_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PENDING' : fmtPct(st?.t0_t5_return_pct)}
+                        <td className={`py-1.5 px-1 text-right font-bold align-top whitespace-nowrap ${(st?.t0_t5_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PEND' : fmtPct(st?.t0_t5_return_pct)}
                         </td>
-                        <td className={`py-1.5 px-1.5 text-right font-bold ${(st?.t0_t5_abn_nifty_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
-                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PENDING' : fmtPct(st?.t0_t5_abn_nifty_pct)}
+                        <td className={`py-1.5 px-1 text-right font-bold align-top whitespace-nowrap ${(st?.t0_t5_abn_nifty_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
+                          {st?.study_status === 'PENDING_FUTURE_SESSIONS' ? 'PEND' : fmtPct(st?.t0_t5_abn_nifty_pct)}
                         </td>
-                        <td className="py-1.5 px-1.5 text-right text-slate-300">
+                        <td className="py-1.5 px-1 text-right text-slate-300 align-top whitespace-nowrap">
                           {st?.day0_rel_vol_20d != null ? `${st.day0_rel_vol_20d.toFixed(1)}x` : '—'}
                         </td>
-                        <td className="py-1.5 px-1.5 text-[10px] text-slate-300">{st?.reaction_archetype || '—'}</td>
+                        <td className="py-1.5 px-1.5 text-right align-top whitespace-nowrap">
+                          <span
+                            title={st?.reaction_archetype || ''}
+                            className={`inline-block text-[9px] px-1.5 py-0.5 rounded border ${arch.cls}`}
+                          >
+                            {arch.label}
+                          </span>
+                        </td>
                       </tr>
                       {isExp && st && st.sessions.length > 0 && (
                         <tr className="bg-[#070b12]">
-                          <td colSpan={8} className="p-2.5">
-                            <div className="text-[10px] text-sky-300 mb-1.5 font-bold">
-                              Session-by-Session T-5..T+5 Study ({intel.symbol} · {ev.reaction_session_date} · Regime {st.market_regime} · MFE {fmtPct(st.mfe_t5_pct)} / MAE {fmtPct(st.mae_t5_pct)})
-                            </div>
-                            <div className="grid grid-cols-3 md:grid-cols-11 gap-1 text-[9px]">
-                              {st.sessions.map((s) => (
-                                <div
-                                  key={s.label}
-                                  className={`p-1.5 rounded border ${
-                                    s.offset === 0
-                                      ? 'bg-amber-500/10 border-amber-500/40'
-                                      : 'bg-[#0b111e] border-slate-800/80'
-                                  }`}
-                                >
-                                  <div className="font-bold text-slate-200">{s.label}</div>
-                                  <div className="text-slate-500">{s.trade_date?.slice(5) || '—'}</div>
-                                  {s.status === 'AVAILABLE' ? (
-                                    <>
-                                      <div className={(s.adj_return_pct ?? 0) >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
-                                        {fmtPct(s.adj_return_pct, 1)}
-                                      </div>
-                                      <div className="text-slate-400">Abn {fmtPct(s.abn_nifty_pct, 1)}</div>
-                                    </>
-                                  ) : (
-                                    <div className="text-amber-300">{s.status === 'PENDING_FUTURE_SESSION' ? 'PENDING' : '—'}</div>
-                                  )}
+                          <td colSpan={8} className="p-3 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="text-[11px] text-sky-300 font-bold">
+                                  2-Week Event Window Study (T-5..T+5 · {st.sessions.length} Sessions) — {intel.symbol} · T0 {ev.reaction_session_date} ({dayNameFromIso(ev.reaction_session_date)})
                                 </div>
-                              ))}
+                                <div className="text-[10px] text-slate-400">
+                                  Regime {st.market_regime || '—'} · MFE {fmtPct(st.mfe_t5_pct)} / MAE {fmtPct(st.mae_t5_pct)} · Day-0 Delivery {st.day0_delivery_pct != null ? `${st.day0_delivery_pct.toFixed(1)}%` : '—'}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDownloadSingleEvent2WCsv(ev);
+                                }}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0b111e] border border-sky-500/40 hover:border-sky-400 text-[10px] text-sky-300"
+                              >
+                                <Download size={11} aria-hidden="true" focusable="false" />
+                                <span>Download Event 2W CSV</span>
+                              </button>
                             </div>
+
+                            <div className="rounded border border-slate-800 overflow-hidden">
+                              <table className="w-full text-[10px] font-mono">
+                                <thead>
+                                  <tr className="bg-[#0b111e] text-slate-400 border-b border-slate-800 text-left">
+                                    <th className="py-1.5 px-2">Session</th>
+                                    <th className="py-1.5 px-2">Date</th>
+                                    <th className="py-1.5 px-2">Day</th>
+                                    <th className="py-1.5 px-2 text-right">Close (₹)</th>
+                                    <th className="py-1.5 px-2 text-right">1D %</th>
+                                    <th className="py-1.5 px-2 text-right">Cum % (vs T-1)</th>
+                                    <th className="py-1.5 px-2 text-right">Abn vs Nifty</th>
+                                    <th className="py-1.5 px-2 text-right">Volume</th>
+                                    <th className="py-1.5 px-2 text-right">Rel Vol</th>
+                                    <th className="py-1.5 px-2 text-right">Delivery %</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-800/60">
+                                  {st.sessions.map((s) => {
+                                    const isT0 = s.offset === 0;
+                                    const avail = s.status === 'AVAILABLE';
+                                    return (
+                                      <tr key={s.label} className={isT0 ? 'bg-amber-500/10' : 'hover:bg-slate-800/25'}>
+                                        <td className={`py-1 px-2 font-bold ${isT0 ? 'text-amber-300' : 'text-slate-200'}`}>
+                                          {s.label}{isT0 ? ' ★' : ''}
+                                        </td>
+                                        <td className="py-1 px-2 text-slate-300">{s.trade_date || '—'}</td>
+                                        <td className="py-1 px-2 text-sky-300">{s.day_of_week || dayNameFromIso(s.trade_date)}</td>
+                                        <td className="py-1 px-2 text-right text-white">
+                                          {avail && s.close_adj != null ? `₹${s.close_adj.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}
+                                        </td>
+                                        <td className={`py-1 px-2 text-right font-bold ${!avail ? 'text-amber-300' : (s.adj_return_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                                          {avail ? fmtPct(s.adj_return_pct, 2) : (s.status === 'PENDING_FUTURE_SESSION' ? 'PENDING' : '—')}
+                                        </td>
+                                        <td className={`py-1 px-2 text-right ${(s.cum_return_from_tm1_pct ?? 0) >= 0 ? 'text-emerald-200' : 'text-rose-200'}`}>
+                                          {avail ? fmtPct(s.cum_return_from_tm1_pct, 2) : '—'}
+                                        </td>
+                                        <td className={`py-1 px-2 text-right ${(s.abn_nifty_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-300'}`}>
+                                          {avail ? fmtPct(s.abn_nifty_pct, 2) : '—'}
+                                        </td>
+                                        <td className="py-1 px-2 text-right text-slate-300">
+                                          {avail && s.volume != null ? s.volume.toLocaleString('en-IN') : '—'}
+                                        </td>
+                                        <td className={`py-1 px-2 text-right ${(s.rel_vol_20d ?? 0) >= 1.5 ? 'text-sky-300 font-bold' : 'text-slate-300'}`}>
+                                          {avail && s.rel_vol_20d != null ? `${s.rel_vol_20d.toFixed(2)}x` : '—'}
+                                        </td>
+                                        <td className="py-1 px-2 text-right text-slate-300">
+                                          {avail && s.delivery_pct != null ? `${s.delivery_pct.toFixed(1)}%` : '—'}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            {singleInsight && (
+                              <div className="p-2.5 rounded bg-[#0b111e] border border-slate-800 space-y-1 text-[11px]">
+                                <div className="font-mono text-[10px] font-bold uppercase text-indigo-300">
+                                  Event 2-Week Price, Volume &amp; Correlation Takeaway
+                                </div>
+                                <p className="font-sans text-slate-200 leading-relaxed">{singleInsight.take}</p>
+                                <p className="font-mono text-[10px] text-slate-400">{singleInsight.corrNote}</p>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       )}

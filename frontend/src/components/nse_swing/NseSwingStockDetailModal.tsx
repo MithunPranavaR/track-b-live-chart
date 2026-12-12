@@ -19,9 +19,11 @@ import {
 import type {
   FiveSessionActivityRow,
   NseSwingStockDetailResponse,
+  StockEventTimelineItem,
   StockPatternEventIntelResponse,
   TwelveMethodEntry,
   TwoWeekActivityBlock,
+  TwoWeekActivityInsight,
 } from '../../types/nse-swing';
 import { PatternIntelligencePanel } from './PatternIntelligencePanel';
 import { HistoricalEventReactionsPanel } from './HistoricalEventReactionsPanel';
@@ -56,6 +58,185 @@ const dayNameFromIso = (iso: string): string => {
   if (parts.length !== 3 || parts.some(Number.isNaN)) return '—';
   const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
   return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()] || '—';
+};
+
+const pearsonCorrClient = (xs: number[], ys: number[]): number | null => {
+  if (xs.length !== ys.length || xs.length < 3) return null;
+  const n = xs.length;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let num = 0;
+  let dx = 0;
+  let dy = 0;
+  for (let i = 0; i < n; i++) {
+    const vx = xs[i] - mx;
+    const vy = ys[i] - my;
+    num += vx * vy;
+    dx += vx * vx;
+    dy += vy * vy;
+  }
+  const denom = Math.sqrt(dx * dy);
+  return denom <= 1e-12 ? null : num / denom;
+};
+
+const buildClientTwoWeekFallback = (
+  candles: Array<{ time: string; open: number; high: number; low: number; close: number; volume: number }>,
+  fiveRows: FiveSessionActivityRow[],
+  eventsTimeline?: StockEventTimelineItem[],
+): TwoWeekActivityBlock => {
+  if (!candles || candles.length === 0) return { sessions_evaluated: fiveRows.length, rows: fiveRows };
+  const fiveByDate = new Map<string, FiveSessionActivityRow>();
+  fiveRows.forEach((r) => fiveByDate.set(r.trade_date, r));
+  const evByDate = new Map<string, Array<{ canonical_event_key: string; headline: string; source_event_group?: string }>>();
+  (eventsTimeline || []).forEach((ev) => {
+    const d = ev.reaction_session_date || ev.announcement_date;
+    if (!d) return;
+    const arr = evByDate.get(d) || [];
+    arr.push({
+      canonical_event_key: ev.canonical_event_key,
+      headline: ev.headline,
+      source_event_group: ev.source_event_group,
+    });
+    evByDate.set(d, arr);
+  });
+
+  const windowCount = Math.min(10, candles.length);
+  const startIdx = candles.length - windowCount;
+  const baseClose = startIdx > 0 ? candles[startIdx - 1].close : candles[startIdx].open;
+  const rows: FiveSessionActivityRow[] = [];
+
+  for (let i = startIdx; i < candles.length; i++) {
+    const c = candles[i];
+    const prev = i > 0 ? candles[i - 1] : null;
+    const absChg = prev ? Number((c.close - prev.close).toFixed(2)) : null;
+    const pct = prev && prev.close > 0 ? ((c.close - prev.close) / prev.close) * 100 : 0;
+    const cumPct = baseClose > 0 ? ((c.close - baseClose) / baseClose) * 100 : 0;
+    const priorSlice = candles.slice(Math.max(0, i - 20), i);
+    const priorAvgVol = priorSlice.length > 0 ? priorSlice.reduce((s, b) => s + (b.volume || 0), 0) / priorSlice.length : null;
+    const rvol = priorAvgVol && priorAvgVol > 0 ? c.volume / priorAvgVol : null;
+    const fRow = fiveByDate.get(c.time);
+    const evs = evByDate.get(c.time) || [];
+    const dir = pct > 0.05 ? 'Advance' : pct < -0.05 ? 'Pullback' : 'Flat';
+    const interp = fRow?.interpretation || (rvol != null ? `${dir} on ${rvol.toFixed(2)}x vol` : dir);
+
+    rows.push({
+      trade_date: c.time,
+      day_of_week: dayNameFromIso(c.time),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      abs_change: absChg,
+      pct_change: Number(pct.toFixed(2)),
+      cum_return_from_start_pct: Number(cumPct.toFixed(2)),
+      volume: c.volume,
+      prior_20d_avg_volume: priorAvgVol ? Math.round(priorAvgVol) : null,
+      relative_volume: rvol != null ? Number(rvol.toFixed(2)) : null,
+      turnover_inr: Math.round(c.close * c.volume),
+      deliverable_quantity: fRow?.deliverable_quantity ?? null,
+      delivery_pct: fRow?.delivery_pct ?? null,
+      own_20d_delivery_median_pct: fRow?.own_20d_delivery_median_pct ?? null,
+      delivery_expansion_ratio: fRow?.delivery_expansion_ratio ?? null,
+      delivery_status: fRow?.delivery_status ?? (fRow?.delivery_pct != null ? 'AVAILABLE' : 'NOT_EVALUABLE'),
+      events_on_date: evs,
+      interpretation: interp,
+    });
+  }
+
+  const compounded = baseClose > 0 ? ((rows[rows.length - 1].close - baseClose) / baseClose) * 100 : 0;
+  const base5 = rows.length >= 6 ? rows[rows.length - 6].close : baseClose;
+  const compounded5 = base5 > 0 ? ((rows[rows.length - 1].close - base5) / base5) * 100 : 0;
+  const upDays = rows.filter((r) => (r.pct_change ?? 0) > 0.05);
+  const dnDays = rows.filter((r) => (r.pct_change ?? 0) < -0.05);
+  const flatDays = rows.length - upDays.length - dnDays.length;
+  const xs = rows.filter((r) => r.pct_change != null && r.relative_volume != null).map((r) => r.pct_change!);
+  const ys = rows.filter((r) => r.pct_change != null && r.relative_volume != null).map((r) => r.relative_volume!);
+  const pvCorr = pearsonCorrClient(xs, ys);
+  const avgUpVol = upDays.filter((r) => r.relative_volume != null).length
+    ? upDays.filter((r) => r.relative_volume != null).reduce((s, r) => s + r.relative_volume!, 0) / upDays.filter((r) => r.relative_volume != null).length
+    : null;
+  const avgDnVol = dnDays.filter((r) => r.relative_volume != null).length
+    ? dnDays.filter((r) => r.relative_volume != null).reduce((s, r) => s + r.relative_volume!, 0) / dnDays.filter((r) => r.relative_volume != null).length
+    : null;
+  const hiVolUp = upDays.filter((r) => (r.relative_volume ?? 0) >= 1.5).length;
+  const hiVolDn = dnDays.filter((r) => (r.relative_volume ?? 0) >= 1.5).length;
+  const rangeLow = Math.min(...rows.map((r) => r.low));
+  const rangeHigh = Math.max(...rows.map((r) => r.high));
+  const rangePct = rangeLow > 0 ? ((rangeHigh - rangeLow) / rangeLow) * 100 : 0;
+  const cumVol = rows.reduce((s, r) => s + r.volume, 0);
+  const avgDailyVol = Math.round(cumVol / rows.length);
+  const rvolVals = rows.filter((r) => r.relative_volume != null).map((r) => r.relative_volume!);
+  const avgRvol = rvolVals.length ? Number((rvolVals.reduce((a, b) => a + b, 0) / rvolVals.length).toFixed(2)) : null;
+  const delivAvail = rows.filter((r) => r.delivery_pct != null);
+  const avgDeliv = delivAvail.length ? Number((delivAvail.reduce((s, r) => s + r.delivery_pct!, 0) / delivAvail.length).toFixed(1)) : null;
+  const evSessions = rows.filter((r) => (r.events_on_date?.length ?? 0) > 0);
+
+  let relation = 'MIXED_VOLUME_CONVICTIONS';
+  let stance = 'NEUTRAL_RANGE';
+  let headline = `Sideways 2-week tape (${compounded >= 0 ? '+' : ''}${compounded.toFixed(2)}% over ${rows.length} sessions).`;
+  if (compounded >= 2.0 && ((pvCorr ?? 0) >= 0.25 || (avgUpVol != null && avgDnVol != null && avgUpVol > avgDnVol * 1.15))) {
+    relation = 'ACCUMULATION_BACKED';
+    stance = compounded >= 10 ? 'EXTENDED_NO_CHASE' : 'CONSTRUCTIVE_WATCH';
+    headline = `${compounded >= 10 ? 'Extended' : 'Constructive'} 2-week accumulation (+${compounded.toFixed(2)}%) backed by higher up-day volume${pvCorr != null ? ` (r=${pvCorr >= 0 ? '+' : ''}${pvCorr.toFixed(2)})` : ''}.`;
+  } else if (compounded <= -2.0 && ((pvCorr ?? 0) <= -0.2 || hiVolDn > hiVolUp)) {
+    relation = 'DISTRIBUTION_PRESSURE';
+    stance = 'DISTRIBUTION_CAUTION';
+    headline = `2-week selling pressure (${compounded.toFixed(2)}%) with heavier volume on down sessions.`;
+  } else if (compounded >= 2.0) {
+    relation = 'LOW_VOLUME_DRIFT';
+    stance = 'NEUTRAL_WATCH';
+    headline = `2-week price gain (+${compounded.toFixed(2)}%) without strong volume surge confirmation.`;
+  }
+
+  const insight: TwoWeekActivityInsight = {
+    risk_stance: stance,
+    headline,
+    price_volume_corr_r: pvCorr != null ? Number(pvCorr.toFixed(2)) : null,
+    price_volume_relation: relation,
+    price_delivery_corr_r: null,
+    up_day_avg_rvol: avgUpVol != null ? Number(avgUpVol.toFixed(2)) : null,
+    down_day_avg_rvol: avgDnVol != null ? Number(avgDnVol.toFixed(2)) : null,
+    up_day_avg_delivery_pct: null,
+    down_day_avg_delivery_pct: null,
+    event_sessions_count: evSessions.length,
+    event_catalyst_linkage: evSessions.length > 0
+      ? `${evSessions.length} session(s) had NSE filings/events inside the last 2 weeks (${evSessions.map((r) => `${r.trade_date} ${r.day_of_week}`).join(', ')}).`
+      : 'No official NSE corporate announcements fell inside this 2-week window (price move is primarily technical / flow-driven).',
+    why_its_happening: `Over the last ${rows.length} NSE business days, the stock moved ${compounded >= 0 ? '+' : ''}${compounded.toFixed(2)}% across ${upDays.length} green, ${dnDays.length} red, and ${flatDays} flat sessions (range ₹${rangeLow.toFixed(2)}–₹${rangeHigh.toFixed(2)}). ${pvCorr != null ? `Price–Volume correlation is r = ${pvCorr >= 0 ? '+' : ''}${pvCorr.toFixed(2)}` : 'Price–Volume series computed'}${avgUpVol != null && avgDnVol != null ? ` (up days avg ${avgUpVol.toFixed(2)}x vs down days ${avgDnVol.toFixed(2)}x)` : ''}.`,
+    practical_take: stance === 'DISTRIBUTION_CAUTION'
+      ? 'Stay defensive — avoid buying into heavy-volume down sessions until accumulation returns.'
+      : stance === 'EXTENDED_NO_CHASE'
+        ? 'Strong move is already stretched — avoid chasing extended candles; wait for tight consolidation.'
+        : 'Confirm with breakout structure, risk limits, and Tab 6 event calendar before committing paper capital.',
+    key_takeaways: [
+      `2W Cumulative Move: ${compounded >= 0 ? '+' : ''}${compounded.toFixed(2)}% (${upDays.length} green / ${dnDays.length} red / ${flatDays} flat), 2W range ${rangePct.toFixed(1)}%.`,
+      `Volume conviction: ${hiVolUp} high-vol advance(s) vs ${hiVolDn} high-vol decline(s); avg daily volume ${avgDailyVol.toLocaleString('en-IN')} shares.`,
+    ],
+  };
+
+  return {
+    sessions_evaluated: rows.length,
+    window_label: `Last 2 Weeks (${rows.length} Business Days)`,
+    rows,
+    summary: {
+      compounded_10d_return_pct: Number(compounded.toFixed(2)),
+      compounded_5d_return_pct: Number(compounded5.toFixed(2)),
+      high_10d: rangeHigh,
+      low_10d: rangeLow,
+      range_10d_pct: Number(rangePct.toFixed(1)),
+      cumulative_10d_volume: cumVol,
+      avg_daily_volume_10d: avgDailyVol,
+      avg_relative_volume_10d: avgRvol,
+      avg_delivery_pct_10d: avgDeliv,
+      valid_delivery_days: `${delivAvail.length}/${rows.length}`,
+      nifty_10d_return_pct: null,
+      rs_vs_nifty_10d_pp: null,
+      up_days: upDays.length,
+      down_days: dnDays.length,
+      flat_days: flatDays,
+    },
+    insight,
+  };
 };
 
 const stanceBadgeClass = (stance: string) => {
@@ -274,9 +455,13 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
   const failedRules = (detail.rules || []).filter((r) => !r.passed);
   const passedRules = (detail.rules || []).filter((r) => r.passed);
   const fiveRows: FiveSessionActivityRow[] = fiveSess.rows || [];
-  const twoWeekRows: FiveSessionActivityRow[] = (twoWeek.rows && twoWeek.rows.length > 0) ? twoWeek.rows : fiveRows;
-  const twoWeekSummary = twoWeek.summary;
-  const twoWeekInsight = twoWeek.insight;
+  const effectiveTwoWeek: TwoWeekActivityBlock =
+    twoWeek.rows && twoWeek.rows.length > 0
+      ? twoWeek
+      : buildClientTwoWeekFallback(candles, fiveRows, patternEventIntel?.events_timeline);
+  const twoWeekRows: FiveSessionActivityRow[] = effectiveTwoWeek.rows || fiveRows;
+  const twoWeekSummary = effectiveTwoWeek.summary;
+  const twoWeekInsight = effectiveTwoWeek.insight;
   const methods: TwelveMethodEntry[] = twelve.methods || [];
   const methodCats = ['Price Action', 'Volume & Flows', 'Technical Analysis', 'Market Intelligence'];
 
