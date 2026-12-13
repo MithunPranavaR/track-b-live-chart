@@ -2335,8 +2335,11 @@ def run_full_universe_pattern_event_pipeline(
         outcome_step_sessions=outcome_step_sessions,
     )
     total_detections = pat_sync["pattern_detections_persisted"]
+    det_state_counts = pat_sync.get("pattern_detections_by_state", {})
     tf_det_counts = pat_sync["pattern_detections_by_timeframe"]
     fam_det_counts = pat_sync["pattern_detections_by_family"]
+    reevaluated_carryover = pat_sync.get("reevaluated_prior_carryover", 0)
+    scan_intraday_freshness = pat_sync.get("intraday_freshness", {})
     pat_cov_counts = pat_sync["pattern_coverage_counts"]
     ev_cov_counts = pat_sync["event_coverage_counts"]
     state_counts = pat_sync["composed_state_counts"]
