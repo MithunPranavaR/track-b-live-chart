@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Compass, Layers, ShieldAlert, TrendingUp } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Compass, Layers, ShieldAlert, TrendingUp, ZoomIn } from 'lucide-react';
 import { getStockMultiRangeChart } from '../../lib/nse-swing-api';
 import type {
   ChartPatternDetectionItem,
@@ -95,23 +95,37 @@ const CATALOGUE_SECTIONS: Array<{ key: string; title: string; subtitle: string }
   { key: 'candlestick', title: '5. Candlestick Patterns (59–72 · Context Only)', subtitle: 'Single, two, three & multi-candle formations displayed strictly as context (never standalone triggers)' },
 ];
 
+type TfFilterKey = 'ALL' | '1M' | '1W' | '1D' | '1H' | '15M';
+const ALL_TFS: Array<'1M' | '1W' | '1D' | '1H' | '15M'> = ['1M', '1W', '1D', '1H', '15M'];
+const MIN_OVERLAY_WIDTH_PX = 40;
+
 export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, error }) => {
-  const [selectedTf, setSelectedTf] = useState<'ALL' | '1W' | '1D' | '1H' | '15M'>('ALL');
+  const [selectedTf, setSelectedTf] = useState<TfFilterKey>('ALL');
   const [familyBucket, setFamilyBucket] = useState<FamilyBucket>('ALL');
   const [showAliases, setShowAliases] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [overlayCleared, setOverlayCleared] = useState(false);
   const [chartRange, setChartRange] = useState<ChartRangeKey>('6M');
+  const [useLogScale, setUseLogScale] = useState(false);
+  const [zoomedToPattern, setZoomedToPattern] = useState(false);
   const [rangeCache, setRangeCache] = useState<Partial<Record<ChartRangeKey, StockMultiRangeChartResponse>>>({});
   const [rangeLoading, setRangeLoading] = useState(false);
   const [showEventPins, setShowEventPins] = useState(true);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
 
-  // Reset range cache when switching symbols or scans
+  const rangeCacheRef = useRef<Partial<Record<ChartRangeKey, StockMultiRangeChartResponse>>>({});
+  const reqIdRef = useRef(0);
+
+  // Reset range cache & UI controls when switching symbols or scans
   useEffect(() => {
+    reqIdRef.current += 1;
+    rangeCacheRef.current = {};
     setRangeCache({});
     setChartRange('6M');
+    setSelectedTf('ALL');
+    setUseLogScale(false);
+    setZoomedToPattern(false);
     setActiveOverlayId(null);
     setOverlayCleared(false);
     setShowInactive(false);
@@ -119,19 +133,26 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     setRangeLoading(false);
   }, [intel?.symbol, intel?.scan_id]);
 
-  // Fetch multi-range chart data whenever range changes (keep previous data while loading — zero blanking!)
+  // Fetch multi-range chart data whenever range changes without ever leaving LOADING stuck
   useEffect(() => {
-    if (!intel?.symbol) return;
-    if (chartRange === '6M' && (intel.daily_chart_series || []).length > 0 && !rangeCache['6M']) {
-      // 6M renders immediately from intel.daily_chart_series; no extra round-trip needed!
+    if (!intel?.symbol) {
+      setRangeLoading(false);
       return;
     }
-    if (rangeCache[chartRange]) return;
-    let cancelled = false;
+    if (chartRange === '6M' && (intel.daily_chart_series || []).length > 0 && !rangeCacheRef.current['6M']) {
+      setRangeLoading(false);
+      return;
+    }
+    if (rangeCacheRef.current[chartRange]) {
+      setRangeLoading(false);
+      return;
+    }
+    const myReqId = ++reqIdRef.current;
     setRangeLoading(true);
     getStockMultiRangeChart(intel.symbol, chartRange, intel.scan_id)
       .then((res) => {
-        if (!cancelled) {
+        if (reqIdRef.current === myReqId) {
+          rangeCacheRef.current = { ...rangeCacheRef.current, [chartRange]: res };
           setRangeCache((prev) => ({ ...prev, [chartRange]: res }));
         }
       })
@@ -139,45 +160,43 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
         // Gracefully keep current candles on transient error
       })
       .finally(() => {
-        if (!cancelled) setRangeLoading(false);
+        if (reqIdRef.current === myReqId) {
+          setRangeLoading(false);
+        }
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [intel?.symbol, intel?.scan_id, intel?.daily_chart_series, chartRange, rangeCache]);
+  }, [intel?.symbol, intel?.scan_id, intel?.daily_chart_series, chartRange]);
 
-  const byTf = intel?.patterns_by_timeframe || { '1W': [], '1D': [], '1H': [], '15M': [] };
+  const byTf = intel?.patterns_by_timeframe || { '1M': [], '1W': [], '1D': [], '1H': [], '15M': [] };
 
-  // Active 1D and 1W structural patterns (non-candlestick) eligible as default overlays
+  // Active 1M, 1W, and 1D structural patterns (non-candlestick) eligible as default overlays
   const activeChartablePatterns = useMemo(() => {
+    const mList = (byTf['1M'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick' && ACTIVE_STATES.has(d.state));
     const dList = (byTf['1D'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick' && ACTIVE_STATES.has(d.state));
     const wList = (byTf['1W'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick' && ACTIVE_STATES.has(d.state));
-    return [...dList, ...wList];
+    return [...dList, ...wList, ...mList];
   }, [byTf]);
 
   const allChartablePatterns = useMemo(() => {
+    const mList = (byTf['1M'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
     const dList = (byTf['1D'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
     const wList = (byTf['1W'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
-    return [...dList, ...wList];
+    return [...dList, ...wList, ...mList];
   }, [byTf]);
 
   const selectedOverlay: ChartPatternDetectionItem | null = useMemo(() => {
     if (overlayCleared) return null;
     if (activeOverlayId) {
-      // Allow explicit inspection of a historical failed/expired pattern when showInactive is enabled
       const pool = showInactive ? allChartablePatterns : activeChartablePatterns;
       const found = pool.find((d) => d.pattern_detection_id === activeOverlayId);
       if (found) return found;
     }
     if (!activeChartablePatterns.length) return null;
-    // Prefer an active 1D pattern with pivots, else first active chartable pattern
     return activeChartablePatterns.find((d) => d.timeframe === '1D' && d.pivots.length >= 2) || activeChartablePatterns[0];
   }, [activeChartablePatterns, allChartablePatterns, activeOverlayId, overlayCleared, showInactive]);
 
   const inactiveCount = useMemo(() => {
-    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
     let cnt = 0;
-    for (const tf of tfs) {
+    for (const tf of ALL_TFS) {
       for (const d of byTf[tf] || []) {
         if (!showAliases && !d.is_primary_in_cluster) continue;
         if (!ACTIVE_STATES.has(d.state)) cnt += 1;
@@ -187,9 +206,8 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
   }, [byTf, showAliases]);
 
   const aliasCount = useMemo(() => {
-    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
     let cnt = 0;
-    for (const tf of tfs) {
+    for (const tf of ALL_TFS) {
       for (const d of byTf[tf] || []) {
         if (!showInactive && !ACTIVE_STATES.has(d.state)) continue;
         if (!d.is_primary_in_cluster) cnt += 1;
@@ -199,9 +217,8 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
   }, [byTf, showInactive]);
 
   const allPrimaryOrAlias = useMemo(() => {
-    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
     const items: ChartPatternDetectionItem[] = [];
-    for (const tf of tfs) {
+    for (const tf of ALL_TFS) {
       for (const d of byTf[tf] || []) {
         if (!showAliases && !d.is_primary_in_cluster) continue;
         if (!showInactive && !ACTIVE_STATES.has(d.state)) continue;
@@ -231,32 +248,106 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
 
   const handleSelectRange = (rng: ChartRangeKey) => {
     setChartRange(rng);
-    // Keep pins cleanly hidden by default on 3Y/5Y/MAX (175+ pins), shown on 1M..1Y
-    if (rng === '3Y' || rng === '5Y' || rng === 'MAX') {
+    setZoomedToPattern(false);
+    // P4: Log scale defaults ON for 5Y and MAX, OFF for shorter horizons
+    setUseLogScale(rng === '5Y' || rng === 'MAX');
+    // P4: Sync TF filter pill to matching range timeframe (3Y/5Y -> 1W, MAX -> 1M, shorter -> ALL)
+    if (rng === 'MAX') {
+      setSelectedTf('1M');
+      setShowEventPins(false);
+    } else if (rng === '3Y' || rng === '5Y') {
+      setSelectedTf('1W');
       setShowEventPins(false);
     } else {
+      setSelectedTf('ALL');
       setShowEventPins(true);
     }
   };
 
   const handleTogglePatternOverlay = (det: ChartPatternDetectionItem) => {
-    if (det.timeframe !== '1D' && det.timeframe !== '1W') return;
+    if (det.timeframe !== '1D' && det.timeframe !== '1W' && det.timeframe !== '1M') return;
     if (!overlayCleared && selectedOverlay?.pattern_detection_id === det.pattern_detection_id) {
       setOverlayCleared(true);
       setActiveOverlayId(null);
+      setZoomedToPattern(false);
       return;
     }
     setOverlayCleared(false);
     setActiveOverlayId(det.pattern_detection_id);
-    // If selecting a 1W structural pattern while zoomed tightly into 1M/3M/6M, auto-expand to 3Y so all weekly pivots fit!
-    if (det.timeframe === '1W' && (chartRange === '1M' || chartRange === '3M' || chartRange === '6M')) {
+    setZoomedToPattern(false);
+    if (det.timeframe === '1M') {
+      setChartRange('MAX');
+      setUseLogScale(true);
+      setShowEventPins(false);
+    } else if (det.timeframe === '1W' && (chartRange === '1M' || chartRange === '3M' || chartRange === '6M')) {
       setChartRange('3Y');
+      setUseLogScale(false);
       setShowEventPins(false);
     } else if (det.timeframe === '1D' && (chartRange === '5Y' || chartRange === 'MAX')) {
       setChartRange('6M');
+      setUseLogScale(false);
       setShowEventPins(true);
     }
   };
+
+  const handleZoomToPattern = () => {
+    if (!selectedOverlay) return;
+    if (zoomedToPattern) {
+      setZoomedToPattern(false);
+      return;
+    }
+    // Ensure the underlying candle resolution matches the pattern's timeframe
+    if (selectedOverlay.timeframe === '1M' && chartRange !== 'MAX') {
+      setChartRange('MAX');
+      setUseLogScale(true);
+      setShowEventPins(false);
+    } else if (selectedOverlay.timeframe === '1W' && chartRange !== '3Y' && chartRange !== '5Y') {
+      setChartRange('3Y');
+      setUseLogScale(false);
+      setShowEventPins(false);
+    } else if (selectedOverlay.timeframe === '1D' && (chartRange === '3Y' || chartRange === '5Y' || chartRange === 'MAX')) {
+      setChartRange('1Y');
+      setUseLogScale(false);
+    }
+    setZoomedToPattern(true);
+  };
+
+  const activeRangeData = rangeCache[chartRange];
+  const fallbackSeries = intel?.daily_chart_series || [];
+  const rawSeries = activeRangeData?.candles || fallbackSeries;
+
+  // P4 Zoom-to-pattern slicing (must stay above early returns to obey React Rules of Hooks!)
+  const series = useMemo(() => {
+    if (!zoomedToPattern || !selectedOverlay || rawSeries.length < 8) return rawSeries;
+    const pDates: string[] = [];
+    if (selectedOverlay.formation_started_at) pDates.push(selectedOverlay.formation_started_at.slice(0, 10));
+    if (selectedOverlay.formation_ended_at) pDates.push(selectedOverlay.formation_ended_at.slice(0, 10));
+    if (selectedOverlay.detected_at) pDates.push(selectedOverlay.detected_at.slice(0, 10));
+    if (selectedOverlay.confirmed_at) pDates.push(selectedOverlay.confirmed_at.slice(0, 10));
+    for (const p of selectedOverlay.pivots || []) {
+      if (p.time) pDates.push(p.time.slice(0, 10));
+    }
+    if (pDates.length === 0) return rawSeries;
+    pDates.sort();
+    const minD = pDates[0];
+    const maxD = pDates[pDates.length - 1];
+    let sIdx = rawSeries.findIndex((b) => b.date >= minD);
+    if (sIdx < 0) sIdx = 0;
+    let eIdx = rawSeries.length - 1;
+    for (let i = rawSeries.length - 1; i >= 0; i--) {
+      if (rawSeries[i].date <= maxD) {
+        eIdx = i;
+        break;
+      }
+    }
+    if (eIdx < sIdx) eIdx = Math.min(rawSeries.length - 1, sIdx + 10);
+    const patLen = Math.max(6, eIdx - sIdx + 1);
+    const pad = Math.max(4, Math.round(patLen * 0.25));
+    const sliceStart = Math.max(0, sIdx - pad);
+    const sliceEnd = Math.min(rawSeries.length, eIdx + pad + 1);
+    const sliced = rawSeries.slice(sliceStart, sliceEnd);
+    return sliced.length >= 4 ? sliced : rawSeries;
+  }, [rawSeries, zoomedToPattern, selectedOverlay]);
 
   if (loading) {
     return (
@@ -273,18 +364,27 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     );
   }
 
-  const activeRangeData = rangeCache[chartRange];
-  const fallbackSeries = intel.daily_chart_series || [];
-  const series = activeRangeData?.candles || fallbackSeries;
   const flags = activeRangeData?.event_flags_on_chart || intel.event_flags_on_chart || [];
   const candleResolution = activeRangeData?.candle_resolution || '1D';
-  const periodRet = activeRangeData?.period_return_pct ?? (
-    series.length >= 2 && series[0].open > 0
+  const seamAudit = activeRangeData?.seam_audit || intel.seam_audit || null;
+  const periodRet = zoomedToPattern
+    ? series.length >= 2 && series[0].open > 0
       ? Number((((series[series.length - 1].close - series[0].open) / series[0].open) * 100).toFixed(2))
       : null
-  );
-  const periodHigh = activeRangeData?.period_high ?? (series.length ? Math.max(...series.map((b) => b.high)) : null);
-  const periodLow = activeRangeData?.period_low ?? (series.length ? Math.min(...series.map((b) => b.low)) : null);
+    : activeRangeData?.period_return_pct ??
+      (series.length >= 2 && series[0].open > 0
+        ? Number((((series[series.length - 1].close - series[0].open) / series[0].open) * 100).toFixed(2))
+        : null);
+  const periodHigh = zoomedToPattern
+    ? series.length
+      ? Math.max(...series.map((b) => b.high))
+      : null
+    : activeRangeData?.period_high ?? (series.length ? Math.max(...series.map((b) => b.high)) : null);
+  const periodLow = zoomedToPattern
+    ? series.length
+      ? Math.min(...series.map((b) => b.low))
+      : null
+    : activeRangeData?.period_low ?? (series.length ? Math.min(...series.map((b) => b.low)) : null);
 
   const renderOverlayChart = () => {
     if (series.length < 3) {
@@ -305,48 +405,120 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
 
     const prices: number[] = [];
     for (const b of series) {
-      prices.push(b.low, b.high);
+      if (b.low > 0) prices.push(b.low);
+      if (b.high > 0) prices.push(b.high);
     }
     const dataMax = Math.max(...prices);
     const dataMin = Math.min(...prices);
-    // P0 y-domain rule: ONLY TRG and INV of an ACTIVE selected pattern may adjust y-domain.
-    // TGT is strictly excluded from y-domain (drawn as an edge marker if outside), and failed/expired levels never squash candles.
-    const overlayIsActive = Boolean(selectedOverlay && ACTIVE_STATES.has(selectedOverlay.state));
+
+    const dateIdx = new Map<string, number>();
+    series.forEach((b, i) => dateIdx.set(b.date, i));
+
+    // Resolve any persisted date strictly onto visible candles (returns null if outside current range)
+    const resolveBarIdx = (iso: string): number | null => {
+      if (!iso) return null;
+      const d10 = iso.slice(0, 10);
+      const exact = dateIdx.get(d10);
+      if (exact != null) return exact;
+      if (series.length === 0 || d10 < series[0].date || d10 > series[series.length - 1].date) return null;
+      for (let i = 0; i < series.length; i++) {
+        const b = series[i];
+        const ps = (b as any).period_start || b.date;
+        if (ps <= d10 && d10 <= b.date) return i;
+        if (b.date >= d10) return i;
+      }
+      return null;
+    };
+
+    const getX = (i: number) => padL + (i / Math.max(1, series.length - 1)) * plotW;
+
+    // Map ONLY persisted defining pivots, preserving original stable `p.label` (independent of visible range!)
+    const rawPersistedPivots = selectedOverlay?.pivots || [];
+    const mappedPivots = rawPersistedPivots
+      .map((p, origIdx) => ({
+        ...p,
+        origIdx,
+        stableLabel: p.label || `${p.kind === 'HIGH' ? 'H' : 'L'}${origIdx + 1}`,
+        barIdx: resolveBarIdx(p.time),
+      }))
+      .filter((p): p is { time: string; price: number; kind: string; label?: string; origIdx: number; stableLabel: string; barIdx: number } => p.barIdx != null);
+
+    // Resolve persisted boundary lines (upper_line / lower_line / neckline_points) from saved overlay JSON
+    const ovlObj = (selectedOverlay?.overlay || {}) as Record<string, any>;
+    const resolveLine = (pts: any): Array<{ barIdx: number; price: number }> | null => {
+      if (!Array.isArray(pts) || pts.length < 2) return null;
+      const mapped = pts
+        .map((pt: any) => ({ barIdx: resolveBarIdx(String(pt?.time || '')), price: Number(pt?.price) }))
+        .filter((pt): pt is { barIdx: number; price: number } => pt.barIdx != null && Number.isFinite(pt.price));
+      return mapped.length >= 2 ? [mapped[0], mapped[mapped.length - 1]] : null;
+    };
+
+    const drawBoundaries = Boolean(selectedOverlay && BOUNDARY_LINE_PATTERNS.has(selectedOverlay.pattern_id));
+    let upperLine = drawBoundaries ? resolveLine(ovlObj.upper_line) : null;
+    let lowerLine = drawBoundaries ? resolveLine(ovlObj.lower_line) : null;
+    if (drawBoundaries && (!upperLine || !lowerLine)) {
+      const hiPivs = [...mappedPivots.filter((p) => p.kind === 'HIGH')].sort((a, b) => a.barIdx - b.barIdx);
+      const loPivs = [...mappedPivots.filter((p) => p.kind === 'LOW')].sort((a, b) => a.barIdx - b.barIdx);
+      if (!upperLine && hiPivs.length >= 2) upperLine = [hiPivs[0], hiPivs[hiPivs.length - 1]];
+      if (!lowerLine && loPivs.length >= 2) lowerLine = [loPivs[0], loPivs[loPivs.length - 1]];
+    }
+    const necklinePts = resolveLine(ovlObj.neckline_points);
+
+    // P4 40px width guard: compute overlay pixel span across visible candles
+    const allOverlayBarIndices: number[] = [
+      ...mappedPivots.map((p) => p.barIdx),
+      ...(upperLine ? upperLine.map((p) => p.barIdx) : []),
+      ...(lowerLine ? lowerLine.map((p) => p.barIdx) : []),
+    ];
+    if (selectedOverlay?.formation_started_at) {
+      const si = resolveBarIdx(selectedOverlay.formation_started_at);
+      if (si != null) allOverlayBarIndices.push(si);
+    }
+    if (selectedOverlay?.formation_ended_at) {
+      const ei = resolveBarIdx(selectedOverlay.formation_ended_at);
+      if (ei != null) allOverlayBarIndices.push(ei);
+    }
+
+    let overlayHiddenReason: string | null = null;
+    let showGeometryOnPlot = Boolean(selectedOverlay);
+    if (selectedOverlay) {
+      if (allOverlayBarIndices.length === 0) {
+        showGeometryOnPlot = false;
+        overlayHiddenReason = `Selected [${selectedOverlay.timeframe}] ${selectedOverlay.pattern_name} lies outside the visible ${chartRange} window`;
+      } else {
+        const minX = getX(Math.min(...allOverlayBarIndices));
+        const maxX = getX(Math.max(...allOverlayBarIndices));
+        const widthPx = Math.abs(maxX - minX);
+        if (widthPx < MIN_OVERLAY_WIDTH_PX && (mappedPivots.length >= 2 || upperLine || lowerLine)) {
+          showGeometryOnPlot = false;
+          overlayHiddenReason = `Selected [${selectedOverlay.timeframe}] ${selectedOverlay.pattern_name} spans only ${Math.round(widthPx)}px (< ${MIN_OVERLAY_WIDTH_PX}px) on ${chartRange}`;
+        }
+      }
+    }
+
+    // P0 y-domain rule: ONLY TRG and INV of an ACTIVE visible overlay may adjust y-domain (never TGT, never failed/hidden)
+    const overlayIsActive = Boolean(selectedOverlay && ACTIVE_STATES.has(selectedOverlay.state) && showGeometryOnPlot);
     if (overlayIsActive && selectedOverlay?.trigger_level && selectedOverlay.trigger_level >= dataMin * 0.78 && selectedOverlay.trigger_level <= dataMax * 1.25) {
       prices.push(selectedOverlay.trigger_level);
     }
     if (overlayIsActive && selectedOverlay?.invalidation_level && selectedOverlay.invalidation_level >= dataMin * 0.78 && selectedOverlay.invalidation_level <= dataMax * 1.25) {
       prices.push(selectedOverlay.invalidation_level);
     }
-    const minP = Math.min(...prices) * 0.992;
+    const minP = Math.max(0.05, Math.min(...prices) * 0.992);
     const maxP = Math.max(...prices) * 1.008;
     const span = Math.max(0.05, maxP - minP);
 
-    const dateIdx = new Map<string, number>();
-    series.forEach((b, i) => dateIdx.set(b.date, i));
-
-    // Resolve any pivot date cleanly onto 1D, 1W, or 1M candles
-    const resolveBarIdx = (iso: string): number | null => {
-      const d10 = iso.slice(0, 10);
-      const exact = dateIdx.get(d10);
-      if (exact != null) return exact;
-      if (series.length === 0 || d10 < series[0].date || d10 > series[series.length - 1].date) return null;
-      // Find containing bucket or nearest candle within 10 calendar days
-      let bestIdx: number | null = null;
-      for (let i = 0; i < series.length; i++) {
-        const b = series[i];
-        const ps = (b as any).period_start || b.date;
-        if (ps <= d10 && d10 <= b.date) return i;
-        if (b.date >= d10) {
-          bestIdx = i;
-          break;
-        }
+    // P4 Log-scale y projection (default ON for 5Y & MAX so multi-decade prices stay crisp & legible)
+    const logActive = useLogScale && minP > 0 && maxP > minP;
+    const logMin = logActive ? Math.log(minP) : 0;
+    const logSpan = logActive ? Math.max(1e-6, Math.log(maxP) - logMin) : 1;
+    const getY = (p: number) => {
+      if (logActive) {
+        const clamped = Math.max(minP * 0.5, p);
+        return padT + (1 - (Math.log(clamped) - logMin) / logSpan) * plotH;
       }
-      return bestIdx;
+      return padT + (1 - (p - minP) / span) * plotH;
     };
-
-    const getX = (i: number) => padL + (i / Math.max(1, series.length - 1)) * plotW;
-    const getY = (p: number) => padT + (1 - (p - minP) / span) * plotH;
     const barW = Math.max(1.5, Math.min(7, plotW / series.length - 1.1));
 
     const levelLine = (val: number | null | undefined, color: string, tag: string, allowEdgeMarker = false) => {
@@ -375,155 +547,192 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
       );
     };
 
-    const mappedPivots = (selectedOverlay?.pivots || [])
-      .map((p) => ({ ...p, barIdx: resolveBarIdx(p.time) }))
-      .filter((p): p is { time: string; price: number; kind: string; label?: string; barIdx: number } => p.barIdx != null);
-
-    const pivotPoints = mappedPivots
+    // For sequential (non-boundary) patterns, connect time-sorted defining pivots only (NEVER bow-tie across boundary highs/lows!)
+    const sequentialPivots = !drawBoundaries ? [...mappedPivots].sort((a, b) => a.barIdx - b.barIdx) : [];
+    const pivotPoints = sequentialPivots
       .map((p) => `${getX(p.barIdx).toFixed(1)},${getY(p.price).toFixed(1)}`)
       .join(' ');
 
-    // Upper/lower boundary trendlines for channels, triangles, wedges, flags, rectangles, broadening & diamonds
-    const drawBoundaries = selectedOverlay && BOUNDARY_LINE_PATTERNS.has(selectedOverlay.pattern_id);
-    const highPivs = mappedPivots.filter((p) => p.kind === 'HIGH');
-    const lowPivs = mappedPivots.filter((p) => p.kind === 'LOW');
-    const upperLine = drawBoundaries && highPivs.length >= 2 ? [highPivs[0], highPivs[highPivs.length - 1]] : null;
-    const lowerLine = drawBoundaries && lowPivs.length >= 2 ? [lowPivs[0], lowPivs[lowPivs.length - 1]] : null;
+    // Subtle shaded channel polygon between persisted non-crossing boundary lines
+    const boundaryPolyPoints =
+      drawBoundaries && upperLine && lowerLine
+        ? [
+            `${getX(upperLine[0].barIdx).toFixed(1)},${getY(upperLine[0].price).toFixed(1)}`,
+            `${getX(upperLine[1].barIdx).toFixed(1)},${getY(upperLine[1].price).toFixed(1)}`,
+            `${getX(lowerLine[1].barIdx).toFixed(1)},${getY(lowerLine[1].price).toFixed(1)}`,
+            `${getX(lowerLine[0].barIdx).toFixed(1)},${getY(lowerLine[0].price).toFixed(1)}`,
+          ].join(' ')
+        : null;
 
     const xTickIndices = Array.from(
       new Set([0, Math.floor(series.length / 4), Math.floor(series.length / 2), Math.floor((3 * series.length) / 4), series.length - 1])
     );
 
     return (
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-64 bg-[#070b12] rounded border border-slate-800/90">
-        {/* Horizontal Grid */}
-        {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-          const y = padT + t * plotH;
-          const p = maxP - t * span;
-          return (
-            <g key={t}>
-              <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#1e293b" strokeWidth="0.7" />
-              <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="monospace">
-                ₹{p >= 1000 ? p.toFixed(0) : p.toFixed(1)}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Candles */}
-        {series.map((b, i) => {
-          const x = getX(i);
-          const up = b.close >= b.open;
-          const col = up ? '#10b981' : '#f43f5e';
-          const yTop = getY(Math.max(b.open, b.close));
-          const yBot = getY(Math.min(b.open, b.close));
-          return (
-            <g key={`${b.date}-${i}`}>
-              <title>{`${b.date} (${candleResolution})\nO: ₹${b.open.toFixed(2)}  H: ₹${b.high.toFixed(2)}\nL: ₹${b.low.toFixed(2)}  C: ₹${b.close.toFixed(2)}\nVol: ${b.volume.toLocaleString('en-IN')}`}</title>
-              <line x1={x} y1={getY(b.high)} x2={x} y2={getY(b.low)} stroke={col} strokeWidth="1" opacity="0.85" />
-              <rect x={x - barW / 2} y={yTop} width={barW} height={Math.max(1.2, yBot - yTop)} fill={col} opacity="0.9" />
-            </g>
-          );
-        })}
-
-        {/* Structural Boundary Trendlines (Upper Resistance & Lower Support) */}
-        {upperLine && (
-          <line
-            x1={getX(upperLine[0].barIdx)}
-            y1={getY(upperLine[0].price)}
-            x2={getX(upperLine[1].barIdx)}
-            y2={getY(upperLine[1].price)}
-            stroke="#f59e0b"
-            strokeWidth="1.6"
-            strokeDasharray="5 3"
-          />
+      <div className="space-y-1.5">
+        {overlayHiddenReason && (
+          <div
+            className="px-2.5 py-1.5 rounded bg-sky-500/10 border border-sky-500/35 text-[10px] font-mono text-sky-200 flex flex-wrap items-center justify-between gap-2"
+            data-testid="overlay-width-hint"
+          >
+            <span>{overlayHiddenReason} — overlay auto-hidden to prevent clutter.</span>
+            <button
+              type="button"
+              onClick={handleZoomToPattern}
+              className="px-2 py-0.5 rounded bg-sky-600/35 border border-sky-400/60 text-sky-100 font-bold hover:bg-sky-600/50 transition-colors"
+            >
+              Zoom to pattern
+            </button>
+          </div>
         )}
-        {lowerLine && (
-          <line
-            x1={getX(lowerLine[0].barIdx)}
-            y1={getY(lowerLine[0].price)}
-            x2={getX(lowerLine[1].barIdx)}
-            y2={getY(lowerLine[1].price)}
-            stroke="#38bdf8"
-            strokeWidth="1.6"
-            strokeDasharray="5 3"
-          />
-        )}
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-64 bg-[#070b12] rounded border border-slate-800/90" data-scale={logActive ? 'log' : 'linear'}>
+          {/* Horizontal Grid (linear or geometric log ticks) */}
+          {[0, 0.25, 0.5, 0.75, 1].map((t) => {
+            const y = padT + t * plotH;
+            const p = logActive ? Math.exp(Math.log(maxP) - t * logSpan) : maxP - t * span;
+            return (
+              <g key={t}>
+                <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#1e293b" strokeWidth="0.7" />
+                <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="monospace">
+                  ₹{p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2)}
+                </text>
+              </g>
+            );
+          })}
 
-        {/* Pattern Pivot Geometry Overlay */}
-        {mappedPivots.length >= 2 && (
-          <polyline
-            points={pivotPoints}
-            fill="none"
-            stroke={selectedOverlay?.direction === 'BEARISH' ? '#fb7185' : '#38bdf8'}
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeOpacity="0.9"
-          />
-        )}
-        {mappedPivots.map((p, idx) => {
-          const cx = getX(p.barIdx);
-          const cy = getY(p.price);
-          const isHarmonic = selectedOverlay?.pattern_family === 'harmonic';
-          const hLabels = ['X', 'A', 'B', 'C', 'D'];
-          const vLabel = p.label || (isHarmonic && idx < hLabels.length ? hLabels[idx] : `${p.kind === 'HIGH' ? 'H' : 'L'}${idx + 1}`);
-          return (
-            <g key={`${p.time}-${idx}`}>
-              <title>{`${vLabel}: ₹${p.price.toFixed(2)} on ${p.time.slice(0, 10)}`}</title>
-              <circle cx={cx} cy={cy} r="3.6" fill={p.kind === 'HIGH' ? '#f59e0b' : '#38bdf8'} stroke="#070b12" strokeWidth="1" />
-              <text
-                x={cx}
-                y={p.kind === 'HIGH' ? cy - 6 : cy + 11}
-                textAnchor="middle"
-                fontSize="8"
-                fontWeight="bold"
-                fill={p.kind === 'HIGH' ? '#fcd34d' : '#7dd3fc'}
-                fontFamily="monospace"
-              >
-                {vLabel}
-              </text>
-            </g>
-          );
-        })}
+          {/* Candles */}
+          {series.map((b, i) => {
+            const x = getX(i);
+            const up = b.close >= b.open;
+            const col = up ? '#10b981' : '#f43f5e';
+            const yTop = getY(Math.max(b.open, b.close));
+            const yBot = getY(Math.min(b.open, b.close));
+            return (
+              <g key={`${b.date}-${i}`}>
+                <title>{`${b.date} (${candleResolution}${logActive ? ' · LOG' : ''})\nO: ₹${b.open.toFixed(2)}  H: ₹${b.high.toFixed(2)}\nL: ₹${b.low.toFixed(2)}  C: ₹${b.close.toFixed(2)}\nVol: ${b.volume.toLocaleString('en-IN')}`}</title>
+                <line x1={x} y1={getY(b.high)} x2={x} y2={getY(b.low)} stroke={col} strokeWidth="1" opacity="0.85" />
+                <rect x={x - barW / 2} y={yTop} width={barW} height={Math.max(1.2, yBot - yTop)} fill={col} opacity="0.9" />
+              </g>
+            );
+          })}
 
-        {/* Trigger / Invalidation / Measured Target Levels (TGT drawn as edge marker if outside plot domain) */}
-        {selectedOverlay && levelLine(selectedOverlay.trigger_level, '#38bdf8', 'TRG')}
-        {selectedOverlay && levelLine(selectedOverlay.invalidation_level, '#f43f5e', 'INV')}
-        {selectedOverlay && levelLine(selectedOverlay.measured_target, '#10b981', 'TGT', true)}
+          {/* Persisted Structural Boundary Band & Trendlines (NO crossing zig-zag lines!) */}
+          {showGeometryOnPlot && boundaryPolyPoints && (
+            <polygon
+              points={boundaryPolyPoints}
+              fill={selectedOverlay?.direction === 'BEARISH' ? '#fb7185' : '#38bdf8'}
+              fillOpacity="0.08"
+            />
+          )}
+          {showGeometryOnPlot && upperLine && (
+            <line
+              x1={getX(upperLine[0].barIdx)}
+              y1={getY(upperLine[0].price)}
+              x2={getX(upperLine[1].barIdx)}
+              y2={getY(upperLine[1].price)}
+              stroke="#f59e0b"
+              strokeWidth="1.7"
+              strokeDasharray="5 3"
+            />
+          )}
+          {showGeometryOnPlot && lowerLine && (
+            <line
+              x1={getX(lowerLine[0].barIdx)}
+              y1={getY(lowerLine[0].price)}
+              x2={getX(lowerLine[1].barIdx)}
+              y2={getY(lowerLine[1].price)}
+              stroke="#38bdf8"
+              strokeWidth="1.7"
+              strokeDasharray="5 3"
+            />
+          )}
+          {showGeometryOnPlot && necklinePts && (
+            <line
+              x1={getX(necklinePts[0].barIdx)}
+              y1={getY(necklinePts[0].price)}
+              x2={getX(necklinePts[1].barIdx)}
+              y2={getY(necklinePts[1].price)}
+              stroke="#38bdf8"
+              strokeWidth="1.4"
+              strokeDasharray="4 3"
+            />
+          )}
 
-        {/* Official Event Flag Pins on Chart */}
-        {showEventPins && flags.map((fl) => {
-          const ci = dateIdx.get(fl.date);
-          if (ci == null) return null;
-          const x = getX(ci);
-          const bar = series[ci];
-          const yTop = Math.max(padT + 6, getY(bar.high) - 10);
-          const pinCol =
-            fl.impact_direction === 'POSITIVE' ? '#10b981' : fl.impact_direction === 'NEGATIVE' ? '#f43f5e' : '#f59e0b';
-          return (
-            <g key={fl.event_id} className="cursor-pointer">
-              <title>{`${fl.event_date || fl.date} · ${fl.label}\n${fl.headline}${fl.t0_t5_abn_nifty_pct != null ? `\nT0..T+5 Abn vs Nifty: ${fl.t0_t5_abn_nifty_pct >= 0 ? '+' : ''}${fl.t0_t5_abn_nifty_pct}%` : ''}`}</title>
-              <line x1={x} y1={yTop + 5} x2={x} y2={H - padB} stroke={pinCol} strokeWidth="0.7" strokeDasharray="2 3" opacity="0.45" />
-              <circle cx={x} cy={yTop} r="5.5" fill={pinCol} fillOpacity="0.22" stroke={pinCol} strokeWidth="1.2" />
-              <text x={x} y={yTop + 3} textAnchor="middle" fontSize="7.5" fontWeight="bold" fill={pinCol} fontFamily="monospace">
-                E
-              </text>
-            </g>
-          );
-        })}
+          {/* Sequential Defining Pivot Polyline (W, M, H&S, Triple, Harmonics, Cup/Rounding, 1-2-3, V-Bottom) */}
+          {showGeometryOnPlot && sequentialPivots.length >= 2 && (
+            <polyline
+              points={pivotPoints}
+              fill="none"
+              stroke={selectedOverlay?.direction === 'BEARISH' ? '#fb7185' : '#38bdf8'}
+              strokeWidth="2"
+              strokeLinejoin="round"
+              strokeOpacity="0.9"
+            />
+          )}
 
-        {/* X Axis Date Labels */}
-        {xTickIndices.map((idx) => (
-          <text key={idx} x={getX(idx)} y={H - 8} textAnchor="middle" fontSize="9" fill="#64748b" fontFamily="monospace">
-            {series[idx]?.date}
-          </text>
-        ))}
-      </svg>
+          {/* Defining Pivot Dots with Range-Invariant Persisted Labels */}
+          {showGeometryOnPlot && mappedPivots.map((p) => {
+            const cx = getX(p.barIdx);
+            const cy = getY(p.price);
+            return (
+              <g key={`${p.time}-${p.origIdx}`}>
+                <title>{`${p.stableLabel}: ₹${p.price.toFixed(2)} on ${p.time.slice(0, 10)}`}</title>
+                <circle cx={cx} cy={cy} r="3.6" fill={p.kind === 'HIGH' ? '#f59e0b' : '#38bdf8'} stroke="#070b12" strokeWidth="1" />
+                <text
+                  x={cx}
+                  y={p.kind === 'HIGH' ? cy - 6 : cy + 11}
+                  textAnchor="middle"
+                  fontSize="8"
+                  fontWeight="bold"
+                  fill={p.kind === 'HIGH' ? '#fcd34d' : '#7dd3fc'}
+                  fontFamily="monospace"
+                >
+                  {p.stableLabel}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Trigger / Invalidation / Measured Target Levels (shown only when overlay is visible on current range) */}
+          {showGeometryOnPlot && selectedOverlay && levelLine(selectedOverlay.trigger_level, '#38bdf8', 'TRG')}
+          {showGeometryOnPlot && selectedOverlay && levelLine(selectedOverlay.invalidation_level, '#f43f5e', 'INV')}
+          {showGeometryOnPlot && selectedOverlay && levelLine(selectedOverlay.measured_target, '#10b981', 'TGT', true)}
+
+          {/* Official Event Flag Pins on Chart */}
+          {showEventPins && flags.map((fl) => {
+            const ci = dateIdx.get(fl.date);
+            if (ci == null) return null;
+            const x = getX(ci);
+            const bar = series[ci];
+            const yTop = Math.max(padT + 6, getY(bar.high) - 10);
+            const pinCol =
+              fl.impact_direction === 'POSITIVE' ? '#10b981' : fl.impact_direction === 'NEGATIVE' ? '#f43f5e' : '#f59e0b';
+            return (
+              <g key={fl.event_id} className="cursor-pointer">
+                <title>{`${fl.event_date || fl.date} · ${fl.label}\n${fl.headline}${fl.t0_t5_abn_nifty_pct != null ? `\nT0..T+5 Abn vs Nifty: ${fl.t0_t5_abn_nifty_pct >= 0 ? '+' : ''}${fl.t0_t5_abn_nifty_pct}%` : ''}`}</title>
+                <line x1={x} y1={yTop + 5} x2={x} y2={H - padB} stroke={pinCol} strokeWidth="0.7" strokeDasharray="2 3" opacity="0.45" />
+                <circle cx={x} cy={yTop} r="5.5" fill={pinCol} fillOpacity="0.22" stroke={pinCol} strokeWidth="1.2" />
+                <text x={x} y={yTop + 3} textAnchor="middle" fontSize="7.5" fontWeight="bold" fill={pinCol} fontFamily="monospace">
+                  E
+                </text>
+              </g>
+            );
+          })}
+
+          {/* X Axis Date Labels */}
+          {xTickIndices.map((idx) => (
+            <text key={idx} x={getX(idx)} y={H - 8} textAnchor="middle" fontSize="9" fill="#64748b" fontFamily="monospace">
+              {series[idx]?.date}
+            </text>
+          ))}
+        </svg>
+      </div>
     );
   };
 
-  const tfCounts = {
+  const tfCounts: Record<TfFilterKey, number> = {
     ALL: allPrimaryOrAlias.length,
+    '1M': allPrimaryOrAlias.filter((d) => d.timeframe === '1M').length,
     '1W': allPrimaryOrAlias.filter((d) => d.timeframe === '1W').length,
     '1D': allPrimaryOrAlias.filter((d) => d.timeframe === '1D').length,
     '1H': allPrimaryOrAlias.filter((d) => d.timeframe === '1H').length,
@@ -658,23 +867,28 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
               <Layers size={13} className="text-sky-400" aria-hidden="true" focusable="false" />
               <span>Adjusted Chart with Structural Overlays &amp; Event Pins</span>
               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-mono">
-                {chartRange} · {candleResolution}
+                {zoomedToPattern ? 'ZOOMED' : chartRange} · {candleResolution} · {useLogScale ? 'LOG' : 'LIN'}
               </span>
               {periodRet != null && (
                 <span className={`text-[11px] font-mono font-bold ${periodRet >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                   {periodRet >= 0 ? '+' : ''}{periodRet.toFixed(2)}%
                 </span>
               )}
-              {rangeLoading && <span className="text-[10px] font-mono text-amber-300">Loading…</span>}
+              {rangeLoading && <span className="text-[10px] font-mono text-amber-300" data-testid="chart-loading-pill">Loading…</span>}
             </div>
             <div className="text-[10px] font-mono text-slate-400 mt-0.5">
               {series.length > 0 ? `${series[0].date} → ${series[series.length - 1].date} (${series.length} ${candleResolution} bars)` : ''}
               {periodLow != null && periodHigh != null ? ` · Range ${fmtInr(periodLow)}–${fmtInr(periodHigh)}` : ''}
               {activeRangeData?.data_source === 'UPSTOX_V3_HISTORICAL_MERGED' ? ' · Upstox V3 Deep History' : ''}
+              {seamAudit && seamAudit.overlap_days > 0 ? (
+                <span className={seamAudit.seam_warning ? ' text-amber-300' : ' text-emerald-400/80'}>
+                  {` · Seam ${seamAudit.seam_status} (max ${seamAudit.max_divergence_pct.toFixed(2)}% over ${seamAudit.overlap_days}d)`}
+                </span>
+              ) : null}
             </div>
           </div>
 
-          {/* Range Switcher: 1M | 3M | 6M | 1Y | 3Y | 5Y | MAX + Event Pins Toggle */}
+          {/* Range Switcher: 1M | 3M | 6M | 1Y | 3Y | 5Y | MAX + Log Scale + Zoom to Pattern + Event Pins */}
           <div className="flex flex-wrap items-center font-mono text-[10px]" style={{ gap: '8px' }}>
             <div className="inline-flex items-center rounded bg-[#070b12] border border-slate-800 p-0.5" style={{ gap: '2px' }}>
               {CHART_RANGES.map((rng) => (
@@ -683,7 +897,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                   type="button"
                   onClick={() => handleSelectRange(rng)}
                   className={`px-2 py-0.5 rounded transition-colors ${
-                    chartRange === rng
+                    chartRange === rng && !zoomedToPattern
                       ? 'bg-sky-600/35 text-sky-200 border border-sky-400/60 font-bold'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
@@ -692,6 +906,41 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                 </button>
               ))}
             </div>
+            <div className="inline-flex items-center rounded bg-[#070b12] border border-slate-800 p-0.5" style={{ gap: '2px' }}>
+              <button
+                type="button"
+                onClick={() => setUseLogScale(false)}
+                className={`px-1.5 py-0.5 rounded transition-colors ${
+                  !useLogScale ? 'bg-indigo-600/35 text-indigo-200 border border-indigo-400/60 font-bold' : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                Lin
+              </button>
+              <button
+                type="button"
+                onClick={() => setUseLogScale(true)}
+                className={`px-1.5 py-0.5 rounded transition-colors ${
+                  useLogScale ? 'bg-indigo-600/35 text-indigo-200 border border-indigo-400/60 font-bold' : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                Log
+              </button>
+            </div>
+            {selectedOverlay && (
+              <button
+                type="button"
+                onClick={handleZoomToPattern}
+                className={`inline-flex items-center px-2 py-0.5 rounded border transition-colors ${
+                  zoomedToPattern
+                    ? 'bg-emerald-600/30 text-emerald-200 border-emerald-400/60 font-bold'
+                    : 'bg-[#070b12] text-sky-300 border-sky-500/45 hover:bg-sky-500/15'
+                }`}
+                style={{ gap: '4px' }}
+              >
+                <ZoomIn size={11} aria-hidden="true" focusable="false" />
+                <span>{zoomedToPattern ? 'Reset zoom' : 'Zoom to pattern'}</span>
+              </button>
+            )}
             <label className="inline-flex items-center text-[10px] text-slate-400 cursor-pointer select-none" style={{ gap: '5px' }}>
               <input
                 type="checkbox"
@@ -703,6 +952,13 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
             </label>
           </div>
         </div>
+
+        {seamAudit?.seam_warning && (
+          <div className="p-2 rounded bg-amber-500/10 border border-amber-500/35 text-[10px] font-mono text-amber-200 flex items-start gap-2">
+            <AlertTriangle size={12} className="shrink-0 mt-0.5 text-amber-400" aria-hidden="true" focusable="false" />
+            <span><strong>History Seam Audit:</strong> {seamAudit.seam_warning}</span>
+          </div>
+        )}
 
         {/* Active Overlay Selector Pills (Active 1D & 1W Structural Patterns Only) */}
         {activeChartablePatterns.length > 0 && (
@@ -760,7 +1016,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap font-mono text-[11px]" style={{ gap: '6px' }}>
-            {(['ALL', '1W', '1D', '1H', '15M'] as const).map((tf) => (
+            {(['ALL', '1M', '1W', '1D', '1H', '15M'] as const).map((tf) => (
               <button
                 key={tf}
                 type="button"
@@ -834,7 +1090,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
               const hrStk = d.historical_hit_rate_stock;
               const hrUni = d.historical_hit_rate_universe;
               const isCandle = d.pattern_family === 'candlestick';
-              const canOverlay = (d.timeframe === '1D' || d.timeframe === '1W') && !isCandle;
+              const canOverlay = (d.timeframe === '1M' || d.timeframe === '1D' || d.timeframe === '1W') && !isCandle;
               const isOnChart = selectedOverlay?.pattern_detection_id === d.pattern_detection_id;
               return (
                 <div

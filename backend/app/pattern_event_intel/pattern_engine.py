@@ -41,6 +41,7 @@ from app.pattern_event_intel.pattern_config import (
     MIN_BOUNDARY_TOUCHES,
     MIN_DURATION_BARS,
     MIN_PATTERN_HEIGHT_PCT,
+    MONTHLY_ELIGIBLE_SIDS,
     PIVOT_CLUSTER_OVERLAP_MIN,
     PRIOR_TREND_LOOKBACK_MULT,
     PRIOR_TREND_MIN_HEIGHT_MULT,
@@ -179,6 +180,35 @@ def resample_daily_to_weekly(daily_bars: list[Bar], *, drop_incomplete_last: boo
             # Weekday 4 == Friday; keep if Friday or >= 4 sessions in holiday-shortened week
             if last_d.weekday() < 4 and len(grp) < 4:
                 continue
+        out.append(
+            Bar(
+                time=grp[-1].time[:10],
+                open=grp[0].open,
+                high=max(x.high for x in grp),
+                low=min(x.low for x in grp),
+                close=grp[-1].close,
+                volume=sum(x.volume for x in grp),
+                corp_action_flag=any(x.corp_action_flag for x in grp),
+            )
+        )
+    return out
+
+
+def resample_daily_to_monthly(daily_bars: list[Bar]) -> list[Bar]:
+    """Deterministically aggregate daily bars into calendar-month (YYYY-MM) candles."""
+    if not daily_bars:
+        return []
+    buckets: dict[str, list[Bar]] = {}
+    order: list[str] = []
+    for b in daily_bars:
+        ym = b.time[:7]
+        if ym not in buckets:
+            buckets[ym] = []
+            order.append(ym)
+        buckets[ym].append(b)
+    out: list[Bar] = []
+    for ym in order:
+        grp = buckets[ym]
         out.append(
             Bar(
                 time=grp[-1].time[:10],
@@ -2511,14 +2541,76 @@ def _get_cat_map() -> dict[int, dict[str, Any]]:
     return _CAT_CACHE
 
 
+def detect_monthly_chart_patterns(
+    *,
+    symbol: str,
+    daily_bars: list[Bar],
+    as_of_date: date | None = None,
+) -> tuple[list[PatternDetectionResult], dict[str, Any]]:
+    """Run P4 1M (monthly) detection for the chart-pattern family ONLY using deep daily history.
+
+    Strictly restricted to `MONTHLY_ELIGIBLE_SIDS` (Cup & Handle, Rounding Bottom/Top, W/M, H&S,
+    Triple Top/Bottom, Triangles, Rectangles, Channels, Wedges, Diamonds, Broadening).
+    Zero candlesticks, zero harmonics, zero intraday/1-bar noise, zero ATR.
+    """
+    cat_by_id = _get_cat_map()
+    cutoff = as_of_date.isoformat() if as_of_date else (daily_bars[-1].time[:10] if daily_bars else "9999-12-31")
+    d_bars = [b for b in daily_bars if b.time[:10] <= cutoff]
+    m_bars = resample_daily_to_monthly(d_bars)
+    min_req = TF_MIN_BARS.get("1M", 14)
+    if len(m_bars) < min_req:
+        return [], {
+            "status": "INSUFFICIENT_HISTORY" if len(m_bars) > 0 else "NOT_EVALUABLE",
+            "bars_available": len(m_bars),
+            "bars_required": min_req,
+            "detected_count": 0,
+            "active_count": 0,
+            "primary_count": 0,
+        }
+
+    latest_daily_close = d_bars[-1].close if d_bars else m_bars[-1].close
+    pivots = extract_confirmed_pivots(m_bars, pct_threshold=TF_PIVOT_PCT["1M"], right_confirm=2)
+    raw_dets = _detect_reversals_and_continuations(m_bars, pivots, "1M", cat_by_id)
+    dets = [
+        d for d in raw_dets
+        if d.source_pattern_ids and d.source_pattern_ids[0] in MONTHLY_ELIGIBLE_SIDS
+    ]
+    dets = [
+        evaluate_detection_lifecycle(
+            det,
+            m_bars,
+            as_of_date=as_of_date,
+            latest_daily_close=latest_daily_close,
+            trading_sessions_after_last_bar=0,
+        )
+        for det in dets
+    ]
+    dets = _cluster_overlapping_detections(dets, symbol)
+    active_m = [d for d in dets if d.state in ACTIVE_PATTERN_STATES]
+    status = {
+        "status": "DETECTED" if active_m else ("HISTORICAL_ONLY" if dets else "NOT_PRESENT"),
+        "bars_available": len(m_bars),
+        "bars_required": min_req,
+        "confirmed_pivots": len(pivots),
+        "detected_count": len(dets),
+        "active_count": len(active_m),
+        "primary_count": sum(1 for d in active_m if d.is_primary_in_cluster),
+        "latest_bar_at": m_bars[-1].time,
+        "earliest_bar_at": m_bars[0].time,
+        "lag_sessions": 0,
+    }
+    return dets, status
+
+
 def analyze_stock_multi_timeframe_patterns(
     *,
     symbol: str,
     daily_bars: list[Bar],
     bars_15m: list[Bar] | None = None,
+    deep_daily_bars_for_1m: list[Bar] | None = None,
     as_of_date: date | None = None,
 ) -> dict[str, Any]:
-    """Run all applicable deterministic detectors across 1W, 1D, 1H, and 15M for one stock."""
+    """Run all applicable deterministic detectors across 1M (if deep history provided), 1W, 1D, 1H, and 15M for one stock."""
     cat_by_id = _get_cat_map()
     cutoff = as_of_date.isoformat() if as_of_date else (daily_bars[-1].time[:10] if daily_bars else "9999-12-31")
     d_bars = [b for b in daily_bars if b.time[:10] <= cutoff]
@@ -2561,6 +2653,15 @@ def analyze_stock_multi_timeframe_patterns(
         "is_stale": intraday_is_stale,
         "warning": intraday_warning,
     }
+
+    if deep_daily_bars_for_1m:
+        m_dets, m_status = detect_monthly_chart_patterns(
+            symbol=symbol,
+            daily_bars=deep_daily_bars_for_1m,
+            as_of_date=as_of_date,
+        )
+        timeframe_status["1M"] = m_status
+        all_detections.extend(m_dets)
 
     for tf in ("1W", "1D", "1H", "15M"):
         bars = tf_bars[tf]

@@ -994,6 +994,27 @@ export interface PatternCatalogue72Entry {
   detected_on: string[];
 }
 
+export interface HistorySeamAudit {
+  seam_status: string;
+  overlap_days: number;
+  max_divergence_pct: number;
+  median_divergence_pct: number;
+  median_ratio: number;
+  adjusted_pre_db_bars: boolean;
+  threshold_pct: number;
+  seam_warning: string | null;
+  db_earliest_date?: string | null;
+  merged_earliest_date?: string | null;
+  upstox_added_sessions?: number;
+  sample_overlaps?: Array<{
+    date: string;
+    db_adjusted_close: number;
+    upstox_close: number;
+    divergence_pct: number;
+    ratio_db_to_upstox: number;
+  }>;
+}
+
 export interface StockMultiRangeChartResponse {
   symbol: string;
   scan_id: string;
@@ -1009,6 +1030,34 @@ export interface StockMultiRangeChartResponse {
   period_return_pct: number | null;
   period_high: number | null;
   period_low: number | null;
+  seam_audit?: HistorySeamAudit | null;
+  history_provenance?: {
+    total_merged_daily_sessions: number;
+    db_sessions: number;
+    earliest_date: string | null;
+    latest_date: string | null;
+    duplicate_dates_after_merge: number;
+    max_calendar_gap_days: number;
+    upstox_chunk_audit?: {
+      provider: string;
+      total_chunks: number;
+      total_raw_returned: number;
+      total_unique_candles: number;
+      total_duplicates_dropped: number;
+      earliest_date: string | null;
+      latest_date: string | null;
+      chunks: Array<{
+        chunk_index: number;
+        request_start: string;
+        request_end: string;
+        raw_returned: number;
+        unique_added: number;
+        duplicates_dropped: number;
+        earliest_date: string | null;
+        latest_date: string | null;
+      }>;
+    } | null;
+  } | null;
   candles: Array<{
     date: string;
     period_start?: string;
@@ -1072,6 +1121,20 @@ export interface StockPatternEventIntelResponse {
     is_stale?: boolean;
     warning?: string | null;
   } | null;
+  monthly_history_status?: {
+    status: string;
+    bars_available: number;
+    bars_required: number;
+    detected_count: number;
+    active_count: number;
+    primary_count: number;
+    earliest_bar_at?: string | null;
+    latest_bar_at?: string | null;
+    data_source?: string;
+    seam_status?: string;
+    max_divergence_pct?: number;
+  } | null;
+  seam_audit?: HistorySeamAudit | null;
   net_read?: StockPatternNetRead | null;
   policy_enforced: Record<string, string>;
   patterns_by_timeframe: Record<string, ChartPatternDetectionItem[]>;

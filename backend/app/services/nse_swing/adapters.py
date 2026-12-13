@@ -495,14 +495,42 @@ class UpstoxMarketDataAdapter:
 
     def get_daily_candles(self, instrument_key: str, start_date: date, end_date: date) -> list[RawDailyBar]:
         """Fetch V3 daily historical candles (never deprecated V2) in bounded chunks."""
+        bars, _ = self.get_daily_candles_with_audit(instrument_key, start_date, end_date)
+        return bars
+
+    def get_daily_candles_with_audit(
+        self,
+        instrument_key: str,
+        start_date: date,
+        end_date: date,
+    ) -> tuple[list[RawDailyBar], dict[str, Any]]:
+        """Fetch V3 daily historical candles in bounded multi-year chunks and return complete chunk provenance audit."""
         if start_date > end_date:
-            return []
+            return [], {
+                "provider": "UPSTOX_V3",
+                "instrument_key": instrument_key,
+                "requested_start": start_date.isoformat(),
+                "requested_end": end_date.isoformat(),
+                "chunk_window_days": 1200,
+                "chunks": [],
+                "total_chunks": 0,
+                "total_raw_returned": 0,
+                "total_unique_candles": 0,
+                "total_duplicates_dropped": 0,
+                "earliest_date": None,
+                "latest_date": None,
+            }
         enc = quote(instrument_key, safe="")
         out_by_date: dict[date, RawDailyBar] = {}
+        chunk_logs: list[dict[str, Any]] = []
+        total_raw = 0
+        total_dupes = 0
 
-        # Upstox V3 allows multi-year daily chunks (up to 1 decade); use 1200-day windows so a 3-year backfill completes in 1 call per stock
+        # Upstox V3 allows multi-year daily chunks (up to 1 decade); use 1200-day windows so multi-decade MAX history merges cleanly
         cur_end = end_date
+        chunk_idx = 0
         while cur_end >= start_date:
+            chunk_idx += 1
             cur_start = max(start_date, cur_end - timedelta(days=1200))
             url = f"{self._base_url}/v3/historical-candle/{enc}/days/1/{cur_end.isoformat()}/{cur_start.isoformat()}"
             payload = self._request_json(url)
@@ -512,6 +540,9 @@ class UpstoxMarketDataAdapter:
             if not isinstance(raw_candles, list):
                 raise SourceSchemaDriftError("Upstox V3 daily candles payload is not a list")
 
+            chunk_added = 0
+            chunk_dupes = 0
+            chunk_dates: list[date] = []
             for row in raw_candles:
                 if not isinstance(row, (list, tuple)) or len(row) < 6:
                     continue
@@ -524,6 +555,11 @@ class UpstoxMarketDataAdapter:
                 o, h, l, c = _to_decimal(row[1]), _to_decimal(row[2]), _to_decimal(row[3]), _to_decimal(row[4])
                 vol = _to_int(row[5])
                 if o is None or h is None or l is None or c is None or vol is None:
+                    continue
+                chunk_dates.append(t_date)
+                if t_date in out_by_date:
+                    chunk_dupes += 1
+                    total_dupes += 1
                     continue
                 raw_hash = hashlib.sha256(f"{instrument_key}|{t_date}|{o}|{h}|{l}|{c}|{vol}".encode()).hexdigest()
                 out_by_date[t_date] = RawDailyBar(
@@ -540,6 +576,19 @@ class UpstoxMarketDataAdapter:
                     source_as_of=dt.astimezone(timezone.utc) if dt.tzinfo else datetime.combine(t_date, datetime.min.time(), tzinfo=IST).astimezone(timezone.utc),
                     raw_hash=raw_hash,
                 )
+                chunk_added += 1
+
+            total_raw += len(raw_candles)
+            chunk_logs.append({
+                "chunk_index": chunk_idx,
+                "request_start": cur_start.isoformat(),
+                "request_end": cur_end.isoformat(),
+                "raw_returned": len(raw_candles),
+                "unique_added": chunk_added,
+                "duplicates_dropped": chunk_dupes,
+                "earliest_date": min(chunk_dates).isoformat() if chunk_dates else None,
+                "latest_date": max(chunk_dates).isoformat() if chunk_dates else None,
+            })
             cur_end = cur_start - timedelta(days=1)
 
         # Upstox V3 serves today's post-close EOD bar via /v3/historical-candle/intraday/{key}/days/1
@@ -584,7 +633,22 @@ class UpstoxMarketDataAdapter:
                 # If intraday post-close endpoint is unavailable, fail honestly without fabricating today's bar
                 pass
 
-        return [out_by_date[d] for d in sorted(out_by_date.keys())]
+        sorted_bars = [out_by_date[d] for d in sorted(out_by_date.keys())]
+        audit = {
+            "provider": "UPSTOX_V3",
+            "instrument_key": instrument_key,
+            "requested_start": start_date.isoformat(),
+            "requested_end": end_date.isoformat(),
+            "chunk_window_days": 1200,
+            "chunks": chunk_logs,
+            "total_chunks": len(chunk_logs),
+            "total_raw_returned": total_raw,
+            "total_unique_candles": len(sorted_bars),
+            "total_duplicates_dropped": total_dupes,
+            "earliest_date": sorted_bars[0].trade_date.isoformat() if sorted_bars else None,
+            "latest_date": sorted_bars[-1].trade_date.isoformat() if sorted_bars else None,
+        }
+        return sorted_bars, audit
 
     def get_intraday_candles(self, instrument_key: str, interval: str, start_date: date, end_date: date) -> list[RawIntradayBar]:
         """Fetch V3 intraday candles (15m or 1h) in 25-day bounded chunks."""

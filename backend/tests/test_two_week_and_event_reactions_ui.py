@@ -110,11 +110,14 @@ def test_live_72_patterns_and_multi_range_chart_1m_to_max():
     r = client.get("/api/nse-swing/intel/stock/APOLLOTYRE")
     assert r.status_code == 200
     body = r.json()
-    assert body["total_patterns_detected"] >= 5
+    # P0-P4 strict lifecycle + geometry pruning keeps APOLLOTYRE clean & non-bloated (active primaries only)
+    assert 1 <= body["total_patterns_detected"] <= 10
     assert len(body["pattern_catalogue_72"]) == 72
     assert any(p["status_on_stock"] == "DETECTED" for p in body["pattern_catalogue_72"])
     assert len(body["patterns_by_timeframe"]["1D"]) >= 1
     assert len(body["patterns_by_timeframe"]["1W"]) >= 1
+    assert len(body["patterns_by_timeframe"]["1M"]) >= 1
+    assert body.get("net_read") and body["net_read"]["bias"] in {"BULLISH", "BEARISH", "MIXED", "NEUTRAL"}
 
     prev_days = 0
     for rng, expected_res in (("1M", {"1D"}), ("3M", {"1D"}), ("6M", {"1D"}), ("1Y", {"1D"}), ("3Y", {"1W"}), ("5Y", {"1W"}), ("MAX", {"1W", "1M"})):
@@ -125,4 +128,7 @@ def test_live_72_patterns_and_multi_range_chart_1m_to_max():
         assert cj["candle_resolution"] in expected_res
         assert cj["bars_count"] >= 10
         assert cj["trading_days_count"] >= prev_days
+        if rng == "MAX":
+            assert cj.get("seam_audit") and cj["seam_audit"]["overlap_days"] >= 10
+            assert cj["seam_audit"]["max_divergence_pct"] <= 0.5
         prev_days = cj["trading_days_count"]

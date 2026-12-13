@@ -28,12 +28,14 @@ from app.pattern_event_intel.pattern_config import (
     ACTIVE_PATTERN_STATES,
     MIN_HIT_RATE_DISPLAY_N,
     SHRINKAGE_K,
+    UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT,
 )
 from app.pattern_event_intel.pattern_engine import (
     Bar,
     PatternDetectionResult,
     analyze_stock_multi_timeframe_patterns,
     compute_stock_net_read,
+    detect_monthly_chart_patterns,
 )
 from app.pattern_event_intel.models import (
     ChartPatternDetection,
@@ -64,6 +66,207 @@ from app.services.nse_swing.models import (
 from app.storage.database import SessionLocal
 
 router = APIRouter()
+
+# In-process deep historical OHLCV + seam audit cache keyed by (instrument_id, as_of_iso)
+# Prevents redundant multi-decade Upstox V3 calls across 5Y, MAX, and 1M monthly pattern requests.
+_DEEP_HISTORY_CACHE: dict[tuple[str, str], dict[str, Any]] = {}
+
+
+def _load_deep_daily_history_with_seam_audit(
+    session: Session,
+    inst: NseSwingInstrument,
+    as_of: date,
+    *,
+    include_upstox: bool = True,
+) -> dict[str, Any]:
+    """Load merged PostgreSQL EOD + Upstox V3 deep history (back to 2000-01-01) with overlap seam verification.
+
+    Compares Upstox V3 close vs PostgreSQL `adjusted_close` across a 25-calendar-day overlap window.
+    If max divergence exceeds `UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT` (0.50%), scales pre-DB Upstox OHLC
+    by the overlap median ratio AND explicitly flags `seam_status = "RATIO_ADJUSTED_AND_FLAGGED"`.
+    """
+    cache_key = (str(inst.id), as_of.isoformat())
+    if include_upstox and cache_key in _DEEP_HISTORY_CACHE:
+        return _DEEP_HISTORY_CACHE[cache_key]
+
+    db_rows = session.execute(
+        select(
+            NseSwingDailyStockBar.trade_date,
+            NseSwingDailyStockBar.open,
+            NseSwingDailyStockBar.high,
+            NseSwingDailyStockBar.low,
+            NseSwingDailyStockBar.close,
+            NseSwingDailyStockBar.adjusted_open,
+            NseSwingDailyStockBar.adjusted_high,
+            NseSwingDailyStockBar.adjusted_low,
+            NseSwingDailyStockBar.adjusted_close,
+            NseSwingDailyStockBar.volume,
+        )
+        .where(
+            NseSwingDailyStockBar.instrument_id == inst.id,
+            NseSwingDailyStockBar.interval == "1d",
+            NseSwingDailyStockBar.trade_date <= as_of,
+        )
+        .order_by(NseSwingDailyStockBar.trade_date.asc())
+    ).all()
+
+    db_by_date: dict[str, dict[str, Any]] = {}
+    for r in db_rows:
+        td_iso = r[0].isoformat()
+        db_by_date[td_iso] = {
+            "date": td_iso,
+            "open": round(float(r[5] if r[5] is not None else r[1]), 2),
+            "high": round(float(r[6] if r[6] is not None else r[2]), 2),
+            "low": round(float(r[7] if r[7] is not None else r[3]), 2),
+            "close": round(float(r[8] if r[8] is not None else r[4]), 2),
+            "volume": int(r[9] or 0),
+        }
+
+    earliest_db = date.fromisoformat(min(db_by_date.keys())) if db_by_date else None
+    merged_by_date: dict[str, dict[str, Any]] = dict(db_by_date)
+    data_source = "POSTGRES_DAILY"
+    source_note = "Official adjusted daily OHLCV from PostgreSQL warehouse."
+    upstox_chunk_audit: dict[str, Any] | None = None
+    seam_audit: dict[str, Any] = {
+        "seam_status": "DB_ONLY",
+        "overlap_days": 0,
+        "max_divergence_pct": 0.0,
+        "median_divergence_pct": 0.0,
+        "median_ratio": 1.0,
+        "adjusted_pre_db_bars": False,
+        "threshold_pct": UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT,
+        "seam_warning": None,
+        "sample_overlaps": [],
+        "db_earliest_date": earliest_db.isoformat() if earliest_db else None,
+        "merged_earliest_date": earliest_db.isoformat() if earliest_db else None,
+    }
+
+    if include_upstox and inst.provider_instrument_key and (earliest_db is None or earliest_db > date(2000, 1, 31)):
+        try:
+            adapter = UpstoxMarketDataAdapter()
+            if adapter.configured:
+                # Request a 25-calendar-day overlap with PostgreSQL earliest_db to audit the seam!
+                fetch_end = min(as_of, earliest_db + timedelta(days=25)) if earliest_db else as_of
+                deep_bars, chunk_audit = adapter.get_daily_candles_with_audit(
+                    inst.provider_instrument_key,
+                    date(2000, 1, 1),
+                    fetch_end,
+                )
+                upstox_chunk_audit = chunk_audit
+
+                # Compute exact overlap divergence on matching dates
+                overlaps: list[dict[str, Any]] = []
+                ratios: list[float] = []
+                divs: list[float] = []
+                for ub in deep_bars:
+                    td_iso = ub.trade_date.isoformat()
+                    if td_iso in db_by_date and float(ub.close) > 0 and db_by_date[td_iso]["close"] > 0:
+                        db_c = float(db_by_date[td_iso]["close"])
+                        up_c = float(ub.close)
+                        div_pct = abs(up_c - db_c) / db_c * 100.0
+                        ratio = db_c / up_c
+                        divs.append(div_pct)
+                        ratios.append(ratio)
+                        overlaps.append({
+                            "date": td_iso,
+                            "db_adjusted_close": round(db_c, 2),
+                            "upstox_close": round(up_c, 2),
+                            "divergence_pct": round(div_pct, 4),
+                            "ratio_db_to_upstox": round(ratio, 6),
+                        })
+
+                max_div = round(max(divs), 4) if divs else 0.0
+                med_div = round(median(divs), 4) if divs else 0.0
+                med_ratio = float(median(ratios)) if ratios else 1.0
+                needs_adjust = bool(divs and max_div > UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT and 0.05 < med_ratio < 20.0)
+                scale_factor = med_ratio if needs_adjust else 1.0
+
+                added_deep = 0
+                for ub in deep_bars:
+                    td_iso = ub.trade_date.isoformat()
+                    if td_iso not in merged_by_date and ub.trade_date <= as_of:
+                        merged_by_date[td_iso] = {
+                            "date": td_iso,
+                            "open": round(float(ub.open) * scale_factor, 2),
+                            "high": round(float(ub.high) * scale_factor, 2),
+                            "low": round(float(ub.low) * scale_factor, 2),
+                            "close": round(float(ub.close) * scale_factor, 2),
+                            "volume": int(ub.volume or 0),
+                        }
+                        added_deep += 1
+
+                if added_deep > 0:
+                    data_source = "UPSTOX_V3_HISTORICAL_MERGED"
+                    source_note = f"Merged {added_deep:,} historical daily sessions from Upstox V3 with PostgreSQL EOD bars."
+                    if not divs:
+                        seam_status = "NO_OVERLAP"
+                        seam_warn = "No overlap dates between Upstox V3 and PostgreSQL; seam unverified."
+                    elif needs_adjust:
+                        seam_status = "RATIO_ADJUSTED_AND_FLAGGED"
+                        seam_warn = (
+                            f"Upstox V3 vs DB adjusted seam diverged by {max_div:.2f}% (> {UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT:.2f}%) "
+                            f"across {len(divs)} overlap sessions; pre-DB history scaled by {med_ratio:.4f}x and flagged."
+                        )
+                    elif max_div > UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT:
+                        seam_status = "DIVERGENCE_FLAGGED"
+                        seam_warn = (
+                            f"Upstox V3 vs DB adjusted seam diverged by {max_div:.2f}% (> {UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT:.2f}%) "
+                            f"across {len(divs)} overlap sessions."
+                        )
+                    else:
+                        seam_status = "CLEAN"
+                        seam_warn = None
+
+                    seam_audit = {
+                        "seam_status": seam_status,
+                        "overlap_days": len(divs),
+                        "max_divergence_pct": max_div,
+                        "median_divergence_pct": med_div,
+                        "median_ratio": round(med_ratio, 6),
+                        "adjusted_pre_db_bars": needs_adjust,
+                        "threshold_pct": UPSTOX_DB_SEAM_DIVERGENCE_WARN_PCT,
+                        "seam_warning": seam_warn,
+                        "sample_overlaps": overlaps[:5],
+                        "db_earliest_date": earliest_db.isoformat() if earliest_db else None,
+                        "merged_earliest_date": min(merged_by_date.keys()) if merged_by_date else None,
+                        "upstox_added_sessions": added_deep,
+                    }
+        except Exception as exc:
+            source_note = "Showing complete PostgreSQL warehouse history (deep Upstox history fetch unavailable)."
+            seam_audit["seam_status"] = "UPSTOX_UNAVAILABLE_DB_ONLY"
+            seam_audit["seam_warning"] = f"Deep Upstox fetch unavailable ({type(exc).__name__}); using PostgreSQL EOD history only."
+
+    sorted_dates = sorted(merged_by_date.keys())
+    max_gap_days = 0
+    if len(sorted_dates) >= 2:
+        prev_d = date.fromisoformat(sorted_dates[0])
+        for d_iso in sorted_dates[1:]:
+            cur_d = date.fromisoformat(d_iso)
+            max_gap_days = max(max_gap_days, (cur_d - prev_d).days)
+            prev_d = cur_d
+
+    result = {
+        "by_date": merged_by_date,
+        "sorted_dates": sorted_dates,
+        "data_source": data_source,
+        "source_note": source_note,
+        "seam_audit": seam_audit,
+        "history_provenance": {
+            "total_merged_daily_sessions": len(sorted_dates),
+            "db_sessions": len(db_by_date),
+            "earliest_date": sorted_dates[0] if sorted_dates else None,
+            "latest_date": sorted_dates[-1] if sorted_dates else None,
+            "duplicate_dates_after_merge": 0,
+            "max_calendar_gap_days": max_gap_days,
+            "upstox_chunk_audit": upstox_chunk_audit,
+        },
+    }
+    if include_upstox:
+        # Cap cache size safely at 120 symbols to bound RAM
+        if len(_DEEP_HISTORY_CACHE) >= 120:
+            _DEEP_HISTORY_CACHE.pop(next(iter(_DEEP_HISTORY_CACHE)))
+        _DEEP_HISTORY_CACHE[cache_key] = result
+    return result
 
 
 def _parse_json(raw: str | None, default: Any) -> Any:
@@ -437,7 +640,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         .order_by(ChartPatternDetection.timeframe.asc(), ChartPatternDetection.is_primary_in_cluster.desc(), ChartPatternDetection.quality_score.desc())
     ).all()
 
-    by_tf: dict[str, list[dict[str, Any]]] = {"1W": [], "1D": [], "1H": [], "15M": []}
+    by_tf: dict[str, list[dict[str, Any]]] = {"1M": [], "1W": [], "1D": [], "1H": [], "15M": []}
     live_intraday_freshness: dict[str, Any] | None = None
     live_net_read: dict[str, Any] | None = None
     if det_rows:
@@ -559,6 +762,83 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "baseline_excess_edge": pat_edge_combos.get(f"{d.pattern_id}|{d.timeframe}|{d.direction}"),
             })
 
+    # 1b. P4 Monthly (1M) Chart-Pattern Detection on deep merged Upstox V3 + DB history (chart-pattern family only)
+    monthly_history_status: dict[str, Any] | None = None
+    seam_audit_summary: dict[str, Any] | None = None
+    has_active_1m = False
+    if inst is not None:
+        deep_bundle = _load_deep_daily_history_with_seam_audit(session, inst, scan.trade_date, include_upstox=True)
+        seam_audit_summary = deep_bundle["seam_audit"]
+        deep_bars_1m = [
+            Bar(
+                time=deep_bundle["by_date"][d_iso]["date"],
+                open=deep_bundle["by_date"][d_iso]["open"],
+                high=deep_bundle["by_date"][d_iso]["high"],
+                low=deep_bundle["by_date"][d_iso]["low"],
+                close=deep_bundle["by_date"][d_iso]["close"],
+                volume=deep_bundle["by_date"][d_iso]["volume"],
+            )
+            for d_iso in deep_bundle["sorted_dates"]
+        ]
+        m_dets, m_stat = detect_monthly_chart_patterns(
+            symbol=sym_u,
+            daily_bars=deep_bars_1m,
+            as_of_date=scan.trade_date,
+        )
+        monthly_history_status = {
+            **m_stat,
+            "data_source": deep_bundle["data_source"],
+            "seam_status": seam_audit_summary.get("seam_status"),
+            "max_divergence_pct": seam_audit_summary.get("max_divergence_pct"),
+        }
+        if m_dets:
+            m_pids = {d.pattern_id for d in m_dets}
+            m_hr_stk, m_hr_univ = _compute_pattern_hit_rates(session, sym_u, m_pids)
+            for idx_m, d in enumerate(m_dets):
+                if d.is_primary_in_cluster and d.state in ACTIVE_PATTERN_STATES:
+                    has_active_1m = True
+                by_tf["1M"].append({
+                    "pattern_detection_id": f"m1-{sym_u}-{d.pattern_id}-{idx_m}",
+                    "timeframe": "1M",
+                    "pattern_id": d.pattern_id,
+                    "source_pattern_ids": d.source_pattern_ids,
+                    "pattern_name": d.pattern_name,
+                    "pattern_family": d.pattern_family,
+                    "state": d.state,
+                    "direction": d.direction,
+                    "policy_role": d.policy_role,
+                    "trade_eligibility_impact": d.trade_eligibility_impact,
+                    "evidence_grade": d.evidence_grade,
+                    "quality_score": d.quality_score,
+                    "formation_started_at": d.formation_started_at,
+                    "formation_ended_at": d.formation_ended_at,
+                    "detected_at": d.detected_at,
+                    "confirmed_at": d.confirmed_at,
+                    "confirmed_on_detection_bar": bool(d.confirmed_on_detection_bar),
+                    "volume_confirmed": d.volume_confirmed,
+                    "failed_at": d.failed_at,
+                    "expired_at": d.expired_at,
+                    "target_hit_at": d.target_hit_at,
+                    "status_history": d.status_history,
+                    "trigger_level": d.trigger_level,
+                    "invalidation_level": d.invalidation_level,
+                    "measured_target": d.measured_target,
+                    "volume_ratio": d.volume_ratio,
+                    "benchmark_aligned": (sr.rs_vs_benchmark_5d_pct or 0.0) > 0 if (sr and sr.rs_vs_benchmark_5d_pct is not None) else None,
+                    "overlap_cluster_id": d.overlap_cluster_id,
+                    "is_primary_in_cluster": d.is_primary_in_cluster,
+                    "aliases": d.aliases,
+                    "pivots": d.pivots,
+                    "overlay": d.overlay,
+                    "tolerances": d.tolerances,
+                    "explanation": d.explanation,
+                    "contradictions": d.contradictions,
+                    "dq_flags": d.dq_flags,
+                    "historical_hit_rate_stock": m_hr_stk.get(f"{d.pattern_id}|1M|{d.direction}"),
+                    "historical_hit_rate_universe": m_hr_univ.get(f"{d.pattern_id}|1M|{d.direction}"),
+                    "baseline_excess_edge": pat_edge_combos.get(f"{d.pattern_id}|1M|{d.direction}"),
+                })
+
     active_primary_pats = [
         it for tf_items in by_tf.values() for it in tf_items
         if it.get("is_primary_in_cluster", True) and it.get("state") in ACTIVE_PATTERN_STATES
@@ -578,7 +858,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
     detected_by_sid: dict[int, list[str]] = {}
     for tf_k, tf_items in by_tf.items():
         for it in tf_items:
-            if it.get("state") not in ACTIVE_PATTERN_STATES:
+            if not it.get("is_primary_in_cluster", True) or it.get("state") not in ACTIVE_PATTERN_STATES:
                 continue
             for sid_val in it.get("source_pattern_ids") or []:
                 detected_sids.add(int(sid_val))
@@ -1034,8 +1314,8 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         if sig_row is not None
         else {}
     ) or live_net_read
-    if not net_read:
-        # Compute deterministic fallback Net Read from serialized detections so all 501 stocks always have one
+    if not net_read or has_active_1m:
+        # Compute deterministic Net Read including 1M monthly detections (1M > 1W > 1D > 1H > 15M)
         latest_c = daily_series[-1]["close"] if daily_series else (sr.last_close if sr else None)
         synth_dets = [
             PatternDetectionResult(
@@ -1078,6 +1358,8 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "sector_benchmark_id": bench_id,
         "intel_version": PATTERN_EVENT_INTEL_VERSION,
         "intraday_freshness": intraday_freshness,
+        "monthly_history_status": monthly_history_status,
+        "seam_audit": seam_audit_summary,
         "net_read": net_read,
         "policy_enforced": {
             "atr_method": "DISABLED_BY_POLICY",
@@ -1425,7 +1707,7 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p3v1"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p4v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1507,71 +1789,17 @@ def get_stock_multi_range_chart(
             }
             req_start = start_map[rng]
 
-            db_rows = session.execute(
-                select(
-                    NseSwingDailyStockBar.trade_date,
-                    NseSwingDailyStockBar.open,
-                    NseSwingDailyStockBar.high,
-                    NseSwingDailyStockBar.low,
-                    NseSwingDailyStockBar.close,
-                    NseSwingDailyStockBar.adjusted_open,
-                    NseSwingDailyStockBar.adjusted_high,
-                    NseSwingDailyStockBar.adjusted_low,
-                    NseSwingDailyStockBar.adjusted_close,
-                    NseSwingDailyStockBar.volume,
-                )
-                .where(
-                    NseSwingDailyStockBar.instrument_id == inst.id,
-                    NseSwingDailyStockBar.interval == "1d",
-                    NseSwingDailyStockBar.trade_date <= as_of,
-                )
-                .order_by(NseSwingDailyStockBar.trade_date.asc())
-            ).all()
-
-            by_date: dict[str, dict[str, Any]] = {}
-            for r in db_rows:
-                td_iso = r[0].isoformat()
-                by_date[td_iso] = {
-                    "date": td_iso,
-                    "open": round(float(r[5] if r[5] is not None else r[1]), 2),
-                    "high": round(float(r[6] if r[6] is not None else r[2]), 2),
-                    "low": round(float(r[7] if r[7] is not None else r[3]), 2),
-                    "close": round(float(r[8] if r[8] is not None else r[4]), 2),
-                    "volume": int(r[9] or 0),
-                }
-
-            data_source = "POSTGRES_DAILY"
-            source_note = "Official adjusted daily OHLCV from PostgreSQL warehouse."
-            earliest_db = date.fromisoformat(min(by_date.keys())) if by_date else None
-
-            if rng in {"5Y", "MAX"} and inst.provider_instrument_key and (earliest_db is None or earliest_db > req_start + timedelta(days=30)):
-                try:
-                    adapter = UpstoxMarketDataAdapter()
-                    if adapter.configured:
-                        fetch_end = (earliest_db - timedelta(days=1)) if earliest_db else as_of
-                        deep_bars = adapter.get_daily_candles(inst.provider_instrument_key, req_start, fetch_end)
-                        added_deep = 0
-                        for db_b in deep_bars:
-                            td_iso = db_b.trade_date.isoformat()
-                            if td_iso not in by_date and db_b.trade_date <= as_of:
-                                by_date[td_iso] = {
-                                    "date": td_iso,
-                                    "open": round(float(db_b.open), 2),
-                                    "high": round(float(db_b.high), 2),
-                                    "low": round(float(db_b.low), 2),
-                                    "close": round(float(db_b.close), 2),
-                                    "volume": int(db_b.volume or 0),
-                                }
-                                added_deep += 1
-                        if added_deep > 0:
-                            data_source = "UPSTOX_V3_HISTORICAL_MERGED"
-                            source_note = f"Merged {added_deep:,} historical daily sessions from Upstox V3 with PostgreSQL EOD bars."
-                except Exception:
-                    source_note = "Showing complete PostgreSQL warehouse history (deep Upstox history fetch unavailable)."
+            need_deep = rng in {"5Y", "MAX"}
+            hist_bundle = _load_deep_daily_history_with_seam_audit(session, inst, as_of, include_upstox=need_deep)
+            by_date = hist_bundle["by_date"]
+            data_source = hist_bundle["data_source"]
+            source_note = hist_bundle["source_note"]
+            seam_audit = hist_bundle["seam_audit"]
+            history_provenance = hist_bundle["history_provenance"]
 
             filtered_daily = [
                 by_date[d_k]
-                for d_k in sorted(by_date.keys())
+                for d_k in hist_bundle["sorted_dates"]
                 if d_k >= req_start.isoformat() and d_k <= as_of.isoformat()
             ]
 
@@ -1659,6 +1887,8 @@ def get_stock_multi_range_chart(
                 "period_return_pct": p_ret,
                 "period_high": p_hi,
                 "period_low": p_lo,
+                "seam_audit": seam_audit,
+                "history_provenance": history_provenance,
                 "candles": candles,
                 "event_flags_on_chart": event_pins,
             }
@@ -1666,7 +1896,7 @@ def get_stock_multi_range_chart(
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "chart", "symbol": sym_u, "scan_id": scan_id or "latest", "range": rng, "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v3"},
+        {"sub": "chart", "symbol": sym_u, "scan_id": scan_id or "latest", "range": rng, "v": f"{PATTERN_EVENT_INTEL_VERSION}-p4v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1694,7 +1924,7 @@ def get_stock_patterns(symbol: str, request: Request, scan_id: str | None = Quer
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p3v1"},
+        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p4v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
