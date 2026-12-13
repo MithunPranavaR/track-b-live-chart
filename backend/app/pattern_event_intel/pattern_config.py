@@ -82,6 +82,8 @@ FAMILY_SPECIFICITY_RANK: dict[str, int] = {
 GENERIC_STRUCTURE_IDS: frozenset[str] = frozenset({
     "higher_highs_higher_lows",
     "lower_highs_lower_lows",
+    "higher_highs_and_higher_lows",
+    "lower_highs_and_lower_lows",
     "inside_bar",
     "outside_bar",
     "compression_coil",

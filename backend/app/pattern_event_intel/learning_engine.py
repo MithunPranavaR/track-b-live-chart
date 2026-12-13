@@ -1502,6 +1502,7 @@ def compose_unified_signal_for_stock(
         promotion_checklist_json=json.dumps(promotion_checklist),
         missing_confirmations_json=json.dumps(missing_confirmations),
         upcoming_events_json=json.dumps(upcoming_payload),
+        net_read_json=json.dumps(pattern_report.get("net_read") or {}),
         intraday_freshness_json=json.dumps(pattern_report.get("intraday_freshness") or {}),
         model_version=PATTERN_EVENT_INTEL_VERSION,
     )

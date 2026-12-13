@@ -24,9 +24,13 @@ from app.pattern_event_intel.catalogues import load_pattern_catalogue_72
 from app.pattern_event_intel.pattern_config import (
     ACTIVE_PATTERN_STATES,
     CONFIRM_CLOSE_EPS,
+    FAMILY_SPECIFICITY_RANK,
+    GENERIC_STRUCTURE_IDS,
     INVALIDATION_CLOSE_EPS,
+    PIVOT_CLUSTER_OVERLAP_MIN,
     TERMINAL_PATTERN_STATES,
     TICK_SIZE_INR,
+    TIMEFRAME_PRIORITY,
     get_lifecycle_limits,
 )
 
@@ -292,6 +296,84 @@ def _grade_from_score(score: float) -> str:
     return "INSUFFICIENT"
 
 
+def _label_defining_pivots(sid: int, family: str, pivots: list[Pivot]) -> list[dict[str, Any]]:
+    """Assign deterministic, range-invariant semantic labels to every defining pivot."""
+    if not pivots:
+        return []
+    # Deduplicate by (idx, kind) preserving chronological order unless harmonic/explicit sequence
+    if family == "harmonic":
+        if sid == 49:
+            h_lbls = ["A", "B", "C", "D"]
+        elif sid == 58:
+            h_lbls = ["P1", "D1", "R1", "D2", "R2", "D3"]
+        else:
+            h_lbls = ["X", "A", "B", "C", "D"]
+        return [
+            {
+                "idx": p.idx,
+                "time": p.time,
+                "price": round(p.price, 2),
+                "kind": p.kind,
+                "label": h_lbls[i] if i < len(h_lbls) else f"P{i + 1}",
+                "confirmed_time": p.confirmed_time,
+            }
+            for i, p in enumerate(pivots)
+        ]
+
+    # Sort chronologically & deduplicate identical (idx, kind) pivots
+    seen: set[tuple[int, str]] = set()
+    ordered: list[Pivot] = []
+    for p in sorted(pivots, key=lambda x: (x.idx, 0 if x.kind == "LOW" else 1)):
+        k = (p.idx, p.kind)
+        if k not in seen:
+            seen.add(k)
+            ordered.append(p)
+
+    fixed_map: dict[int, list[str]] = {
+        1: ["L1", "N", "L2"],
+        9: ["H1", "N", "H2"],
+        2: ["LS", "N1", "H", "N2", "RS"],
+        10: ["LS", "N1", "H", "N2", "RS"],
+        3: ["L1", "N1", "L2", "N2", "L3"],
+        11: ["H1", "N1", "H2", "N2", "H3"],
+        40: ["1", "2", "3"],
+    }
+    if sid in fixed_map and len(ordered) == len(fixed_map[sid]):
+        labels = fixed_map[sid]
+        return [
+            {
+                "idx": p.idx,
+                "time": p.time,
+                "price": round(p.price, 2),
+                "kind": p.kind,
+                "label": labels[i],
+                "confirmed_time": p.confirmed_time,
+            }
+            for i, p in enumerate(ordered)
+        ]
+
+    # Default chronological H1, H2... / L1, L2... stable across every chart zoom range!
+    h_cnt = 0
+    l_cnt = 0
+    out: list[dict[str, Any]] = []
+    for p in ordered:
+        if p.kind == "HIGH":
+            h_cnt += 1
+            lbl = f"H{h_cnt}"
+        else:
+            l_cnt += 1
+            lbl = f"L{l_cnt}"
+        out.append({
+            "idx": p.idx,
+            "time": p.time,
+            "price": round(p.price, 2),
+            "kind": p.kind,
+            "label": lbl,
+            "confirmed_time": p.confirmed_time,
+        })
+    return out
+
+
 def _mk_det(
     *,
     sid: int,
@@ -323,6 +405,7 @@ def _mk_det(
     det_idx = min(max(detected_idx, end_idx), len(bars) - 1)
     conf_time = bars[min(confirmed_idx, len(bars) - 1)].time if confirmed_idx is not None else None
     vol_r = _rel_vol(bars, det_idx)
+    labeled_pivots = _label_defining_pivots(sid, meta["pattern_family"], pivots)
     return PatternDetectionResult(
         pattern_id=meta["canonical_pattern_key"],
         source_pattern_ids=sids,
@@ -343,10 +426,7 @@ def _mk_det(
         invalidation_level=_round_tick(invalidation),
         measured_target=_round_tick(target),
         volume_ratio=vol_r,
-        pivots=[
-            {"idx": p.idx, "time": p.time, "price": round(p.price, 2), "kind": p.kind, "confirmed_time": p.confirmed_time}
-            for p in pivots
-        ],
+        pivots=labeled_pivots,
         overlay=overlay,
         tolerances={**tolerances, "tick_size": TICK_SIZE_INR, "atr_used": False},
         explanation=explanation,
@@ -1768,47 +1848,117 @@ def _detect_candlesticks(
 
 
 def _cluster_overlapping_detections(detections: list[PatternDetectionResult], symbol: str) -> list[PatternDetectionResult]:
-    """Prevent double-counting the same geometry under multiple names by clustering overlapping spans."""
+    """P1 Pivot-overlap clustering: collapse same-TF formations sharing >=75% defining pivots into 1 primary + aliases.
+
+    Primary priority inside each cluster:
+    1. Active state (FORMING/CONFIRMED) over terminal (FAILED/EXPIRED/TARGET_HIT)
+    2. Named geometry (reversal/continuation > harmonic > named structure) over generic structure (HH/HL, LH/LL)
+    3. Confirmed over Forming
+    4. Higher quality_score, then deterministic pattern_id
+    """
     if len(detections) <= 1:
         for d in detections:
             d.is_primary_in_cluster = True
         return detections
 
-    # Cluster within same (timeframe, pattern_family_group, direction) when bar intervals overlap >= 55%
-    def _fam_bucket(fam: str) -> str:
-        return "GEOMETRIC" if fam in {"reversal", "continuation", "price_structure"} else fam.upper()
+    # Distinct structures that must NEVER be falsely aliased into each other even on overlapping bars
+    _FORBIDDEN_ALIAS_PAIRS = {
+        frozenset({"compression_coil", "inside_bar"}),
+        frozenset({"compression_coil", "outside_bar"}),
+        frozenset({"v_bottom", "double_bottom_w"}),
+        frozenset({"inverted_v_top", "double_top_m"}),
+    }
 
-    clusters: list[list[PatternDetectionResult]] = []
-    for det in sorted(detections, key=lambda x: (-x.quality_score, x.pattern_id)):
-        placed = False
-        for cl in clusters:
-            rep = cl[0]
-            if rep.timeframe != det.timeframe or _fam_bucket(rep.pattern_family) != _fam_bucket(det.pattern_family):
-                continue
-            if rep.direction != det.direction and rep.direction != "NEUTRAL" and det.direction != "NEUTRAL":
-                continue
-            inter = max(0, min(rep.end_idx, det.end_idx) - max(rep.start_idx, det.start_idx) + 1)
-            union = max(1, max(rep.end_idx, det.end_idx) - min(rep.start_idx, det.start_idx) + 1)
-            if (inter / union) >= 0.55:
-                cl.append(det)
-                placed = True
-                break
-        if not placed:
-            clusters.append([det])
+    def _pivot_sig_set(d: PatternDetectionResult) -> set[tuple[str, str]]:
+        return {
+            (str(p.get("time", ""))[:16], str(p.get("kind", "")).upper())
+            for p in (d.pivots or [])
+            if p.get("time")
+        }
+
+    def _specificity_rank(d: PatternDetectionResult) -> int:
+        if d.pattern_id in GENERIC_STRUCTURE_IDS:
+            return 1
+        return FAMILY_SPECIFICITY_RANK.get(d.pattern_family, 2)
+
+    def _should_cluster(a: PatternDetectionResult, b: PatternDetectionResult) -> bool:
+        if a.timeframe != b.timeframe:
+            return False
+        # Candlesticks only cluster with candlesticks on the same bar
+        if (a.pattern_family == "candlestick") != (b.pattern_family == "candlestick"):
+            return False
+        if frozenset({a.pattern_id, b.pattern_id}) in _FORBIDDEN_ALIAS_PAIRS:
+            return False
+        if a.pattern_family == "candlestick":
+            if a.direction != b.direction and a.direction != "NEUTRAL" and b.direction != "NEUTRAL":
+                return False
+            return a.end_idx == b.end_idx
+
+        # Non-candlestick: require pivot overlap >= 75% when both have >=2 defining pivots
+        pa = _pivot_sig_set(a)
+        pb = _pivot_sig_set(b)
+        if len(pa) >= 2 and len(pb) >= 2:
+            shared = len(pa & pb)
+            denom = min(len(pa), len(pb))
+            if (shared / denom) >= PIVOT_CLUSTER_OVERLAP_MIN:
+                # Only cluster compatible directions (same direction or neutral)
+                if a.direction == b.direction or a.direction == "NEUTRAL" or b.direction == "NEUTRAL":
+                    return True
+            return False
+
+        # Fallback for bar-based structures without pivots (only if identical family & high bar overlap)
+        if a.pattern_family == b.pattern_family and (
+            a.direction == b.direction or a.direction == "NEUTRAL" or b.direction == "NEUTRAL"
+        ):
+            inter = max(0, min(a.end_idx, b.end_idx) - max(a.start_idx, b.start_idx) + 1)
+            union = max(1, max(a.end_idx, b.end_idx) - min(a.start_idx, b.start_idx) + 1)
+            if (inter / union) >= PIVOT_CLUSTER_OVERLAP_MIN:
+                return True
+        return False
+
+    # Union-Find for order-independent clustering
+    n_det = len(detections)
+    parent = list(range(n_det))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(x: int, y: int) -> None:
+        rx, ry = _find(x), _find(y)
+        if rx != ry:
+            parent[ry] = rx
+
+    for i in range(n_det):
+        for j in range(i + 1, n_det):
+            if _should_cluster(detections[i], detections[j]):
+                _union(i, j)
+
+    groups: dict[int, list[PatternDetectionResult]] = {}
+    for i, det in enumerate(detections):
+        groups.setdefault(_find(i), []).append(det)
+
+    def _primary_sort_key(x: PatternDetectionResult) -> tuple[Any, ...]:
+        is_active = 0 if x.state in ACTIVE_PATTERN_STATES else 1
+        spec = -_specificity_rank(x)
+        is_conf = 0 if x.state == "CONFIRMED" else 1
+        return (is_active, spec, is_conf, -x.quality_score, x.pattern_id)
 
     out: list[PatternDetectionResult] = []
-    for cl in clusters:
-        cl.sort(key=lambda x: (-x.quality_score, 0 if x.state == "CONFIRMED" else 1))
+    for cl in groups.values():
+        cl.sort(key=_primary_sort_key)
         primary = cl[0]
-        cid = hashlib.sha256(f"{symbol}:{primary.timeframe}:{primary.pattern_id}:{primary.formation_ended_at}".encode()).hexdigest()[:16]
-        all_sids = sorted({sid for d in cl for sid in d.source_pattern_ids})
+        cid = hashlib.sha256(
+            f"{symbol}:{primary.timeframe}:{primary.pattern_id}:{primary.formation_ended_at}".encode()
+        ).hexdigest()[:16]
         alias_names = [d.pattern_name for d in cl[1:]]
         primary.overlap_cluster_id = cid
         primary.is_primary_in_cluster = True
-        primary.source_pattern_ids = all_sids
         primary.aliases = alias_names
         if alias_names:
-            primary.explanation += f" [Clustered aliases: {', '.join(alias_names)} — no double counting.]"
+            primary.explanation += f" [Overlapping structure on shared pivots: {', '.join(alias_names)} — counted once as primary.]"
         out.append(primary)
         for sec in cl[1:]:
             sec.overlap_cluster_id = cid
@@ -1816,6 +1966,252 @@ def _cluster_overlapping_detections(detections: list[PatternDetectionResult], sy
             sec.aliases = [primary.pattern_name]
             out.append(sec)
     return out
+
+
+def compute_stock_net_read(
+    *,
+    symbol: str,
+    detections: list[PatternDetectionResult],
+    latest_close: float | None = None,
+) -> dict[str, Any]:
+    """Deterministic P1 Net Read computed strictly from ACTIVE (FORMING/CONFIRMED) primary patterns.
+
+    Weighting: timeframe (1M > 1W > 1D > 1H > 15M), then status (CONFIRMED > FORMING),
+    then freshness, then quality. Bearish patterns contribute risk warnings only (never shorts).
+    Informational only — zero effect on 100-point production scoring.
+    """
+    active_primaries = [
+        d for d in detections
+        if d.is_primary_in_cluster and d.state in ACTIVE_PATTERN_STATES
+    ]
+    directional = [
+        d for d in active_primaries
+        if d.pattern_family != "candlestick" and d.direction in {"BULLISH", "BEARISH"}
+    ]
+    neutral_active = [
+        d for d in active_primaries
+        if d.pattern_family != "candlestick" and d.direction == "NEUTRAL"
+    ]
+    candlestick_ctx = [d for d in active_primaries if d.pattern_family == "candlestick"]
+
+    def _weight(d: PatternDetectionResult) -> float:
+        tf_rank = TIMEFRAME_PRIORITY.get(d.timeframe.upper(), 1)
+        state_mult = 2.0 if d.state == "CONFIRMED" else 1.0
+        # Freshness bonus: newly confirmed or recent formations score higher than older ones
+        age_penalty = 0.0
+        if d.end_idx >= 0 and d.detected_idx >= d.end_idx:
+            age_penalty = min(0.35, 0.02 * (d.detected_idx - d.end_idx))
+        fresh_mult = max(0.50, 1.0 - age_penalty)
+        qual_mult = max(0.25, float(d.quality_score or 0.5))
+        return round((tf_rank ** 2) * state_mult * fresh_mult * qual_mult, 3)
+
+    scored = sorted(
+        [(d, _weight(d)) for d in directional],
+        key=lambda pair: (-pair[1], -TIMEFRAME_PRIORITY.get(pair[0].timeframe, 0), pair[0].pattern_id),
+    )
+    bulls = [(d, w) for d, w in scored if d.direction == "BULLISH"]
+    bears = [(d, w) for d, w in scored if d.direction == "BEARISH"]
+    bull_wt = round(sum(w for _, w in bulls), 3)
+    bear_wt = round(sum(w for _, w in bears), 3)
+    tot_wt = bull_wt + bear_wt
+
+    resolved_conflicts: list[dict[str, Any]] = []
+    if not scored:
+        bias = "NEUTRAL"
+        headline = (
+            f"No active directional patterns ({len(neutral_active)} neutral structure(s), "
+            f"{len(candlestick_ctx)} context-only candlestick(s))."
+        )
+    elif bulls and not bears:
+        bias = "BULLISH"
+        top_b = bulls[0][0]
+        headline = f"Bullish alignment led by [{top_b.timeframe}] {top_b.pattern_name} ({top_b.state})."
+    elif bears and not bulls:
+        bias = "BEARISH"
+        top_r = bears[0][0]
+        headline = f"Bearish risk warning led by [{top_r.timeframe}] {top_r.pattern_name} ({top_r.state}; long-only caution, never short)."
+    else:
+        # Both bullish and bearish active primaries present — resolve deterministically!
+        top_b, wb = bulls[0]
+        top_r, wr = bears[0]
+        dom_ratio = max(bull_wt, bear_wt) / max(tot_wt, 1e-6)
+        same_top_tf_and_state = (top_b.timeframe == top_r.timeframe) and (top_b.state == top_r.state)
+        if same_top_tf_and_state or dom_ratio < 0.65:
+            bias = "MIXED"
+            headline = (
+                f"Mixed/conflicting read: [{top_b.timeframe}] {top_b.pattern_name} (BULLISH {top_b.state}) "
+                f"vs [{top_r.timeframe}] {top_r.pattern_name} (BEARISH RISK WARN {top_r.state})."
+            )
+            resolved_conflicts.append({
+                "winner": f"[{top_b.timeframe}] {top_b.pattern_name} ({top_b.state})" if wb >= wr else f"[{top_r.timeframe}] {top_r.pattern_name} ({top_r.state})",
+                "loser": f"[{top_r.timeframe}] {top_r.pattern_name} ({top_r.state})" if wb >= wr else f"[{top_b.timeframe}] {top_b.pattern_name} ({top_b.state})",
+                "status": "UNRESOLVED_MIXED",
+                "reason": (
+                    f"Comparable weight on {top_b.timeframe}/{top_r.timeframe} "
+                    f"(bull wt {bull_wt:.1f} vs bear risk wt {bear_wt:.1f}) — await resolution beyond key levels."
+                ),
+            })
+        elif bull_wt > bear_wt:
+            bias = "BULLISH"
+            headline = f"Net Bullish: [{top_b.timeframe}] {top_b.pattern_name} ({top_b.state}) outweighs lower-priority bearish warning."
+            for rd, rwt in bears[:3]:
+                why_parts: list[str] = []
+                if TIMEFRAME_PRIORITY.get(top_b.timeframe, 0) > TIMEFRAME_PRIORITY.get(rd.timeframe, 0):
+                    why_parts.append(f"higher timeframe ({top_b.timeframe} > {rd.timeframe})")
+                if top_b.state == "CONFIRMED" and rd.state != "CONFIRMED":
+                    why_parts.append("confirmed > forming")
+                if not why_parts:
+                    why_parts.append(f"higher aggregate weight ({bull_wt:.1f} vs {bear_wt:.1f})")
+                resolved_conflicts.append({
+                    "winner": f"[{top_b.timeframe}] {top_b.pattern_name} ({top_b.state}, BULLISH)",
+                    "loser": f"[{rd.timeframe}] {rd.pattern_name} ({rd.state}, BEARISH RISK WARN)",
+                    "status": "RESOLVED",
+                    "reason": "; ".join(why_parts),
+                })
+        else:
+            bias = "BEARISH"
+            headline = f"Net Bearish Risk Warning: [{top_r.timeframe}] {top_r.pattern_name} ({top_r.state}) outweighs lower-priority bullish setup (long-only caution)."
+            for bd, bwt in bulls[:3]:
+                why_parts = []
+                if TIMEFRAME_PRIORITY.get(top_r.timeframe, 0) > TIMEFRAME_PRIORITY.get(bd.timeframe, 0):
+                    why_parts.append(f"higher timeframe ({top_r.timeframe} > {bd.timeframe})")
+                if top_r.state == "CONFIRMED" and bd.state != "CONFIRMED":
+                    why_parts.append("confirmed > forming")
+                if not why_parts:
+                    why_parts.append(f"higher aggregate weight ({bear_wt:.1f} vs {bull_wt:.1f})")
+                resolved_conflicts.append({
+                    "winner": f"[{top_r.timeframe}] {top_r.pattern_name} ({top_r.state}, BEARISH RISK WARN)",
+                    "loser": f"[{bd.timeframe}] {bd.pattern_name} ({bd.state}, BULLISH)",
+                    "status": "RESOLVED",
+                    "reason": "; ".join(why_parts),
+                })
+
+    # Key Levels (up to 3): nearest confirmed/forming trigger above, nearest invalidation below, nearest risk-clear/support level
+    key_levels: list[dict[str, Any]] = []
+    ref_px = latest_close
+    if ref_px is not None and ref_px > 0:
+        trgs_above = [
+            (d.trigger_level, d)
+            for d in active_primaries
+            if d.pattern_family != "candlestick" and d.trigger_level is not None and d.trigger_level >= ref_px * 0.995
+        ]
+        if trgs_above:
+            trgs_above.sort(key=lambda x: (x[0] - ref_px, 0 if x[1].state == "CONFIRMED" else 1))
+            lvl, src = trgs_above[0]
+            key_levels.append({
+                "kind": "TRIGGER_ABOVE",
+                "label": f"Trigger ({src.timeframe} {src.pattern_name})",
+                "price": round(float(lvl), 2),
+                "distance_pct": round((lvl / ref_px - 1.0) * 100.0, 2),
+            })
+        else:
+            # If price already broke above all triggers, show nearest confirmed breakout support below
+            conf_trgs_below = [
+                (d.trigger_level, d)
+                for d, _ in bulls
+                if d.state == "CONFIRMED" and d.trigger_level is not None and d.trigger_level < ref_px
+            ]
+            if conf_trgs_below:
+                conf_trgs_below.sort(key=lambda x: ref_px - x[0])
+                lvl, src = conf_trgs_below[0]
+                key_levels.append({
+                    "kind": "BREAKOUT_SUPPORT",
+                    "label": f"Confirmed Trigger Held ({src.timeframe} {src.pattern_name})",
+                    "price": round(float(lvl), 2),
+                    "distance_pct": round((lvl / ref_px - 1.0) * 100.0, 2),
+                })
+
+        invs_below = [
+            (d.invalidation_level, d)
+            for d in active_primaries
+            if d.pattern_family != "candlestick"
+            and d.direction in {"BULLISH", "NEUTRAL"}
+            and d.invalidation_level is not None
+            and d.invalidation_level <= ref_px
+        ]
+        if invs_below:
+            invs_below.sort(key=lambda x: ref_px - x[0])
+            lvl, src = invs_below[0]
+            key_levels.append({
+                "kind": "INVALIDATION_BELOW",
+                "label": f"Invalidation ({src.timeframe} {src.pattern_name})",
+                "price": round(float(lvl), 2),
+                "distance_pct": round((lvl / ref_px - 1.0) * 100.0, 2),
+            })
+
+        bear_invs_above = [
+            (d.invalidation_level, d)
+            for d, _ in bears
+            if d.invalidation_level is not None and d.invalidation_level >= ref_px
+        ]
+        if bear_invs_above and len(key_levels) < 3:
+            bear_invs_above.sort(key=lambda x: x[0] - ref_px)
+            lvl, src = bear_invs_above[0]
+            key_levels.append({
+                "kind": "BEAR_RISK_INVALIDATION",
+                "label": f"Clears Bearish Warn ({src.timeframe} {src.pattern_name})",
+                "price": round(float(lvl), 2),
+                "distance_pct": round((lvl / ref_px - 1.0) * 100.0, 2),
+            })
+        elif bears and len(key_levels) < 3:
+            bear_trgs = [
+                (d.trigger_level, d)
+                for d, _ in bears
+                if d.trigger_level is not None and d.trigger_level <= ref_px
+            ]
+            if bear_trgs:
+                bear_trgs.sort(key=lambda x: ref_px - x[0])
+                lvl, src = bear_trgs[0]
+                key_levels.append({
+                    "kind": "BEAR_BREAKDOWN_TRIGGER",
+                    "label": f"Bearish Risk Level ({src.timeframe} {src.pattern_name})",
+                    "price": round(float(lvl), 2),
+                    "distance_pct": round((lvl / ref_px - 1.0) * 100.0, 2),
+                })
+
+    # What flips it
+    if bias == "BULLISH" and bulls:
+        top_b = bulls[0][0]
+        inv_b = top_b.invalidation_level
+        if inv_b is not None:
+            what_flips = f"{top_b.timeframe} close below ₹{inv_b:.2f} invalidates {top_b.pattern_name} and flips Net Read away from BULLISH."
+        else:
+            what_flips = f"Loss of {top_b.timeframe} {top_b.pattern_name} structure flips Net Read to NEUTRAL."
+    elif bias == "BEARISH" and bears:
+        top_r = bears[0][0]
+        inv_r = top_r.invalidation_level
+        if inv_r is not None:
+            what_flips = f"{top_r.timeframe} close above ₹{inv_r:.2f} invalidates {top_r.pattern_name} bearish risk warning."
+        else:
+            what_flips = f"Reclaiming higher-TF structure clears {top_r.timeframe} bearish risk warning."
+    elif bias == "MIXED" and bulls and bears:
+        top_b, top_r = bulls[0][0], bears[0][0]
+        b_inv = f"₹{top_b.invalidation_level:.2f}" if top_b.invalidation_level else "bullish invalidation"
+        r_inv = f"₹{top_r.invalidation_level:.2f}" if top_r.invalidation_level else "bearish invalidation"
+        what_flips = f"Close above {r_inv} resolves conflict BULLISH; close below {b_inv} resolves conflict BEARISH (risk warn)."
+    else:
+        if neutral_active and neutral_active[0].trigger_level and neutral_active[0].invalidation_level:
+            na = neutral_active[0]
+            what_flips = f"Close above ₹{na.trigger_level:.2f} breaks {na.timeframe} {na.pattern_name} BULLISH; close below ₹{na.invalidation_level:.2f} triggers BEARISH risk warning."
+        else:
+            what_flips = "No active directional structure — await a confirmed breakout or base formation."
+
+    return {
+        "symbol": symbol.upper(),
+        "bias": bias,
+        "headline": headline,
+        "latest_close": round(float(latest_close), 2) if latest_close is not None else None,
+        "bullish_weight": bull_wt,
+        "bearish_risk_weight": bear_wt,
+        "active_primary_count": len(active_primaries),
+        "active_directional_count": len(directional),
+        "active_neutral_count": len(neutral_active),
+        "active_candlestick_context_count": len(candlestick_ctx),
+        "key_levels": key_levels[:3],
+        "what_flips_it": what_flips,
+        "resolved_conflicts": resolved_conflicts,
+        "policy_note": "Informational only — zero effect on 100-point score; bearish items are long-only risk warnings.",
+    }
 
 
 _CAT_CACHE: dict[int, dict[str, Any]] | None = None
@@ -1955,6 +2351,12 @@ def analyze_stock_multi_timeframe_patterns(
         alignment = "NEUTRAL_NO_ACTIVE_SETUP"
         next_tf = "1D (Await structural base or breakout)"
 
+    net_read = compute_stock_net_read(
+        symbol=symbol,
+        detections=all_detections,
+        latest_close=latest_daily_close,
+    )
+
     return {
         "symbol": symbol,
         "as_of_date": cutoff,
@@ -1962,6 +2364,7 @@ def analyze_stock_multi_timeframe_patterns(
         "coverage_status": coverage,
         "timeframe_status": timeframe_status,
         "intraday_freshness": intraday_freshness,
+        "net_read": net_read,
         "timeframe_alignment": alignment,
         "next_timeframe_to_inspect": next_tf,
         "policy_enforced": {

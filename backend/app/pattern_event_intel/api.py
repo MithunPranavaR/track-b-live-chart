@@ -25,7 +25,12 @@ from app.pattern_event_intel.learning_engine import (
     run_full_universe_pattern_event_pipeline,
 )
 from app.pattern_event_intel.pattern_config import ACTIVE_PATTERN_STATES
-from app.pattern_event_intel.pattern_engine import Bar, analyze_stock_multi_timeframe_patterns
+from app.pattern_event_intel.pattern_engine import (
+    Bar,
+    PatternDetectionResult,
+    analyze_stock_multi_timeframe_patterns,
+    compute_stock_net_read,
+)
 from app.pattern_event_intel.models import (
     ChartPatternDetection,
     ChartPatternOutcome,
@@ -362,6 +367,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
 
     by_tf: dict[str, list[dict[str, Any]]] = {"1W": [], "1D": [], "1H": [], "15M": []}
     live_intraday_freshness: dict[str, Any] | None = None
+    live_net_read: dict[str, Any] | None = None
     if det_rows:
         pids = {d.pattern_id for d in det_rows}
         hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
@@ -434,6 +440,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
             as_of_date=scan.trade_date,
         )
         live_intraday_freshness = live_rep.get("intraday_freshness")
+        live_net_read = live_rep.get("net_read")
         live_dets = live_rep["detections"]
         pids = {d.pattern_id for d in live_dets}
         hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
@@ -488,8 +495,13 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         it for tf_items in by_tf.values() for it in tf_items
         if it.get("is_primary_in_cluster", True) and it.get("state") not in ACTIVE_PATTERN_STATES
     ]
+    active_alias_pats = [
+        it for tf_items in by_tf.values() for it in tf_items
+        if not it.get("is_primary_in_cluster", True) and it.get("state") in ACTIVE_PATTERN_STATES
+    ]
     total_pats_detected = len(active_primary_pats)
     total_historical_pats = len(inactive_primary_pats)
+    total_aliases_hidden = len(active_alias_pats)
     detected_sids: set[int] = set()
     detected_by_sid: dict[int, list[str]] = {}
     for tf_k, tf_items in by_tf.items():
@@ -934,6 +946,47 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         else {}
     ) or live_intraday_freshness or scan_sh.get("pattern_intraday_freshness") or {}
 
+    net_read = (
+        _parse_json(getattr(sig_row, "net_read_json", None), {})
+        if sig_row is not None
+        else {}
+    ) or live_net_read
+    if not net_read:
+        # Compute deterministic fallback Net Read from serialized detections so all 501 stocks always have one
+        latest_c = daily_series[-1]["close"] if daily_series else (sr.last_close if sr else None)
+        synth_dets = [
+            PatternDetectionResult(
+                pattern_id=it["pattern_id"],
+                source_pattern_ids=it.get("source_pattern_ids") or [],
+                pattern_name=it["pattern_name"],
+                pattern_family=it["pattern_family"],
+                timeframe=it["timeframe"],
+                state=it["state"],
+                direction=it["direction"],
+                policy_role=it.get("policy_role", ""),
+                trade_eligibility_impact=it.get("trade_eligibility_impact", ""),
+                evidence_grade=it.get("evidence_grade", "C"),
+                quality_score=float(it.get("quality_score") or 0.5),
+                formation_started_at=it.get("formation_started_at") or "",
+                formation_ended_at=it.get("formation_ended_at") or "",
+                detected_at=it.get("detected_at") or "",
+                confirmed_at=it.get("confirmed_at"),
+                trigger_level=it.get("trigger_level"),
+                invalidation_level=it.get("invalidation_level"),
+                measured_target=it.get("measured_target"),
+                volume_ratio=it.get("volume_ratio"),
+                pivots=it.get("pivots") or [],
+                overlay=it.get("overlay") or {},
+                tolerances=it.get("tolerances") or {},
+                explanation=it.get("explanation") or "",
+                is_primary_in_cluster=bool(it.get("is_primary_in_cluster", True)),
+                aliases=it.get("aliases") or [],
+            )
+            for tf_items in by_tf.values()
+            for it in tf_items
+        ]
+        net_read = compute_stock_net_read(symbol=sym_u, detections=synth_dets, latest_close=latest_c)
+
     return {
         "symbol": sym_u,
         "company_name": sr.company_name if sr else (inst.company_name if inst else sym_u),
@@ -942,6 +995,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "sector_benchmark_id": bench_id,
         "intel_version": PATTERN_EVENT_INTEL_VERSION,
         "intraday_freshness": intraday_freshness,
+        "net_read": net_read,
         "policy_enforced": {
             "atr_method": "DISABLED_BY_POLICY",
             "pullback_method": "DISABLED_BY_POLICY",
@@ -955,6 +1009,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "patterns_by_timeframe": by_tf,
         "total_patterns_detected": total_pats_detected,
         "total_historical_patterns": total_historical_pats,
+        "total_aliases_hidden": total_aliases_hidden,
         "pattern_catalogue_72": pattern_catalogue_72_summary,
         "daily_chart_series": daily_series,
         "event_flags_on_chart": event_flags_on_chart,
@@ -1286,7 +1341,7 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p0v1"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p1v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1555,7 +1610,7 @@ def get_stock_patterns(symbol: str, request: Request, scan_id: str | None = Quer
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p0v1"},
+        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p1v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )

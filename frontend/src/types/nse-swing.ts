@@ -727,7 +727,7 @@ export interface ChartPatternDetectionItem {
   overlap_cluster_id: string | null;
   is_primary_in_cluster: boolean;
   aliases: string[];
-  pivots: Array<{ time: string; price: number; kind: 'HIGH' | 'LOW' | string; confirmed_time?: string }>;
+  pivots: Array<{ time: string; price: number; kind: 'HIGH' | 'LOW' | string; label?: string; confirmed_time?: string }>;
   overlay: Record<string, any>;
   tolerances: Record<string, any>;
   explanation: string;
@@ -1001,6 +1001,33 @@ export interface StockMultiRangeChartResponse {
   }>;
 }
 
+export interface StockPatternNetRead {
+  symbol: string;
+  bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL' | 'MIXED' | string;
+  headline: string;
+  latest_close: number | null;
+  bullish_weight: number;
+  bearish_risk_weight: number;
+  active_primary_count: number;
+  active_directional_count: number;
+  active_neutral_count: number;
+  active_candlestick_context_count: number;
+  key_levels: Array<{
+    kind: string;
+    label: string;
+    price: number;
+    distance_pct: number;
+  }>;
+  what_flips_it: string;
+  resolved_conflicts: Array<{
+    winner: string;
+    loser: string;
+    status: string;
+    reason: string;
+  }>;
+  policy_note: string;
+}
+
 export interface StockPatternEventIntelResponse {
   symbol: string;
   company_name: string;
@@ -1016,10 +1043,12 @@ export interface StockPatternEventIntelResponse {
     is_stale?: boolean;
     warning?: string | null;
   } | null;
+  net_read?: StockPatternNetRead | null;
   policy_enforced: Record<string, string>;
   patterns_by_timeframe: Record<string, ChartPatternDetectionItem[]>;
   total_patterns_detected: number;
   total_historical_patterns?: number;
+  total_aliases_hidden?: number;
   pattern_catalogue_72?: PatternCatalogue72Entry[];
   daily_chart_series: Array<{ date: string; open: number; high: number; low: number; close: number; volume: number }>;
   event_flags_on_chart: Array<{

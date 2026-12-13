@@ -255,7 +255,7 @@ export const getNseSwingScanLedger = (
 };
 
 export const STOCK_DETAIL_SCHEMA_VERSION = '2wv2';
-export const STOCK_INTEL_SCHEMA_VERSION = 'p0v1';
+export const STOCK_INTEL_SCHEMA_VERSION = 'p1v1';
 
 export const getNseSwingStockDetail = (runId: string, symbol: string) =>
   apiFetch<NseSwingStockDetailResponse>(

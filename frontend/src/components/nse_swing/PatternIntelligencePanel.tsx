@@ -186,6 +186,18 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     return cnt;
   }, [byTf, showAliases]);
 
+  const aliasCount = useMemo(() => {
+    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
+    let cnt = 0;
+    for (const tf of tfs) {
+      for (const d of byTf[tf] || []) {
+        if (!showInactive && !ACTIVE_STATES.has(d.state)) continue;
+        if (!d.is_primary_in_cluster) cnt += 1;
+      }
+    }
+    return cnt;
+  }, [byTf, showInactive]);
+
   const allPrimaryOrAlias = useMemo(() => {
     const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
     const items: ChartPatternDetectionItem[] = [];
@@ -365,7 +377,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
 
     const mappedPivots = (selectedOverlay?.pivots || [])
       .map((p) => ({ ...p, barIdx: resolveBarIdx(p.time) }))
-      .filter((p): p is { time: string; price: number; kind: string; barIdx: number } => p.barIdx != null);
+      .filter((p): p is { time: string; price: number; kind: string; label?: string; barIdx: number } => p.barIdx != null);
 
     const pivotPoints = mappedPivots
       .map((p) => `${getX(p.barIdx).toFixed(1)},${getY(p.price).toFixed(1)}`)
@@ -454,7 +466,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           const cy = getY(p.price);
           const isHarmonic = selectedOverlay?.pattern_family === 'harmonic';
           const hLabels = ['X', 'A', 'B', 'C', 'D'];
-          const vLabel = isHarmonic && idx < hLabels.length ? hLabels[idx] : `${p.kind === 'HIGH' ? 'H' : 'L'}${idx + 1}`;
+          const vLabel = p.label || (isHarmonic && idx < hLabels.length ? hLabels[idx] : `${p.kind === 'HIGH' ? 'H' : 'L'}${idx + 1}`);
           return (
             <g key={`${p.time}-${idx}`}>
               <title>{`${vLabel}: ₹${p.price.toFixed(2)} on ${p.time.slice(0, 10)}`}</title>
@@ -521,8 +533,77 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
   const catalogue72: PatternCatalogue72Entry[] = intel.pattern_catalogue_72 || [];
   const activeCatCount = catalogue72.filter((c) => c.status_on_stock === 'DETECTED').length;
 
+  const netRead = intel.net_read;
+  const netBiasClass = (b: string) => {
+    if (b === 'BULLISH') return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45';
+    if (b === 'BEARISH') return 'bg-rose-500/20 text-rose-300 border-rose-500/45';
+    if (b === 'MIXED') return 'bg-amber-500/20 text-amber-200 border-amber-500/45';
+    return 'bg-slate-800 text-slate-300 border-slate-700';
+  };
+
   return (
     <div className="space-y-4">
+      {/* P1 Per-Stock Net Read Strip (Active Primaries Only — Informational, Zero Score Impact) */}
+      {netRead && (
+        <div
+          className="p-3.5 rounded-lg bg-[#0b111e] border border-sky-500/35 space-y-2.5"
+          data-testid="pattern-net-read-strip"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center font-mono" style={{ gap: '8px' }}>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">NET READ</span>
+              <span className={`px-2 py-0.5 rounded border text-[11px] font-bold ${netBiasClass(netRead.bias)}`}>
+                {netRead.bias === 'BEARISH' ? 'BEARISH · RISK WARN' : netRead.bias}
+              </span>
+              <span className="text-xs text-slate-100 font-sans font-medium">{netRead.headline}</span>
+            </div>
+            <span className="text-[10px] font-mono text-slate-500">
+              {netRead.active_primary_count} active primary · Bull wt {netRead.bullish_weight.toFixed(1)} · Bear risk wt {netRead.bearish_risk_weight.toFixed(1)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 font-mono text-[10px]">
+            <div className="p-2 rounded bg-[#070b12] border border-slate-800 space-y-1">
+              <span className="text-[9px] uppercase text-slate-500 block">KEY LEVELS (UP TO 3)</span>
+              {netRead.key_levels.length > 0 ? (
+                netRead.key_levels.map((kl, idx) => (
+                  <div key={`${kl.kind}-${idx}`} className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400 truncate" title={kl.label}>{kl.label}</span>
+                    <span className={kl.kind.includes('INVALIDATION') || kl.kind.includes('BEAR_BREAKDOWN') ? 'text-rose-300 font-bold' : 'text-sky-300 font-bold'}>
+                      {fmtInr(kl.price)} ({kl.distance_pct >= 0 ? '+' : ''}{kl.distance_pct.toFixed(1)}%)
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <span className="text-slate-500">No active trigger/invalidation levels</span>
+              )}
+            </div>
+
+            <div className="p-2 rounded bg-[#070b12] border border-slate-800 space-y-1">
+              <span className="text-[9px] uppercase text-slate-500 block">WHAT FLIPS IT</span>
+              <div className="text-slate-200 font-sans text-[11px] leading-snug">{netRead.what_flips_it}</div>
+            </div>
+
+            <div className="p-2 rounded bg-[#070b12] border border-slate-800 space-y-1">
+              <span className="text-[9px] uppercase text-slate-500 block">
+                CONFLICTS ({netRead.resolved_conflicts.length})
+              </span>
+              {netRead.resolved_conflicts.length > 0 ? (
+                netRead.resolved_conflicts.slice(0, 2).map((cf, idx) => (
+                  <div key={idx} className="text-[10px] leading-snug text-amber-200/90">
+                    <strong>{cf.winner}</strong> vs {cf.loser} — <span className="text-slate-400">{cf.reason}</span>
+                  </div>
+                ))
+              ) : (
+                <span className="text-emerald-300/90">No directional conflicts among active primaries.</span>
+              )}
+            </div>
+          </div>
+
+          <div className="text-[9px] font-mono text-slate-500">{netRead.policy_note}</div>
+        </div>
+      )}
+
       {/* Policy & Timeframe Guidance Header */}
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -712,7 +793,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                 onChange={(e) => setShowAliases(e.target.checked)}
                 className="rounded bg-slate-900 border-slate-700"
               />
-              <span>Show clustered overlap aliases</span>
+              <span>Show clustered overlap aliases ({aliasCount})</span>
             </label>
           </div>
         </div>
