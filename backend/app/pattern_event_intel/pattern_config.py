@@ -160,6 +160,26 @@ INSIDE_OUTSIDE_MIN_RANGE_PCT: dict[str, float] = {
     "1M": 0.050,
 }
 
+# Height-relative pivot symmetry cap for Double/Triple Bottoms & Tops (prevents 3% mismatch on 0.7% 15M height)
+SYMMETRY_MAX_TO_HEIGHT: float = 0.20
+HS_SHOULDER_MAX_TO_HEIGHT: float = 0.25
+HS_HEAD_MIN_TO_HEIGHT: float = 0.22
+
+# Flagpole minimum impulse return (%) by timeframe & max consolidation width as fraction of pole
+FLAG_POLE_MIN_PCT: dict[str, float] = {
+    "15M": 0.024,
+    "1H": 0.048,
+    "1D": 0.100,
+    "1W": 0.180,
+    "1M": 0.250,
+}
+FLAG_MAX_CONS_TO_POLE: float = 0.45
+FLAG_MAX_RETRACE: float = 0.38
+
+# Parallel channels require >= 5 total touches across upper + lower rails (cannot trivially fit 2+2 random points)
+CHANNEL_MIN_TOTAL_TOUCHES: int = 5
+CHANNEL_MAX_RESIDUAL_TO_HEIGHT: float = 0.15
+
 HARMONIC_FIB_TOL: float = 0.03
 
 # P3 false-positive benchmark guardrails

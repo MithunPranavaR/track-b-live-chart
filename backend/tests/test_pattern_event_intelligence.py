@@ -122,8 +122,10 @@ def test_confirmed_pivots_zero_repaint_and_causal_confirmation():
 
 def test_double_bottom_w_positive_and_asymmetric_near_miss_rejected():
     seq = [
-        120, 119, 118, 117, 116, 115, 114, 113, 112, 111, 110, 108, 105, 102, 100, 102, 105, 108, 111, 114,
-        112, 109, 106, 103, 101, 103, 106, 109, 112, 115, 117, 118,
+        125, 123, 121, 119, 117, 115, 113, 111, 109, 107, 105, 103, 100,
+        102, 104, 106, 108, 110, 112, 113, 114,
+        112, 110, 108, 106, 104, 102, 101.2, 100.8,
+        103, 106, 109, 112, 115, 117, 118,
     ]
     res = analyze_stock_multi_timeframe_patterns(symbol="SYN_W", daily_bars=_mk_bars(seq))
     db = [d for d in res["detections"] if d.timeframe == "1D" and d.pattern_id == "double_bottom_w"]
@@ -140,8 +142,10 @@ def test_double_bottom_w_positive_and_asymmetric_near_miss_rejected():
 
 def test_bearish_pattern_is_risk_warning_only_never_short():
     seq = [
-        100, 101, 102, 103, 104, 105, 106, 107, 108, 110, 112, 115, 118, 120, 117, 114, 110, 106,
-        109, 113, 116, 119.5, 116, 112, 108, 105, 103, 101, 100.5, 100,
+        98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120,
+        118, 116, 114, 112, 110, 108, 107, 106,
+        108, 110, 112, 114, 116, 118, 119.2, 119.5,
+        116, 112, 108, 105, 103, 101, 100.5, 100,
     ]
     res = analyze_stock_multi_timeframe_patterns(symbol="SYN_M", daily_bars=_mk_bars(seq))
     bear_dets = [d for d in res["detections"] if d.timeframe == "1D" and d.direction == "BEARISH" and d.pattern_family != "candlestick"]
@@ -187,8 +191,15 @@ def test_previously_untriggered_six_pattern_ids_all_have_working_detectors_and_n
     r_it = analyze_stock_multi_timeframe_patterns(symbol="SYN_IT", daily_bars=island_top)
     assert any(15 in d.source_pattern_ids for d in r_it["detections"]), "ID 15 Island Top Reversal detector failed!"
 
-    # 3. ID 25: Bearish Rectangle (horizontal box 100..104 after prior downtrend, then breakdown below 100)
-    rect_seq = [125, 122, 119, 116, 113, 110, 108, 106, 104, 102, 101, 103.5, 101, 103.8, 100.8, 103.6, 100.9, 103.7, 101.0, 103.5, 100.8, 103.4, 100.9, 103.2, 101.0, 102.5, 101.2, 100.8, 99.5, 97.5, 96.8]
+    # 3. ID 25: Bearish Rectangle (horizontal box 100..107 [7% >= 4% 1D min height, 20 bars >= 15D min dur] after prior downtrend, then breakdown below 100)
+    rect_seq = [
+        130, 126, 122, 118, 114, 110, 106, 103, 100.2,
+        102.5, 105.0, 107.0, 105.0, 102.5, 100.3,
+        102.5, 105.0, 107.1, 105.0, 102.4, 100.1,
+        102.6, 105.2, 106.9, 104.8, 102.3, 100.4,
+        102.8, 105.3, 107.0, 104.5, 102.0, 100.2,
+        98.2, 96.5, 95.8,
+    ]
     r_br = analyze_stock_multi_timeframe_patterns(symbol="SYN_BR", daily_bars=_mk_bars(rect_seq, spread_pct=0.002))
     assert any(25 in d.source_pattern_ids for d in r_br["detections"]), "ID 25 Bearish Rectangle detector failed!"
 

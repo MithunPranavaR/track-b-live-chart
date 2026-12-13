@@ -988,6 +988,8 @@ export interface PatternCatalogue72Entry {
   direction_bias: string;
   recommended_timeframes: string;
   role_in_5_session_system: string;
+  implementation_status?: 'IMPLEMENTED_AND_VALIDATED' | 'IMPLEMENTED_UNVALIDATED' | 'PARTIALLY_IMPLEMENTED' | 'NOT_IMPLEMENTED' | 'CONTEXT_ONLY';
+  validation_gate?: 'ELIGIBLE_FOR_VALIDATION' | 'NO_EDGE' | 'INSUFFICIENT_DATA';
   status_on_stock: 'DETECTED' | 'NOT_PRESENT';
   detected_on: string[];
 }

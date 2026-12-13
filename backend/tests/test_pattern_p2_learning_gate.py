@@ -128,13 +128,13 @@ def test_p2_outcome_evaluator_includes_failed_post_confirmation_trades_no_surviv
     """Confirming a Double Bottom that immediately fails 2 bars later MUST STILL be logged as a STOP loss!"""
     from app.pattern_event_intel.pattern_engine import evaluate_historical_pattern_outcomes
 
-    # Build 45 warm-up bars + Double Bottom (W) confirming at idx=46 (neckline ~114), then crashing below 100!
-    seq = [120.0] * 29 + [
-        118, 115, 112, 108, 104, 100,  # drop to L1=100 (idx 34)
-        103, 107, 111, 114,            # rally to neckline=114 (idx 38)
-        111, 107, 103, 101,            # retest L2=101 (idx 42, confirmed at idx 44)
-        104, 108, 112, 116,            # idx 46 confirms strictly above neckline 114.57!
-        115, 96, 95, 94, 93, 92, 91, 90, 90, 90, 90, 90,  # immediate crash -> STOP loss!
+    # Build 45 warm-up bars + Double Bottom (W) spanning 16 bars (>= 15D P3 min_dur), confirming above neckline ~114, then crashing below 100!
+    seq = [122.0] * 26 + [
+        120, 117, 114, 110, 106, 103, 100,                 # drop to L1=100 (idx 32)
+        102, 104, 106, 108, 110, 112, 113, 114,            # rally to neckline=114 (idx 40)
+        112, 110, 108, 106, 104, 102, 101.5, 100.8,        # retest L2=100.8 (idx 48, span=16 >= 15, confirmed at idx 50)
+        103, 106, 109, 112, 116,                           # idx 53 confirms strictly above neckline 114.57!
+        115, 96, 95, 94, 93, 92, 91, 90, 90, 90, 90, 90,   # immediate crash -> STOP loss!
     ]
     bars = []
     cur = date(2025, 1, 2)
@@ -153,8 +153,8 @@ def test_p2_outcome_evaluator_includes_failed_post_confirmation_trades_no_surviv
     )
     w_outs = [o for o in outs if o["pattern_id"] == "double_bottom_w"]
     assert w_outs, "Double Bottom that failed post-confirmation was dropped (survivorship bias)!"
-    assert w_outs[0]["confirmed_date"] == date.fromisoformat(bars[46].time)
-    assert w_outs[0]["entry_date"] == date.fromisoformat(bars[47].time)
+    assert w_outs[0]["confirmed_date"] == date.fromisoformat(bars[53].time)
+    assert w_outs[0]["entry_date"] == date.fromisoformat(bars[54].time)
     assert w_outs[0]["exit_reason"] == "STOP"
     assert w_outs[0]["trade_return_pct"] < 0
 

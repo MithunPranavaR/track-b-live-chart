@@ -23,32 +23,40 @@ from app.pattern_event_intel import PATTERN_EVENT_INTEL_VERSION
 from app.pattern_event_intel.catalogues import load_pattern_catalogue_72
 from app.pattern_event_intel.pattern_config import (
     ACTIVE_PATTERN_STATES,
+    CHANNEL_MAX_RESIDUAL_TO_HEIGHT,
+    CHANNEL_MIN_TOTAL_TOUCHES,
     CONFIRM_CLOSE_EPS,
     FAMILY_SPECIFICITY_RANK,
+    FLAG_MAX_CONS_TO_POLE,
+    FLAG_MAX_RETRACE,
+    FLAG_POLE_MIN_PCT,
+    FLAT_DRIFT_TO_HEIGHT_MAX,
     GENERIC_STRUCTURE_IDS,
+    HARMONIC_FIB_TOL,
+    HS_HEAD_MIN_TO_HEIGHT,
+    HS_SHOULDER_MAX_TO_HEIGHT,
+    INSIDE_OUTSIDE_MIN_RANGE_PCT,
     INVALIDATION_CLOSE_EPS,
+    MIN_BARS_REQUIRED,
+    MIN_BOUNDARY_TOUCHES,
+    MIN_DURATION_BARS,
+    MIN_PATTERN_HEIGHT_PCT,
     PIVOT_CLUSTER_OVERLAP_MIN,
+    PRIOR_TREND_LOOKBACK_MULT,
+    PRIOR_TREND_MIN_HEIGHT_MULT,
+    SLOPED_DRIFT_TO_HEIGHT_MIN,
+    SYMMETRY_MAX_TO_HEIGHT,
     TERMINAL_PATTERN_STATES,
     TICK_SIZE_INR,
     TIMEFRAME_PRIORITY,
     TIME_STOP_SESSIONS,
+    ZIGZAG_MIN_SWING_PCT,
     get_lifecycle_limits,
 )
 
-# Fixed percentage zigzag thresholds by timeframe (NO ATR!)
-TF_PIVOT_PCT: dict[str, float] = {
-    "1W": 0.045,
-    "1D": 0.028,
-    "1H": 0.014,
-    "15M": 0.007,
-}
-
-TF_MIN_BARS: dict[str, int] = {
-    "1W": 16,
-    "1D": 30,
-    "1H": 25,
-    "15M": 25,
-}
+# Fixed percentage zigzag thresholds by timeframe (NO ATR!) — sourced from pattern_config.py
+TF_PIVOT_PCT: dict[str, float] = dict(ZIGZAG_MIN_SWING_PCT)
+TF_MIN_BARS: dict[str, int] = dict(MIN_BARS_REQUIRED)
 
 
 @dataclass(frozen=True)
@@ -781,19 +789,71 @@ def reevaluate_persisted_detection(
     )
 
 
+def _has_prior_opposite_trend(
+    bars: list[Bar],
+    start_idx: int,
+    duration: int,
+    pattern_height: float,
+    expect_prior_dir: str,
+) -> tuple[bool, float]:
+    """Verify a reversal formation was preceded by an opposite trend >= 1.0x pattern height within 2x duration."""
+    if pattern_height <= TICK_SIZE_INR or start_idx < 3:
+        return False, 0.0
+    lb = max(0, start_idx - max(int(round(duration * PRIOR_TREND_LOOKBACK_MULT)), 10))
+    prior_seg = bars[lb : start_idx + 1]
+    if len(prior_seg) < 4:
+        return False, 0.0
+    if expect_prior_dir == "DOWN":
+        # Bullish reversal needs prior downtrend into start_idx
+        max_rel_i = max(range(len(prior_seg) - 1), key=lambda i: prior_seg[i].high)
+        prior_hi = prior_seg[max_rel_i].high
+        start_lo = bars[start_idx].low
+        move = prior_hi - start_lo
+        ratio = move / pattern_height
+        fell_into_start = max_rel_i <= len(prior_seg) - 3 and bars[start_idx].close <= prior_hi - 0.65 * pattern_height
+        return (ratio >= PRIOR_TREND_MIN_HEIGHT_MULT and fell_into_start), round(ratio, 2)
+    # Bearish reversal needs prior uptrend into start_idx
+    min_rel_i = min(range(len(prior_seg) - 1), key=lambda i: prior_seg[i].low)
+    prior_lo = prior_seg[min_rel_i].low
+    start_hi = bars[start_idx].high
+    move = start_hi - prior_lo
+    ratio = move / pattern_height
+    rose_into_start = min_rel_i <= len(prior_seg) - 3 and bars[start_idx].close >= prior_lo + 0.65 * pattern_height
+    return (ratio >= PRIOR_TREND_MIN_HEIGHT_MULT and rose_into_start), round(ratio, 2)
+
+
+def _count_boundary_touches(pivs: list[Pivot], slope: float, intercept: float, height: float) -> tuple[int, float]:
+    """Count how many pivots sit within 18% of pattern height from the fitted boundary line & return max residual ratio."""
+    if not pivs or height <= TICK_SIZE_INR:
+        return 0, 1.0
+    tol = 0.18 * height
+    touches = 0
+    max_res = 0.0
+    for p in pivs:
+        line_px = slope * p.idx + intercept
+        res = abs(p.price - line_px)
+        max_res = max(max_res, res / height)
+        if res <= tol:
+            touches += 1
+    return touches, round(max_res, 3)
+
+
 def _detect_reversals_and_continuations(
     bars: list[Bar],
     pivots: list[Pivot],
     timeframe: str,
     cat_by_id: dict[int, dict[str, Any]],
 ) -> list[PatternDetectionResult]:
-    """Deterministic geometric detectors covering Reversal (1..16) & Continuation (17..32) families."""
+    """Deterministic geometric detectors covering Reversal (1..16) & Continuation (17..32) families (P3 ATR-free)."""
     out: list[PatternDetectionResult] = []
     n = len(bars)
     last_bar = bars[-1]
     last_idx = n - 1
     recent_floor = max(0, n - 75)
     rec_pivs = [p for p in pivots if p.idx >= recent_floor]
+    min_h_pct = MIN_PATTERN_HEIGHT_PCT.get(timeframe, 0.04)
+    min_dur = MIN_DURATION_BARS.get(timeframe, 15)
+    min_dur_3piv = max(8, int(round(min_dur * 0.55)))
 
     # --- 1. Double Bottom (W) [ID 1] & 9. Double Top (M) [ID 9] ---
     if len(rec_pivs) >= 3:
@@ -801,99 +861,147 @@ def _detect_reversals_and_continuations(
         found_dt = False
         for k in range(len(rec_pivs) - 3, max(-1, len(rec_pivs) - 6), -1):
             p1, p2, p3 = rec_pivs[k], rec_pivs[k + 1], rec_pivs[k + 2]
+            span = p3.idx - p1.idx
+            if span < min_dur or (p2.idx - p1.idx) < 3 or (p3.idx - p2.idx) < 3:
+                continue
             if not found_db and p1.kind == "LOW" and p2.kind == "HIGH" and p3.kind == "LOW":
-                if _pct_diff(p1.price, p3.price) <= 0.03 and (p2.price - min(p1.price, p3.price)) / max(p1.price, 1e-6) >= 0.04:
-                    neck = p2.price
-                    inv = min(p1.price, p3.price) * 0.995
-                    target = neck + (neck - min(p1.price, p3.price))
-                    q = 0.80 - _pct_diff(p1.price, p3.price) * 4.0
-                    out.append(_mk_det(
-                        sid=1, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
-                        quality_score=q, start_idx=p1.idx, end_idx=p3.idx, detected_idx=p3.confirmed_idx,
-                        confirmed_idx=None, trigger=neck, invalidation=inv, target=target, pivots=[p1, p2, p3],
-                        overlay={"type": "double_bottom", "neckline": round(neck, 2), "points": [{"time": p.time, "price": round(p.price, 2)} for p in (p1, p2, p3)]},
-                        tolerances={"bottom_symmetry_pct": round(_pct_diff(p1.price, p3.price) * 100, 2), "max_allowed_pct": 3.0},
-                        explanation=f"Double Bottom (W) across {p1.time}..{p3.time} with lows ₹{p1.price:.1f}/₹{p3.price:.1f} and neckline ₹{neck:.1f}.",
-                    ))
-                    found_db = True
+                lo_base = min(p1.price, p3.price)
+                height = p2.price - lo_base
+                h_pct = height / max(lo_base, TICK_SIZE_INR)
+                sym_ok = _pct_diff(p1.price, p3.price) <= 0.03 and abs(p1.price - p3.price) <= SYMMETRY_MAX_TO_HEIGHT * height
+                mid_contained = min(b.close for b in bars[p1.idx : p3.idx + 1]) >= lo_base * 0.99
+                if sym_ok and h_pct >= min_h_pct and mid_contained:
+                    ok_pt, pt_ratio = _has_prior_opposite_trend(bars, p1.idx, span, height, "DOWN")
+                    if ok_pt:
+                        neck = p2.price
+                        inv = lo_base * 0.995
+                        target = neck + height
+                        q = 0.80 - _pct_diff(p1.price, p3.price) * 4.0
+                        out.append(_mk_det(
+                            sid=1, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                            quality_score=q, start_idx=p1.idx, end_idx=p3.idx, detected_idx=p3.confirmed_idx,
+                            confirmed_idx=None, trigger=neck, invalidation=inv, target=target, pivots=[p1, p2, p3],
+                            overlay={"type": "double_bottom", "neckline": round(neck, 2), "points": [{"time": p.time, "price": round(p.price, 2)} for p in (p1, p2, p3)]},
+                            tolerances={"bottom_symmetry_pct": round(_pct_diff(p1.price, p3.price) * 100, 2), "height_pct": round(h_pct * 100, 2), "prior_trend_mult": pt_ratio},
+                            explanation=f"Double Bottom (W) across {p1.time}..{p3.time} with lows ₹{p1.price:.1f}/₹{p3.price:.1f}, neckline ₹{neck:.1f}, prior downtrend {pt_ratio:.1f}x height.",
+                        ))
+                        found_db = True
             elif not found_dt and p1.kind == "HIGH" and p2.kind == "LOW" and p3.kind == "HIGH":
-                if _pct_diff(p1.price, p3.price) <= 0.03 and (max(p1.price, p3.price) - p2.price) / max(p2.price, 1e-6) >= 0.04:
-                    neck = p2.price
-                    inv = max(p1.price, p3.price) * 1.005
-                    target = neck - (max(p1.price, p3.price) - neck)
-                    q = 0.78 - _pct_diff(p1.price, p3.price) * 4.0
-                    out.append(_mk_det(
-                        sid=9, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
-                        quality_score=q, start_idx=p1.idx, end_idx=p3.idx, detected_idx=p3.confirmed_idx,
-                        confirmed_idx=None, trigger=neck, invalidation=inv, target=max(TICK_SIZE_INR, target), pivots=[p1, p2, p3],
-                        overlay={"type": "double_top", "neckline": round(neck, 2), "points": [{"time": p.time, "price": round(p.price, 2)} for p in (p1, p2, p3)]},
-                        tolerances={"top_symmetry_pct": round(_pct_diff(p1.price, p3.price) * 100, 2), "max_allowed_pct": 3.0},
-                        explanation=f"Bearish Double Top (M) risk warning across {p1.time}..{p3.time} with peaks ₹{p1.price:.1f}/₹{p3.price:.1f} and neckline ₹{neck:.1f} (long-risk warning only).",
-                    ))
-                    found_dt = True
+                hi_top = max(p1.price, p3.price)
+                height = hi_top - p2.price
+                h_pct = height / max(p2.price, TICK_SIZE_INR)
+                sym_ok = _pct_diff(p1.price, p3.price) <= 0.03 and abs(p1.price - p3.price) <= SYMMETRY_MAX_TO_HEIGHT * height
+                mid_contained = max(b.close for b in bars[p1.idx : p3.idx + 1]) <= hi_top * 1.01
+                if sym_ok and h_pct >= min_h_pct and mid_contained:
+                    ok_pt, pt_ratio = _has_prior_opposite_trend(bars, p1.idx, span, height, "UP")
+                    if ok_pt:
+                        neck = p2.price
+                        inv = hi_top * 1.005
+                        target = max(TICK_SIZE_INR, neck - height)
+                        q = 0.78 - _pct_diff(p1.price, p3.price) * 4.0
+                        out.append(_mk_det(
+                            sid=9, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                            quality_score=q, start_idx=p1.idx, end_idx=p3.idx, detected_idx=p3.confirmed_idx,
+                            confirmed_idx=None, trigger=neck, invalidation=inv, target=target, pivots=[p1, p2, p3],
+                            overlay={"type": "double_top", "neckline": round(neck, 2), "points": [{"time": p.time, "price": round(p.price, 2)} for p in (p1, p2, p3)]},
+                            tolerances={"top_symmetry_pct": round(_pct_diff(p1.price, p3.price) * 100, 2), "height_pct": round(h_pct * 100, 2), "prior_trend_mult": pt_ratio},
+                            explanation=f"Bearish Double Top (M) risk warning across {p1.time}..{p3.time} with peaks ₹{p1.price:.1f}/₹{p3.price:.1f}, neckline ₹{neck:.1f}, prior uptrend {pt_ratio:.1f}x height.",
+                        ))
+                        found_dt = True
             if found_db and found_dt:
                 break
 
     # --- 2. Inverse H&S [ID 2], 10. H&S [ID 10], 3. Triple Bottom [ID 3], 11. Triple Top [ID 11] ---
     if len(rec_pivs) >= 5:
         p1, p2, p3, p4, p5 = rec_pivs[-5:]
-        if p1.kind == "LOW" and p3.kind == "LOW" and p5.kind == "LOW":
-            neck = (p2.price + p4.price) / 2.0
-            if p3.price < min(p1.price, p5.price) * 0.98 and _pct_diff(p1.price, p5.price) <= 0.045:
-                st = "CONFIRMED" if last_bar.close > neck * 1.002 else ("FAILED" if last_bar.close < p3.price else "COMPLETED_UNCONFIRMED")
-                out.append(_mk_det(
-                    sid=2, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
-                    quality_score=0.76 + (0.12 if st == "CONFIRMED" else 0.0), start_idx=p1.idx, end_idx=p5.idx,
-                    detected_idx=p5.confirmed_idx,
-                    confirmed_idx=None,
-                    trigger=neck, invalidation=p5.price * 0.995, target=neck + (neck - p3.price),
-                    pivots=[p1, p2, p3, p4, p5],
-                    overlay={"type": "inverse_hs", "neckline_points": [{"time": p2.time, "price": round(p2.price, 2)}, {"time": p4.time, "price": round(p4.price, 2)}]},
-                    tolerances={"shoulder_diff_pct": round(_pct_diff(p1.price, p5.price) * 100, 2)},
-                    explanation=f"Inverse Head & Shoulders (head ₹{p3.price:.1f}, shoulders ₹{p1.price:.1f}/₹{p5.price:.1f}, neckline ₹{neck:.1f}; {st}).",
-                ))
-            elif max(_pct_diff(p1.price, p3.price), _pct_diff(p3.price, p5.price)) <= 0.03:
-                st = "CONFIRMED" if last_bar.close > neck * 1.002 else ("FAILED" if last_bar.close < min(p1.price, p3.price, p5.price) * 0.99 else "COMPLETED_UNCONFIRMED")
-                out.append(_mk_det(
-                    sid=3, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BULLISH",
-                    quality_score=0.74 + (0.10 if st == "CONFIRMED" else 0.0), start_idx=p1.idx, end_idx=p5.idx,
-                    detected_idx=p5.confirmed_idx, confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=neck, invalidation=min(p1.price, p3.price, p5.price) * 0.995, target=neck + (neck - min(p1.price, p3.price, p5.price)),
-                    pivots=[p1, p2, p3, p4, p5],
-                    overlay={"type": "triple_bottom", "support": round(min(p1.price, p3.price, p5.price), 2), "resistance": round(neck, 2)},
-                    tolerances={"max_trough_spread_pct": 3.0},
-                    explanation=f"Triple Bottom support zone near ₹{p3.price:.1f} with neckline ₹{neck:.1f} ({st}).",
-                ))
-        elif p1.kind == "HIGH" and p3.kind == "HIGH" and p5.kind == "HIGH":
-            neck = (p2.price + p4.price) / 2.0
-            if p3.price > max(p1.price, p5.price) * 1.02 and _pct_diff(p1.price, p5.price) <= 0.045:
-                st = "CONFIRMED" if last_bar.close < neck * 0.998 else ("FAILED" if last_bar.close > p3.price else "COMPLETED_UNCONFIRMED")
-                out.append(_mk_det(
-                    sid=10, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BEARISH",
-                    quality_score=0.76 + (0.12 if st == "CONFIRMED" else 0.0), start_idx=p1.idx, end_idx=p5.idx,
-                    detected_idx=p5.confirmed_idx, confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=neck, invalidation=p5.price * 1.005, target=max(TICK_SIZE_INR, neck - (p3.price - neck)),
-                    pivots=[p1, p2, p3, p4, p5],
-                    overlay={"type": "head_and_shoulders", "neckline_points": [{"time": p2.time, "price": round(p2.price, 2)}, {"time": p4.time, "price": round(p4.price, 2)}]},
-                    tolerances={"shoulder_diff_pct": round(_pct_diff(p1.price, p5.price) * 100, 2)},
-                    explanation=f"Bearish Head & Shoulders risk warning (head ₹{p3.price:.1f}, neckline ₹{neck:.1f}; {st}, never short).",
-                ))
-            elif max(_pct_diff(p1.price, p3.price), _pct_diff(p3.price, p5.price)) <= 0.03:
-                st = "CONFIRMED" if last_bar.close < neck * 0.998 else ("FAILED" if last_bar.close > max(p1.price, p3.price, p5.price) * 1.01 else "COMPLETED_UNCONFIRMED")
-                out.append(_mk_det(
-                    sid=11, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BEARISH",
-                    quality_score=0.72 + (0.10 if st == "CONFIRMED" else 0.0), start_idx=p1.idx, end_idx=p5.idx,
-                    detected_idx=p5.confirmed_idx, confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=neck, invalidation=max(p1.price, p3.price, p5.price) * 1.005, target=max(TICK_SIZE_INR, neck - (max(p1.price, p3.price, p5.price) - neck)),
-                    pivots=[p1, p2, p3, p4, p5],
-                    overlay={"type": "triple_top", "resistance": round(max(p1.price, p3.price, p5.price), 2), "support": round(neck, 2)},
-                    tolerances={"max_peak_spread_pct": 3.0},
-                    explanation=f"Bearish Triple Top risk warning near ₹{p3.price:.1f} with neckline ₹{neck:.1f} ({st}).",
-                ))
+        span5 = p5.idx - p1.idx
+        if span5 >= min_dur:
+            if p1.kind == "LOW" and p3.kind == "LOW" and p5.kind == "LOW":
+                neck = (p2.price + p4.price) / 2.0
+                lo_all = min(p1.price, p3.price, p5.price)
+                height = neck - lo_all
+                h_pct = height / max(lo_all, TICK_SIZE_INR)
+                if h_pct >= min_h_pct and abs(p2.price - p4.price) <= 0.35 * height:
+                    ok_pt, pt_ratio = _has_prior_opposite_trend(bars, p1.idx, span5, height, "DOWN")
+                    sh_diff = abs(p1.price - p5.price)
+                    head_depth = min(p1.price, p5.price) - p3.price
+                    trough_spread = max(p1.price, p3.price, p5.price) - lo_all
+                    if (
+                        ok_pt
+                        and head_depth >= HS_HEAD_MIN_TO_HEIGHT * height
+                        and sh_diff <= min(0.045 * lo_all, HS_SHOULDER_MAX_TO_HEIGHT * height)
+                    ):
+                        out.append(_mk_det(
+                            sid=2, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                            quality_score=0.78, start_idx=p1.idx, end_idx=p5.idx,
+                            detected_idx=p5.confirmed_idx, confirmed_idx=None,
+                            trigger=neck, invalidation=p5.price * 0.995, target=neck + height,
+                            pivots=[p1, p2, p3, p4, p5],
+                            overlay={"type": "inverse_hs", "neckline_points": [{"time": p2.time, "price": round(p2.price, 2)}, {"time": p4.time, "price": round(p4.price, 2)}]},
+                            tolerances={"shoulder_diff_pct": round(_pct_diff(p1.price, p5.price) * 100, 2), "height_pct": round(h_pct * 100, 2), "prior_trend_mult": pt_ratio},
+                            explanation=f"Inverse Head & Shoulders (head ₹{p3.price:.1f}, shoulders ₹{p1.price:.1f}/₹{p5.price:.1f}, neckline ₹{neck:.1f}, prior downtrend {pt_ratio:.1f}x).",
+                        ))
+                    elif (
+                        ok_pt
+                        and max(_pct_diff(p1.price, p3.price), _pct_diff(p3.price, p5.price), _pct_diff(p1.price, p5.price)) <= 0.03
+                        and trough_spread <= SYMMETRY_MAX_TO_HEIGHT * height
+                    ):
+                        out.append(_mk_det(
+                            sid=3, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                            quality_score=0.76, start_idx=p1.idx, end_idx=p5.idx,
+                            detected_idx=p5.confirmed_idx, confirmed_idx=None,
+                            trigger=neck, invalidation=lo_all * 0.995, target=neck + height,
+                            pivots=[p1, p2, p3, p4, p5],
+                            overlay={"type": "triple_bottom", "support": round(lo_all, 2), "resistance": round(neck, 2)},
+                            tolerances={"max_trough_spread_pct": round(trough_spread / max(lo_all, TICK_SIZE_INR) * 100, 2), "height_pct": round(h_pct * 100, 2), "prior_trend_mult": pt_ratio},
+                            explanation=f"Triple Bottom support zone near ₹{p3.price:.1f} with neckline ₹{neck:.1f} (prior downtrend {pt_ratio:.1f}x).",
+                        ))
+            elif p1.kind == "HIGH" and p3.kind == "HIGH" and p5.kind == "HIGH":
+                neck = (p2.price + p4.price) / 2.0
+                hi_all = max(p1.price, p3.price, p5.price)
+                height = hi_all - neck
+                h_pct = height / max(neck, TICK_SIZE_INR)
+                if h_pct >= min_h_pct and abs(p2.price - p4.price) <= 0.35 * height:
+                    ok_pt, pt_ratio = _has_prior_opposite_trend(bars, p1.idx, span5, height, "UP")
+                    sh_diff = abs(p1.price - p5.price)
+                    head_prom = p3.price - max(p1.price, p5.price)
+                    peak_spread = hi_all - min(p1.price, p3.price, p5.price)
+                    if (
+                        ok_pt
+                        and head_prom >= HS_HEAD_MIN_TO_HEIGHT * height
+                        and sh_diff <= min(0.045 * neck, HS_SHOULDER_MAX_TO_HEIGHT * height)
+                    ):
+                        out.append(_mk_det(
+                            sid=10, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                            quality_score=0.78, start_idx=p1.idx, end_idx=p5.idx,
+                            detected_idx=p5.confirmed_idx, confirmed_idx=None,
+                            trigger=neck, invalidation=p5.price * 1.005, target=max(TICK_SIZE_INR, neck - height),
+                            pivots=[p1, p2, p3, p4, p5],
+                            overlay={"type": "head_and_shoulders", "neckline_points": [{"time": p2.time, "price": round(p2.price, 2)}, {"time": p4.time, "price": round(p4.price, 2)}]},
+                            tolerances={"shoulder_diff_pct": round(_pct_diff(p1.price, p5.price) * 100, 2), "height_pct": round(h_pct * 100, 2), "prior_trend_mult": pt_ratio},
+                            explanation=f"Bearish Head & Shoulders risk warning (head ₹{p3.price:.1f}, neckline ₹{neck:.1f}, prior uptrend {pt_ratio:.1f}x; never short).",
+                        ))
+                    elif (
+                        ok_pt
+                        and max(_pct_diff(p1.price, p3.price), _pct_diff(p3.price, p5.price), _pct_diff(p1.price, p5.price)) <= 0.03
+                        and peak_spread <= SYMMETRY_MAX_TO_HEIGHT * height
+                    ):
+                        out.append(_mk_det(
+                            sid=11, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                            quality_score=0.74, start_idx=p1.idx, end_idx=p5.idx,
+                            detected_idx=p5.confirmed_idx, confirmed_idx=None,
+                            trigger=neck, invalidation=hi_all * 1.005, target=max(TICK_SIZE_INR, neck - height),
+                            pivots=[p1, p2, p3, p4, p5],
+                            overlay={"type": "triple_top", "resistance": round(hi_all, 2), "support": round(neck, 2)},
+                            tolerances={"max_peak_spread_pct": round(peak_spread / max(neck, TICK_SIZE_INR) * 100, 2), "height_pct": round(h_pct * 100, 2), "prior_trend_mult": pt_ratio},
+                            explanation=f"Bearish Triple Top risk warning near ₹{p3.price:.1f} with neckline ₹{neck:.1f} (prior uptrend {pt_ratio:.1f}x).",
+                        ))
 
     # --- 4. Rounding Bottom [ID 4], 12. Rounding Top [ID 12], 26/27 Cup & Handle [ID 26, 27] ---
-    if n >= 35 and timeframe in {"1W", "1D", "1H"}:
-        win = bars[-45:] if n >= 45 else bars[-35:]
+    min_cup_bars = 14 if timeframe == "1M" else 35
+    if n >= min_cup_bars and timeframe in {"1M", "1W", "1D", "1H"}:
+        win_sz = min(n, 45 if timeframe != "1M" else 36)
+        win = bars[-win_sz:]
         w_start = n - len(win)
         w_len = len(win)
         q1 = win[: w_len // 3]
@@ -902,266 +1010,363 @@ def _detect_reversals_and_continuations(
         left_hi = max(b.high for b in q1)
         mid_lo = min(b.low for b in q2)
         right_hi = max(b.high for b in q3)
-        cup_depth = (left_hi - mid_lo) / max(left_hi, 1e-6)
-        if 0.07 <= cup_depth <= 0.35 and _pct_diff(left_hi, right_hi) <= 0.045 and mid_lo < min(b.low for b in q1[:4]) and mid_lo < min(b.low for b in q3[-4:]):
-            # Check for handle in last 4..10 bars
-            handle = win[-7:]
+        cup_h = left_hi - mid_lo
+        cup_depth = cup_h / max(left_hi, TICK_SIZE_INR)
+        min_cup_depth = max(0.08, min_h_pct)
+        if min_cup_depth <= cup_depth <= 0.40 and _pct_diff(left_hi, right_hi) <= 0.045 and mid_lo < min(b.low for b in q1[: max(2, len(q1) // 3)]) and mid_lo < min(b.low for b in q3[-max(2, len(q3) // 3) :]):
+            # Check for handle in last ~15% of window
+            h_len = max(3, min(7, w_len // 5))
+            handle = win[-h_len:]
             h_low = min(b.low for b in handle)
-            h_ret = (right_hi - h_low) / max(left_hi - mid_lo, TICK_SIZE_INR)
+            h_ret = (right_hi - h_low) / max(cup_h, TICK_SIZE_INR)
             rim = max(left_hi, right_hi)
+            # Construct explicit defining rim/trough pivots
+            q1_hi_i = w_start + max(range(len(q1)), key=lambda i: q1[i].high)
+            q2_lo_i = w_start + len(q1) + min(range(len(q2)), key=lambda i: q2[i].low)
+            q3_hi_i = w_start + len(q1) + len(q2) + max(range(len(q3)), key=lambda i: q3[i].high)
+            cup_pivs = [
+                Pivot(q1_hi_i, bars[q1_hi_i].time, bars[q1_hi_i].high, "HIGH", min(last_idx, q1_hi_i + 2), bars[min(last_idx, q1_hi_i + 2)].time),
+                Pivot(q2_lo_i, bars[q2_lo_i].time, bars[q2_lo_i].low, "LOW", min(last_idx, q2_lo_i + 2), bars[min(last_idx, q2_lo_i + 2)].time),
+                Pivot(q3_hi_i, bars[q3_hi_i].time, bars[q3_hi_i].high, "HIGH", min(last_idx, q3_hi_i + 2), bars[min(last_idx, q3_hi_i + 2)].time),
+            ]
             if 0.05 <= h_ret <= 0.38:
-                st = "CONFIRMED" if last_bar.close > rim * 1.002 else ("FAILED" if last_bar.close < mid_lo else "FORMING")
+                # Cup & Handle is a bullish continuation — check prior uptrend or consolidation
+                det_i = max(w_start + 10, last_idx - 1) if last_bar.close > rim * 1.001 else last_idx
                 out.append(_mk_det(
                     sid=26, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
-                    quality_score=0.77 if st == "CONFIRMED" else 0.65, start_idx=w_start, end_idx=last_idx,
-                    detected_idx=max(w_start + 10, last_idx - 1) if st == "CONFIRMED" else last_idx, confirmed_idx=None,
-                    trigger=rim, invalidation=h_low * 0.995, target=rim + (rim - mid_lo),
-                    pivots=rec_pivs[-4:],
+                    quality_score=0.74, start_idx=w_start, end_idx=last_idx,
+                    detected_idx=det_i, confirmed_idx=None,
+                    trigger=rim, invalidation=h_low * 0.995, target=rim + cup_h,
+                    pivots=cup_pivs,
                     overlay={"type": "cup_and_handle", "rim": round(rim, 2), "cup_low": round(mid_lo, 2), "handle_low": round(h_low, 2)},
                     tolerances={"cup_depth_pct": round(cup_depth * 100, 1), "handle_retrace_pct": round(h_ret * 100, 1)},
-                    explanation=f"Cup & Handle structure (depth {cup_depth*100:.1f}%, handle retrace {h_ret*100:.1f}%, rim ₹{rim:.1f}; {st}; no pullback entry during handle).",
+                    explanation=f"Cup & Handle structure (depth {cup_depth*100:.1f}%, handle retrace {h_ret*100:.1f}%, rim ₹{rim:.1f}; no pullback entry during handle).",
                 ))
             else:
-                st = "CONFIRMED" if last_bar.close > rim else "FORMING"
-                out.append(_mk_det(
-                    sid=4, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BULLISH",
-                    quality_score=0.64, start_idx=w_start, end_idx=last_idx, detected_idx=last_idx,
-                    confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=rim, invalidation=mid_lo, target=rim + (rim - mid_lo), pivots=rec_pivs[-4:],
-                    overlay={"type": "rounding_bottom", "rim": round(rim, 2), "trough": round(mid_lo, 2)},
-                    tolerances={"cup_depth_pct": round(cup_depth * 100, 1)},
-                    explanation=f"Rounding Bottom accumulation curvature (depth {cup_depth*100:.1f}%, rim ₹{rim:.1f}; slow context).",
-                ))
+                # Rounding Bottom is a reversal — require prior downtrend >= 1.0x height
+                ok_pt, pt_ratio = _has_prior_opposite_trend(bars, w_start, w_len, cup_h, "DOWN")
+                if ok_pt:
+                    det_i = max(w_start + 10, last_idx - 1) if last_bar.close > rim * 1.001 else last_idx
+                    out.append(_mk_det(
+                        sid=4, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                        quality_score=0.66, start_idx=w_start, end_idx=last_idx, detected_idx=det_i,
+                        confirmed_idx=None,
+                        trigger=rim, invalidation=mid_lo, target=rim + cup_h, pivots=cup_pivs,
+                        overlay={"type": "rounding_bottom", "rim": round(rim, 2), "trough": round(mid_lo, 2)},
+                        tolerances={"cup_depth_pct": round(cup_depth * 100, 1), "prior_trend_mult": pt_ratio},
+                        explanation=f"Rounding Bottom accumulation curvature (depth {cup_depth*100:.1f}%, rim ₹{rim:.1f}, prior downtrend {pt_ratio:.1f}x).",
+                    ))
         else:
             left_lo = min(b.low for b in q1)
             mid_hi = max(b.high for b in q2)
             right_lo = min(b.low for b in q3)
-            dom_h = (mid_hi - left_lo) / max(left_lo, 1e-6)
-            if 0.07 <= dom_h <= 0.35 and _pct_diff(left_lo, right_lo) <= 0.045 and mid_hi > max(b.high for b in q1[:4]) and mid_hi > max(b.high for b in q3[-4:]):
+            dom_h_px = mid_hi - left_lo
+            dom_h = dom_h_px / max(left_lo, TICK_SIZE_INR)
+            if min_cup_depth <= dom_h <= 0.40 and _pct_diff(left_lo, right_lo) <= 0.045 and mid_hi > max(b.high for b in q1[: max(2, len(q1) // 3)]) and mid_hi > max(b.high for b in q3[-max(2, len(q3) // 3) :]):
                 rim = min(left_lo, right_lo)
-                h_high = max(b.high for b in win[-7:])
-                h_ret = (h_high - right_lo) / max(mid_hi - left_lo, TICK_SIZE_INR)
+                h_len = max(3, min(7, w_len // 5))
+                h_high = max(b.high for b in win[-h_len:])
+                h_ret = (h_high - right_lo) / max(dom_h_px, TICK_SIZE_INR)
                 sid_top = 27 if 0.05 <= h_ret <= 0.38 else 12
-                st = "CONFIRMED" if last_bar.close < rim * 0.998 else "FORMING"
-                out.append(_mk_det(
-                    sid=sid_top, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BEARISH",
-                    quality_score=0.64, start_idx=w_start, end_idx=last_idx, detected_idx=last_idx,
-                    confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=rim, invalidation=mid_hi, target=max(TICK_SIZE_INR, rim - (mid_hi - rim)), pivots=rec_pivs[-4:],
-                    overlay={"type": "rounding_top", "rim": round(rim, 2), "crown": round(mid_hi, 2)},
-                    tolerances={"crown_height_pct": round(dom_h * 100, 1)},
-                    explanation=f"Bearish {cat_by_id[sid_top]['pattern_name']} risk warning (crown ₹{mid_hi:.1f}, support rim ₹{rim:.1f}; {st}).",
-                ))
+                ok_pt, pt_ratio = _has_prior_opposite_trend(bars, w_start, w_len, dom_h_px, "UP")
+                if sid_top == 27 or ok_pt:
+                    q1_lo_i = w_start + min(range(len(q1)), key=lambda i: q1[i].low)
+                    q2_hi_i = w_start + len(q1) + max(range(len(q2)), key=lambda i: q2[i].high)
+                    q3_lo_i = w_start + len(q1) + len(q2) + min(range(len(q3)), key=lambda i: q3[i].low)
+                    top_pivs = [
+                        Pivot(q1_lo_i, bars[q1_lo_i].time, bars[q1_lo_i].low, "LOW", min(last_idx, q1_lo_i + 2), bars[min(last_idx, q1_lo_i + 2)].time),
+                        Pivot(q2_hi_i, bars[q2_hi_i].time, bars[q2_hi_i].high, "HIGH", min(last_idx, q2_hi_i + 2), bars[min(last_idx, q2_hi_i + 2)].time),
+                        Pivot(q3_lo_i, bars[q3_lo_i].time, bars[q3_lo_i].low, "LOW", min(last_idx, q3_lo_i + 2), bars[min(last_idx, q3_lo_i + 2)].time),
+                    ]
+                    det_i = max(w_start + 10, last_idx - 1) if last_bar.close < rim * 0.999 else last_idx
+                    out.append(_mk_det(
+                        sid=sid_top, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                        quality_score=0.66, start_idx=w_start, end_idx=last_idx, detected_idx=det_i,
+                        confirmed_idx=None,
+                        trigger=rim, invalidation=mid_hi, target=max(TICK_SIZE_INR, rim - dom_h_px), pivots=top_pivs,
+                        overlay={"type": "rounding_top", "rim": round(rim, 2), "crown": round(mid_hi, 2)},
+                        tolerances={"crown_height_pct": round(dom_h * 100, 1), "prior_trend_mult": pt_ratio},
+                        explanation=f"Bearish {cat_by_id[sid_top]['pattern_name']} risk warning (crown ₹{mid_hi:.1f}, support rim ₹{rim:.1f}).",
+                    ))
 
     # --- 5/13/37 Wedges, 21/22/23 Triangles, 24/25/28/29/30 Channels & Rectangles, 33/34/35/36 Broadening, 6/14 Diamonds ---
     hi_pivs = [p for p in rec_pivs if p.kind == "HIGH"][-4:]
     lo_pivs = [p for p in rec_pivs if p.kind == "LOW"][-4:]
-    if len(hi_pivs) >= 2 and len(lo_pivs) >= 2:
+    if len(hi_pivs) >= MIN_BOUNDARY_TOUCHES and len(lo_pivs) >= MIN_BOUNDARY_TOUCHES:
         u_slope, u_int = _linreg_slope([(p.idx, p.price) for p in hi_pivs])
         l_slope, l_int = _linreg_slope([(p.idx, p.price) for p in lo_pivs])
         s_idx = min(hi_pivs[0].idx, lo_pivs[0].idx)
         e_idx = max(hi_pivs[-1].idx, lo_pivs[-1].idx)
         span_bars = max(1, e_idx - s_idx)
-        avg_px = max(last_bar.close, TICK_SIZE_INR)
-        u_pct_per_bar = u_slope / avg_px
-        l_pct_per_bar = l_slope / avg_px
-        w_start_px = max(TICK_SIZE_INR, (u_slope * s_idx + u_int) - (l_slope * s_idx + l_int))
-        w_end_px = max(TICK_SIZE_INR, (u_slope * last_idx + u_int) - (l_slope * last_idx + l_int))
-        upper_now = u_slope * last_idx + u_int
-        lower_now = l_slope * last_idx + l_int
-        converging = w_end_px < 0.78 * w_start_px and span_bars >= 6
-        expanding = w_end_px > 1.28 * w_start_px and span_bars >= 6
-        flat_u = abs(u_pct_per_bar * span_bars) <= 0.018
-        flat_l = abs(l_pct_per_bar * span_bars) <= 0.018
-        parallel = abs(u_pct_per_bar - l_pct_per_bar) * span_bars <= 0.025 and not converging and not expanding
 
-        # Diamond Bottom (6) / Top (14): first half expanding, second half converging
-        if len(hi_pivs) >= 3 and len(lo_pivs) >= 3 and span_bars >= 14:
-            mid_i = (s_idx + e_idx) // 2
-            w_mid = (max(b.high for b in bars[max(s_idx, mid_i - 3) : min(n, mid_i + 4)]) - min(b.low for b in bars[max(s_idx, mid_i - 3) : min(n, mid_i + 4)]))
-            w_s = max(bars[s_idx].high - bars[s_idx].low, w_start_px * 0.5)
-            w_e = max(bars[e_idx].high - bars[e_idx].low, w_end_px * 0.5)
-            if w_mid > 1.35 * w_s and w_mid > 1.35 * w_e:
-                prior_up = bars[s_idx].close > bars[max(0, s_idx - 15)].close
-                sid_d = 14 if prior_up else 6
-                dir_d = "BEARISH" if prior_up else "BULLISH"
-                st_d = "CONFIRMED" if ((dir_d == "BULLISH" and last_bar.close > upper_now) or (dir_d == "BEARISH" and last_bar.close < lower_now)) else "FORMING"
-                out.append(_mk_det(
-                    sid=sid_d, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st_d, direction=dir_d,
-                    quality_score=0.60, start_idx=s_idx, end_idx=e_idx, detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx),
-                    confirmed_idx=last_idx if st_d == "CONFIRMED" else None,
-                    trigger=upper_now if dir_d == "BULLISH" else lower_now, invalidation=lower_now if dir_d == "BULLISH" else upper_now,
-                    target=upper_now + w_mid if dir_d == "BULLISH" else max(TICK_SIZE_INR, lower_now - w_mid),
-                    pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "diamond", "upper": round(upper_now, 2), "lower": round(lower_now, 2)},
-                    tolerances={"mid_expansion_ratio": round(w_mid / max(w_e, TICK_SIZE_INR), 2)},
-                    explanation=f"{cat_by_id[sid_d]['pattern_name']} geometry ({st_d}; complex low-frequency pattern).",
-                ))
+        actual_hi = max(p.price for p in hi_pivs)
+        actual_lo = min(p.price for p in lo_pivs)
+        height = actual_hi - actual_lo
+        height_pct = height / max(actual_lo, TICK_SIZE_INR)
 
-        if converging:
-            if u_pct_per_bar < -0.0005 and l_pct_per_bar < -0.0005:
-                # Falling Wedge [ID 5]
-                st = "CONFIRMED" if last_bar.close > upper_now * 1.002 else ("FAILED" if last_bar.close < lower_now * 0.995 else "FORMING")
-                out.append(_mk_det(
-                    sid=5, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BULLISH",
-                    quality_score=0.78 if st == "CONFIRMED" else 0.66, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx),
-                    confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=upper_now, invalidation=lower_now, target=upper_now + w_start_px,
-                    pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "falling_wedge", "upper_line": [{"time": bars[s_idx].time, "price": round(u_slope * s_idx + u_int, 2)}, {"time": last_bar.time, "price": round(upper_now, 2)}], "lower_line": [{"time": bars[s_idx].time, "price": round(l_slope * s_idx + l_int, 2)}, {"time": last_bar.time, "price": round(lower_now, 2)}]},
-                    tolerances={"width_ratio": round(w_end_px / w_start_px, 2)},
-                    explanation=f"Falling Wedge converging descending boundaries ({st}; upper trigger ₹{upper_now:.1f}).",
-                ))
-                if st == "CONFIRMED":
+        u_s = u_slope * s_idx + u_int
+        u_e = u_slope * e_idx + u_int
+        l_s = l_slope * s_idx + l_int
+        l_e = l_slope * e_idx + l_int
+        lines_valid = (u_s > l_s) and (u_e > l_e)
+
+        u_touches, u_res = _count_boundary_touches(hi_pivs, u_slope, u_int, height)
+        l_touches, l_res = _count_boundary_touches(lo_pivs, l_slope, l_int, height)
+
+        if span_bars >= min_dur and height_pct >= min_h_pct and lines_valid:
+            # Boundary slope classified STRICTLY relative to pattern height (P3 rule!)
+            u_drift = u_e - u_s
+            l_drift = l_e - l_s
+            flat_u = abs(u_drift) <= FLAT_DRIFT_TO_HEIGHT_MAX * height
+            flat_l = abs(l_drift) <= FLAT_DRIFT_TO_HEIGHT_MAX * height
+            up_u = u_drift >= SLOPED_DRIFT_TO_HEIGHT_MIN * height
+            dn_u = u_drift <= -SLOPED_DRIFT_TO_HEIGHT_MIN * height
+            up_l = l_drift >= SLOPED_DRIFT_TO_HEIGHT_MIN * height
+            dn_l = l_drift <= -SLOPED_DRIFT_TO_HEIGHT_MIN * height
+
+            w_s = max(TICK_SIZE_INR, u_s - l_s)
+            w_e = max(TICK_SIZE_INR, u_e - l_e)
+            converging = w_e <= 0.78 * w_s
+            expanding = w_e >= 1.28 * w_s
+            # Evaluate boundary projections at formation end (not far-extrapolated future that could cross!)
+            upper_ref = u_e
+            lower_ref = l_e
+            boundary_overlay = {
+                "upper_line": [
+                    {"time": bars[s_idx].time, "price": round(u_s, 2)},
+                    {"time": bars[e_idx].time, "price": round(u_e, 2)},
+                ],
+                "lower_line": [
+                    {"time": bars[s_idx].time, "price": round(l_s, 2)},
+                    {"time": bars[e_idx].time, "price": round(l_e, 2)},
+                ],
+            }
+            det_piv_idx = max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx)
+            touches_ok = u_touches >= MIN_BOUNDARY_TOUCHES and l_touches >= MIN_BOUNDARY_TOUCHES
+
+            # Diamond Bottom (6) / Top (14): first half expanding, second half converging + prior trend
+            if len(hi_pivs) >= 3 and len(lo_pivs) >= 3 and span_bars >= max(14, min_dur):
+                mid_i = (s_idx + e_idx) // 2
+                q_span = max(2, span_bars // 4)
+                w_first = max(b.high for b in bars[s_idx : s_idx + q_span + 1]) - min(b.low for b in bars[s_idx : s_idx + q_span + 1])
+                w_mid = max(b.high for b in bars[max(s_idx, mid_i - q_span // 2) : min(n, mid_i + q_span // 2 + 1)]) - min(
+                    b.low for b in bars[max(s_idx, mid_i - q_span // 2) : min(n, mid_i + q_span // 2 + 1)]
+                )
+                w_last = max(b.high for b in bars[max(s_idx, e_idx - q_span) : e_idx + 1]) - min(b.low for b in bars[max(s_idx, e_idx - q_span) : e_idx + 1])
+                if w_mid >= 1.35 * max(w_first, TICK_SIZE_INR) and w_mid >= 1.35 * max(w_last, TICK_SIZE_INR):
+                    ok_up, pt_up = _has_prior_opposite_trend(bars, s_idx, span_bars, height, "UP")
+                    ok_dn, pt_dn = _has_prior_opposite_trend(bars, s_idx, span_bars, height, "DOWN")
+                    if ok_up or ok_dn:
+                        sid_d = 14 if (ok_up and pt_up >= pt_dn) else 6
+                        dir_d = "BEARISH" if sid_d == 14 else "BULLISH"
+                        pt_d = pt_up if sid_d == 14 else pt_dn
+                        out.append(_mk_det(
+                            sid=sid_d, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dir_d,
+                            quality_score=0.62, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                            trigger=upper_ref if dir_d == "BULLISH" else lower_ref,
+                            invalidation=lower_ref if dir_d == "BULLISH" else upper_ref,
+                            target=(upper_ref + height) if dir_d == "BULLISH" else max(TICK_SIZE_INR, lower_ref - height),
+                            pivots=hi_pivs + lo_pivs,
+                            overlay={"type": "diamond", **boundary_overlay, "upper": round(upper_ref, 2), "lower": round(lower_ref, 2)},
+                            tolerances={"mid_expansion_ratio": round(w_mid / max(w_last, TICK_SIZE_INR), 2), "prior_trend_mult": pt_d, "height_pct": round(height_pct * 100, 2)},
+                            explanation=f"{cat_by_id[sid_d]['pattern_name']} geometry (mid expansion {w_mid/max(w_last, TICK_SIZE_INR):.2f}x, prior trend {pt_d:.1f}x).",
+                        ))
+
+            if touches_ok and converging:
+                if dn_u and dn_l and abs(u_drift) > abs(l_drift):
+                    # Falling Wedge [ID 5] (bullish reversal — requires prior downtrend!)
+                    ok_pt, pt_ratio = _has_prior_opposite_trend(bars, s_idx, span_bars, height, "DOWN")
+                    if ok_pt:
+                        out.append(_mk_det(
+                            sid=5, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                            quality_score=0.74, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                            trigger=upper_ref, invalidation=lower_ref, target=upper_ref + height,
+                            pivots=hi_pivs + lo_pivs,
+                            overlay={"type": "falling_wedge", **boundary_overlay},
+                            tolerances={"width_ratio": round(w_e / w_s, 2), "upper_touches": u_touches, "lower_touches": l_touches, "prior_trend_mult": pt_ratio},
+                            explanation=f"Falling Wedge converging descending boundaries (upper trigger ₹{upper_ref:.1f}, prior downtrend {pt_ratio:.1f}x).",
+                        ))
+                        if last_bar.close > upper_ref * (1.0 + CONFIRM_CLOSE_EPS):
+                            out.append(_mk_det(
+                                sid=37, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
+                                quality_score=0.78, start_idx=s_idx, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                                trigger=upper_ref, invalidation=lower_ref, target=upper_ref + height, pivots=hi_pivs + lo_pivs,
+                                overlay={"type": "wedge_breakout", "parent": "falling_wedge", **boundary_overlay, "trigger": round(upper_ref, 2)},
+                                tolerances={"width_ratio": round(w_e / w_s, 2), "event_bar_confirmed": True},
+                                explanation=f"Confirmed upside Wedge Breakout above Falling Wedge boundary ₹{upper_ref:.1f}.",
+                            ))
+                elif up_u and up_l and l_drift > u_drift:
+                    # Rising Wedge [ID 13] (bearish reversal — requires prior uptrend!)
+                    ok_pt, pt_ratio = _has_prior_opposite_trend(bars, s_idx, span_bars, height, "UP")
+                    if ok_pt:
+                        out.append(_mk_det(
+                            sid=13, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                            quality_score=0.72, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                            trigger=lower_ref, invalidation=upper_ref, target=max(TICK_SIZE_INR, lower_ref - height),
+                            pivots=hi_pivs + lo_pivs,
+                            overlay={"type": "rising_wedge", **boundary_overlay},
+                            tolerances={"width_ratio": round(w_e / w_s, 2), "upper_touches": u_touches, "lower_touches": l_touches, "prior_trend_mult": pt_ratio},
+                            explanation=f"Bearish Rising Wedge warning (lower boundary ₹{lower_ref:.1f}, prior uptrend {pt_ratio:.1f}x; risk warning only).",
+                        ))
+                elif flat_u and up_l:
+                    # Ascending Triangle [ID 21]: flat resistance + rising support
+                    res = sum(p.price for p in hi_pivs) / len(hi_pivs)
                     out.append(_mk_det(
-                        sid=37, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
-                        quality_score=0.80, start_idx=s_idx, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                        trigger=upper_now, invalidation=lower_now, target=upper_now + w_start_px, pivots=hi_pivs + lo_pivs,
-                        overlay={"type": "wedge_breakout", "parent": "falling_wedge", "trigger": round(upper_now, 2)},
-                        tolerances={"width_ratio": round(w_end_px / w_start_px, 2), "event_bar_confirmed": True},
-                        explanation=f"Confirmed upside Wedge Breakout above Falling Wedge boundary ₹{upper_now:.1f}.",
+                        sid=21, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                        quality_score=0.76, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                        trigger=res, invalidation=lower_ref, target=res + height, pivots=hi_pivs + lo_pivs,
+                        overlay={"type": "ascending_triangle", "resistance": round(res, 2), "upper_line": [{"time": bars[s_idx].time, "price": round(res, 2)}, {"time": bars[e_idx].time, "price": round(res, 2)}], "lower_line": boundary_overlay["lower_line"]},
+                        tolerances={"u_drift_to_h": round(u_drift / height, 2), "l_drift_to_h": round(l_drift / height, 2), "upper_touches": u_touches, "lower_touches": l_touches},
+                        explanation=f"Ascending Triangle: horizontal resistance ₹{res:.1f} ({u_touches} touches) with rising support.",
                     ))
-            elif u_pct_per_bar > 0.0005 and l_pct_per_bar > 0.0005:
-                # Rising Wedge [ID 13]
-                st = "CONFIRMED" if last_bar.close < lower_now * 0.998 else ("FAILED" if last_bar.close > upper_now * 1.01 else "FORMING")
-                out.append(_mk_det(
-                    sid=13, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BEARISH",
-                    quality_score=0.75 if st == "CONFIRMED" else 0.64, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx),
-                    confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=lower_now, invalidation=upper_now, target=max(TICK_SIZE_INR, lower_now - w_start_px),
-                    pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "rising_wedge", "upper_line": [{"time": bars[s_idx].time, "price": round(u_slope * s_idx + u_int, 2)}, {"time": last_bar.time, "price": round(upper_now, 2)}], "lower_line": [{"time": bars[s_idx].time, "price": round(l_slope * s_idx + l_int, 2)}, {"time": last_bar.time, "price": round(lower_now, 2)}]},
-                    tolerances={"width_ratio": round(w_end_px / w_start_px, 2)},
-                    explanation=f"Bearish Rising Wedge warning ({st}; lower boundary ₹{lower_now:.1f}; risk warning only).",
-                ))
-            elif flat_u and l_pct_per_bar > 0.0004:
-                # Ascending Triangle [ID 21]
-                res = sum(p.price for p in hi_pivs) / len(hi_pivs)
-                st = "CONFIRMED" if last_bar.close > res * 1.002 else ("FAILED" if last_bar.close < lower_now * 0.99 else "FORMING")
-                out.append(_mk_det(
-                    sid=21, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BULLISH",
-                    quality_score=0.82 if st == "CONFIRMED" else 0.70, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx),
-                    confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=res, invalidation=lower_now, target=res + w_start_px, pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "ascending_triangle", "resistance": round(res, 2), "lower_line": [{"time": bars[s_idx].time, "price": round(l_slope * s_idx + l_int, 2)}, {"time": last_bar.time, "price": round(lower_now, 2)}]},
-                    tolerances={"flat_top_pct": round(abs(u_pct_per_bar * span_bars) * 100, 2)},
-                    explanation=f"Ascending Triangle with horizontal resistance ₹{res:.1f} and rising lows ({st}).",
-                ))
-            elif flat_l and u_pct_per_bar < -0.0004:
-                # Descending Triangle [ID 22]
-                sup = sum(p.price for p in lo_pivs) / len(lo_pivs)
-                st = "CONFIRMED" if last_bar.close < sup * 0.998 else ("FAILED" if last_bar.close > upper_now * 1.01 else "FORMING")
-                out.append(_mk_det(
-                    sid=22, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state=st, direction="BEARISH",
-                    quality_score=0.76 if st == "CONFIRMED" else 0.65, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx),
-                    confirmed_idx=last_idx if st == "CONFIRMED" else None,
-                    trigger=sup, invalidation=upper_now, target=max(TICK_SIZE_INR, sup - w_start_px), pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "descending_triangle", "support": round(sup, 2)},
-                    tolerances={"flat_bottom_pct": round(abs(l_pct_per_bar * span_bars) * 100, 2)},
-                    explanation=f"Bearish Descending Triangle warning near support ₹{sup:.1f} ({st}; long risk only).",
-                ))
-            else:
-                # Symmetrical Triangle [ID 23] — neutral until close breaks either boundary
-                out.append(_mk_det(
-                    sid=23, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="NEUTRAL",
-                    quality_score=0.70, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx), confirmed_idx=None,
-                    trigger=upper_now, invalidation=lower_now, target=upper_now + w_start_px, pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "symmetrical_triangle", "upper": round(upper_now, 2), "lower": round(lower_now, 2)},
-                    tolerances={"width_ratio": round(w_end_px / w_start_px, 2)},
-                    explanation=f"Symmetrical Triangle apex contraction (upper ₹{upper_now:.1f}, lower ₹{lower_now:.1f}).",
-                ))
-
-        elif expanding:
-            # Broadening Formation [33], Top [34], Bottom [35], Megaphone [36]
-            prior_ret = (bars[s_idx].close - bars[max(0, s_idx - 15)].close) / max(bars[max(0, s_idx - 15)].close, TICK_SIZE_INR)
-            sid_b = 34 if prior_ret > 0.04 else (35 if prior_ret < -0.04 else (36 if w_end_px > 1.5 * w_start_px else 33))
-            dir_b = "BEARISH" if sid_b == 34 else ("BULLISH" if sid_b == 35 else "NEUTRAL")
-            out.append(_mk_det(
-                sid=sid_b, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dir_b,
-                quality_score=0.60, start_idx=s_idx, end_idx=e_idx,
-                detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx), confirmed_idx=None,
-                trigger=upper_now, invalidation=lower_now, target=None, pivots=hi_pivs + lo_pivs,
-                overlay={"type": "broadening", "upper": round(upper_now, 2), "lower": round(lower_now, 2)},
-                tolerances={"expansion_ratio": round(w_end_px / w_start_px, 2)},
-                explanation=f"{cat_by_id[sid_b]['pattern_name']} expanding boundary structure (ratio {w_end_px/w_start_px:.2f}x; descriptive context only, no ATR).",
-            ))
-
-        elif parallel and span_bars >= 8:
-            if flat_u and flat_l:
-                # Rectangle [24/25] or Horizontal Channel [30]
-                res = sum(p.price for p in hi_pivs) / len(hi_pivs)
-                sup = sum(p.price for p in lo_pivs) / len(lo_pivs)
-                rng_pct = (res - sup) / max(sup, TICK_SIZE_INR)
-                if 0.025 <= rng_pct <= 0.18:
-                    prior_up = bars[s_idx].close >= bars[max(0, s_idx - 15)].close
-                    if last_bar.close > res * 1.002:
-                        sid_r, dr_r, st_r, conf_r = 24, "BULLISH", "CONFIRMED", last_idx
-                    elif last_bar.close < sup * 0.998:
-                        sid_r, dr_r, st_r, conf_r = 25, "BEARISH", "CONFIRMED", last_idx
-                    else:
-                        sid_r = 24 if prior_up else 30
-                        dr_r = "BULLISH" if prior_up else "NEUTRAL"
-                        st_r, conf_r = "FORMING", None
-                    rect_trg = sup if dr_r == "BEARISH" else res
-                    rect_inv = res if dr_r == "BEARISH" else sup
-                    rect_tgt = max(TICK_SIZE_INR, sup - (res - sup)) if dr_r == "BEARISH" else res + (res - sup)
+                elif flat_l and dn_u:
+                    # Descending Triangle [ID 22]: STRICTLY flat support + falling resistance (NEVER flat highs + falling lows!)
+                    sup = sum(p.price for p in lo_pivs) / len(lo_pivs)
                     out.append(_mk_det(
-                        sid=sid_r, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dr_r,
-                        quality_score=0.78 if st_r == "CONFIRMED" else 0.66, start_idx=s_idx, end_idx=e_idx,
-                        detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx), confirmed_idx=None,
-                        trigger=rect_trg, invalidation=rect_inv, target=rect_tgt, pivots=hi_pivs + lo_pivs,
-                        overlay={"type": "rectangle", "resistance": round(res, 2), "support": round(sup, 2)},
-                        tolerances={"range_width_pct": round(rng_pct * 100, 2)},
-                        explanation=f"{cat_by_id[sid_r]['pattern_name']} between ₹{sup:.1f} and ₹{res:.1f}.",
+                        sid=22, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                        quality_score=0.74, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                        trigger=sup, invalidation=upper_ref, target=max(TICK_SIZE_INR, sup - height), pivots=hi_pivs + lo_pivs,
+                        overlay={"type": "descending_triangle", "support": round(sup, 2), "upper_line": boundary_overlay["upper_line"], "lower_line": [{"time": bars[s_idx].time, "price": round(sup, 2)}, {"time": bars[e_idx].time, "price": round(sup, 2)}]},
+                        tolerances={"u_drift_to_h": round(u_drift / height, 2), "l_drift_to_h": round(l_drift / height, 2), "upper_touches": u_touches, "lower_touches": l_touches, "measured_height": round(height, 2)},
+                        explanation=f"Bearish Descending Triangle: horizontal support ₹{sup:.1f} ({l_touches} touches) with falling resistance (height ₹{height:.1f}; long risk only).",
                     ))
-            elif u_pct_per_bar > 0.0005 and l_pct_per_bar > 0.0005:
-                # Ascending Channel [28]
+                elif (
+                    u_drift < -FLAT_DRIFT_TO_HEIGHT_MAX * height
+                    and l_drift > FLAT_DRIFT_TO_HEIGHT_MAX * height
+                    and (abs(u_drift) + abs(l_drift)) >= SLOPED_DRIFT_TO_HEIGHT_MIN * height
+                ):
+                    # Symmetrical Triangle [ID 23]: both boundaries meaningfully sloped opposite ways & converging without crossing
+                    out.append(_mk_det(
+                        sid=23, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="NEUTRAL",
+                        quality_score=0.72, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                        trigger=upper_ref, invalidation=lower_ref, target=upper_ref + height, pivots=hi_pivs + lo_pivs,
+                        overlay={"type": "symmetrical_triangle", **boundary_overlay, "upper": round(upper_ref, 2), "lower": round(lower_ref, 2)},
+                        tolerances={"width_ratio": round(w_e / w_s, 2), "u_drift_to_h": round(u_drift / height, 2), "l_drift_to_h": round(l_drift / height, 2)},
+                        explanation=f"Symmetrical Triangle apex contraction (upper ₹{upper_ref:.1f}, lower ₹{lower_ref:.1f}).",
+                    ))
+
+            elif touches_ok and expanding and (
+                (u_drift > FLAT_DRIFT_TO_HEIGHT_MAX * height and l_drift < -FLAT_DRIFT_TO_HEIGHT_MAX * height)
+                or up_u
+                or dn_l
+            ):
+                # Broadening Formation [33], Top [34], Bottom [35], Megaphone [36]
+                ok_up, _ = _has_prior_opposite_trend(bars, s_idx, span_bars, height, "UP")
+                ok_dn, _ = _has_prior_opposite_trend(bars, s_idx, span_bars, height, "DOWN")
+                both_div = u_drift > FLAT_DRIFT_TO_HEIGHT_MAX * height and l_drift < -FLAT_DRIFT_TO_HEIGHT_MAX * height
+                if w_e >= 1.55 * w_s and both_div:
+                    sid_b, dir_b = 36, "NEUTRAL"
+                elif ok_up and not ok_dn:
+                    sid_b, dir_b = 34, "BEARISH"
+                elif ok_dn and not ok_up:
+                    sid_b, dir_b = 35, "BULLISH"
+                else:
+                    sid_b, dir_b = 33, "NEUTRAL"
                 out.append(_mk_det(
-                    sid=28, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
-                    quality_score=0.68, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx), confirmed_idx=None,
-                    trigger=upper_now, invalidation=lower_now, target=None, pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "ascending_channel", "upper": round(upper_now, 2), "lower": round(lower_now, 2)},
-                    tolerances={"slope_pct_bar": round(u_pct_per_bar * 100, 3)},
-                    explanation=f"Ascending Channel trend structure (upper ₹{upper_now:.1f}, lower ₹{lower_now:.1f}; context only).",
-                ))
-            elif u_pct_per_bar < -0.0005 and l_pct_per_bar < -0.0005:
-                # Descending Channel [29]
-                out.append(_mk_det(
-                    sid=29, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
-                    quality_score=0.68, start_idx=s_idx, end_idx=e_idx,
-                    detected_idx=max(hi_pivs[-1].confirmed_idx, lo_pivs[-1].confirmed_idx), confirmed_idx=None,
-                    trigger=lower_now, invalidation=upper_now, target=None, pivots=hi_pivs + lo_pivs,
-                    overlay={"type": "descending_channel", "upper": round(upper_now, 2), "lower": round(lower_now, 2)},
-                    tolerances={"slope_pct_bar": round(u_pct_per_bar * 100, 3)},
-                    explanation=f"Bearish Descending Channel warning (upper ₹{upper_now:.1f}, lower ₹{lower_now:.1f}).",
+                    sid=sid_b, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dir_b,
+                    quality_score=0.60, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                    trigger=upper_ref if dir_b != "BEARISH" else lower_ref,
+                    invalidation=lower_ref if dir_b != "BEARISH" else upper_ref,
+                    target=None, pivots=hi_pivs + lo_pivs,
+                    overlay={"type": "broadening", **boundary_overlay, "upper": round(upper_ref, 2), "lower": round(lower_ref, 2)},
+                    tolerances={"expansion_ratio": round(w_e / w_s, 2), "upper_touches": u_touches, "lower_touches": l_touches},
+                    explanation=f"{cat_by_id[sid_b]['pattern_name']} diverging boundaries (expansion {w_e/w_s:.2f}x; descriptive context only, no ATR).",
                 ))
 
-    # --- 17/18 Bull & Bear Flag, 19/20 Bull & Bear Pennant ---
-    if n >= 20 and timeframe in {"1D", "1H", "15M"}:
-        # Look for pole over bars[-18:-7] followed by tight 4..10 bar consolidation
-        for cons_len in (5, 8, 11):
+            elif touches_ok and not converging and not expanding:
+                if flat_u and flat_l:
+                    # Rectangle [24/25] or Horizontal Channel [30]
+                    res = sum(p.price for p in hi_pivs) / len(hi_pivs)
+                    sup = sum(p.price for p in lo_pivs) / len(lo_pivs)
+                    box_h = res - sup
+                    rng_pct = box_h / max(sup, TICK_SIZE_INR)
+                    if min_h_pct <= rng_pct <= 0.28:
+                        prior_up = bars[s_idx].close >= bars[max(0, s_idx - min_dur)].close
+                        if last_bar.close > res * (1.0 + CONFIRM_CLOSE_EPS):
+                            sid_r, dr_r = 24, "BULLISH"
+                        elif last_bar.close < sup * (1.0 - CONFIRM_CLOSE_EPS):
+                            sid_r, dr_r = 25, "BEARISH"
+                        else:
+                            sid_r = 24 if prior_up else 30
+                            dr_r = "BULLISH" if prior_up else "NEUTRAL"
+                        rect_trg = sup if dr_r == "BEARISH" else res
+                        rect_inv = res if dr_r == "BEARISH" else sup
+                        rect_tgt = max(TICK_SIZE_INR, sup - box_h) if dr_r == "BEARISH" else res + box_h
+                        out.append(_mk_det(
+                            sid=sid_r, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dr_r,
+                            quality_score=0.72, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                            trigger=rect_trg, invalidation=rect_inv, target=rect_tgt, pivots=hi_pivs + lo_pivs,
+                            overlay={
+                                "type": "rectangle",
+                                "resistance": round(res, 2),
+                                "support": round(sup, 2),
+                                "upper_line": [{"time": bars[s_idx].time, "price": round(res, 2)}, {"time": bars[e_idx].time, "price": round(res, 2)}],
+                                "lower_line": [{"time": bars[s_idx].time, "price": round(sup, 2)}, {"time": bars[e_idx].time, "price": round(sup, 2)}],
+                            },
+                            tolerances={"range_width_pct": round(rng_pct * 100, 2), "upper_touches": u_touches, "lower_touches": l_touches},
+                            explanation=f"{cat_by_id[sid_r]['pattern_name']} between ₹{sup:.1f} and ₹{res:.1f} ({u_touches}H/{l_touches}L touches).",
+                        ))
+                elif (
+                    up_u
+                    and up_l
+                    and (u_touches + l_touches) >= CHANNEL_MIN_TOTAL_TOUCHES
+                    and max(u_res, l_res) <= CHANNEL_MAX_RESIDUAL_TO_HEIGHT
+                    and abs(u_drift - l_drift) <= 0.25 * height
+                ):
+                    # Ascending Channel [28]
+                    out.append(_mk_det(
+                        sid=28, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                        quality_score=0.68, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                        trigger=upper_ref, invalidation=lower_ref, target=None, pivots=hi_pivs + lo_pivs,
+                        overlay={"type": "ascending_channel", **boundary_overlay, "upper": round(upper_ref, 2), "lower": round(lower_ref, 2)},
+                        tolerances={"u_drift_to_h": round(u_drift / height, 2), "l_drift_to_h": round(l_drift / height, 2), "upper_touches": u_touches, "lower_touches": l_touches},
+                        explanation=f"Ascending Channel parallel rising boundaries (upper ₹{upper_ref:.1f}, lower ₹{lower_ref:.1f}; {u_touches}H/{l_touches}L touches; context only).",
+                    ))
+                elif (
+                    dn_u
+                    and dn_l
+                    and (u_touches + l_touches) >= CHANNEL_MIN_TOTAL_TOUCHES
+                    and max(u_res, l_res) <= CHANNEL_MAX_RESIDUAL_TO_HEIGHT
+                    and abs(u_drift - l_drift) <= 0.25 * height
+                ):
+                    # Descending Channel [29]
+                    out.append(_mk_det(
+                        sid=29, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                        quality_score=0.68, start_idx=s_idx, end_idx=e_idx, detected_idx=det_piv_idx, confirmed_idx=None,
+                        trigger=lower_ref, invalidation=upper_ref, target=None, pivots=hi_pivs + lo_pivs,
+                        overlay={"type": "descending_channel", **boundary_overlay, "upper": round(upper_ref, 2), "lower": round(lower_ref, 2)},
+                        tolerances={"u_drift_to_h": round(u_drift / height, 2), "l_drift_to_h": round(l_drift / height, 2), "upper_touches": u_touches, "lower_touches": l_touches},
+                        explanation=f"Bearish Descending Channel parallel falling boundaries (upper ₹{upper_ref:.1f}, lower ₹{lower_ref:.1f}; {u_touches}H/{l_touches}L touches; risk warning).",
+                    ))
+
+    # --- 17/18 Bull & Bear Flag, 19/20 Bull & Bear Pennant (P3 impulse + tight channel rules) ---
+    if n >= 22 and timeframe in {"1D", "1H", "15M"}:
+        pole_thresh = FLAG_POLE_MIN_PCT.get(timeframe, 0.10)
+        for cons_len in (6, 9, 12):
             if n < cons_len + 10:
                 continue
             cons = bars[-cons_len:]
             pole = bars[-(cons_len + 8) : -cons_len]
             pole_ret = (pole[-1].close - pole[0].open) / max(pole[0].open, TICK_SIZE_INR)
-            cons_hi = max(b.high for b in cons[:-1])
-            cons_lo = min(b.low for b in cons[:-1])
+            pole_hi = max(b.high for b in pole)
+            pole_lo = min(b.low for b in pole)
+            pole_rng = max(pole_hi - pole_lo, TICK_SIZE_INR)
+            pole_eff = abs(pole[-1].close - pole[0].open) / pole_rng
+            if pole_eff < 0.72:
+                continue
+            cons_body = cons[:-1]
+            cons_hi = max(b.high for b in cons_body)
+            cons_lo = min(b.low for b in cons_body)
             cons_w = (cons_hi - cons_lo) / max(cons_lo, TICK_SIZE_INR)
-            first_half_w = max(b.high for b in cons[: max(2, cons_len // 2)]) - min(b.low for b in cons[: max(2, cons_len // 2)])
-            second_half_w = max(b.high for b in cons[max(2, cons_len // 2) :]) - min(b.low for b in cons[max(2, cons_len // 2) :])
-            is_pennant = second_half_w < 0.72 * max(first_half_w, TICK_SIZE_INR)
-            pole_thresh = 0.06 if timeframe == "1D" else (0.03 if timeframe == "1H" else 0.015)
+            first_half_w = max(b.high for b in cons_body[: max(2, len(cons_body) // 2)]) - min(b.low for b in cons_body[: max(2, len(cons_body) // 2)])
+            second_half_w = max(b.high for b in cons_body[max(2, len(cons_body) // 2) :]) - min(b.low for b in cons_body[max(2, len(cons_body) // 2) :])
+            is_pennant = second_half_w < 0.65 * max(first_half_w, TICK_SIZE_INR)
 
-            if pole_ret >= pole_thresh and cons_w <= abs(pole_ret) * 0.75:
-                retrace = (max(b.high for b in pole) - cons_lo) / max(max(b.high for b in pole) - min(b.low for b in pole), TICK_SIZE_INR)
-                if retrace <= 0.48:
+            if pole_ret >= pole_thresh and cons_w <= abs(pole_ret) * FLAG_MAX_CONS_TO_POLE:
+                up_bars = sum(1 for b in pole if b.close >= b.open)
+                retrace = (pole_hi - cons_lo) / pole_rng
+                cons_drift_ok = cons_body[-1].close <= cons_body[0].high * 1.01
+                if up_bars >= 5 and retrace <= FLAG_MAX_RETRACE and cons_hi <= pole_hi * 1.02 and cons_drift_ok:
                     sid_f = 19 if is_pennant else 17
                     st = "CONFIRMED" if last_bar.close > cons_hi * 1.001 else ("FAILED" if last_bar.close < cons_lo * 0.995 else "FORMING")
                     out.append(_mk_det(
@@ -1170,14 +1375,22 @@ def _detect_reversals_and_continuations(
                         detected_idx=last_idx - 1, confirmed_idx=None,
                         trigger=cons_hi, invalidation=cons_lo, target=cons_hi + (pole[-1].close - pole[0].open),
                         pivots=rec_pivs[-3:],
-                        overlay={"type": "bull_pennant" if is_pennant else "bull_flag", "upper": round(cons_hi, 2), "lower": round(cons_lo, 2)},
-                        tolerances={"pole_return_pct": round(pole_ret * 100, 1), "retrace_pct": round(retrace * 100, 1)},
-                        explanation=f"{cat_by_id[sid_f]['pattern_name']} (pole +{pole_ret*100:.1f}%, {cons_len}-bar consolidation, trigger ₹{cons_hi:.1f}; {st}; no pullback entry).",
+                        overlay={
+                            "type": "bull_pennant" if is_pennant else "bull_flag",
+                            "upper": round(cons_hi, 2),
+                            "lower": round(cons_lo, 2),
+                            "upper_line": [{"time": cons[0].time, "price": round(cons_hi, 2)}, {"time": cons[-2].time, "price": round(cons_hi, 2)}],
+                            "lower_line": [{"time": cons[0].time, "price": round(cons_lo, 2)}, {"time": cons[-2].time, "price": round(cons_lo, 2)}],
+                        },
+                        tolerances={"pole_return_pct": round(pole_ret * 100, 1), "retrace_pct": round(retrace * 100, 1), "pole_efficiency": round(pole_eff, 2)},
+                        explanation=f"{cat_by_id[sid_f]['pattern_name']} (pole +{pole_ret*100:.1f}%, {cons_len}-bar tight consolidation, trigger ₹{cons_hi:.1f}; {st}; no pullback entry).",
                     ))
                     break
-            elif pole_ret <= -pole_thresh and cons_w <= abs(pole_ret) * 0.75:
-                retrace = (cons_hi - min(b.low for b in pole)) / max(max(b.high for b in pole) - min(b.low for b in pole), TICK_SIZE_INR)
-                if retrace <= 0.48:
+            elif pole_ret <= -pole_thresh and cons_w <= abs(pole_ret) * FLAG_MAX_CONS_TO_POLE:
+                dn_bars = sum(1 for b in pole if b.close <= b.open)
+                retrace = (cons_hi - pole_lo) / pole_rng
+                cons_drift_ok = cons_body[-1].close >= cons_body[0].low * 0.99
+                if dn_bars >= 5 and retrace <= FLAG_MAX_RETRACE and cons_lo >= pole_lo * 0.98 and cons_drift_ok:
                     sid_f = 20 if is_pennant else 18
                     st = "CONFIRMED" if last_bar.close < cons_lo * 0.999 else ("FAILED" if last_bar.close > cons_hi * 1.005 else "FORMING")
                     out.append(_mk_det(
@@ -1186,9 +1399,15 @@ def _detect_reversals_and_continuations(
                         detected_idx=last_idx - 1, confirmed_idx=None,
                         trigger=cons_lo, invalidation=cons_hi, target=max(TICK_SIZE_INR, cons_lo - abs(pole[-1].close - pole[0].open)),
                         pivots=rec_pivs[-3:],
-                        overlay={"type": "bear_pennant" if is_pennant else "bear_flag", "upper": round(cons_hi, 2), "lower": round(cons_lo, 2)},
-                        tolerances={"pole_return_pct": round(pole_ret * 100, 1)},
-                        explanation=f"Bearish {cat_by_id[sid_f]['pattern_name']} warning ({pole_ret*100:.1f}% drop + consolidation; {st}; risk warning only).",
+                        overlay={
+                            "type": "bear_pennant" if is_pennant else "bear_flag",
+                            "upper": round(cons_hi, 2),
+                            "lower": round(cons_lo, 2),
+                            "upper_line": [{"time": cons[0].time, "price": round(cons_hi, 2)}, {"time": cons[-2].time, "price": round(cons_hi, 2)}],
+                            "lower_line": [{"time": cons[0].time, "price": round(cons_lo, 2)}, {"time": cons[-2].time, "price": round(cons_lo, 2)}],
+                        },
+                        tolerances={"pole_return_pct": round(pole_ret * 100, 1), "retrace_pct": round(retrace * 100, 1), "pole_efficiency": round(pole_eff, 2)},
+                        explanation=f"Bearish {cat_by_id[sid_f]['pattern_name']} warning ({pole_ret*100:.1f}% impulse + tight consolidation; {st}; risk warning only).",
                     ))
                     break
 
@@ -1228,27 +1447,34 @@ def _detect_reversals_and_continuations(
     # --- 8. Bump-and-Run Bullish [ID 8] & 16. Bump-and-Run Bearish [ID 16] ---
     if n >= 30 and timeframe in {"1W", "1D"}:
         seg = bars[-30:]
+        seg_hi = max(b.high for b in seg)
+        seg_lo = min(b.low for b in seg)
+        seg_h_pct = (seg_hi - seg_lo) / max(seg_lo, TICK_SIZE_INR)
+        base_px = max(seg[0].close, TICK_SIZE_INR)
         lead_slope, lead_int = _linreg_slope([(i, seg[i].close) for i in range(0, 15)])
         bump_slope, _ = _linreg_slope([(i, seg[i].close) for i in range(15, 25)])
         lead_tl_now = lead_slope * 29 + lead_int
-        if lead_slope < 0 and bump_slope < lead_slope * 1.8 and seg[-1].close > lead_tl_now * 1.005:
-            out.append(_mk_det(
-                sid=8, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
-                quality_score=0.65, start_idx=n - 30, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                trigger=lead_tl_now, invalidation=min(b.low for b in seg[15:]), target=None, pivots=[],
-                overlay={"type": "bump_and_run_bullish", "lead_trendline": round(lead_tl_now, 2)},
-                tolerances={"slope_accel_ratio": round(bump_slope / min(lead_slope, -1e-6), 2), "event_bar_confirmed": True},
-                explanation=f"Bullish Bump-and-Run Reversal broke above lead-in trendline ₹{lead_tl_now:.1f} (slow structural context).",
-            ))
-        elif lead_slope > 0 and bump_slope > lead_slope * 1.8 and seg[-1].close < lead_tl_now * 0.995:
-            out.append(_mk_det(
-                sid=16, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BEARISH",
-                quality_score=0.65, start_idx=n - 30, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                trigger=lead_tl_now, invalidation=max(b.high for b in seg[15:]), target=None, pivots=[],
-                overlay={"type": "bump_and_run_bearish", "lead_trendline": round(lead_tl_now, 2)},
-                tolerances={"slope_accel_ratio": round(bump_slope / max(lead_slope, 1e-6), 2), "event_bar_confirmed": True},
-                explanation=f"Bearish Bump-and-Run Reversal broke below lead-in trendline ₹{lead_tl_now:.1f} (risk warning).",
-            ))
+        lead_tl_prev = lead_slope * 28 + lead_int
+        lead_move_pct = abs(lead_slope * 15) / base_px
+        if seg_h_pct >= min_h_pct * 1.5 and lead_move_pct >= min_h_pct * 0.5:
+            if lead_slope < 0 and bump_slope < lead_slope * 2.0 and seg[-2].close <= lead_tl_prev * 1.002 and seg[-1].close > lead_tl_now * 1.005:
+                out.append(_mk_det(
+                    sid=8, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
+                    quality_score=0.65, start_idx=n - 30, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                    trigger=lead_tl_now, invalidation=min(b.low for b in seg[15:]), target=None, pivots=[],
+                    overlay={"type": "bump_and_run_bullish", "lead_trendline": round(lead_tl_now, 2)},
+                    tolerances={"slope_accel_ratio": round(bump_slope / min(lead_slope, -1e-6), 2), "event_bar_confirmed": True},
+                    explanation=f"Bullish Bump-and-Run Reversal broke above lead-in trendline ₹{lead_tl_now:.1f} (slow structural context).",
+                ))
+            elif lead_slope > 0 and bump_slope > lead_slope * 2.0 and seg[-2].close >= lead_tl_prev * 0.998 and seg[-1].close < lead_tl_now * 0.995:
+                out.append(_mk_det(
+                    sid=16, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BEARISH",
+                    quality_score=0.65, start_idx=n - 30, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                    trigger=lead_tl_now, invalidation=max(b.high for b in seg[15:]), target=None, pivots=[],
+                    overlay={"type": "bump_and_run_bearish", "lead_trendline": round(lead_tl_now, 2)},
+                    tolerances={"slope_accel_ratio": round(bump_slope / max(lead_slope, 1e-6), 2), "event_bar_confirmed": True},
+                    explanation=f"Bearish Bump-and-Run Reversal broke below lead-in trendline ₹{lead_tl_now:.1f} (risk warning).",
+                ))
 
     return out
 
@@ -1259,7 +1485,7 @@ def _detect_price_structures(
     timeframe: str,
     cat_by_id: dict[int, dict[str, Any]],
 ) -> list[PatternDetectionResult]:
-    """Deterministic Price-Structure detectors (IDs 38..48) — pure price boundaries, ZERO ATR."""
+    """Deterministic Price-Structure detectors (IDs 38..48) — pure price boundaries, ZERO ATR (P3 hardened)."""
     out: list[PatternDetectionResult] = []
     n = len(bars)
     if n < 10:
@@ -1270,72 +1496,108 @@ def _detect_price_structures(
     rec_pivs = [p for p in pivots if p.idx >= max(0, n - 65)]
     hi_pivs = [p for p in rec_pivs if p.kind == "HIGH"]
     lo_pivs = [p for p in rec_pivs if p.kind == "LOW"]
+    min_h_pct = MIN_PATTERN_HEIGHT_PCT.get(timeframe, 0.04)
+    min_dur = MIN_DURATION_BARS.get(timeframe, 15)
+    min_bar_rng_pct = INSIDE_OUTSIDE_MIN_RANGE_PCT.get(timeframe, 0.012)
 
     # --- 41. Higher Highs & Higher Lows [ID 41] / 42. Lower Highs & Lower Lows [ID 42] ---
     if len(hi_pivs) >= 2 and len(lo_pivs) >= 2:
         h1, h2 = hi_pivs[-2], hi_pivs[-1]
         l1, l2 = lo_pivs[-2], lo_pivs[-1]
-        if h2.price > h1.price and l2.price > l1.price:
-            out.append(_mk_det(
-                sid=41, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
-                quality_score=0.78, start_idx=min(h1.idx, l1.idx), end_idx=max(h2.idx, l2.idx),
-                detected_idx=max(h2.confirmed_idx, l2.confirmed_idx), confirmed_idx=None,
-                trigger=h2.price, invalidation=l2.price, target=None, pivots=[h1, l1, h2, l2],
-                overlay={"type": "hh_hl", "swing_high": round(h2.price, 2), "swing_low": round(l2.price, 2)},
-                tolerances={"pivots_confirmed": 4},
-                explanation=f"Higher Highs (₹{h1.price:.1f}→₹{h2.price:.1f}) & Higher Lows (₹{l1.price:.1f}→₹{l2.price:.1f}) trend structure.",
-            ))
-        elif h2.price < h1.price and l2.price < l1.price:
-            out.append(_mk_det(
-                sid=42, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
-                quality_score=0.76, start_idx=min(h1.idx, l1.idx), end_idx=max(h2.idx, l2.idx),
-                detected_idx=max(h2.confirmed_idx, l2.confirmed_idx), confirmed_idx=None,
-                trigger=l2.price, invalidation=h2.price, target=None, pivots=[h1, l1, h2, l2],
-                overlay={"type": "lh_ll", "swing_high": round(h2.price, 2), "swing_low": round(l2.price, 2)},
-                tolerances={"pivots_confirmed": 4},
-                explanation=f"Weak downtrend structure: Lower Highs (₹{h1.price:.1f}→₹{h2.price:.1f}) & Lower Lows (₹{l1.price:.1f}→₹{l2.price:.1f}; long risk warning).",
-            ))
+        s_i = min(h1.idx, l1.idx)
+        e_i = max(h2.idx, l2.idx)
+        struct_h = max(h1.price, h2.price) - min(l1.price, l2.price)
+        struct_h_pct = struct_h / max(min(l1.price, l2.price), TICK_SIZE_INR)
+        step_min = min_h_pct * 0.25
+        if (e_i - s_i) >= max(4, min_dur // 2) and struct_h_pct >= min_h_pct:
+            if (h2.price - h1.price) / max(h1.price, TICK_SIZE_INR) >= step_min and (l2.price - l1.price) / max(l1.price, TICK_SIZE_INR) >= step_min:
+                out.append(_mk_det(
+                    sid=41, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                    quality_score=0.76, start_idx=s_i, end_idx=e_i,
+                    detected_idx=max(h2.confirmed_idx, l2.confirmed_idx), confirmed_idx=None,
+                    trigger=h2.price, invalidation=l2.price, target=None, pivots=[h1, l1, h2, l2],
+                    overlay={"type": "hh_hl", "swing_high": round(h2.price, 2), "swing_low": round(l2.price, 2)},
+                    tolerances={"pivots_confirmed": 4, "height_pct": round(struct_h_pct * 100, 2)},
+                    explanation=f"Higher Highs (₹{h1.price:.1f}→₹{h2.price:.1f}) & Higher Lows (₹{l1.price:.1f}→₹{l2.price:.1f}) trend structure.",
+                ))
+            elif (h1.price - h2.price) / max(h1.price, TICK_SIZE_INR) >= step_min and (l1.price - l2.price) / max(l1.price, TICK_SIZE_INR) >= step_min:
+                out.append(_mk_det(
+                    sid=42, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
+                    quality_score=0.74, start_idx=s_i, end_idx=e_i,
+                    detected_idx=max(h2.confirmed_idx, l2.confirmed_idx), confirmed_idx=None,
+                    trigger=l2.price, invalidation=h2.price, target=None, pivots=[h1, l1, h2, l2],
+                    overlay={"type": "lh_ll", "swing_high": round(h2.price, 2), "swing_low": round(l2.price, 2)},
+                    tolerances={"pivots_confirmed": 4, "height_pct": round(struct_h_pct * 100, 2)},
+                    explanation=f"Weak downtrend structure: Lower Highs (₹{h1.price:.1f}→₹{h2.price:.1f}) & Lower Lows (₹{l1.price:.1f}→₹{l2.price:.1f}; long risk warning).",
+                ))
 
-    # --- 40. 1-2-3 Reversal [ID 40] ---
+    # --- 40. 1-2-3 Reversal [ID 40] (requires prior downtrend >= 1.0x height) ---
     if len(rec_pivs) >= 3:
         p1, p2, p3 = rec_pivs[-3:]
-        if p1.kind == "LOW" and p2.kind == "HIGH" and p3.kind == "LOW" and p3.price > p1.price * 1.01:
-            out.append(_mk_det(
-                sid=40, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
-                quality_score=0.70, start_idx=p1.idx, end_idx=p3.idx,
-                detected_idx=p3.confirmed_idx,
-                confirmed_idx=None,
-                trigger=p2.price, invalidation=p3.price, target=p2.price + (p2.price - p1.price), pivots=[p1, p2, p3],
-                overlay={"type": "123_reversal", "pt2_trigger": round(p2.price, 2)},
-                tolerances={"higher_low_pct": round((p3.price - p1.price) / max(p1.price, TICK_SIZE_INR) * 100, 2)},
-                explanation=f"1-2-3 Bullish Reversal (1=₹{p1.price:.1f}, 2=₹{p2.price:.1f}, higher-low 3=₹{p3.price:.1f}).",
-            ))
+        span_123 = p3.idx - p1.idx
+        h_123 = p2.price - p1.price
+        if (
+            p1.kind == "LOW" and p2.kind == "HIGH" and p3.kind == "LOW"
+            and p3.price > p1.price * 1.01
+            and span_123 >= max(6, min_dur // 2)
+            and (h_123 / max(p1.price, TICK_SIZE_INR)) >= min_h_pct
+        ):
+            ok_pt, pt_ratio = _has_prior_opposite_trend(bars, p1.idx, span_123, h_123, "DOWN")
+            if ok_pt:
+                out.append(_mk_det(
+                    sid=40, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
+                    quality_score=0.70, start_idx=p1.idx, end_idx=p3.idx,
+                    detected_idx=p3.confirmed_idx, confirmed_idx=None,
+                    trigger=p2.price, invalidation=p3.price, target=p2.price + h_123, pivots=[p1, p2, p3],
+                    overlay={"type": "123_reversal", "pt2_trigger": round(p2.price, 2)},
+                    tolerances={"higher_low_pct": round((p3.price - p1.price) / max(p1.price, TICK_SIZE_INR) * 100, 2), "prior_trend_mult": pt_ratio},
+                    explanation=f"1-2-3 Bullish Reversal (1=₹{p1.price:.1f}, 2=₹{p2.price:.1f}, higher-low 3=₹{p3.price:.1f}, prior downtrend {pt_ratio:.1f}x).",
+                ))
 
     # --- 38. V-Bottom [ID 38] & 39. Inverted V-Top [ID 39] ---
     if n >= 16:
         seg = bars[-14:]
+        seg_start = n - 14
         low_i = min(range(len(seg)), key=lambda i: seg[i].low)
+        min_v_drop = max(0.08, min_h_pct * 1.8)
         if 3 <= low_i <= 10:
-            drop = (seg[0].high - seg[low_i].low) / max(seg[0].high, TICK_SIZE_INR)
-            recov = (seg[-1].close - seg[low_i].low) / max(seg[0].high - seg[low_i].low, TICK_SIZE_INR)
-            if drop >= 0.075 and recov >= 0.72:
+            drop_px = seg[0].high - seg[low_i].low
+            drop = drop_px / max(seg[0].high, TICK_SIZE_INR)
+            recov = (seg[-1].close - seg[low_i].low) / max(drop_px, TICK_SIZE_INR)
+            prev_recov = (seg[-2].close - seg[low_i].low) / max(drop_px, TICK_SIZE_INR)
+            # Require genuine sharp decline entering the apex & fresh recovery completion on latest bar
+            if drop >= min_v_drop and recov >= 0.78 and prev_recov < 0.78 and seg[low_i].low < min(b.low for b in seg[: max(2, low_i - 1)]):
+                apex_idx = seg_start + low_i
+                v_pivs = [
+                    Pivot(seg_start, seg[0].time, seg[0].high, "HIGH", min(last_idx, seg_start + 2), bars[min(last_idx, seg_start + 2)].time),
+                    Pivot(apex_idx, seg[low_i].time, seg[low_i].low, "LOW", min(last_idx, apex_idx + 2), bars[min(last_idx, apex_idx + 2)].time),
+                    Pivot(last_idx, last.time, last.close, "HIGH", last_idx, last.time),
+                ]
                 out.append(_mk_det(
                     sid=38, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
-                    quality_score=0.68, start_idx=n - 14, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                    trigger=seg[0].high, invalidation=seg[low_i].low, target=None, pivots=[],
+                    quality_score=0.68, start_idx=seg_start, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                    trigger=seg[0].high, invalidation=seg[low_i].low, target=None, pivots=v_pivs,
                     overlay={"type": "v_bottom", "apex": round(seg[low_i].low, 2)},
                     tolerances={"drop_pct": round(drop * 100, 1), "recovery_ratio": round(recov, 2), "event_bar_confirmed": True},
                     explanation=f"V-Bottom sharp recovery ({recov*100:.0f}% of -{drop*100:.1f}% drop reclaimed; context only).",
                 ))
         hi_i = max(range(len(seg)), key=lambda i: seg[i].high)
         if 3 <= hi_i <= 10:
-            surge = (seg[hi_i].high - seg[0].low) / max(seg[0].low, TICK_SIZE_INR)
-            giveback = (seg[hi_i].high - seg[-1].close) / max(seg[hi_i].high - seg[0].low, TICK_SIZE_INR)
-            if surge >= 0.075 and giveback >= 0.72:
+            surge_px = seg[hi_i].high - seg[0].low
+            surge = surge_px / max(seg[0].low, TICK_SIZE_INR)
+            giveback = (seg[hi_i].high - seg[-1].close) / max(surge_px, TICK_SIZE_INR)
+            prev_giveback = (seg[hi_i].high - seg[-2].close) / max(surge_px, TICK_SIZE_INR)
+            if surge >= min_v_drop and giveback >= 0.78 and prev_giveback < 0.78 and seg[hi_i].high > max(b.high for b in seg[: max(2, hi_i - 1)]):
+                apex_idx = seg_start + hi_i
+                iv_pivs = [
+                    Pivot(seg_start, seg[0].time, seg[0].low, "LOW", min(last_idx, seg_start + 2), bars[min(last_idx, seg_start + 2)].time),
+                    Pivot(apex_idx, seg[hi_i].time, seg[hi_i].high, "HIGH", min(last_idx, apex_idx + 2), bars[min(last_idx, apex_idx + 2)].time),
+                    Pivot(last_idx, last.time, last.close, "LOW", last_idx, last.time),
+                ]
                 out.append(_mk_det(
                     sid=39, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BEARISH",
-                    quality_score=0.68, start_idx=n - 14, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                    trigger=seg[0].low, invalidation=seg[hi_i].high, target=None, pivots=[],
+                    quality_score=0.68, start_idx=seg_start, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                    trigger=seg[0].low, invalidation=seg[hi_i].high, target=None, pivots=iv_pivs,
                     overlay={"type": "inverted_v_top", "apex": round(seg[hi_i].high, 2)},
                     tolerances={"surge_pct": round(surge * 100, 1), "giveback_ratio": round(giveback, 2), "event_bar_confirmed": True},
                     explanation=f"Bearish Inverted V-Top rejection ({giveback*100:.0f}% of +{surge*100:.1f}% rally lost; downside risk warning).",
@@ -1345,57 +1607,61 @@ def _detect_price_structures(
     if n >= 25:
         ref_hi = max(b.high for b in bars[-25:-5])
         ref_lo = min(b.low for b in bars[-25:-5])
+        ref_rng_pct = (ref_hi - ref_lo) / max(ref_lo, TICK_SIZE_INR)
         recent5 = bars[-5:]
-        if any(b.high > ref_hi * 1.003 for b in recent5[:-1]) and last.close < ref_hi * 0.996:
-            out.append(_mk_det(
-                sid=43, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BEARISH",
-                quality_score=0.80, start_idx=n - 5, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                trigger=ref_hi, invalidation=max(b.high for b in recent5), target=None, pivots=[],
-                overlay={"type": "failed_breakout", "level": round(ref_hi, 2)},
-                tolerances={"breakout_level": round(ref_hi, 2), "event_bar_confirmed": True},
-                explanation=f"Failed Breakout above ₹{ref_hi:.1f} closed back inside range at ₹{last.close:.1f} (invalidates long breakout thesis; never short).",
-            ))
-        if any(b.low < ref_lo * 0.997 for b in recent5[:-1]) and last.close > ref_lo * 1.004:
-            out.append(_mk_det(
-                sid=44, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
-                quality_score=0.72, start_idx=n - 5, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
-                trigger=ref_lo, invalidation=min(b.low for b in recent5), target=None, pivots=[],
-                overlay={"type": "failed_breakdown", "level": round(ref_lo, 2)},
-                tolerances={"breakdown_level": round(ref_lo, 2), "event_bar_confirmed": True},
-                explanation=f"Failed Breakdown below ₹{ref_lo:.1f} reclaimed at ₹{last.close:.1f} (recovery context; requires separate breakout confirmation).",
-            ))
+        if ref_rng_pct >= min_h_pct:
+            if any(b.high > ref_hi * 1.003 for b in recent5[:-1]) and last.close < ref_hi * 0.996:
+                out.append(_mk_det(
+                    sid=43, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BEARISH",
+                    quality_score=0.78, start_idx=n - 5, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                    trigger=ref_hi, invalidation=max(b.high for b in recent5), target=None, pivots=[],
+                    overlay={"type": "failed_breakout", "level": round(ref_hi, 2)},
+                    tolerances={"breakout_level": round(ref_hi, 2), "event_bar_confirmed": True},
+                    explanation=f"Failed Breakout above ₹{ref_hi:.1f} closed back inside range at ₹{last.close:.1f} (invalidates long breakout thesis; never short).",
+                ))
+            if any(b.low < ref_lo * 0.997 for b in recent5[:-1]) and last.close > ref_lo * 1.004:
+                out.append(_mk_det(
+                    sid=44, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
+                    quality_score=0.72, start_idx=n - 5, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
+                    trigger=ref_lo, invalidation=min(b.low for b in recent5), target=None, pivots=[],
+                    overlay={"type": "failed_breakdown", "level": round(ref_lo, 2)},
+                    tolerances={"breakdown_level": round(ref_lo, 2), "event_bar_confirmed": True},
+                    explanation=f"Failed Breakdown below ₹{ref_lo:.1f} reclaimed at ₹{last.close:.1f} (recovery context; requires separate breakout confirmation).",
+                ))
 
     # --- 45. Swing Failure Pattern (SFP) [ID 45] ---
-    if hi_pivs and last.high > hi_pivs[-1].price + TICK_SIZE_INR and last.close < hi_pivs[-1].price and hi_pivs[-1].idx < last_idx - 2:
+    if hi_pivs and last.high > hi_pivs[-1].price * 1.0015 and last.close < hi_pivs[-1].price * 0.999 and hi_pivs[-1].idx < last_idx - 3:
         out.append(_mk_det(
             sid=45, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BEARISH",
             quality_score=0.74, start_idx=hi_pivs[-1].idx, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
             trigger=hi_pivs[-1].price, invalidation=last.high, target=None, pivots=[hi_pivs[-1]],
             overlay={"type": "sfp_bearish", "swept_level": round(hi_pivs[-1].price, 2)},
-            tolerances={"min_sweep_ticks": 1, "event_bar_confirmed": True},
+            tolerances={"min_sweep_pct": 0.15, "event_bar_confirmed": True},
             explanation=f"Bearish Swing Failure Pattern: swept confirmed swing high ₹{hi_pivs[-1].price:.1f} and closed below at ₹{last.close:.1f}.",
         ))
-    elif lo_pivs and last.low < lo_pivs[-1].price - TICK_SIZE_INR and last.close > lo_pivs[-1].price and lo_pivs[-1].idx < last_idx - 2:
+    elif lo_pivs and last.low < lo_pivs[-1].price * 0.9985 and last.close > lo_pivs[-1].price * 1.001 and lo_pivs[-1].idx < last_idx - 3:
         out.append(_mk_det(
             sid=45, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="CONFIRMED", direction="BULLISH",
             quality_score=0.74, start_idx=lo_pivs[-1].idx, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=last_idx,
             trigger=lo_pivs[-1].price, invalidation=last.low, target=None, pivots=[lo_pivs[-1]],
             overlay={"type": "sfp_bullish", "swept_level": round(lo_pivs[-1].price, 2)},
-            tolerances={"min_sweep_ticks": 1, "event_bar_confirmed": True},
+            tolerances={"min_sweep_pct": 0.15, "event_bar_confirmed": True},
             explanation=f"Bullish Swing Failure Pattern: swept confirmed swing low ₹{lo_pivs[-1].price:.1f} and reclaimed ₹{last.close:.1f} (context only).",
         ))
 
-    # --- 46. Inside Bar [ID 46] & 47. Outside Bar [ID 47] ---
-    if last.high <= prev.high and last.low >= prev.low and (prev.high - prev.low) > TICK_SIZE_INR:
+    # --- 46. Inside Bar [ID 46] & 47. Outside Bar [ID 47] (STRICT P3 min range % by TF!) ---
+    prev_rng_pct = (prev.high - prev.low) / max(prev.low, TICK_SIZE_INR)
+    last_rng_pct = (last.high - last.low) / max(last.low, TICK_SIZE_INR)
+    if last.high <= prev.high and last.low >= prev.low and prev_rng_pct >= min_bar_rng_pct and last_rng_pct >= 0.35 * min_bar_rng_pct:
         out.append(_mk_det(
             sid=46, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="NEUTRAL",
-            quality_score=0.72, start_idx=last_idx - 1, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=None,
+            quality_score=0.70, start_idx=last_idx - 1, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=None,
             trigger=prev.high, invalidation=prev.low, target=None, pivots=[],
             overlay={"type": "inside_bar", "mother_high": round(prev.high, 2), "mother_low": round(prev.low, 2)},
-            tolerances={"compression_ratio": round((last.high - last.low) / max(prev.high - prev.low, TICK_SIZE_INR), 2)},
-            explanation=f"Inside Bar compression inside mother range ₹{prev.low:.1f}–₹{prev.high:.1f} (awaits subsequent bar close outside range).",
+            tolerances={"compression_ratio": round((last.high - last.low) / max(prev.high - prev.low, TICK_SIZE_INR), 2), "mother_range_pct": round(prev_rng_pct * 100, 2)},
+            explanation=f"Inside Bar compression inside mother range ₹{prev.low:.1f}–₹{prev.high:.1f} ({prev_rng_pct*100:.2f}% range; awaits close outside range).",
         ))
-    elif last.high > prev.high and last.low < prev.low:
+    elif last.high > prev.high and last.low < prev.low and last_rng_pct >= min_bar_rng_pct:
         dr_o = "BULLISH" if last.close > last.open else "BEARISH"
         out.append(_mk_det(
             sid=47, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dr_o,
@@ -1404,24 +1670,25 @@ def _detect_price_structures(
             invalidation=last.low if dr_o == "BULLISH" else last.high,
             target=None, pivots=[],
             overlay={"type": "outside_bar", "high": round(last.high, 2), "low": round(last.low, 2)},
-            tolerances={"expansion_ratio": round((last.high - last.low) / max(prev.high - prev.low, TICK_SIZE_INR), 2)},
-            explanation=f"Outside Bar range expansion (₹{last.low:.1f}–₹{last.high:.1f}, close bias {dr_o}; awaits follow-through close).",
+            tolerances={"expansion_ratio": round((last.high - last.low) / max(prev.high - prev.low, TICK_SIZE_INR), 2), "bar_range_pct": round(last_rng_pct * 100, 2)},
+            explanation=f"Outside Bar range expansion (₹{last.low:.1f}–₹{last.high:.1f}, {last_rng_pct*100:.2f}% range, close bias {dr_o}; awaits follow-through close).",
         ))
 
     # --- 48. Compression / Coil [ID 48] (PURE price range-width contraction — ZERO ATR!) ---
     if n >= 22:
-        w20 = max(b.high for b in bars[-22:-5]) - min(b.low for b in bars[-22:-5])
+        lo20 = min(b.low for b in bars[-22:-5])
+        w20 = max(b.high for b in bars[-22:-5]) - lo20
         hi5 = max(b.high for b in bars[-5:])
         lo5 = min(b.low for b in bars[-5:])
         w5 = hi5 - lo5
-        if w20 > TICK_SIZE_INR and (w5 / w20) <= 0.45 and (w5 / max(lo5, TICK_SIZE_INR)) <= 0.065:
+        if (w20 / max(lo20, TICK_SIZE_INR)) >= min_h_pct and (w5 / max(w20, TICK_SIZE_INR)) <= 0.35 and (w5 / max(lo5, TICK_SIZE_INR)) <= min_h_pct * 1.1:
             out.append(_mk_det(
                 sid=48, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="NEUTRAL",
-                quality_score=0.79, start_idx=n - 5, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=None,
+                quality_score=0.76, start_idx=n - 5, end_idx=last_idx, detected_idx=last_idx, confirmed_idx=None,
                 trigger=hi5, invalidation=lo5, target=hi5 + w20 * 0.5, pivots=[],
                 overlay={"type": "compression_coil", "upper": round(hi5, 2), "lower": round(lo5, 2)},
-                tolerances={"range_5_to_20_ratio": round(w5 / w20, 2), "atr_used": False},
-                explanation=f"Compression / Coil: 5-bar price range (₹{lo5:.1f}–₹{hi5:.1f}) contracted to {w5/w20*100:.0f}% of prior 17-bar range (zero ATR).",
+                tolerances={"range_5_to_20_ratio": round(w5 / max(w20, TICK_SIZE_INR), 2), "atr_used": False},
+                explanation=f"Compression / Coil: 5-bar price range (₹{lo5:.1f}–₹{hi5:.1f}) contracted to {w5/max(w20, TICK_SIZE_INR)*100:.0f}% of prior 17-bar range (zero ATR).",
             ))
 
     return out
@@ -1433,30 +1700,34 @@ def _detect_harmonics(
     timeframe: str,
     cat_by_id: dict[int, dict[str, Any]],
 ) -> list[PatternDetectionResult]:
-    """Deterministic Fibonacci ratio harmonic detectors (IDs 49..58) on confirmed swings only."""
-    if timeframe == "15M" or len(pivots) < 4:
+    """Deterministic Fibonacci ratio harmonic detectors (IDs 49..58) with strict ±3% tolerance."""
+    if timeframe in {"15M", "1M"} or len(pivots) < 4:
         return []
     out: list[PatternDetectionResult] = []
-    tol = 0.065
+    tol = HARMONIC_FIB_TOL  # ±0.03 configurable in pattern_config.py
+    min_h_pct = MIN_PATTERN_HEIGHT_PCT.get(timeframe, 0.04)
+    min_dur = MIN_DURATION_BARS.get(timeframe, 15)
 
     # Check AB=CD [ID 49] on last 4 pivots
     pA, pB, pC, pD = pivots[-4:]
     ab = abs(pB.price - pA.price)
     bc = abs(pC.price - pB.price)
     cd = abs(pD.price - pC.price)
-    if ab > TICK_SIZE_INR and bc > TICK_SIZE_INR:
+    h4 = max(p.price for p in (pA, pB, pC, pD)) - min(p.price for p in (pA, pB, pC, pD))
+    lo4 = min(p.price for p in (pA, pB, pC, pD))
+    if ab > TICK_SIZE_INR and bc > TICK_SIZE_INR and (pD.idx - pA.idx) >= max(8, min_dur // 2) and (h4 / max(lo4, TICK_SIZE_INR)) >= min_h_pct:
         bc_ab = bc / ab
         cd_ab = cd / ab
-        if (0.618 - tol <= bc_ab <= 0.786 + tol) and (0.94 <= cd_ab <= 1.32):
+        if (0.618 - tol <= bc_ab <= 0.786 + tol) and (1.0 - tol * 2.5 <= cd_ab <= 1.272 + tol):
             dr = "BULLISH" if pD.kind == "LOW" else "BEARISH"
             out.append(_mk_det(
-                sid=49, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="COMPLETED_UNCONFIRMED", direction=dr,
+                sid=49, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction=dr,
                 quality_score=0.66, start_idx=pA.idx, end_idx=pD.idx, detected_idx=pD.confirmed_idx, confirmed_idx=None,
-                trigger=pC.price, invalidation=pD.price * (0.98 if dr == "BULLISH" else 1.02), target=pB.price,
+                trigger=pC.price, invalidation=pD.price * (0.985 if dr == "BULLISH" else 1.015), target=pB.price,
                 pivots=[pA, pB, pC, pD],
                 overlay={"type": "harmonic_abcd", "points": [{"time": p.time, "price": round(p.price, 2)} for p in (pA, pB, pC, pD)]},
-                tolerances={"bc_ab": round(bc_ab, 3), "cd_ab": round(cd_ab, 3)},
-                explanation=f"{dr} AB=CD harmonic (BC/AB={bc_ab:.2f}, CD/AB={cd_ab:.2f}; context only, no standalone entry).",
+                tolerances={"bc_ab": round(bc_ab, 3), "cd_ab": round(cd_ab, 3), "fib_tol": tol},
+                explanation=f"{dr} AB=CD harmonic (BC/AB={bc_ab:.2f}, CD/AB={cd_ab:.2f}, ±{tol*100:.0f}% tol; context only).",
             ))
 
     # 5-point X-A-B-C-D harmonics (Gartley 50, Bat 51, Butterfly 52, Crab 53, Deep Crab 54, Cypher 55, Shark 56, 5-0 57)
@@ -1468,35 +1739,36 @@ def _detect_harmonics(
         cd = abs(pD.price - pC.price)
         xd = abs(pD.price - pX.price)
         xc = abs(pC.price - pX.price)
-        if xa > TICK_SIZE_INR and ab > TICK_SIZE_INR and bc > TICK_SIZE_INR:
+        h5 = max(p.price for p in (pX, pA, pB, pC, pD)) - min(p.price for p in (pX, pA, pB, pC, pD))
+        lo5 = min(p.price for p in (pX, pA, pB, pC, pD))
+        if xa > TICK_SIZE_INR and ab > TICK_SIZE_INR and bc > TICK_SIZE_INR and (pD.idx - pX.idx) >= min_dur and (h5 / max(lo5, TICK_SIZE_INR)) >= min_h_pct:
             b_xa = ab / xa
             c_ab = bc / ab
             d_xa = abs(pD.price - pA.price) / xa
             d_xc = abs(pD.price - pC.price) / max(xc, TICK_SIZE_INR)
             d_bc = cd / bc
             dr = "BULLISH" if pD.kind == "LOW" else "BEARISH"
-            # (sid, name, cond)
             harmonic_specs = [
-                (50, (0.55 <= b_xa <= 0.68) and (0.38 <= c_ab <= 0.89) and (0.73 <= d_xa <= 0.84)),
-                (51, (0.38 <= b_xa <= 0.55) and (0.38 <= c_ab <= 0.89) and (0.83 <= d_xa <= 0.93)),
-                (52, (0.74 <= b_xa <= 0.83) and (0.38 <= c_ab <= 0.89) and (1.20 <= d_xa <= 1.35)),
-                (53, (0.38 <= b_xa <= 0.65) and (0.38 <= c_ab <= 0.89) and (1.54 <= d_xa <= 1.70)),
-                (54, (0.84 <= b_xa <= 0.93) and (0.38 <= c_ab <= 0.89) and (1.54 <= d_xa <= 1.70)),
-                (55, (0.38 <= b_xa <= 0.62) and (1.18 <= xc / xa <= 1.48) and (0.73 <= d_xc <= 0.84)),
-                (56, (1.10 <= c_ab <= 1.65) and (0.84 <= xd / xa <= 1.18)),
-                (57, (1.10 <= b_xa <= 1.65) and (1.58 <= c_ab <= 2.28) and (0.45 <= d_bc <= 0.56)),
+                (50, (0.618 - tol <= b_xa <= 0.618 + tol) and (0.382 - tol <= c_ab <= 0.886 + tol) and (0.786 - tol <= d_xa <= 0.786 + tol)),
+                (51, (0.382 - tol <= b_xa <= 0.500 + tol) and (0.382 - tol <= c_ab <= 0.886 + tol) and (0.886 - tol <= d_xa <= 0.886 + tol)),
+                (52, (0.786 - tol <= b_xa <= 0.786 + tol) and (0.382 - tol <= c_ab <= 0.886 + tol) and (1.272 - tol <= d_xa <= 1.272 + tol)),
+                (53, (0.382 - tol <= b_xa <= 0.618 + tol) and (0.382 - tol <= c_ab <= 0.886 + tol) and (1.618 - tol <= d_xa <= 1.618 + tol)),
+                (54, (0.886 - tol <= b_xa <= 0.886 + tol) and (0.382 - tol <= c_ab <= 0.886 + tol) and (1.618 - tol <= d_xa <= 1.618 + tol)),
+                (55, (0.382 - tol <= b_xa <= 0.618 + tol) and (1.272 - tol <= xc / xa <= 1.414 + tol) and (0.786 - tol <= d_xc <= 0.786 + tol)),
+                (56, (1.130 - tol <= c_ab <= 1.618 + tol) and (0.886 - tol <= xd / xa <= 1.130 + tol)),
+                (57, (1.130 - tol <= b_xa <= 1.618 + tol) and (1.618 - tol <= c_ab <= 2.240 + tol) and (0.500 - tol <= d_bc <= 0.500 + tol)),
             ]
             for sid_h, matched in harmonic_specs:
                 if matched:
                     out.append(_mk_det(
                         sid=sid_h, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars,
-                        state="COMPLETED_UNCONFIRMED", direction=dr, quality_score=0.64,
+                        state="FORMING", direction=dr, quality_score=0.66,
                         start_idx=pX.idx, end_idx=pD.idx, detected_idx=pD.confirmed_idx, confirmed_idx=None,
                         trigger=pC.price, invalidation=pD.price * (0.985 if dr == "BULLISH" else 1.015), target=pA.price,
                         pivots=[pX, pA, pB, pC, pD],
                         overlay={"type": f"harmonic_{sid_h}", "points": [{"time": p.time, "price": round(p.price, 2)} for p in (pX, pA, pB, pC, pD)]},
-                        tolerances={"b_xa": round(b_xa, 3), "c_ab": round(c_ab, 3), "d_xa": round(d_xa, 3)},
-                        explanation=f"{dr} {cat_by_id[sid_h]['pattern_name']} harmonic PRZ near ₹{pD.price:.1f} (B/XA={b_xa:.2f}, D/XA={d_xa:.2f}; context only).",
+                        tolerances={"b_xa": round(b_xa, 3), "c_ab": round(c_ab, 3), "d_xa": round(d_xa, 3), "fib_tol": tol},
+                        explanation=f"{dr} {cat_by_id[sid_h]['pattern_name']} harmonic PRZ near ₹{pD.price:.1f} (B/XA={b_xa:.2f}, D/XA={d_xa:.2f}, ±{tol*100:.0f}% tol).",
                     ))
                     break
 
@@ -1508,18 +1780,20 @@ def _detect_harmonics(
         d3 = abs(p6.price - p5.price)
         r1 = abs(p3.price - p2.price)
         r2 = abs(p5.price - p4.price)
-        if min(d1, d2, d3, r1, r2) > TICK_SIZE_INR:
+        h6 = max(p.price for p in (p1, p2, p3, p4, p5, p6)) - min(p.price for p in (p1, p2, p3, p4, p5, p6))
+        lo6 = min(p.price for p in (p1, p2, p3, p4, p5, p6))
+        if min(d1, d2, d3, r1, r2) > TICK_SIZE_INR and (p6.idx - p1.idx) >= min_dur and (h6 / max(lo6, TICK_SIZE_INR)) >= min_h_pct:
             ext1 = d2 / r1
             ext2 = d3 / r2
-            if 1.18 <= ext1 <= 1.68 and 1.18 <= ext2 <= 1.68:
+            if (1.272 - tol <= ext1 <= 1.618 + tol) and (1.272 - tol <= ext2 <= 1.618 + tol):
                 dr = "BULLISH" if p6.kind == "LOW" else "BEARISH"
                 out.append(_mk_det(
-                    sid=58, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="COMPLETED_UNCONFIRMED",
-                    direction=dr, quality_score=0.60, start_idx=p1.idx, end_idx=p6.idx, detected_idx=p6.confirmed_idx, confirmed_idx=None,
+                    sid=58, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING",
+                    direction=dr, quality_score=0.62, start_idx=p1.idx, end_idx=p6.idx, detected_idx=p6.confirmed_idx, confirmed_idx=None,
                     trigger=p5.price, invalidation=p6.price, target=p4.price, pivots=[p1, p2, p3, p4, p5, p6],
                     overlay={"type": "three_drives", "points": [{"time": p.time, "price": round(p.price, 2)} for p in (p1, p2, p3, p4, p5, p6)]},
-                    tolerances={"ext1": round(ext1, 2), "ext2": round(ext2, 2)},
-                    explanation=f"{dr} Three Drives harmonic completion (ext {ext1:.2f}/{ext2:.2f}; low-sample context only).",
+                    tolerances={"ext1": round(ext1, 2), "ext2": round(ext2, 2), "fib_tol": tol},
+                    explanation=f"{dr} Three Drives harmonic completion (ext {ext1:.2f}/{ext2:.2f}, ±{tol*100:.0f}% tol; context only).",
                 ))
     return out
 

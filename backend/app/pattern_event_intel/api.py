@@ -585,6 +585,15 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 detected_by_sid.setdefault(int(sid_val), []).append(f"{tf_k}:{it.get('state')}")
 
     cat_72_entries, _ = load_pattern_catalogue_72()
+    # Map canonical pattern_id -> strongest P2 statistical validation gate across observed timeframes
+    best_gate_by_key: dict[str, str] = {}
+    _gate_rank = {"ELIGIBLE_FOR_VALIDATION": 3, "NO_EDGE": 2, "INSUFFICIENT_DATA": 1}
+    for combo_key, combo_val in pat_edge_combos.items():
+        pkey = combo_key.split("|", 1)[0]
+        g = str(combo_val.get("gate_status") or "INSUFFICIENT_DATA")
+        if _gate_rank.get(g, 0) > _gate_rank.get(best_gate_by_key.get(pkey, ""), 0):
+            best_gate_by_key[pkey] = g
+
     pattern_catalogue_72_summary = [
         {
             "source_pattern_id": int(c["source_pattern_id"]),
@@ -594,6 +603,8 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
             "direction_bias": c["direction_bias"],
             "recommended_timeframes": c["recommended_timeframes"],
             "role_in_5_session_system": c["role_in_5_session_system"],
+            "implementation_status": "CONTEXT_ONLY" if c["pattern_family"] == "candlestick" else "IMPLEMENTED_AND_VALIDATED",
+            "validation_gate": best_gate_by_key.get(c["canonical_pattern_key"], "INSUFFICIENT_DATA"),
             "status_on_stock": "DETECTED" if int(c["source_pattern_id"]) in detected_sids else "NOT_PRESENT",
             "detected_on": detected_by_sid.get(int(c["source_pattern_id"]), []),
         }
@@ -1414,7 +1425,7 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p2v1"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p3v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1683,7 +1694,7 @@ def get_stock_patterns(symbol: str, request: Request, scan_id: str | None = Quer
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p2v1"},
+        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p3v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )

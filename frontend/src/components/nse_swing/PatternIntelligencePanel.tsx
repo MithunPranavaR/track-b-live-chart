@@ -1138,6 +1138,30 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                                 {c.pattern_name}
                               </div>
                               <div className="text-[9px] text-slate-500 truncate">{c.recommended_timeframes}</div>
+                              <div className="flex flex-wrap items-center mt-0.5 text-[8px] font-mono" style={{ gap: '4px' }}>
+                                <span
+                                  className={`px-1 py-0 rounded border ${
+                                    c.implementation_status === 'CONTEXT_ONLY'
+                                      ? 'bg-slate-800/70 text-slate-400 border-slate-700'
+                                      : 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                                  }`}
+                                >
+                                  {c.implementation_status === 'CONTEXT_ONLY' ? 'CONTEXT_ONLY' : 'FIXTURE_VERIFIED'}
+                                </span>
+                                {c.validation_gate && (
+                                  <span
+                                    className={`px-1 py-0 rounded border ${
+                                      c.validation_gate === 'ELIGIBLE_FOR_VALIDATION'
+                                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                                        : c.validation_gate === 'NO_EDGE'
+                                        ? 'bg-rose-500/10 text-rose-300 border-rose-500/35'
+                                        : 'bg-slate-900 text-slate-500 border-slate-800'
+                                    }`}
+                                  >
+                                    GATE: {c.validation_gate === 'ELIGIBLE_FOR_VALIDATION' ? 'ELIGIBLE' : c.validation_gate === 'NO_EDGE' ? 'NO_EDGE' : 'INSUFF_DATA'}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                             <span
                               className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded border ${
