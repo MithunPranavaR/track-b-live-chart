@@ -1188,6 +1188,51 @@ def _run_schema_migrations(active_engine) -> None:
             e_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 19, "019_track_e_multi_day_swing_execution")
 
+        # Migration 20: Pattern Intelligence V2 (P0–P2) — Lifecycle state history, confirmation audit,
+        # trade-level pattern outcomes, per-stock Net Read & intraday freshness flags
+        v20_additions: dict[str, dict[str, str]] = {
+            "chart_pattern_detections": {
+                "confirmed_on_detection_bar": "BOOLEAN DEFAULT FALSE NOT NULL",
+                "volume_confirmed": "DOUBLE PRECISION",
+                "failed_at": "VARCHAR(40)",
+                "expired_at": "VARCHAR(40)",
+                "target_hit_at": "VARCHAR(40)",
+                "status_history_json": "TEXT DEFAULT '[]' NOT NULL",
+            },
+            "chart_pattern_outcomes": {
+                "confirmed_date": "DATE",
+                "entry_date": "DATE",
+                "entry_price": "DOUBLE PRECISION",
+                "exit_date": "DATE",
+                "exit_price": "DOUBLE PRECISION",
+                "exit_reason": "VARCHAR(32)",
+                "trade_return_pct": "DOUBLE PRECISION",
+                "r_multiple": "DOUBLE PRECISION",
+                "mfe_trade_pct": "DOUBLE PRECISION",
+                "mae_trade_pct": "DOUBLE PRECISION",
+                "time_stop_bars": "INTEGER",
+            },
+            "stock_event_signals": {
+                "net_read_json": "TEXT DEFAULT '{}' NOT NULL",
+                "intraday_freshness_json": "TEXT DEFAULT '{}' NOT NULL",
+            },
+        }
+        insp20 = inspect(active_engine)
+        existing_tables20 = set(insp20.get_table_names())
+        with active_engine.connect() as conn:
+            for tname, col_map in v20_additions.items():
+                if tname not in existing_tables20:
+                    continue
+                cur_cols = {c["name"] for c in insp20.get_columns(tname)}
+                for cname, ctype in col_map.items():
+                    if cname not in cur_cols:
+                        try:
+                            conn.execute(text(f"ALTER TABLE {tname} ADD COLUMN {cname} {ctype}"))
+                            conn.commit()
+                        except Exception as col_exc:
+                            logger.debug("v20 column note (%s.%s): %s", tname, cname, col_exc)
+        _record_migration_version(active_engine, 20, "020_pattern_lifecycle_net_read_and_trade_outcomes")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

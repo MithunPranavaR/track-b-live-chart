@@ -16,6 +16,7 @@ interface Props {
 }
 
 const CHART_RANGES: ChartRangeKey[] = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'MAX'];
+const ACTIVE_STATES = new Set(['FORMING', 'CONFIRMED']);
 
 type FamilyBucket = 'ALL' | 'CHART_PATTERNS' | 'PRICE_STRUCTURE' | 'CANDLESTICK';
 
@@ -26,12 +27,16 @@ const statePillClass = (state: string) => {
   switch (state) {
     case 'CONFIRMED':
       return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+    case 'TARGET_HIT':
+      return 'bg-teal-500/20 text-teal-200 border-teal-500/45';
     case 'COMPLETED_UNCONFIRMED':
       return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
     case 'FORMING':
       return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
     case 'FAILED':
       return 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+    case 'EXPIRED':
+      return 'bg-slate-800/90 text-slate-400 border-slate-700';
     default:
       return 'bg-slate-800 text-slate-300 border-slate-700';
   }
@@ -94,6 +99,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
   const [selectedTf, setSelectedTf] = useState<'ALL' | '1W' | '1D' | '1H' | '15M'>('ALL');
   const [familyBucket, setFamilyBucket] = useState<FamilyBucket>('ALL');
   const [showAliases, setShowAliases] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
   const [overlayCleared, setOverlayCleared] = useState(false);
   const [chartRange, setChartRange] = useState<ChartRangeKey>('6M');
@@ -108,7 +114,9 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     setChartRange('6M');
     setActiveOverlayId(null);
     setOverlayCleared(false);
+    setShowInactive(false);
     setShowEventPins(true);
+    setRangeLoading(false);
   }, [intel?.symbol, intel?.scan_id]);
 
   // Fetch multi-range chart data whenever range changes (keep previous data while loading — zero blanking!)
@@ -140,22 +148,43 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
 
   const byTf = intel?.patterns_by_timeframe || { '1W': [], '1D': [], '1H': [], '15M': [] };
 
-  // Both 1D and 1W structural patterns (non-candlestick) can be overlaid directly on the chart!
-  const chartablePatterns = useMemo(() => {
+  // Active 1D and 1W structural patterns (non-candlestick) eligible as default overlays
+  const activeChartablePatterns = useMemo(() => {
+    const dList = (byTf['1D'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick' && ACTIVE_STATES.has(d.state));
+    const wList = (byTf['1W'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick' && ACTIVE_STATES.has(d.state));
+    return [...dList, ...wList];
+  }, [byTf]);
+
+  const allChartablePatterns = useMemo(() => {
     const dList = (byTf['1D'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
     const wList = (byTf['1W'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
     return [...dList, ...wList];
   }, [byTf]);
 
   const selectedOverlay: ChartPatternDetectionItem | null = useMemo(() => {
-    if (overlayCleared || !chartablePatterns.length) return null;
+    if (overlayCleared) return null;
     if (activeOverlayId) {
-      const found = chartablePatterns.find((d) => d.pattern_detection_id === activeOverlayId);
+      // Allow explicit inspection of a historical failed/expired pattern when showInactive is enabled
+      const pool = showInactive ? allChartablePatterns : activeChartablePatterns;
+      const found = pool.find((d) => d.pattern_detection_id === activeOverlayId);
       if (found) return found;
     }
-    // Prefer a 1D pattern with pivots, else first chartable pattern
-    return chartablePatterns.find((d) => d.timeframe === '1D' && d.pivots.length >= 2) || chartablePatterns[0];
-  }, [chartablePatterns, activeOverlayId, overlayCleared]);
+    if (!activeChartablePatterns.length) return null;
+    // Prefer an active 1D pattern with pivots, else first active chartable pattern
+    return activeChartablePatterns.find((d) => d.timeframe === '1D' && d.pivots.length >= 2) || activeChartablePatterns[0];
+  }, [activeChartablePatterns, allChartablePatterns, activeOverlayId, overlayCleared, showInactive]);
+
+  const inactiveCount = useMemo(() => {
+    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
+    let cnt = 0;
+    for (const tf of tfs) {
+      for (const d of byTf[tf] || []) {
+        if (!showAliases && !d.is_primary_in_cluster) continue;
+        if (!ACTIVE_STATES.has(d.state)) cnt += 1;
+      }
+    }
+    return cnt;
+  }, [byTf, showAliases]);
 
   const allPrimaryOrAlias = useMemo(() => {
     const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
@@ -163,11 +192,12 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     for (const tf of tfs) {
       for (const d of byTf[tf] || []) {
         if (!showAliases && !d.is_primary_in_cluster) continue;
+        if (!showInactive && !ACTIVE_STATES.has(d.state)) continue;
         items.push(d);
       }
     }
     return items;
-  }, [byTf, showAliases]);
+  }, [byTf, showAliases, showInactive]);
 
   const visiblePatterns = useMemo(() => {
     return allPrimaryOrAlias.filter((d) => {
@@ -267,14 +297,14 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     }
     const dataMax = Math.max(...prices);
     const dataMin = Math.min(...prices);
-    if (selectedOverlay?.trigger_level && selectedOverlay.trigger_level >= dataMin * 0.7 && selectedOverlay.trigger_level <= dataMax * 1.3) {
+    // P0 y-domain rule: ONLY TRG and INV of an ACTIVE selected pattern may adjust y-domain.
+    // TGT is strictly excluded from y-domain (drawn as an edge marker if outside), and failed/expired levels never squash candles.
+    const overlayIsActive = Boolean(selectedOverlay && ACTIVE_STATES.has(selectedOverlay.state));
+    if (overlayIsActive && selectedOverlay?.trigger_level && selectedOverlay.trigger_level >= dataMin * 0.78 && selectedOverlay.trigger_level <= dataMax * 1.25) {
       prices.push(selectedOverlay.trigger_level);
     }
-    if (selectedOverlay?.invalidation_level && selectedOverlay.invalidation_level >= dataMin * 0.7 && selectedOverlay.invalidation_level <= dataMax * 1.3) {
+    if (overlayIsActive && selectedOverlay?.invalidation_level && selectedOverlay.invalidation_level >= dataMin * 0.78 && selectedOverlay.invalidation_level <= dataMax * 1.25) {
       prices.push(selectedOverlay.invalidation_level);
-    }
-    if (selectedOverlay?.measured_target && selectedOverlay.measured_target >= dataMin * 0.7 && selectedOverlay.measured_target <= dataMax * 1.28) {
-      prices.push(selectedOverlay.measured_target);
     }
     const minP = Math.min(...prices) * 0.992;
     const maxP = Math.max(...prices) * 1.008;
@@ -307,8 +337,21 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     const getY = (p: number) => padT + (1 - (p - minP) / span) * plotH;
     const barW = Math.max(1.5, Math.min(7, plotW / series.length - 1.1));
 
-    const levelLine = (val: number | null | undefined, color: string, tag: string) => {
-      if (val == null || val < minP || val > maxP) return null;
+    const levelLine = (val: number | null | undefined, color: string, tag: string, allowEdgeMarker = false) => {
+      if (val == null) return null;
+      if (val < minP || val > maxP) {
+        if (!allowEdgeMarker) return null;
+        const above = val > maxP;
+        const yEdge = above ? padT + 9 : H - padB - 6;
+        return (
+          <g key={`${tag}-edge`}>
+            <rect x={W - padR + 2} y={yEdge - 8} width={padR - 4} height={12} rx={3} fill="#0b111e" stroke={color} strokeWidth="0.9" />
+            <text x={W - padR + 6} y={yEdge + 1} fontSize="8.5" fill={color} fontFamily="monospace" fontWeight="bold">
+              {above ? '▲' : '▼'} {tag} {val.toFixed(0)}
+            </text>
+          </g>
+        );
+      }
       const y = getY(val);
       return (
         <g key={tag}>
@@ -431,10 +474,10 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           );
         })}
 
-        {/* Trigger / Invalidation / Measured Target Levels */}
+        {/* Trigger / Invalidation / Measured Target Levels (TGT drawn as edge marker if outside plot domain) */}
         {selectedOverlay && levelLine(selectedOverlay.trigger_level, '#38bdf8', 'TRG')}
         {selectedOverlay && levelLine(selectedOverlay.invalidation_level, '#f43f5e', 'INV')}
-        {selectedOverlay && levelLine(selectedOverlay.measured_target, '#10b981', 'TGT')}
+        {selectedOverlay && levelLine(selectedOverlay.measured_target, '#10b981', 'TGT', true)}
 
         {/* Official Event Flag Pins on Chart */}
         {showEventPins && flags.map((fl) => {
@@ -468,11 +511,11 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
   };
 
   const tfCounts = {
-    ALL: intel.total_patterns_detected,
-    '1W': (byTf['1W'] || []).length,
-    '1D': (byTf['1D'] || []).length,
-    '1H': (byTf['1H'] || []).length,
-    '15M': (byTf['15M'] || []).length,
+    ALL: allPrimaryOrAlias.length,
+    '1W': allPrimaryOrAlias.filter((d) => d.timeframe === '1W').length,
+    '1D': allPrimaryOrAlias.filter((d) => d.timeframe === '1D').length,
+    '1H': allPrimaryOrAlias.filter((d) => d.timeframe === '1H').length,
+    '15M': allPrimaryOrAlias.filter((d) => d.timeframe === '15M').length,
   };
 
   const catalogue72: PatternCatalogue72Entry[] = intel.pattern_catalogue_72 || [];
@@ -511,6 +554,17 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                 {intel.composed_signal.pattern_coverage_status} · Exp {intel.composed_signal.expires_on_date || '—'}
               </strong>
             </div>
+          </div>
+        )}
+
+        {intel.intraday_freshness?.is_stale && (
+          <div className="p-2 rounded bg-amber-500/10 border border-amber-500/35 text-[10px] font-mono text-amber-200 flex items-start gap-2">
+            <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-400" aria-hidden="true" focusable="false" />
+            <span>
+              <strong>Intraday Feed Stale:</strong>{' '}
+              {intel.intraday_freshness.warning ||
+                `Latest 15M bar ${intel.intraday_freshness.latest_15m_bar_at || 'N/A'} lags scan ${intel.as_of_date} by ${intel.intraday_freshness.lag_sessions ?? '?'} NSE session(s). Stale 1H/15M detections are automatically marked EXPIRED.`}
+            </span>
           </div>
         )}
       </div>
@@ -569,11 +623,11 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           </div>
         </div>
 
-        {/* Active Overlay Selector Pills (1D & 1W Structural Patterns) */}
-        {chartablePatterns.length > 0 && (
+        {/* Active Overlay Selector Pills (Active 1D & 1W Structural Patterns Only) */}
+        {activeChartablePatterns.length > 0 && (
           <div className="flex flex-wrap items-center font-mono text-[10px]" style={{ gap: '6px' }}>
-            <span className="text-slate-500">Overlay:</span>
-            {chartablePatterns.slice(0, 7).map((dp) => {
+            <span className="text-slate-500">Active Overlay:</span>
+            {activeChartablePatterns.slice(0, 7).map((dp) => {
               const isSel = selectedOverlay?.pattern_detection_id === dp.pattern_detection_id;
               return (
                 <button
@@ -586,7 +640,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                       : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
                   }`}
                 >
-                  [{dp.timeframe}] {dp.pattern_name}
+                  [{dp.timeframe}] {dp.pattern_name} ({dp.state})
                 </button>
               );
             })}
@@ -597,9 +651,25 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
           <span>
-            {selectedOverlay
-              ? `Active Overlay: [${selectedOverlay.timeframe}] ${selectedOverlay.pattern_name} (${selectedOverlay.state}) · Trigger ${fmtInr(selectedOverlay.trigger_level)} · Invalidation ${fmtInr(selectedOverlay.invalidation_level)} · Target ${fmtInr(selectedOverlay.measured_target)}`
-              : 'Click any 1D or 1W pattern badge/card to plot its pivot & boundary geometry on the chart.'}
+            {selectedOverlay ? (
+              ACTIVE_STATES.has(selectedOverlay.state) ? (
+                <>
+                  Active Overlay: [{selectedOverlay.timeframe}] {selectedOverlay.pattern_name} ({selectedOverlay.state}) · Trigger{' '}
+                  {fmtInr(selectedOverlay.trigger_level)} · Invalidation {fmtInr(selectedOverlay.invalidation_level)} · Target{' '}
+                  {fmtInr(selectedOverlay.measured_target)}
+                </>
+              ) : (
+                <span className="text-rose-300">
+                  Selected Historical {selectedOverlay.state}: [{selectedOverlay.timeframe}] {selectedOverlay.pattern_name}
+                  {selectedOverlay.failed_at ? ` · Failed ${selectedOverlay.failed_at.slice(0, 10)}` : ''}
+                  {selectedOverlay.expired_at ? ` · Expired ${selectedOverlay.expired_at.slice(0, 10)}` : ''}
+                  {selectedOverlay.target_hit_at ? ` · Target Hit ${selectedOverlay.target_hit_at.slice(0, 10)}` : ''}
+                  {' · '}(Historical reference only — excluded from y-axis scaling)
+                </span>
+              )
+            ) : (
+              'No active 1D/1W structural overlay on this stock. Enable "Show failed / expired" to inspect historical formations.'
+            )}
           </span>
           <span>Hover any candle or E pin for OHLCV &amp; event impact</span>
         </div>
@@ -625,15 +695,26 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
             ))}
           </div>
 
-          <label className="flex items-center text-[11px] font-mono text-slate-400 cursor-pointer select-none" style={{ gap: '6px' }}>
-            <input
-              type="checkbox"
-              checked={showAliases}
-              onChange={(e) => setShowAliases(e.target.checked)}
-              className="rounded bg-slate-900 border-slate-700"
-            />
-            <span>Show clustered overlap aliases</span>
-          </label>
+          <div className="flex flex-wrap items-center font-mono text-[11px] text-slate-400" style={{ gap: '12px' }}>
+            <label className="flex items-center cursor-pointer select-none" style={{ gap: '6px' }}>
+              <input
+                type="checkbox"
+                checked={showInactive}
+                onChange={(e) => setShowInactive(e.target.checked)}
+                className="rounded bg-slate-900 border-slate-700"
+              />
+              <span>Show failed / expired ({inactiveCount})</span>
+            </label>
+            <label className="flex items-center cursor-pointer select-none" style={{ gap: '6px' }}>
+              <input
+                type="checkbox"
+                checked={showAliases}
+                onChange={(e) => setShowAliases(e.target.checked)}
+                className="rounded bg-slate-900 border-slate-700"
+              />
+              <span>Show clustered overlap aliases</span>
+            </label>
+          </div>
         </div>
 
         {/* 3-Family Separation Pills (Chart Patterns vs Price Structure vs Candlesticks — Zero Double-Counting) */}
@@ -805,8 +886,19 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono text-slate-500 pt-1 border-t border-slate-800/70">
-                    <span>Detected: {d.detected_at.slice(0, 16)}{d.confirmed_at ? ` · Confirmed: ${d.confirmed_at.slice(0, 10)}` : ''}</span>
-                    {d.volume_ratio != null && <span>Rel Vol: {d.volume_ratio}x</span>}
+                    <span>
+                      Detected: {d.detected_at.slice(0, 16)}
+                      {d.confirmed_at ? ` · Confirmed: ${d.confirmed_at.slice(0, 16)}` : ''}
+                      {d.confirmed_on_detection_bar ? ' (on det. bar)' : ''}
+                      {d.failed_at ? ` · Failed: ${d.failed_at.slice(0, 16)}` : ''}
+                      {d.expired_at ? ` · Expired: ${d.expired_at.slice(0, 16)}` : ''}
+                      {d.target_hit_at ? ` · Target Hit: ${d.target_hit_at.slice(0, 16)}` : ''}
+                    </span>
+                    {(d.volume_confirmed ?? d.volume_ratio) != null && (
+                      <span>
+                        {d.volume_confirmed != null ? `Conf Vol: ${d.volume_confirmed}x` : `Rel Vol: ${d.volume_ratio}x`}
+                      </span>
+                    )}
                     {d.aliases.length > 0 && (
                       <span className="text-amber-300/90 flex items-center gap-1">
                         <AlertTriangle size={10} aria-hidden="true" focusable="false" />

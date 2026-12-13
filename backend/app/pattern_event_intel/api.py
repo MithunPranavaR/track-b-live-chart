@@ -24,6 +24,7 @@ from app.pattern_event_intel.learning_engine import (
     compute_pattern_baseline_edge_stats,
     run_full_universe_pattern_event_pipeline,
 )
+from app.pattern_event_intel.pattern_config import ACTIVE_PATTERN_STATES
 from app.pattern_event_intel.pattern_engine import Bar, analyze_stock_multi_timeframe_patterns
 from app.pattern_event_intel.models import (
     ChartPatternDetection,
@@ -105,6 +106,12 @@ def _serialize_detection(
         "formation_ended_at": d.formation_ended_at,
         "detected_at": d.detected_at,
         "confirmed_at": d.confirmed_at,
+        "confirmed_on_detection_bar": bool(getattr(d, "confirmed_on_detection_bar", False)),
+        "volume_confirmed": getattr(d, "volume_confirmed", None),
+        "failed_at": getattr(d, "failed_at", None),
+        "expired_at": getattr(d, "expired_at", None),
+        "target_hit_at": getattr(d, "target_hit_at", None),
+        "status_history": _parse_json(getattr(d, "status_history_json", None), []),
         "trigger_level": d.trigger_level,
         "invalidation_level": d.invalidation_level,
         "measured_target": d.measured_target,
@@ -354,6 +361,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
     ).all()
 
     by_tf: dict[str, list[dict[str, Any]]] = {"1W": [], "1D": [], "1H": [], "15M": []}
+    live_intraday_freshness: dict[str, Any] | None = None
     if det_rows:
         pids = {d.pattern_id for d in det_rows}
         hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
@@ -425,6 +433,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
             bars_15m=live_m15_bars,
             as_of_date=scan.trade_date,
         )
+        live_intraday_freshness = live_rep.get("intraday_freshness")
         live_dets = live_rep["detections"]
         pids = {d.pattern_id for d in live_dets}
         hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
@@ -446,6 +455,12 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "formation_ended_at": d.formation_ended_at,
                 "detected_at": d.detected_at,
                 "confirmed_at": d.confirmed_at,
+                "confirmed_on_detection_bar": bool(d.confirmed_on_detection_bar),
+                "volume_confirmed": d.volume_confirmed,
+                "failed_at": d.failed_at,
+                "expired_at": d.expired_at,
+                "target_hit_at": d.target_hit_at,
+                "status_history": d.status_history,
                 "trigger_level": d.trigger_level,
                 "invalidation_level": d.invalidation_level,
                 "measured_target": d.measured_target,
@@ -465,11 +480,22 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "baseline_excess_edge": pat_edge_map.get(d.pattern_id),
             })
 
-    total_pats_detected = sum(len(v) for v in by_tf.values())
+    active_primary_pats = [
+        it for tf_items in by_tf.values() for it in tf_items
+        if it.get("is_primary_in_cluster", True) and it.get("state") in ACTIVE_PATTERN_STATES
+    ]
+    inactive_primary_pats = [
+        it for tf_items in by_tf.values() for it in tf_items
+        if it.get("is_primary_in_cluster", True) and it.get("state") not in ACTIVE_PATTERN_STATES
+    ]
+    total_pats_detected = len(active_primary_pats)
+    total_historical_pats = len(inactive_primary_pats)
     detected_sids: set[int] = set()
     detected_by_sid: dict[int, list[str]] = {}
     for tf_k, tf_items in by_tf.items():
         for it in tf_items:
+            if it.get("state") not in ACTIVE_PATTERN_STATES:
+                continue
             for sid_val in it.get("source_pattern_ids") or []:
                 detected_sids.add(int(sid_val))
                 detected_by_sid.setdefault(int(sid_val), []).append(f"{tf_k}:{it.get('state')}")
@@ -901,6 +927,13 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "model_version": sig_row.model_version,
     } if sig_row else None
 
+    scan_sh = _parse_json(scan.source_health_json, {})
+    intraday_freshness = (
+        _parse_json(getattr(sig_row, "intraday_freshness_json", None), {})
+        if sig_row is not None
+        else {}
+    ) or live_intraday_freshness or scan_sh.get("pattern_intraday_freshness") or {}
+
     return {
         "symbol": sym_u,
         "company_name": sr.company_name if sr else (inst.company_name if inst else sym_u),
@@ -908,6 +941,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "as_of_date": scan.trade_date.isoformat(),
         "sector_benchmark_id": bench_id,
         "intel_version": PATTERN_EVENT_INTEL_VERSION,
+        "intraday_freshness": intraday_freshness,
         "policy_enforced": {
             "atr_method": "DISABLED_BY_POLICY",
             "pullback_method": "DISABLED_BY_POLICY",
@@ -920,6 +954,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         },
         "patterns_by_timeframe": by_tf,
         "total_patterns_detected": total_pats_detected,
+        "total_historical_patterns": total_historical_pats,
         "pattern_catalogue_72": pattern_catalogue_72_summary,
         "daily_chart_series": daily_series,
         "event_flags_on_chart": event_flags_on_chart,
@@ -1251,7 +1286,7 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v3"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p0v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1520,7 +1555,7 @@ def get_stock_patterns(symbol: str, request: Request, scan_id: str | None = Quer
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v2"},
+        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p0v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )

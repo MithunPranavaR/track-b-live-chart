@@ -31,6 +31,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -59,10 +60,14 @@ from app.pattern_event_intel.models import (
     StockEventSignature,
     StockEventWindowObservation,
 )
+from app.pattern_event_intel.pattern_config import ACTIVE_PATTERN_STATES
 from app.pattern_event_intel.pattern_engine import (
     Bar,
     analyze_stock_multi_timeframe_patterns,
     evaluate_historical_pattern_outcomes,
+    reevaluate_persisted_detection,
+    resample_15m_to_1h,
+    resample_daily_to_weekly,
 )
 from app.services.nse_swing.calendar_service import default_calendar
 from app.services.nse_swing.models import (
@@ -1301,7 +1306,7 @@ def compose_unified_signal_for_stock(
     HARD SAFETY RULE: An event signature alone NEVER promotes a stock to CONDITIONAL_LONG_SETUP / ENTRY_READY_PAPER.
     """
     detections = pattern_report.get("detections") or []
-    primary_dets = [d for d in detections if d.is_primary_in_cluster]
+    primary_dets = [d for d in detections if d.is_primary_in_cluster and d.state in ACTIVE_PATTERN_STATES]
     non_candle_primary = [d for d in primary_dets if d.pattern_family != "candlestick"]
     bull_non_candle = [d for d in non_candle_primary if d.direction == "BULLISH"]
     bear_non_candle = [d for d in non_candle_primary if d.direction == "BEARISH"]
@@ -1497,6 +1502,7 @@ def compose_unified_signal_for_stock(
         promotion_checklist_json=json.dumps(promotion_checklist),
         missing_confirmations_json=json.dumps(missing_confirmations),
         upcoming_events_json=json.dumps(upcoming_payload),
+        intraday_freshness_json=json.dumps(pattern_report.get("intraday_freshness") or {}),
         model_version=PATTERN_EVENT_INTEL_VERSION,
     )
 
@@ -1559,6 +1565,23 @@ def refresh_pattern_detections_and_signals_for_scan(
         else:
             uni_sigs.append(sg)
 
+    # Capture any non-terminal detections from the immediately prior scan so they are re-evaluated bar-by-bar
+    prev_scan = session.scalar(
+        select(NseSwingScanRun)
+        .where(NseSwingScanRun.id != scan.id, NseSwingScanRun.trade_date < scan.trade_date)
+        .order_by(NseSwingScanRun.trade_date.desc(), NseSwingScanRun.started_at.desc())
+        .limit(1)
+    )
+    prior_open_by_sym: dict[str, list[ChartPatternDetection]] = {}
+    if prev_scan is not None:
+        for pdet in session.scalars(
+            select(ChartPatternDetection).where(
+                ChartPatternDetection.source_scan_id == prev_scan.id,
+                ChartPatternDetection.state.in_(list(ACTIVE_PATTERN_STATES)),
+            )
+        ).all():
+            prior_open_by_sym.setdefault(pdet.symbol.upper(), []).append(pdet)
+
     old_det_ids = session.scalars(
         select(ChartPatternDetection.pattern_detection_id).where(ChartPatternDetection.source_scan_id == scan.id)
     ).all()
@@ -1620,6 +1643,7 @@ def refresh_pattern_detections_and_signals_for_scan(
 
     m15_cutoff = datetime.combine(scan.trade_date - timedelta(days=25), datetime.min.time(), tzinfo=timezone.utc)
     m15_by_inst: dict[str, list[Bar]] = {}
+    max_15m_ts_global: datetime | None = None
     for r in session.execute(
         select(
             NseSwingIntradayBar.instrument_id,
@@ -1633,15 +1657,57 @@ def refresh_pattern_detections_and_signals_for_scan(
         .where(NseSwingIntradayBar.interval == "15m", NseSwingIntradayBar.bar_start >= m15_cutoff)
         .order_by(NseSwingIntradayBar.instrument_id.asc(), NseSwingIntradayBar.bar_start.asc())
     ).all():
+        if max_15m_ts_global is None or r[1] > max_15m_ts_global:
+            max_15m_ts_global = r[1]
         m15_by_inst.setdefault(r[0], []).append(
             Bar(time=r[1].isoformat(), open=float(r[2]), high=float(r[3]), low=float(r[4]), close=float(r[5]), volume=int(r[6] or 0))
         )
+
+    # Record scan-level intraday freshness (15M & 1H latest timestamps) and warn if stale
+    max_1h_ts_global: str | None = None
+    for m_bars in m15_by_inst.values():
+        h1_b = resample_15m_to_1h(m_bars)
+        if h1_b and (max_1h_ts_global is None or h1_b[-1].time > max_1h_ts_global):
+            max_1h_ts_global = h1_b[-1].time
+    # Compute universe trading sessions lag vs scan.trade_date
+    all_daily_dates_sorted = sorted({b.time[:10] for blist in daily_by_inst.values() for b in blist})
+    scan_intraday_lag = (
+        sum(1 for ds in all_daily_dates_sorted if ds > max_15m_ts_global.date().isoformat())
+        if max_15m_ts_global is not None
+        else len(all_daily_dates_sorted)
+    )
+    scan_intraday_stale = bool(max_15m_ts_global is None or scan_intraday_lag > 0)
+    scan_intraday_freshness = {
+        "scan_trade_date": scan.trade_date.isoformat(),
+        "latest_15m_bar_at": max_15m_ts_global.isoformat() if max_15m_ts_global else None,
+        "latest_1h_bar_at": max_1h_ts_global,
+        "lag_sessions": scan_intraday_lag,
+        "is_stale": scan_intraday_stale,
+        "status": "STALE_INTRADAY_EXPIRED" if scan_intraday_stale else "FRESH",
+        "warning": (
+            f"Scan {scan.id} ({scan.trade_date.isoformat()}): latest 15M bar is "
+            f"{max_15m_ts_global.isoformat() if max_15m_ts_global else 'NONE'} ({scan_intraday_lag} NSE session(s) behind). "
+            f"Stale intraday detections auto-expired."
+            if scan_intraday_stale
+            else None
+        ),
+    }
+    if scan_intraday_stale:
+        logger.warning("%s", scan_intraday_freshness["warning"])
+    try:
+        sh = json.loads(scan.source_health_json or "{}")
+    except Exception:
+        sh = {}
+    sh["pattern_intraday_freshness"] = scan_intraday_freshness
+    scan.source_health_json = json.dumps(sh)
 
     pat_cov_counts: Counter[str] = Counter()
     ev_cov_counts: Counter[str] = Counter()
     state_counts: Counter[str] = Counter()
     tf_det_counts: Counter[str] = Counter()
     fam_det_counts: Counter[str] = Counter()
+    det_state_counts: Counter[str] = Counter()
+    reevaluated_carryover = 0
     total_detections = 0
     new_outcomes = 0
     as_of_ts = datetime.combine(scan.trade_date, datetime.max.time().replace(microsecond=0), tzinfo=timezone.utc)
@@ -1661,13 +1727,47 @@ def refresh_pattern_detections_and_signals_for_scan(
         )
         pat_cov_counts[pat_report["coverage_status"]] += 1
 
+        # Also re-evaluate any non-terminal detections carried over from the prior scan
         seen_det_keys: set[tuple[str, str, str]] = set()
-        for d in pat_report["detections"]:
+        dets_to_persist = list(pat_report["detections"])
+        for d_cur in dets_to_persist:
+            seen_det_keys.add((d_cur.timeframe, d_cur.pattern_id, d_cur.formation_ended_at))
+
+        prior_open = prior_open_by_sym.get(sym_u, [])
+        if prior_open:
+            w_bars_c = resample_daily_to_weekly(d_bars, drop_incomplete_last=False)
+            h1_bars_c = resample_15m_to_1h(m15_bars)
+            tf_bars_c = {"1W": w_bars_c, "1D": d_bars, "1H": h1_bars_c, "15M": m15_bars}
+            latest_c = d_bars[-1].close if d_bars else None
+            for p_row in prior_open:
+                uk = (p_row.timeframe, p_row.pattern_id, p_row.formation_ended_at)
+                if uk in seen_det_keys:
+                    continue
+                tbars = tf_bars_c.get(p_row.timeframe, [])
+                if not tbars:
+                    continue
+                sess_after = sum(1 for db_b in d_bars if db_b.time[:10] > tbars[-1].time[:10]) if d_bars else 0
+                re_det = reevaluate_persisted_detection(
+                    prior_row=p_row,
+                    bars=tbars,
+                    as_of_date=scan.trade_date,
+                    latest_daily_close=latest_c,
+                    trading_sessions_after_last_bar=sess_after,
+                )
+                if re_det is not None:
+                    seen_det_keys.add(uk)
+                    dets_to_persist.append(re_det)
+                    reevaluated_carryover += 1
+
+        seen_persisted: set[tuple[str, str, str]] = set()
+        for d in dets_to_persist:
             uk = (d.timeframe, d.pattern_id, d.formation_ended_at)
-            if uk in seen_det_keys:
+            if uk in seen_persisted:
                 continue
-            seen_det_keys.add(uk)
+            seen_persisted.add(uk)
+            det_id = uuid4().hex
             det_row = ChartPatternDetection(
+                pattern_detection_id=det_id,
                 instrument_id=sr.instrument_id,
                 symbol=sym_u,
                 isin=inst.isin if inst else None,
@@ -1690,6 +1790,12 @@ def refresh_pattern_detections_and_signals_for_scan(
                 formation_ended_at=d.formation_ended_at,
                 detected_at=d.detected_at,
                 confirmed_at=d.confirmed_at,
+                confirmed_on_detection_bar=bool(d.confirmed_on_detection_bar),
+                volume_confirmed=d.volume_confirmed,
+                failed_at=d.failed_at,
+                expired_at=d.expired_at,
+                target_hit_at=d.target_hit_at,
+                status_history_json=json.dumps(d.status_history),
                 trigger_level=d.trigger_level,
                 invalidation_level=d.invalidation_level,
                 measured_target=d.measured_target,
@@ -1707,18 +1813,24 @@ def refresh_pattern_detections_and_signals_for_scan(
                 algo_version=PATTERN_EVENT_INTEL_VERSION,
             )
             session.add(det_row)
-            session.flush()
-            session.add(
-                ChartPatternStateTransition(
-                    pattern_detection_id=det_row.pattern_detection_id,
-                    prior_state=None,
-                    new_state=d.state,
-                    reason=f"Initial deterministic detection on scan {scan.id} ({scan.trade_date.isoformat()})",
+            # Persist full status transition history audit rows (batched — zero per-row flush overhead)
+            prev_st: str | None = None
+            hist_entries = d.status_history or [{"status": d.state, "bar_time": d.detected_at, "reason": "Initial detection"}]
+            for h_ent in hist_entries:
+                new_st = str(h_ent.get("status") or d.state)
+                session.add(
+                    ChartPatternStateTransition(
+                        pattern_detection_id=det_id,
+                        prior_state=prev_st,
+                        new_state=new_st,
+                        reason=f"[{h_ent.get('bar_time', '')}] {h_ent.get('reason', '')}".strip(),
+                    )
                 )
-            )
+                prev_st = new_st
             total_detections += 1
             tf_det_counts[d.timeframe] += 1
             fam_det_counts[d.pattern_family] += 1
+            det_state_counts[d.state] += 1
 
         if compute_outcomes and len(d_bars) >= 60:
             hist_outs = evaluate_historical_pattern_outcomes(
@@ -1761,8 +1873,11 @@ def refresh_pattern_detections_and_signals_for_scan(
         "trade_date": scan.trade_date.isoformat(),
         "universe_reconciled": len(stock_results),
         "pattern_detections_persisted": total_detections,
+        "pattern_detections_by_state": dict(det_state_counts),
         "pattern_detections_by_timeframe": dict(tf_det_counts),
         "pattern_detections_by_family": dict(fam_det_counts),
+        "reevaluated_prior_carryover": reevaluated_carryover,
+        "intraday_freshness": scan_intraday_freshness,
         "pattern_coverage_counts": dict(pat_cov_counts),
         "event_coverage_counts": dict(ev_cov_counts),
         "composed_state_counts": dict(state_counts),
@@ -1870,8 +1985,11 @@ def run_full_universe_pattern_event_pipeline(
         "event_signatures": sig_res,
         "adaptive_motifs": motif_res,
         "pattern_detections_persisted": total_detections,
+        "pattern_detections_by_state": dict(det_state_counts),
         "pattern_detections_by_timeframe": dict(tf_det_counts),
         "pattern_detections_by_family": dict(fam_det_counts),
+        "reevaluated_prior_carryover": reevaluated_carryover,
+        "intraday_freshness": scan_intraday_freshness,
         "pattern_coverage_counts": dict(pat_cov_counts),
         "event_coverage_counts": dict(ev_cov_counts),
         "composed_state_counts": dict(state_counts),

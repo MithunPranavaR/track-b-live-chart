@@ -713,6 +713,12 @@ export interface ChartPatternDetectionItem {
   formation_ended_at: string;
   detected_at: string;
   confirmed_at: string | null;
+  confirmed_on_detection_bar?: boolean;
+  volume_confirmed?: number | null;
+  failed_at?: string | null;
+  expired_at?: string | null;
+  target_hit_at?: string | null;
+  status_history?: Array<{ status: string; bar_time: string; reason: string }>;
   trigger_level: number | null;
   invalidation_level: number | null;
   measured_target: number | null;
@@ -1002,9 +1008,18 @@ export interface StockPatternEventIntelResponse {
   as_of_date: string;
   sector_benchmark_id: string;
   intel_version: string;
+  intraday_freshness?: {
+    latest_15m_bar_at?: string | null;
+    latest_1h_bar_at?: string | null;
+    latest_daily_bar_date?: string | null;
+    lag_sessions?: number | null;
+    is_stale?: boolean;
+    warning?: string | null;
+  } | null;
   policy_enforced: Record<string, string>;
   patterns_by_timeframe: Record<string, ChartPatternDetectionItem[]>;
   total_patterns_detected: number;
+  total_historical_patterns?: number;
   pattern_catalogue_72?: PatternCatalogue72Entry[];
   daily_chart_series: Array<{ date: string; open: number; high: number; low: number; close: number; volume: number }>;
   event_flags_on_chart: Array<{
