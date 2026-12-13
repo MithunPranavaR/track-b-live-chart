@@ -1,4 +1,5 @@
 import type {
+  ChartRangeKey,
   DailyActionPlanResponse,
   NseSwingBacktestReport,
   NseSwingDataQualityEvent,
@@ -25,6 +26,7 @@ import type {
   IntelClassificationV32Audit,
   RejectionFunnelResponse,
   SensitivityAuditResponse,
+  StockMultiRangeChartResponse,
   StockPatternEventIntelResponse,
   WatchlistItem,
   WorkspaceAlert,
@@ -253,7 +255,7 @@ export const getNseSwingScanLedger = (
 };
 
 export const STOCK_DETAIL_SCHEMA_VERSION = '2wv2';
-export const STOCK_INTEL_SCHEMA_VERSION = 't10v2';
+export const STOCK_INTEL_SCHEMA_VERSION = 't10v3';
 
 export const getNseSwingStockDetail = (runId: string, symbol: string) =>
   apiFetch<NseSwingStockDetailResponse>(
@@ -579,6 +581,16 @@ export const getStockPatternEventIntel = (symbol: string, scanId?: string) => {
   qs.set('v', STOCK_INTEL_SCHEMA_VERSION);
   return apiFetch<StockPatternEventIntelResponse>(
     `${BASE}/intel/stock/${encodeURIComponent(symbol.toUpperCase())}?${qs.toString()}`
+  );
+};
+
+export const getStockMultiRangeChart = (symbol: string, range: ChartRangeKey, scanId?: string) => {
+  const qs = new URLSearchParams();
+  qs.set('range', range);
+  if (scanId) qs.set('scan_id', scanId);
+  qs.set('v', STOCK_INTEL_SCHEMA_VERSION);
+  return apiFetch<StockMultiRangeChartResponse>(
+    `${BASE}/intel/stock/${encodeURIComponent(symbol.toUpperCase())}/chart?${qs.toString()}`
   );
 };
 

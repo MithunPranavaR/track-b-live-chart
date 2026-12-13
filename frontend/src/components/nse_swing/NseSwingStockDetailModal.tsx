@@ -15,12 +15,15 @@ import {
   STOCK_INTEL_SCHEMA_VERSION,
   addWorkspaceWatchlist,
   createWorkspaceHolding,
+  getStockMultiRangeChart,
   getStockPatternEventIntel,
 } from '../../lib/nse-swing-api';
 import type {
+  ChartRangeKey,
   FiveSessionActivityRow,
   NseSwingStockDetailResponse,
   StockEventTimelineItem,
+  StockMultiRangeChartResponse,
   StockPatternEventIntelResponse,
   TwelveMethodEntry,
   TwoWeekActivityBlock,
@@ -262,6 +265,34 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
   const [patternEventIntel, setPatternEventIntel] = useState<StockPatternEventIntelResponse | null>(null);
   const [intelLoading, setIntelLoading] = useState(true);
   const [intelError, setIntelError] = useState<string | null>(null);
+  const [overviewRange, setOverviewRange] = useState<ChartRangeKey>('6M');
+  const [overviewRangeCache, setOverviewRangeCache] = useState<Partial<Record<ChartRangeKey, StockMultiRangeChartResponse>>>({});
+  const [overviewRangeLoading, setOverviewRangeLoading] = useState(false);
+
+  useEffect(() => {
+    setOverviewRange('6M');
+    setOverviewRangeCache({});
+  }, [detail.symbol, detail.run_id]);
+
+  useEffect(() => {
+    if (overviewRange === '6M' && (detail.daily_candles || []).length > 0 && !overviewRangeCache['6M']) {
+      return;
+    }
+    if (overviewRangeCache[overviewRange]) return;
+    let cancelled = false;
+    setOverviewRangeLoading(true);
+    getStockMultiRangeChart(detail.symbol, overviewRange, detail.run_id)
+      .then((res) => {
+        if (!cancelled) setOverviewRangeCache((prev) => ({ ...prev, [overviewRange]: res }));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setOverviewRangeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [detail.symbol, detail.run_id, detail.daily_candles, overviewRange, overviewRangeCache]);
 
   useEffect(() => {
     let cancelled = false;
@@ -373,23 +404,36 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
   };
 
   const chartW = 820;
-  const chartH = 190;
+  const chartH = 205;
+  const activeOverviewChart = overviewRangeCache[overviewRange];
+  const overviewBars = activeOverviewChart?.candles?.length
+    ? activeOverviewChart.candles.map((c) => ({ time: c.date, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume }))
+    : candles;
+  const overviewResolution = activeOverviewChart?.candle_resolution || '1D';
+  const overviewRet = activeOverviewChart?.period_return_pct ?? (
+    overviewBars.length >= 2 && overviewBars[0].open > 0
+      ? Number((((overviewBars[overviewBars.length - 1].close - overviewBars[0].open) / overviewBars[0].open) * 100).toFixed(2))
+      : null
+  );
+
   const renderMiniChart = () => {
-    if (candles.length < 2) {
-      return <div className="p-6 text-center text-xs text-slate-400">Insufficient daily bars to render chart.</div>;
+    if (overviewBars.length < 2) {
+      return <div className="p-6 text-center text-xs text-slate-400">Insufficient price bars to render chart.</div>;
     }
-    const minP = Math.min(...candles.map((c) => c.low), plan?.stop_price ?? Infinity);
-    const maxP = Math.max(...candles.map((c) => c.high), plan?.target_1 ?? -Infinity);
+    const rawMin = Math.min(...overviewBars.map((c) => c.low));
+    const rawMax = Math.max(...overviewBars.map((c) => c.high));
+    const minP = Math.min(rawMin, plan?.stop_price && plan.stop_price >= rawMin * 0.7 ? plan.stop_price : Infinity);
+    const maxP = Math.max(rawMax, plan?.target_1 && plan.target_1 <= rawMax * 1.3 ? plan.target_1 : -Infinity);
     const span = Math.max(0.01, maxP - minP);
     const padL = 56;
     const padR = 16;
     const padT = 14;
-    const padB = 20;
+    const padB = 22;
     const plotW = chartW - padL - padR;
     const plotH = chartH - padT - padB;
-    const getX = (i: number) => padL + (i / (candles.length - 1)) * plotW;
+    const getX = (i: number) => padL + (i / (overviewBars.length - 1)) * plotW;
     const getY = (p: number) => padT + (1 - (p - minP) / span) * plotH;
-    const barW = Math.max(2, Math.min(8, plotW / candles.length - 1.5));
+    const barW = Math.max(1.5, Math.min(8, plotW / overviewBars.length - 1.2));
 
     const refLine = (price: number | null | undefined, color: string, label: string) => {
       if (!price || price < minP * 0.9 || price > maxP * 1.1) return null;
@@ -404,8 +448,10 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
       );
     };
 
+    const xTicks = Array.from(new Set([0, Math.floor(overviewBars.length / 3), Math.floor((2 * overviewBars.length) / 3), overviewBars.length - 1]));
+
     return (
-      <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-48 bg-[#05080f] rounded border border-slate-800" aria-hidden="true" focusable="false">
+      <svg viewBox={`0 0 ${chartW} ${chartH}`} className="w-full h-52 bg-[#05080f] rounded border border-slate-800">
         {[0, 0.33, 0.66, 1].map((f) => {
           const val = minP + span * f;
           const y = getY(val);
@@ -413,28 +459,34 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
             <g key={f}>
               <line x1={padL} y1={y} x2={chartW - padR} y2={y} stroke="rgba(255,255,255,0.06)" />
               <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="monospace">
-                ₹{val.toFixed(0)}
+                ₹{val >= 1000 ? val.toFixed(0) : val.toFixed(1)}
               </text>
             </g>
           );
         })}
-        {candles.map((c, i) => {
+        {overviewBars.map((c, i) => {
           const x = getX(i);
           const up = c.close >= c.open;
           const col = up ? '#10b981' : '#f43f5e';
           const yTop = getY(Math.max(c.open, c.close));
           const yBot = getY(Math.min(c.open, c.close));
           return (
-            <g key={c.time}>
+            <g key={`${c.time}-${i}`}>
+              <title>{`${c.time} (${overviewResolution})\nO: ₹${c.open.toFixed(2)}  H: ₹${c.high.toFixed(2)}\nL: ₹${c.low.toFixed(2)}  C: ₹${c.close.toFixed(2)}\nVol: ${c.volume.toLocaleString('en-IN')}`}</title>
               <line x1={x} y1={getY(c.high)} x2={x} y2={getY(c.low)} stroke={col} strokeWidth="1" />
               <rect x={x - barW / 2} y={yTop} width={barW} height={Math.max(1.5, yBot - yTop)} fill={col} />
             </g>
           );
         })}
-        {refLine(bk.active_breakout_ref, '#38bdf8', 'BREAKOUT')}
-        {refLine(plan?.stop_price, '#f43f5e', 'STRUCTURAL STOP')}
-        {refLine(plan?.target_1, '#10b981', 'TARGET 1.5R')}
-        {refLine(pm.moving_averages?.ema_20, '#fbbf24', '20 EMA')}
+        {overviewRange !== '5Y' && overviewRange !== 'MAX' && refLine(bk.active_breakout_ref, '#38bdf8', 'BREAKOUT')}
+        {overviewRange !== '5Y' && overviewRange !== 'MAX' && refLine(plan?.stop_price, '#f43f5e', 'STRUCTURAL STOP')}
+        {overviewRange !== '5Y' && overviewRange !== 'MAX' && refLine(plan?.target_1, '#10b981', 'TARGET 1.5R')}
+        {overviewRange !== '5Y' && overviewRange !== 'MAX' && refLine(pm.moving_averages?.ema_20, '#fbbf24', '20 EMA')}
+        {xTicks.map((idx) => (
+          <text key={idx} x={getX(idx)} y={chartH - 5} textAnchor="middle" fontSize="8.5" fill="#64748b" fontFamily="monospace">
+            {overviewBars[idx]?.time}
+          </text>
+        ))}
       </svg>
     );
   };
@@ -900,12 +952,33 @@ export const NseSwingStockDetailModal: React.FC<Props> = ({ detail, onClose, onE
               )}
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <span className="text-[11px] font-bold uppercase text-slate-300 flex items-center gap-1.5">
                     <BarChart2 size={13} aria-hidden="true" focusable="false" className="text-sky-400" />
-                    <span>Daily Price Structure (Last {candles.length} Sessions)</span>
+                    <span>Price Structure ({overviewRange} · {overviewResolution} · {overviewBars.length} bars)</span>
+                    {overviewRet != null && (
+                      <span className={`font-mono ${overviewRet >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        {overviewRet >= 0 ? '+' : ''}{overviewRet.toFixed(2)}%
+                      </span>
+                    )}
+                    {overviewRangeLoading && <span className="text-[10px] font-mono text-amber-300">Loading…</span>}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">NO ATR · NO Candlestick Pattern Labels</span>
+                  <div className="inline-flex items-center rounded bg-[#070b12] border border-slate-800 p-0.5 font-mono text-[10px]" style={{ gap: '2px' }}>
+                    {(['1M', '3M', '6M', '1Y', '3Y', '5Y', 'MAX'] as ChartRangeKey[]).map((rng) => (
+                      <button
+                        key={rng}
+                        type="button"
+                        onClick={() => setOverviewRange(rng)}
+                        className={`px-2 py-0.5 rounded transition-colors ${
+                          overviewRange === rng
+                            ? 'bg-sky-600/35 text-sky-200 border border-sky-400/60 font-bold'
+                            : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                        }`}
+                      >
+                        {rng}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {renderMiniChart()}
               </div>

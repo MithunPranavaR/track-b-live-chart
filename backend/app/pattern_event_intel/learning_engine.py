@@ -1501,47 +1501,24 @@ def compose_unified_signal_for_stock(
     )
 
 
-def run_full_universe_pattern_event_pipeline(
+def refresh_pattern_detections_and_signals_for_scan(
     session: Session,
     *,
     scan_id: str | None = None,
-    fetch_remote_nse: bool = True,
-    fetch_results_financials: bool = True,
-    clean_rebuild_events: bool = True,
     compute_outcomes: bool = False,
     outcome_step_sessions: int = 20,
-    holdout_start: date = DEFAULT_HOLDOUT_START,
 ) -> dict[str, Any]:
-    """End-to-end 501-stock audit-hardened backfill, TSR studies, zero-leakage motifs, pattern edge & reconciliation."""
+    """Run all 72 deterministic multi-timeframe pattern detectors (1W/1D/1H/15M) + signal composer for one scan."""
     t_start = datetime.now(timezone.utc)
-
-    cat_res = sync_catalogues_to_db(session)
+    sync_catalogues_to_db(session)
 
     if scan_id:
         scan = session.get(NseSwingScanRun, scan_id)
     else:
-        scan = session.scalar(select(NseSwingScanRun).order_by(NseSwingScanRun.trade_date.desc(), NseSwingScanRun.created_at.desc()))
+        scan = session.scalar(select(NseSwingScanRun).order_by(NseSwingScanRun.trade_date.desc(), NseSwingScanRun.started_at.desc()))
     if scan is None:
         raise ValueError("No canonical NseSwingScanRun found in database.")
 
-    # 1. Official multi-year 13-group NSE event ingestion + forward calendar + proxy earnings growth
-    ev_backfill = backfill_official_nse_events(
-        session,
-        start_date=date(2023, 11, 20),
-        end_date=scan.trade_date,
-        fetch_remote_nse=fetch_remote_nse,
-        fetch_results_financials=fetch_results_financials,
-        clean_rebuild=clean_rebuild_events,
-    )
-
-    # 2. TSR-adjusted T-5..T+5 window studies
-    study_res = compute_all_event_window_studies(session, recompute_existing=True)
-
-    # 3. De-nested hierarchical + conditional signatures & zero-leakage T0->T+1..T+5 adaptive motifs
-    sig_res = compute_event_signatures(session, holdout_start=holdout_start)
-    motif_res = discover_adaptive_event_motifs(session, holdout_start=holdout_start)
-
-    # 4. Multi-TF pattern detections + unified signal composer across all 501 constituents
     stock_results = session.scalars(
         select(NseSwingStockResult)
         .where(NseSwingStockResult.run_id == scan.id)
@@ -1624,9 +1601,13 @@ def run_full_universe_pattern_event_pipeline(
         .order_by(NseSwingDailyStockBar.instrument_id.asc(), NseSwingDailyStockBar.trade_date.asc())
     ).all()
     sym_by_inst = {iid: inst.trading_symbol.upper() for iid, inst in inst_by_id.items()}
+    seen_daily_keys: set[tuple[str, str]] = set()
     for r in d_rows:
         iid = r[0]
         td_iso = r[1].isoformat()
+        if (iid, td_iso) in seen_daily_keys:
+            continue
+        seen_daily_keys.add((iid, td_iso))
         sym_u = sym_by_inst.get(iid, "")
         ca_flag = td_iso in ca_dates_by_sym.get(sym_u, set())
         o = float(r[6] if r[6] is not None else r[2])
@@ -1775,6 +1756,76 @@ def run_full_universe_pattern_event_pipeline(
         state_counts[sig_row.composed_state] += 1
 
     session.commit()
+    return {
+        "scan_id": scan.id,
+        "trade_date": scan.trade_date.isoformat(),
+        "universe_reconciled": len(stock_results),
+        "pattern_detections_persisted": total_detections,
+        "pattern_detections_by_timeframe": dict(tf_det_counts),
+        "pattern_detections_by_family": dict(fam_det_counts),
+        "pattern_coverage_counts": dict(pat_cov_counts),
+        "event_coverage_counts": dict(ev_cov_counts),
+        "composed_state_counts": dict(state_counts),
+        "new_pattern_outcomes_logged": new_outcomes,
+        "elapsed_seconds": round((datetime.now(timezone.utc) - t_start).total_seconds(), 2),
+    }
+
+
+def run_full_universe_pattern_event_pipeline(
+    session: Session,
+    *,
+    scan_id: str | None = None,
+    fetch_remote_nse: bool = True,
+    fetch_results_financials: bool = True,
+    clean_rebuild_events: bool = True,
+    compute_outcomes: bool = False,
+    outcome_step_sessions: int = 20,
+    holdout_start: date = DEFAULT_HOLDOUT_START,
+) -> dict[str, Any]:
+    """End-to-end 501-stock audit-hardened backfill, TSR studies, zero-leakage motifs, pattern edge & reconciliation."""
+    t_start = datetime.now(timezone.utc)
+
+    cat_res = sync_catalogues_to_db(session)
+
+    if scan_id:
+        scan = session.get(NseSwingScanRun, scan_id)
+    else:
+        scan = session.scalar(select(NseSwingScanRun).order_by(NseSwingScanRun.trade_date.desc(), NseSwingScanRun.started_at.desc()))
+    if scan is None:
+        raise ValueError("No canonical NseSwingScanRun found in database.")
+
+    # 1. Official multi-year 13-group NSE event ingestion + forward calendar + proxy earnings growth
+    ev_backfill = backfill_official_nse_events(
+        session,
+        start_date=date(2023, 11, 20),
+        end_date=scan.trade_date,
+        fetch_remote_nse=fetch_remote_nse,
+        fetch_results_financials=fetch_results_financials,
+        clean_rebuild=clean_rebuild_events,
+    )
+
+    # 2. TSR-adjusted T-5..T+5 window studies
+    study_res = compute_all_event_window_studies(session, recompute_existing=True)
+
+    # 3. De-nested hierarchical + conditional signatures & zero-leakage T0->T+1..T+5 adaptive motifs
+    sig_res = compute_event_signatures(session, holdout_start=holdout_start)
+    motif_res = discover_adaptive_event_motifs(session, holdout_start=holdout_start)
+
+    # 4. Multi-TF pattern detections + unified signal composer across all 501 constituents
+    pat_sync = refresh_pattern_detections_and_signals_for_scan(
+        session,
+        scan_id=scan.id,
+        compute_outcomes=compute_outcomes,
+        outcome_step_sessions=outcome_step_sessions,
+    )
+    total_detections = pat_sync["pattern_detections_persisted"]
+    tf_det_counts = pat_sync["pattern_detections_by_timeframe"]
+    fam_det_counts = pat_sync["pattern_detections_by_family"]
+    pat_cov_counts = pat_sync["pattern_coverage_counts"]
+    ev_cov_counts = pat_sync["event_coverage_counts"]
+    state_counts = pat_sync["composed_state_counts"]
+    new_outcomes = pat_sync["new_pattern_outcomes_logged"]
+    reconciled_cnt = pat_sync["universe_reconciled"]
 
     # 5. Pattern baseline-relative edge + auditable reconciliation ledger persistence
     pat_edge = compute_pattern_baseline_edge_stats(session, holdout_start=holdout_start)
@@ -1811,7 +1862,7 @@ def run_full_universe_pattern_event_pipeline(
     return {
         "scan_id": scan.id,
         "trade_date": scan.trade_date.isoformat(),
-        "universe_reconciled": len(stock_results),
+        "universe_reconciled": reconciled_cnt,
         "elapsed_seconds": elapsed,
         "catalogues": cat_res,
         "event_backfill": ev_backfill,

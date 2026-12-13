@@ -1,12 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Compass, Layers, ShieldAlert, TrendingUp } from 'lucide-react';
-import type { ChartPatternDetectionItem, StockPatternEventIntelResponse } from '../../types/nse-swing';
+import { getStockMultiRangeChart } from '../../lib/nse-swing-api';
+import type {
+  ChartPatternDetectionItem,
+  ChartRangeKey,
+  PatternCatalogue72Entry,
+  StockMultiRangeChartResponse,
+  StockPatternEventIntelResponse,
+} from '../../types/nse-swing';
 
 interface Props {
   intel: StockPatternEventIntelResponse | null;
   loading: boolean;
   error: string | null;
 }
+
+const CHART_RANGES: ChartRangeKey[] = ['1M', '3M', '6M', '1Y', '3Y', '5Y', 'MAX'];
+
+type FamilyBucket = 'ALL' | 'CHART_PATTERNS' | 'PRICE_STRUCTURE' | 'CANDLESTICK';
 
 const fmtInr = (v: number | null | undefined) =>
   v == null ? '—' : `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -40,28 +51,114 @@ const familyPillClass = (fam: string) => {
   return 'bg-slate-800 text-slate-300 border-slate-700';
 };
 
+const matchesFamilyBucket = (family: string, bucket: FamilyBucket): boolean => {
+  if (bucket === 'ALL') return true;
+  if (bucket === 'CHART_PATTERNS') return family === 'reversal' || family === 'continuation' || family === 'harmonic';
+  if (bucket === 'PRICE_STRUCTURE') return family === 'price_structure';
+  return family === 'candlestick';
+};
+
+const BOUNDARY_LINE_PATTERNS = new Set([
+  'ascending_triangle',
+  'descending_triangle',
+  'symmetrical_triangle',
+  'falling_wedge',
+  'rising_wedge',
+  'wedge_breakout',
+  'bull_flag',
+  'bear_flag',
+  'bull_pennant',
+  'bear_pennant',
+  'bullish_rectangle',
+  'bearish_rectangle',
+  'ascending_channel',
+  'descending_channel',
+  'horizontal_channel',
+  'broadening_formation',
+  'broadening_top',
+  'broadening_bottom',
+  'megaphone_pattern',
+  'diamond_bottom',
+  'diamond_top',
+]);
+
+const CATALOGUE_SECTIONS: Array<{ key: string; title: string; subtitle: string }> = [
+  { key: 'reversal', title: '1. Reversal Patterns (1–16)', subtitle: 'Bullish & bearish trend-reversal structures (W/M, H&S, wedges, diamonds, islands, bump-and-run)' },
+  { key: 'continuation', title: '2. Continuation Patterns (17–32)', subtitle: 'Consolidation & trend-resumption breakouts (flags, pennants, triangles, rectangles, cup & handle, channels)' },
+  { key: 'price_structure', title: '3. Price-Structure Patterns (33–48)', subtitle: 'Market structure, volatility contractions & failed breaks (HH/HL, compression/coil, V-bottom, SFP, inside/outside bars)' },
+  { key: 'harmonic', title: '4. Harmonic Patterns (49–58)', subtitle: 'Fibonacci swing ratios (AB=CD, Gartley, Bat, Butterfly, Crab, Deep Crab, Cypher, Shark, 5-0, Three Drives)' },
+  { key: 'candlestick', title: '5. Candlestick Patterns (59–72 · Context Only)', subtitle: 'Single, two, three & multi-candle formations displayed strictly as context (never standalone triggers)' },
+];
+
 export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, error }) => {
   const [selectedTf, setSelectedTf] = useState<'ALL' | '1W' | '1D' | '1H' | '15M'>('ALL');
+  const [familyBucket, setFamilyBucket] = useState<FamilyBucket>('ALL');
   const [showAliases, setShowAliases] = useState(false);
   const [activeOverlayId, setActiveOverlayId] = useState<string | null>(null);
+  const [overlayCleared, setOverlayCleared] = useState(false);
+  const [chartRange, setChartRange] = useState<ChartRangeKey>('6M');
+  const [rangeCache, setRangeCache] = useState<Partial<Record<ChartRangeKey, StockMultiRangeChartResponse>>>({});
+  const [rangeLoading, setRangeLoading] = useState(false);
+  const [showEventPins, setShowEventPins] = useState(true);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+
+  // Reset range cache when switching symbols or scans
+  useEffect(() => {
+    setRangeCache({});
+    setChartRange('6M');
+    setActiveOverlayId(null);
+    setOverlayCleared(false);
+    setShowEventPins(true);
+  }, [intel?.symbol, intel?.scan_id]);
+
+  // Fetch multi-range chart data whenever range changes (keep previous data while loading — zero blanking!)
+  useEffect(() => {
+    if (!intel?.symbol) return;
+    if (chartRange === '6M' && (intel.daily_chart_series || []).length > 0 && !rangeCache['6M']) {
+      // 6M renders immediately from intel.daily_chart_series; no extra round-trip needed!
+      return;
+    }
+    if (rangeCache[chartRange]) return;
+    let cancelled = false;
+    setRangeLoading(true);
+    getStockMultiRangeChart(intel.symbol, chartRange, intel.scan_id)
+      .then((res) => {
+        if (!cancelled) {
+          setRangeCache((prev) => ({ ...prev, [chartRange]: res }));
+        }
+      })
+      .catch(() => {
+        // Gracefully keep current candles on transient error
+      })
+      .finally(() => {
+        if (!cancelled) setRangeLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [intel?.symbol, intel?.scan_id, intel?.daily_chart_series, chartRange, rangeCache]);
 
   const byTf = intel?.patterns_by_timeframe || { '1W': [], '1D': [], '1H': [], '15M': [] };
-  const dailyPatterns = useMemo(
-    () => (byTf['1D'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick'),
-    [byTf]
-  );
+
+  // Both 1D and 1W structural patterns (non-candlestick) can be overlaid directly on the chart!
+  const chartablePatterns = useMemo(() => {
+    const dList = (byTf['1D'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
+    const wList = (byTf['1W'] || []).filter((d) => d.is_primary_in_cluster && d.pattern_family !== 'candlestick');
+    return [...dList, ...wList];
+  }, [byTf]);
 
   const selectedOverlay: ChartPatternDetectionItem | null = useMemo(() => {
-    if (!dailyPatterns.length) return null;
+    if (overlayCleared || !chartablePatterns.length) return null;
     if (activeOverlayId) {
-      const found = dailyPatterns.find((d) => d.pattern_detection_id === activeOverlayId);
+      const found = chartablePatterns.find((d) => d.pattern_detection_id === activeOverlayId);
       if (found) return found;
     }
-    return dailyPatterns[0];
-  }, [dailyPatterns, activeOverlayId]);
+    // Prefer a 1D pattern with pivots, else first chartable pattern
+    return chartablePatterns.find((d) => d.timeframe === '1D' && d.pivots.length >= 2) || chartablePatterns[0];
+  }, [chartablePatterns, activeOverlayId, overlayCleared]);
 
-  const visiblePatterns = useMemo(() => {
-    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = selectedTf === 'ALL' ? ['1W', '1D', '1H', '15M'] : [selectedTf];
+  const allPrimaryOrAlias = useMemo(() => {
+    const tfs: Array<'1W' | '1D' | '1H' | '15M'> = ['1W', '1D', '1H', '15M'];
     const items: ChartPatternDetectionItem[] = [];
     for (const tf of tfs) {
       for (const d of byTf[tf] || []) {
@@ -70,7 +167,54 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
       }
     }
     return items;
-  }, [byTf, selectedTf, showAliases]);
+  }, [byTf, showAliases]);
+
+  const visiblePatterns = useMemo(() => {
+    return allPrimaryOrAlias.filter((d) => {
+      if (selectedTf !== 'ALL' && d.timeframe !== selectedTf) return false;
+      if (!matchesFamilyBucket(d.pattern_family, familyBucket)) return false;
+      return true;
+    });
+  }, [allPrimaryOrAlias, selectedTf, familyBucket]);
+
+  const familyCounts = useMemo(() => {
+    const tfFiltered = selectedTf === 'ALL' ? allPrimaryOrAlias : allPrimaryOrAlias.filter((d) => d.timeframe === selectedTf);
+    return {
+      ALL: tfFiltered.length,
+      CHART_PATTERNS: tfFiltered.filter((d) => matchesFamilyBucket(d.pattern_family, 'CHART_PATTERNS')).length,
+      PRICE_STRUCTURE: tfFiltered.filter((d) => matchesFamilyBucket(d.pattern_family, 'PRICE_STRUCTURE')).length,
+      CANDLESTICK: tfFiltered.filter((d) => matchesFamilyBucket(d.pattern_family, 'CANDLESTICK')).length,
+    };
+  }, [allPrimaryOrAlias, selectedTf]);
+
+  const handleSelectRange = (rng: ChartRangeKey) => {
+    setChartRange(rng);
+    // Keep pins cleanly hidden by default on 3Y/5Y/MAX (175+ pins), shown on 1M..1Y
+    if (rng === '3Y' || rng === '5Y' || rng === 'MAX') {
+      setShowEventPins(false);
+    } else {
+      setShowEventPins(true);
+    }
+  };
+
+  const handleTogglePatternOverlay = (det: ChartPatternDetectionItem) => {
+    if (det.timeframe !== '1D' && det.timeframe !== '1W') return;
+    if (!overlayCleared && selectedOverlay?.pattern_detection_id === det.pattern_detection_id) {
+      setOverlayCleared(true);
+      setActiveOverlayId(null);
+      return;
+    }
+    setOverlayCleared(false);
+    setActiveOverlayId(det.pattern_detection_id);
+    // If selecting a 1W structural pattern while zoomed tightly into 1M/3M/6M, auto-expand to 3Y so all weekly pivots fit!
+    if (det.timeframe === '1W' && (chartRange === '1M' || chartRange === '3M' || chartRange === '6M')) {
+      setChartRange('3Y');
+      setShowEventPins(false);
+    } else if (det.timeframe === '1D' && (chartRange === '5Y' || chartRange === 'MAX')) {
+      setChartRange('6M');
+      setShowEventPins(true);
+    }
+  };
 
   if (loading) {
     return (
@@ -87,21 +231,31 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     );
   }
 
-  const series = intel.daily_chart_series || [];
-  const flags = intel.event_flags_on_chart || [];
+  const activeRangeData = rangeCache[chartRange];
+  const fallbackSeries = intel.daily_chart_series || [];
+  const series = activeRangeData?.candles || fallbackSeries;
+  const flags = activeRangeData?.event_flags_on_chart || intel.event_flags_on_chart || [];
+  const candleResolution = activeRangeData?.candle_resolution || '1D';
+  const periodRet = activeRangeData?.period_return_pct ?? (
+    series.length >= 2 && series[0].open > 0
+      ? Number((((series[series.length - 1].close - series[0].open) / series[0].open) * 100).toFixed(2))
+      : null
+  );
+  const periodHigh = activeRangeData?.period_high ?? (series.length ? Math.max(...series.map((b) => b.high)) : null);
+  const periodLow = activeRangeData?.period_low ?? (series.length ? Math.min(...series.map((b) => b.low)) : null);
 
   const renderOverlayChart = () => {
-    if (series.length < 5) {
+    if (series.length < 3) {
       return (
         <div className="p-5 text-center text-xs font-mono text-slate-400 bg-[#070b12] rounded border border-slate-800">
-          Insufficient daily bars to render pattern &amp; event overlay chart.
+          Insufficient price bars to render pattern &amp; event overlay chart.
         </div>
       );
     }
-    const W = 860;
-    const H = 240;
-    const padL = 60;
-    const padR = 72;
+    const W = 880;
+    const H = 260;
+    const padL = 62;
+    const padR = 76;
     const padT = 22;
     const padB = 26;
     const plotW = W - padL - padR;
@@ -111,9 +265,15 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     for (const b of series) {
       prices.push(b.low, b.high);
     }
-    if (selectedOverlay?.trigger_level) prices.push(selectedOverlay.trigger_level);
-    if (selectedOverlay?.invalidation_level) prices.push(selectedOverlay.invalidation_level);
-    if (selectedOverlay?.measured_target && selectedOverlay.measured_target < Math.max(...prices) * 1.25) {
+    const dataMax = Math.max(...prices);
+    const dataMin = Math.min(...prices);
+    if (selectedOverlay?.trigger_level && selectedOverlay.trigger_level >= dataMin * 0.7 && selectedOverlay.trigger_level <= dataMax * 1.3) {
+      prices.push(selectedOverlay.trigger_level);
+    }
+    if (selectedOverlay?.invalidation_level && selectedOverlay.invalidation_level >= dataMin * 0.7 && selectedOverlay.invalidation_level <= dataMax * 1.3) {
+      prices.push(selectedOverlay.invalidation_level);
+    }
+    if (selectedOverlay?.measured_target && selectedOverlay.measured_target >= dataMin * 0.7 && selectedOverlay.measured_target <= dataMax * 1.28) {
       prices.push(selectedOverlay.measured_target);
     }
     const minP = Math.min(...prices) * 0.992;
@@ -123,9 +283,29 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     const dateIdx = new Map<string, number>();
     series.forEach((b, i) => dateIdx.set(b.date, i));
 
+    // Resolve any pivot date cleanly onto 1D, 1W, or 1M candles
+    const resolveBarIdx = (iso: string): number | null => {
+      const d10 = iso.slice(0, 10);
+      const exact = dateIdx.get(d10);
+      if (exact != null) return exact;
+      if (series.length === 0 || d10 < series[0].date || d10 > series[series.length - 1].date) return null;
+      // Find containing bucket or nearest candle within 10 calendar days
+      let bestIdx: number | null = null;
+      for (let i = 0; i < series.length; i++) {
+        const b = series[i];
+        const ps = (b as any).period_start || b.date;
+        if (ps <= d10 && d10 <= b.date) return i;
+        if (b.date >= d10) {
+          bestIdx = i;
+          break;
+        }
+      }
+      return bestIdx;
+    };
+
     const getX = (i: number) => padL + (i / Math.max(1, series.length - 1)) * plotW;
     const getY = (p: number) => padT + (1 - (p - minP) / span) * plotH;
-    const barW = Math.max(2, Math.min(6, plotW / series.length - 1.2));
+    const barW = Math.max(1.5, Math.min(7, plotW / series.length - 1.1));
 
     const levelLine = (val: number | null | undefined, color: string, tag: string) => {
       if (val == null || val < minP || val > maxP) return null;
@@ -133,20 +313,34 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
       return (
         <g key={tag}>
           <line x1={padL} y1={y} x2={W - padR} y2={y} stroke={color} strokeWidth="1.2" strokeDasharray="4 3" />
-          <text x={W - padR + 4} y={y + 3} fontSize="9" fill={color} fontFamily="monospace">
+          <text x={W - padR + 4} y={y + 3} fontSize="9" fill={color} fontFamily="monospace" fontWeight="bold">
             {tag} {val.toFixed(0)}
           </text>
         </g>
       );
     };
 
-    const pivots = (selectedOverlay?.pivots || []).filter((p) => dateIdx.has(p.time.slice(0, 10)));
-    const pivotPoints = pivots
-      .map((p) => `${getX(dateIdx.get(p.time.slice(0, 10))!).toFixed(1)},${getY(p.price).toFixed(1)}`)
+    const mappedPivots = (selectedOverlay?.pivots || [])
+      .map((p) => ({ ...p, barIdx: resolveBarIdx(p.time) }))
+      .filter((p): p is { time: string; price: number; kind: string; barIdx: number } => p.barIdx != null);
+
+    const pivotPoints = mappedPivots
+      .map((p) => `${getX(p.barIdx).toFixed(1)},${getY(p.price).toFixed(1)}`)
       .join(' ');
 
+    // Upper/lower boundary trendlines for channels, triangles, wedges, flags, rectangles, broadening & diamonds
+    const drawBoundaries = selectedOverlay && BOUNDARY_LINE_PATTERNS.has(selectedOverlay.pattern_id);
+    const highPivs = mappedPivots.filter((p) => p.kind === 'HIGH');
+    const lowPivs = mappedPivots.filter((p) => p.kind === 'LOW');
+    const upperLine = drawBoundaries && highPivs.length >= 2 ? [highPivs[0], highPivs[highPivs.length - 1]] : null;
+    const lowerLine = drawBoundaries && lowPivs.length >= 2 ? [lowPivs[0], lowPivs[lowPivs.length - 1]] : null;
+
+    const xTickIndices = Array.from(
+      new Set([0, Math.floor(series.length / 4), Math.floor(series.length / 2), Math.floor((3 * series.length) / 4), series.length - 1])
+    );
+
     return (
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-56 bg-[#070b12] rounded border border-slate-800/90">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-64 bg-[#070b12] rounded border border-slate-800/90">
         {/* Horizontal Grid */}
         {[0, 0.25, 0.5, 0.75, 1].map((t) => {
           const y = padT + t * plotH;
@@ -154,8 +348,8 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           return (
             <g key={t}>
               <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#1e293b" strokeWidth="0.7" />
-              <text x={padL - 5} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="monospace">
-                ₹{p.toFixed(0)}
+              <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="9" fill="#64748b" fontFamily="monospace">
+                ₹{p >= 1000 ? p.toFixed(0) : p.toFixed(1)}
               </text>
             </g>
           );
@@ -169,24 +363,70 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           const yTop = getY(Math.max(b.open, b.close));
           const yBot = getY(Math.min(b.open, b.close));
           return (
-            <g key={b.date}>
+            <g key={`${b.date}-${i}`}>
+              <title>{`${b.date} (${candleResolution})\nO: ₹${b.open.toFixed(2)}  H: ₹${b.high.toFixed(2)}\nL: ₹${b.low.toFixed(2)}  C: ₹${b.close.toFixed(2)}\nVol: ${b.volume.toLocaleString('en-IN')}`}</title>
               <line x1={x} y1={getY(b.high)} x2={x} y2={getY(b.low)} stroke={col} strokeWidth="1" opacity="0.85" />
               <rect x={x - barW / 2} y={yTop} width={barW} height={Math.max(1.2, yBot - yTop)} fill={col} opacity="0.9" />
             </g>
           );
         })}
 
-        {/* Pattern Pivot Geometry Overlay */}
-        {pivots.length >= 2 && (
-          <polyline points={pivotPoints} fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* Structural Boundary Trendlines (Upper Resistance & Lower Support) */}
+        {upperLine && (
+          <line
+            x1={getX(upperLine[0].barIdx)}
+            y1={getY(upperLine[0].price)}
+            x2={getX(upperLine[1].barIdx)}
+            y2={getY(upperLine[1].price)}
+            stroke="#f59e0b"
+            strokeWidth="1.6"
+            strokeDasharray="5 3"
+          />
         )}
-        {pivots.map((p, idx) => {
-          const ci = dateIdx.get(p.time.slice(0, 10))!;
-          const cx = getX(ci);
+        {lowerLine && (
+          <line
+            x1={getX(lowerLine[0].barIdx)}
+            y1={getY(lowerLine[0].price)}
+            x2={getX(lowerLine[1].barIdx)}
+            y2={getY(lowerLine[1].price)}
+            stroke="#38bdf8"
+            strokeWidth="1.6"
+            strokeDasharray="5 3"
+          />
+        )}
+
+        {/* Pattern Pivot Geometry Overlay */}
+        {mappedPivots.length >= 2 && (
+          <polyline
+            points={pivotPoints}
+            fill="none"
+            stroke={selectedOverlay?.direction === 'BEARISH' ? '#fb7185' : '#38bdf8'}
+            strokeWidth="2"
+            strokeLinejoin="round"
+            strokeOpacity="0.9"
+          />
+        )}
+        {mappedPivots.map((p, idx) => {
+          const cx = getX(p.barIdx);
           const cy = getY(p.price);
+          const isHarmonic = selectedOverlay?.pattern_family === 'harmonic';
+          const hLabels = ['X', 'A', 'B', 'C', 'D'];
+          const vLabel = isHarmonic && idx < hLabels.length ? hLabels[idx] : `${p.kind === 'HIGH' ? 'H' : 'L'}${idx + 1}`;
           return (
             <g key={`${p.time}-${idx}`}>
-              <circle cx={cx} cy={cy} r="3.5" fill={p.kind === 'HIGH' ? '#f59e0b' : '#38bdf8'} stroke="#070b12" strokeWidth="1" />
+              <title>{`${vLabel}: ₹${p.price.toFixed(2)} on ${p.time.slice(0, 10)}`}</title>
+              <circle cx={cx} cy={cy} r="3.6" fill={p.kind === 'HIGH' ? '#f59e0b' : '#38bdf8'} stroke="#070b12" strokeWidth="1" />
+              <text
+                x={cx}
+                y={p.kind === 'HIGH' ? cy - 6 : cy + 11}
+                textAnchor="middle"
+                fontSize="8"
+                fontWeight="bold"
+                fill={p.kind === 'HIGH' ? '#fcd34d' : '#7dd3fc'}
+                fontFamily="monospace"
+              >
+                {vLabel}
+              </text>
             </g>
           );
         })}
@@ -197,7 +437,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
         {selectedOverlay && levelLine(selectedOverlay.measured_target, '#10b981', 'TGT')}
 
         {/* Official Event Flag Pins on Chart */}
-        {flags.map((fl) => {
+        {showEventPins && flags.map((fl) => {
           const ci = dateIdx.get(fl.date);
           if (ci == null) return null;
           const x = getX(ci);
@@ -207,10 +447,10 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
             fl.impact_direction === 'POSITIVE' ? '#10b981' : fl.impact_direction === 'NEGATIVE' ? '#f43f5e' : '#f59e0b';
           return (
             <g key={fl.event_id} className="cursor-pointer">
-              <title>{`${fl.date} · ${fl.label}\n${fl.headline}${fl.t0_t5_abn_nifty_pct != null ? `\nT0..T+5 Abn vs Nifty: ${fl.t0_t5_abn_nifty_pct >= 0 ? '+' : ''}${fl.t0_t5_abn_nifty_pct}%` : ''}`}</title>
+              <title>{`${fl.event_date || fl.date} · ${fl.label}\n${fl.headline}${fl.t0_t5_abn_nifty_pct != null ? `\nT0..T+5 Abn vs Nifty: ${fl.t0_t5_abn_nifty_pct >= 0 ? '+' : ''}${fl.t0_t5_abn_nifty_pct}%` : ''}`}</title>
               <line x1={x} y1={yTop + 5} x2={x} y2={H - padB} stroke={pinCol} strokeWidth="0.7" strokeDasharray="2 3" opacity="0.45" />
-              <circle cx={x} cy={yTop} r="6" fill={pinCol} fillOpacity="0.22" stroke={pinCol} strokeWidth="1.2" />
-              <text x={x} y={yTop + 3} textAnchor="middle" fontSize="8" fontWeight="bold" fill={pinCol} fontFamily="monospace">
+              <circle cx={x} cy={yTop} r="5.5" fill={pinCol} fillOpacity="0.22" stroke={pinCol} strokeWidth="1.2" />
+              <text x={x} y={yTop + 3} textAnchor="middle" fontSize="7.5" fontWeight="bold" fill={pinCol} fontFamily="monospace">
                 E
               </text>
             </g>
@@ -218,7 +458,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
         })}
 
         {/* X Axis Date Labels */}
-        {[0, Math.floor(series.length / 3), Math.floor((2 * series.length) / 3), series.length - 1].map((idx) => (
+        {xTickIndices.map((idx) => (
           <text key={idx} x={getX(idx)} y={H - 8} textAnchor="middle" fontSize="9" fill="#64748b" fontFamily="monospace">
             {series[idx]?.date}
           </text>
@@ -235,6 +475,9 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
     '15M': (byTf['15M'] || []).length,
   };
 
+  const catalogue72: PatternCatalogue72Entry[] = intel.pattern_catalogue_72 || [];
+  const activeCatCount = catalogue72.filter((c) => c.status_on_stock === 'DETECTED').length;
+
   return (
     <div className="space-y-4">
       {/* Policy & Timeframe Guidance Header */}
@@ -244,7 +487,7 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
             <Compass size={14} aria-hidden="true" focusable="false" />
             <span>72-Entry Chart Pattern Intelligence (v{intel.intel_version} · Multi-Timeframe · Zero ATR)</span>
           </h3>
-          <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+          <div className="flex flex-wrap font-mono text-[10px]" style={{ gap: '6px' }}>
             <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">ZERO ATR</span>
             <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35">PULLBACK DISABLED</span>
             <span className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/35">CANDLESTICKS: CONTEXT ONLY</span>
@@ -272,47 +515,100 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
         )}
       </div>
 
-      {/* Interactive Chart with Pattern Overlays + Event Pins */}
-      <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2">
+      {/* Interactive Multi-Range Chart (1M / 3M / 6M / 1Y / 3Y / 5Y / MAX) with Pattern Overlays + Event Pins */}
+      <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
-            <Layers size={13} className="text-sky-400" aria-hidden="true" focusable="false" />
-            <span>Daily Adjusted Chart with Structural Overlays &amp; Official Event Pins ({flags.length})</span>
+          <div>
+            <div className="text-xs font-bold uppercase text-slate-200 flex items-center gap-1.5">
+              <Layers size={13} className="text-sky-400" aria-hidden="true" focusable="false" />
+              <span>Adjusted Chart with Structural Overlays &amp; Event Pins</span>
+              <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-mono">
+                {chartRange} · {candleResolution}
+              </span>
+              {periodRet != null && (
+                <span className={`text-[11px] font-mono font-bold ${periodRet >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  {periodRet >= 0 ? '+' : ''}{periodRet.toFixed(2)}%
+                </span>
+              )}
+              {rangeLoading && <span className="text-[10px] font-mono text-amber-300">Loading…</span>}
+            </div>
+            <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+              {series.length > 0 ? `${series[0].date} → ${series[series.length - 1].date} (${series.length} ${candleResolution} bars)` : ''}
+              {periodLow != null && periodHigh != null ? ` · Range ${fmtInr(periodLow)}–${fmtInr(periodHigh)}` : ''}
+              {activeRangeData?.data_source === 'UPSTOX_V3_HISTORICAL_MERGED' ? ' · Upstox V3 Deep History' : ''}
+            </div>
           </div>
-          {dailyPatterns.length > 0 && (
-            <div className="flex flex-wrap gap-1 font-mono text-[10px]">
-              {dailyPatterns.slice(0, 5).map((dp) => (
+
+          {/* Range Switcher: 1M | 3M | 6M | 1Y | 3Y | 5Y | MAX + Event Pins Toggle */}
+          <div className="flex flex-wrap items-center font-mono text-[10px]" style={{ gap: '8px' }}>
+            <div className="inline-flex items-center rounded bg-[#070b12] border border-slate-800 p-0.5" style={{ gap: '2px' }}>
+              {CHART_RANGES.map((rng) => (
+                <button
+                  key={rng}
+                  type="button"
+                  onClick={() => handleSelectRange(rng)}
+                  className={`px-2 py-0.5 rounded transition-colors ${
+                    chartRange === rng
+                      ? 'bg-sky-600/35 text-sky-200 border border-sky-400/60 font-bold'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  }`}
+                >
+                  {rng}
+                </button>
+              ))}
+            </div>
+            <label className="inline-flex items-center text-[10px] text-slate-400 cursor-pointer select-none" style={{ gap: '5px' }}>
+              <input
+                type="checkbox"
+                checked={showEventPins}
+                onChange={(e) => setShowEventPins(e.target.checked)}
+                className="rounded bg-slate-900 border-slate-700"
+              />
+              <span>E Pins ({flags.length})</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Active Overlay Selector Pills (1D & 1W Structural Patterns) */}
+        {chartablePatterns.length > 0 && (
+          <div className="flex flex-wrap items-center font-mono text-[10px]" style={{ gap: '6px' }}>
+            <span className="text-slate-500">Overlay:</span>
+            {chartablePatterns.slice(0, 7).map((dp) => {
+              const isSel = selectedOverlay?.pattern_detection_id === dp.pattern_detection_id;
+              return (
                 <button
                   key={dp.pattern_detection_id}
                   type="button"
-                  onClick={() => setActiveOverlayId(dp.pattern_detection_id)}
+                  onClick={() => handleTogglePatternOverlay(dp)}
                   className={`px-2 py-0.5 rounded border transition-colors ${
-                    selectedOverlay?.pattern_detection_id === dp.pattern_detection_id
+                    isSel
                       ? 'bg-sky-600/30 text-sky-200 border-sky-400 font-bold'
                       : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
                   }`}
                 >
-                  {dp.pattern_name}
+                  [{dp.timeframe}] {dp.pattern_name}
                 </button>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
+
         {renderOverlayChart()}
+
         <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
           <span>
             {selectedOverlay
-              ? `Active Overlay: ${selectedOverlay.pattern_name} (${selectedOverlay.state}) · Trigger ${fmtInr(selectedOverlay.trigger_level)} · Invalidation ${fmtInr(selectedOverlay.invalidation_level)} · Target ${fmtInr(selectedOverlay.measured_target)}`
-              : 'No active 1D structural geometry overlay on current window; E pins mark official NSE corporate events.'}
+              ? `Active Overlay: [${selectedOverlay.timeframe}] ${selectedOverlay.pattern_name} (${selectedOverlay.state}) · Trigger ${fmtInr(selectedOverlay.trigger_level)} · Invalidation ${fmtInr(selectedOverlay.invalidation_level)} · Target ${fmtInr(selectedOverlay.measured_target)}`
+              : 'Click any 1D or 1W pattern badge/card to plot its pivot & boundary geometry on the chart.'}
           </span>
-          <span>Hover any E pin for event &amp; realized T0..T+5 abnormal return</span>
+          <span>Hover any candle or E pin for OHLCV &amp; event impact</span>
         </div>
       </div>
 
-      {/* Multi-Timeframe Pattern Cards */}
+      {/* Multi-Timeframe & 3-Family Separated Pattern Cards */}
       <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+          <div className="flex flex-wrap font-mono text-[11px]" style={{ gap: '6px' }}>
             {(['ALL', '1W', '1D', '1H', '15M'] as const).map((tf) => (
               <button
                 key={tf}
@@ -328,7 +624,8 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 cursor-pointer select-none">
+
+          <label className="flex items-center text-[11px] font-mono text-slate-400 cursor-pointer select-none" style={{ gap: '6px' }}>
             <input
               type="checkbox"
               checked={showAliases}
@@ -339,9 +636,35 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           </label>
         </div>
 
+        {/* 3-Family Separation Pills (Chart Patterns vs Price Structure vs Candlesticks — Zero Double-Counting) */}
+        <div className="flex flex-wrap items-center font-mono text-[10px]" style={{ gap: '6px' }}>
+          <span className="text-slate-500">Family:</span>
+          {(
+            [
+              ['ALL', `All Families (${familyCounts.ALL})`],
+              ['CHART_PATTERNS', `Chart Patterns · Reversal/Cont/Harmonic (${familyCounts.CHART_PATTERNS})`],
+              ['PRICE_STRUCTURE', `Price Structure (${familyCounts.PRICE_STRUCTURE})`],
+              ['CANDLESTICK', `Candlesticks · Context Only (${familyCounts.CANDLESTICK})`],
+            ] as Array<[FamilyBucket, string]>
+          ).map(([bKey, bLabel]) => (
+            <button
+              key={bKey}
+              type="button"
+              onClick={() => setFamilyBucket(bKey)}
+              className={`px-2 py-0.5 rounded border transition-colors ${
+                familyBucket === bKey
+                  ? 'bg-indigo-600/25 text-indigo-200 border-indigo-400/55 font-bold'
+                  : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+              }`}
+            >
+              {bLabel}
+            </button>
+          ))}
+        </div>
+
         {visiblePatterns.length === 0 ? (
           <div className="p-4 rounded bg-[#070b12] border border-slate-800/80 text-xs font-mono text-slate-400">
-            No confirmed or forming chart patterns detected on {selectedTf === 'ALL' ? 'any timeframe' : selectedTf} as of {intel.as_of_date} (zero fabricated patterns).
+            No confirmed or forming patterns detected for the selected filter ({selectedTf} · {familyBucket.replace(/_/g, ' ')}) as of {intel.as_of_date} (zero fabricated patterns).
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -349,15 +672,22 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
               const hrStk = d.historical_hit_rate_stock;
               const hrUni = d.historical_hit_rate_universe;
               const isCandle = d.pattern_family === 'candlestick';
+              const canOverlay = (d.timeframe === '1D' || d.timeframe === '1W') && !isCandle;
+              const isOnChart = selectedOverlay?.pattern_detection_id === d.pattern_detection_id;
               return (
                 <div
                   key={d.pattern_detection_id}
-                  className={`p-3 rounded-lg bg-[#070b12] border space-y-2 ${
-                    d.direction === 'BEARISH'
-                      ? 'border-rose-500/35'
-                      : isCandle
-                        ? 'border-purple-500/30'
-                        : 'border-slate-800'
+                  onClick={() => canOverlay && handleTogglePatternOverlay(d)}
+                  className={`p-3 rounded-lg bg-[#070b12] border space-y-2 transition-colors ${
+                    canOverlay ? 'cursor-pointer hover:border-sky-500/60' : ''
+                  } ${
+                    isOnChart
+                      ? 'border-sky-400 ring-1 ring-sky-400/35 bg-sky-500/5'
+                      : d.direction === 'BEARISH'
+                        ? 'border-rose-500/35'
+                        : isCandle
+                          ? 'border-purple-500/30'
+                          : 'border-slate-800'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5 font-mono">
@@ -365,6 +695,11 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                       <span className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 text-[10px] font-bold">{d.timeframe}</span>
                       <strong className="text-white text-xs">{d.pattern_name}</strong>
                       <span className="text-[10px] text-slate-500">#{d.source_pattern_ids.join(',')}</span>
+                      {isOnChart && (
+                        <span className="px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[9px]">
+                          ON CHART
+                        </span>
+                      )}
                     </div>
                     <div className="flex flex-wrap gap-1 text-[9px]">
                       <span className={`px-1.5 py-0.5 rounded border ${familyPillClass(d.pattern_family)}`}>
@@ -485,6 +820,82 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           </div>
         )}
       </div>
+
+      {/* Collapsible All-72 Chart Pattern Catalogue & Stock Evaluation Status */}
+      {catalogue72.length > 0 && (
+        <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2.5">
+          <button
+            type="button"
+            onClick={() => setCatalogueOpen((v) => !v)}
+            aria-expanded={catalogueOpen}
+            className="w-full flex flex-wrap items-center justify-between gap-2 text-left"
+          >
+            <div>
+              <div className="text-xs font-bold uppercase text-sky-400">
+                All 72 Implemented Chart Patterns — Live Evaluation Matrix ({activeCatCount}/72 Active on {intel.symbol})
+              </div>
+              <div className="text-[10px] font-mono text-slate-400">
+                Click to {catalogueOpen ? 'collapse' : 'inspect'} every pattern across Reversals (1–16), Continuations (17–32), Price Structure (33–48), Harmonics (49–58) &amp; Candlesticks (59–72)
+              </div>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-[#070b12] border border-slate-700 font-mono text-[10px] text-sky-300">
+              {catalogueOpen ? 'Hide 72 Catalogue' : 'Inspect All 72'}
+            </span>
+          </button>
+
+          {catalogueOpen && (
+            <div className="space-y-3 pt-2 border-t border-slate-800">
+              {CATALOGUE_SECTIONS.map((sec) => {
+                const entries = catalogue72.filter((c) => c.pattern_family === sec.key);
+                if (!entries.length) return null;
+                const detCnt = entries.filter((c) => c.status_on_stock === 'DETECTED').length;
+                return (
+                  <div key={sec.key} className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong className="text-[11px] font-mono text-slate-200">{sec.title}</strong>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {detCnt}/{entries.length} active · {sec.subtitle}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 font-mono text-[10px]">
+                      {entries.map((c) => {
+                        const isDet = c.status_on_stock === 'DETECTED';
+                        return (
+                          <div
+                            key={c.source_pattern_id}
+                            className={`p-2 rounded border flex items-center justify-between gap-2 ${
+                              isDet
+                                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+                                : 'bg-[#070b12] border-slate-800/80 text-slate-400'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-sans text-[11px] text-slate-200" title={c.pattern_name}>
+                                <span className="font-mono text-slate-500 mr-1">#{c.source_pattern_id}</span>
+                                {c.pattern_name}
+                              </div>
+                              <div className="text-[9px] text-slate-500 truncate">{c.recommended_timeframes}</div>
+                            </div>
+                            <span
+                              className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded border ${
+                                isDet
+                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45 font-bold'
+                                  : 'bg-slate-900 text-slate-500 border-slate-800'
+                              }`}
+                            >
+                              {isDet ? c.detected_on.slice(0, 2).join(', ') : 'NOT PRESENT'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from statistics import median
 from typing import Any
 
@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.pattern_event_intel import PATTERN_EVENT_INTEL_VERSION
-from app.pattern_event_intel.catalogues import load_yaml_configs
+from app.pattern_event_intel.catalogues import load_pattern_catalogue_72, load_yaml_configs
 from app.pattern_event_intel.classification_v32 import get_classification_v32_audit_payload
 from app.pattern_event_intel.learning_engine import (
     build_event_coverage_matrix_412,
@@ -24,6 +24,7 @@ from app.pattern_event_intel.learning_engine import (
     compute_pattern_baseline_edge_stats,
     run_full_universe_pattern_event_pipeline,
 )
+from app.pattern_event_intel.pattern_engine import Bar, analyze_stock_multi_timeframe_patterns
 from app.pattern_event_intel.models import (
     ChartPatternDetection,
     ChartPatternOutcome,
@@ -38,6 +39,7 @@ from app.pattern_event_intel.models import (
     StockEventSourceDocument,
     StockEventWindowObservation,
 )
+from app.services.nse_swing.adapters import UpstoxMarketDataAdapter
 from app.services.nse_swing.cache_service import nse_swing_cache
 from app.services.nse_swing.models import (
     NseSwingDailyDelivery,
@@ -45,6 +47,7 @@ from app.services.nse_swing.models import (
     NseSwingDailyStockBar,
     NseSwingIndexDefinition,
     NseSwingInstrument,
+    NseSwingIntradayBar,
     NseSwingScanRun,
     NseSwingStockResult,
 )
@@ -343,18 +346,149 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
     rec_meta = _parse_json(latest_rec.reconciliation_json, {}) if latest_rec else {}
     ev_412_summary = rec_meta.get("event_matrix_412_summary", {})
 
-    # 1. Multi-timeframe chart pattern detections
+    # 1. Multi-timeframe chart pattern detections (with automatic on-demand self-healing if a scan wasn't backfilled yet)
     det_rows = session.scalars(
         select(ChartPatternDetection)
         .where(ChartPatternDetection.source_scan_id == scan.id, ChartPatternDetection.symbol == sym_u)
         .order_by(ChartPatternDetection.timeframe.asc(), ChartPatternDetection.is_primary_in_cluster.desc(), ChartPatternDetection.quality_score.desc())
     ).all()
-    pids = {d.pattern_id for d in det_rows}
-    hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
 
     by_tf: dict[str, list[dict[str, Any]]] = {"1W": [], "1D": [], "1H": [], "15M": []}
-    for d in det_rows:
-        by_tf.setdefault(d.timeframe, []).append(_serialize_detection(d, hr_stk, hr_univ, pat_edge_map))
+    if det_rows:
+        pids = {d.pattern_id for d in det_rows}
+        hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
+        for d in det_rows:
+            by_tf.setdefault(d.timeframe, []).append(_serialize_detection(d, hr_stk, hr_univ, pat_edge_map))
+    elif inst is not None:
+        # On-demand live deterministic detection across all 72 patterns (1W/1D/1H/15M) so NO scan ever shows 0 falsely!
+        live_d_rows = session.execute(
+            select(
+                NseSwingDailyStockBar.trade_date,
+                NseSwingDailyStockBar.open,
+                NseSwingDailyStockBar.high,
+                NseSwingDailyStockBar.low,
+                NseSwingDailyStockBar.close,
+                NseSwingDailyStockBar.adjusted_open,
+                NseSwingDailyStockBar.adjusted_high,
+                NseSwingDailyStockBar.adjusted_low,
+                NseSwingDailyStockBar.adjusted_close,
+                NseSwingDailyStockBar.volume,
+            )
+            .where(
+                NseSwingDailyStockBar.instrument_id == inst.id,
+                NseSwingDailyStockBar.interval == "1d",
+                NseSwingDailyStockBar.trade_date <= scan.trade_date,
+            )
+            .order_by(NseSwingDailyStockBar.trade_date.asc())
+        ).all()
+        seen_live_d: set[str] = set()
+        live_d_bars: list[Bar] = []
+        for r in live_d_rows:
+            td_iso = r[0].isoformat()
+            if td_iso in seen_live_d:
+                continue
+            seen_live_d.add(td_iso)
+            live_d_bars.append(
+                Bar(
+                    time=td_iso,
+                    open=float(r[5] if r[5] is not None else r[1]),
+                    high=float(r[6] if r[6] is not None else r[2]),
+                    low=float(r[7] if r[7] is not None else r[3]),
+                    close=float(r[8] if r[8] is not None else r[4]),
+                    volume=int(r[9] or 0),
+                )
+            )
+        m15_cut = datetime.combine(scan.trade_date - timedelta(days=25), datetime.min.time(), tzinfo=timezone.utc)
+        live_m15_rows = session.execute(
+            select(
+                NseSwingIntradayBar.bar_start,
+                NseSwingIntradayBar.open,
+                NseSwingIntradayBar.high,
+                NseSwingIntradayBar.low,
+                NseSwingIntradayBar.close,
+                NseSwingIntradayBar.volume,
+            )
+            .where(
+                NseSwingIntradayBar.instrument_id == inst.id,
+                NseSwingIntradayBar.interval == "15m",
+                NseSwingIntradayBar.bar_start >= m15_cut,
+            )
+            .order_by(NseSwingIntradayBar.bar_start.asc())
+        ).all()
+        live_m15_bars = [
+            Bar(time=r[0].isoformat(), open=float(r[1]), high=float(r[2]), low=float(r[3]), close=float(r[4]), volume=int(r[5] or 0))
+            for r in live_m15_rows
+        ]
+        live_rep = analyze_stock_multi_timeframe_patterns(
+            symbol=sym_u,
+            daily_bars=live_d_bars,
+            bars_15m=live_m15_bars,
+            as_of_date=scan.trade_date,
+        )
+        live_dets = live_rep["detections"]
+        pids = {d.pattern_id for d in live_dets}
+        hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
+        for idx_d, d in enumerate(live_dets):
+            by_tf.setdefault(d.timeframe, []).append({
+                "pattern_detection_id": f"live-{sym_u}-{d.timeframe}-{d.pattern_id}-{idx_d}",
+                "timeframe": d.timeframe,
+                "pattern_id": d.pattern_id,
+                "source_pattern_ids": d.source_pattern_ids,
+                "pattern_name": d.pattern_name,
+                "pattern_family": d.pattern_family,
+                "state": d.state,
+                "direction": d.direction,
+                "policy_role": d.policy_role,
+                "trade_eligibility_impact": d.trade_eligibility_impact,
+                "evidence_grade": d.evidence_grade,
+                "quality_score": d.quality_score,
+                "formation_started_at": d.formation_started_at,
+                "formation_ended_at": d.formation_ended_at,
+                "detected_at": d.detected_at,
+                "confirmed_at": d.confirmed_at,
+                "trigger_level": d.trigger_level,
+                "invalidation_level": d.invalidation_level,
+                "measured_target": d.measured_target,
+                "volume_ratio": d.volume_ratio,
+                "benchmark_aligned": (sr.rs_vs_benchmark_5d_pct or 0.0) > 0 if (sr and sr.rs_vs_benchmark_5d_pct is not None) else None,
+                "overlap_cluster_id": d.overlap_cluster_id,
+                "is_primary_in_cluster": d.is_primary_in_cluster,
+                "aliases": d.aliases,
+                "pivots": d.pivots,
+                "overlay": d.overlay,
+                "tolerances": d.tolerances,
+                "explanation": d.explanation,
+                "contradictions": d.contradictions,
+                "dq_flags": d.dq_flags,
+                "historical_hit_rate_stock": hr_stk.get(d.pattern_id),
+                "historical_hit_rate_universe": hr_univ.get(d.pattern_id),
+                "baseline_excess_edge": pat_edge_map.get(d.pattern_id),
+            })
+
+    total_pats_detected = sum(len(v) for v in by_tf.values())
+    detected_sids: set[int] = set()
+    detected_by_sid: dict[int, list[str]] = {}
+    for tf_k, tf_items in by_tf.items():
+        for it in tf_items:
+            for sid_val in it.get("source_pattern_ids") or []:
+                detected_sids.add(int(sid_val))
+                detected_by_sid.setdefault(int(sid_val), []).append(f"{tf_k}:{it.get('state')}")
+
+    cat_72_entries, _ = load_pattern_catalogue_72()
+    pattern_catalogue_72_summary = [
+        {
+            "source_pattern_id": int(c["source_pattern_id"]),
+            "pattern_name": c["pattern_name"],
+            "pattern_family": c["pattern_family"],
+            "canonical_pattern_key": c["canonical_pattern_key"],
+            "direction_bias": c["direction_bias"],
+            "recommended_timeframes": c["recommended_timeframes"],
+            "role_in_5_session_system": c["role_in_5_session_system"],
+            "status_on_stock": "DETECTED" if int(c["source_pattern_id"]) in detected_sids else "NOT_PRESENT",
+            "detected_on": detected_by_sid.get(int(c["source_pattern_id"]), []),
+        }
+        for c in cat_72_entries
+    ]
 
     # 2. Last 120 daily adjusted bars
     daily_series: list[dict[str, Any]] = []
@@ -785,7 +919,8 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
             "execution_mode": "PAPER_ONLY (ZERO LIVE ORDERS)",
         },
         "patterns_by_timeframe": by_tf,
-        "total_patterns_detected": len(det_rows),
+        "total_patterns_detected": total_pats_detected,
+        "pattern_catalogue_72": pattern_catalogue_72_summary,
         "daily_chart_series": daily_series,
         "event_flags_on_chart": event_flags_on_chart,
         "same_stock_signatures": [_serialize_signature(s) for s in stk_sigs],
@@ -1116,7 +1251,248 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v2"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v3"},
+        _loader,
+        tags={"intel_latest", f"intel_sym:{sym_u}"},
+    )
+
+
+def _resample_chart_candles(
+    daily_bars: list[dict[str, Any]],
+    resolution: str,
+) -> list[dict[str, Any]]:
+    """Aggregate ascending daily OHLCV bars into 1D, 1W (ISO week), or 1M (YYYY-MM) candles."""
+    if resolution == "1D" or not daily_bars:
+        return daily_bars
+    buckets: list[dict[str, Any]] = []
+    cur_key: tuple[int, int] | None = None
+    cur: dict[str, Any] | None = None
+    for b in daily_bars:
+        d_obj = date.fromisoformat(b["date"])
+        if resolution == "1W":
+            iso = d_obj.isocalendar()
+            bkey = (iso.year, iso.week)
+        else:
+            bkey = (d_obj.year, d_obj.month)
+        if bkey != cur_key:
+            if cur is not None:
+                buckets.append(cur)
+            cur_key = bkey
+            cur = {
+                "date": b["date"],
+                "period_start": b["date"],
+                "open": b["open"],
+                "high": b["high"],
+                "low": b["low"],
+                "close": b["close"],
+                "volume": int(b.get("volume") or 0),
+            }
+        else:
+            assert cur is not None
+            cur["date"] = b["date"]
+            cur["high"] = max(cur["high"], b["high"])
+            cur["low"] = min(cur["low"], b["low"])
+            cur["close"] = b["close"]
+            cur["volume"] += int(b.get("volume") or 0)
+    if cur is not None:
+        buckets.append(cur)
+    return buckets
+
+
+@router.get("/stock/{symbol}/chart")
+def get_stock_multi_range_chart(
+    symbol: str,
+    request: Request,
+    range_key: str = Query(default="6M", alias="range"),
+    scan_id: str | None = Query(default=None),
+):
+    """Cached multi-range adjusted OHLCV chart (1M, 3M, 6M, 1Y, 3Y, 5Y, MAX) with Upstox V3 deep history & event pins."""
+    sym_u = symbol.strip().upper()
+    rng = range_key.strip().upper()
+    if rng not in {"1M", "3M", "6M", "1Y", "3Y", "5Y", "MAX"}:
+        raise HTTPException(status_code=400, detail="Unsupported range. Use one of: 1M, 3M, 6M, 1Y, 3Y, 5Y, MAX.")
+
+    def _loader() -> dict[str, Any]:
+        with SessionLocal() as session:
+            scan = _resolve_scan(session, scan_id)
+            if scan is None:
+                raise HTTPException(status_code=404, detail="No canonical scan available.")
+            inst = session.scalar(select(NseSwingInstrument).where(NseSwingInstrument.trading_symbol == sym_u))
+            if inst is None:
+                raise HTTPException(status_code=404, detail=f"Symbol {sym_u} not found in 10-index universe.")
+
+            as_of = scan.trade_date
+            start_map: dict[str, date] = {
+                "1M": as_of - timedelta(days=33),
+                "3M": as_of - timedelta(days=95),
+                "6M": as_of - timedelta(days=190),
+                "1Y": as_of - timedelta(days=370),
+                "3Y": as_of - timedelta(days=365 * 3 + 10),
+                "5Y": as_of - timedelta(days=365 * 5 + 15),
+                "MAX": date(2000, 1, 1),
+            }
+            req_start = start_map[rng]
+
+            db_rows = session.execute(
+                select(
+                    NseSwingDailyStockBar.trade_date,
+                    NseSwingDailyStockBar.open,
+                    NseSwingDailyStockBar.high,
+                    NseSwingDailyStockBar.low,
+                    NseSwingDailyStockBar.close,
+                    NseSwingDailyStockBar.adjusted_open,
+                    NseSwingDailyStockBar.adjusted_high,
+                    NseSwingDailyStockBar.adjusted_low,
+                    NseSwingDailyStockBar.adjusted_close,
+                    NseSwingDailyStockBar.volume,
+                )
+                .where(
+                    NseSwingDailyStockBar.instrument_id == inst.id,
+                    NseSwingDailyStockBar.interval == "1d",
+                    NseSwingDailyStockBar.trade_date <= as_of,
+                )
+                .order_by(NseSwingDailyStockBar.trade_date.asc())
+            ).all()
+
+            by_date: dict[str, dict[str, Any]] = {}
+            for r in db_rows:
+                td_iso = r[0].isoformat()
+                by_date[td_iso] = {
+                    "date": td_iso,
+                    "open": round(float(r[5] if r[5] is not None else r[1]), 2),
+                    "high": round(float(r[6] if r[6] is not None else r[2]), 2),
+                    "low": round(float(r[7] if r[7] is not None else r[3]), 2),
+                    "close": round(float(r[8] if r[8] is not None else r[4]), 2),
+                    "volume": int(r[9] or 0),
+                }
+
+            data_source = "POSTGRES_DAILY"
+            source_note = "Official adjusted daily OHLCV from PostgreSQL warehouse."
+            earliest_db = date.fromisoformat(min(by_date.keys())) if by_date else None
+
+            if rng in {"5Y", "MAX"} and inst.provider_instrument_key and (earliest_db is None or earliest_db > req_start + timedelta(days=30)):
+                try:
+                    adapter = UpstoxMarketDataAdapter()
+                    if adapter.configured:
+                        fetch_end = (earliest_db - timedelta(days=1)) if earliest_db else as_of
+                        deep_bars = adapter.get_daily_candles(inst.provider_instrument_key, req_start, fetch_end)
+                        added_deep = 0
+                        for db_b in deep_bars:
+                            td_iso = db_b.trade_date.isoformat()
+                            if td_iso not in by_date and db_b.trade_date <= as_of:
+                                by_date[td_iso] = {
+                                    "date": td_iso,
+                                    "open": round(float(db_b.open), 2),
+                                    "high": round(float(db_b.high), 2),
+                                    "low": round(float(db_b.low), 2),
+                                    "close": round(float(db_b.close), 2),
+                                    "volume": int(db_b.volume or 0),
+                                }
+                                added_deep += 1
+                        if added_deep > 0:
+                            data_source = "UPSTOX_V3_HISTORICAL_MERGED"
+                            source_note = f"Merged {added_deep:,} historical daily sessions from Upstox V3 with PostgreSQL EOD bars."
+                except Exception:
+                    source_note = "Showing complete PostgreSQL warehouse history (deep Upstox history fetch unavailable)."
+
+            filtered_daily = [
+                by_date[d_k]
+                for d_k in sorted(by_date.keys())
+                if d_k >= req_start.isoformat() and d_k <= as_of.isoformat()
+            ]
+
+            span_days = 0
+            if len(filtered_daily) >= 2:
+                span_days = (date.fromisoformat(filtered_daily[-1]["date"]) - date.fromisoformat(filtered_daily[0]["date"])).days
+
+            if rng in {"1M", "3M", "6M", "1Y"}:
+                resolution = "1D"
+            elif rng in {"3Y", "5Y"}:
+                resolution = "1W"
+            else:
+                resolution = "1M" if span_days > 365 * 6 else "1W"
+
+            candles = _resample_chart_candles(filtered_daily, resolution)
+
+            # Snap official NSE event pins to the matching candle date (exact or containing week/month bucket)
+            ev_rows = session.scalars(
+                select(StockEventRecord)
+                .where(
+                    StockEventRecord.symbol == sym_u,
+                    StockEventRecord.is_forward_upcoming.is_(False),
+                    StockEventRecord.reaction_session_date >= (date.fromisoformat(filtered_daily[0]["date"]) if filtered_daily else req_start),
+                    StockEventRecord.reaction_session_date <= as_of,
+                )
+                .order_by(StockEventRecord.reaction_session_date.desc())
+            ).all()
+            obs_map = {
+                o.event_id: o
+                for o in session.scalars(
+                    select(StockEventWindowObservation).where(StockEventWindowObservation.event_id.in_([e.event_id for e in ev_rows]))
+                ).all()
+            } if ev_rows else {}
+
+            candle_dates_set = {c["date"] for c in candles}
+            event_pins: list[dict[str, Any]] = []
+            for ev in ev_rows:
+                t0_iso = ev.reaction_session_date.isoformat()
+                pin_date: str | None = None
+                if t0_iso in candle_dates_set:
+                    pin_date = t0_iso
+                elif resolution != "1D":
+                    for c in candles:
+                        ps = c.get("period_start", c["date"])
+                        if ps <= t0_iso <= c["date"]:
+                            pin_date = c["date"]
+                            break
+                if not pin_date:
+                    continue
+                obs = obs_map.get(ev.event_id)
+                event_pins.append({
+                    "event_id": ev.event_id,
+                    "date": pin_date,
+                    "event_date": t0_iso,
+                    "label": ev.canonical_event_key.replace("_", " ")[:24],
+                    "source_event_group": ev.source_event_group,
+                    "headline": ev.headline[:90],
+                    "impact_direction": ev.impact_direction,
+                    "t0_t5_abn_nifty_pct": obs.t0_t5_abn_nifty_pct if obs else None,
+                })
+
+            p_ret = None
+            p_hi = None
+            p_lo = None
+            if candles:
+                first_open = candles[0]["open"] or candles[0]["close"]
+                last_close = candles[-1]["close"]
+                if first_open and first_open > 0:
+                    p_ret = round(((last_close - first_open) / first_open) * 100.0, 2)
+                p_hi = round(max(c["high"] for c in candles), 2)
+                p_lo = round(min(c["low"] for c in candles), 2)
+
+            return {
+                "symbol": sym_u,
+                "scan_id": scan.id,
+                "as_of_date": as_of.isoformat(),
+                "range": rng,
+                "candle_resolution": resolution,
+                "data_source": data_source,
+                "source_note": source_note,
+                "date_start": candles[0]["date"] if candles else None,
+                "date_end": candles[-1]["date"] if candles else None,
+                "trading_days_count": len(filtered_daily),
+                "bars_count": len(candles),
+                "period_return_pct": p_ret,
+                "period_high": p_hi,
+                "period_low": p_lo,
+                "candles": candles,
+                "event_flags_on_chart": event_pins,
+            }
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "intel_stock_detail",
+        {"sub": "chart", "symbol": sym_u, "scan_id": scan_id or "latest", "range": rng, "v": f"{PATTERN_EVENT_INTEL_VERSION}-t10v3"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )

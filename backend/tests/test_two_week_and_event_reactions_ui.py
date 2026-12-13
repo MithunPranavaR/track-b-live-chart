@@ -103,3 +103,26 @@ def test_live_priviscl_two_week_activity_and_event_overlay_iqr_and_all_dividends
     assert len(avail_sess) >= 15
     assert avail_sess[0]["day_of_week"] in {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
     assert avail_sess[0]["volume"] is not None and avail_sess[0]["volume"] >= 0
+
+
+def test_live_72_patterns_and_multi_range_chart_1m_to_max():
+    client = TestClient(app)
+    r = client.get("/api/nse-swing/intel/stock/APOLLOTYRE")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total_patterns_detected"] >= 5
+    assert len(body["pattern_catalogue_72"]) == 72
+    assert any(p["status_on_stock"] == "DETECTED" for p in body["pattern_catalogue_72"])
+    assert len(body["patterns_by_timeframe"]["1D"]) >= 1
+    assert len(body["patterns_by_timeframe"]["1W"]) >= 1
+
+    prev_days = 0
+    for rng, expected_res in (("1M", {"1D"}), ("3M", {"1D"}), ("6M", {"1D"}), ("1Y", {"1D"}), ("3Y", {"1W"}), ("5Y", {"1W"}), ("MAX", {"1W", "1M"})):
+        cr = client.get(f"/api/nse-swing/intel/stock/APOLLOTYRE/chart?range={rng}")
+        assert cr.status_code == 200
+        cj = cr.json()
+        assert cj["range"] == rng
+        assert cj["candle_resolution"] in expected_res
+        assert cj["bars_count"] >= 10
+        assert cj["trading_days_count"] >= prev_days
+        prev_days = cj["trading_days_count"]

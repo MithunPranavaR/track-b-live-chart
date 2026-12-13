@@ -945,6 +945,56 @@ export interface UnifiedComposedSignal {
   model_version: string;
 }
 
+export type ChartRangeKey = '1M' | '3M' | '6M' | '1Y' | '3Y' | '5Y' | 'MAX';
+
+export interface PatternCatalogue72Entry {
+  source_pattern_id: number;
+  pattern_name: string;
+  pattern_family: string;
+  canonical_pattern_key: string;
+  direction_bias: string;
+  recommended_timeframes: string;
+  role_in_5_session_system: string;
+  status_on_stock: 'DETECTED' | 'NOT_PRESENT';
+  detected_on: string[];
+}
+
+export interface StockMultiRangeChartResponse {
+  symbol: string;
+  scan_id: string;
+  as_of_date: string;
+  range: ChartRangeKey;
+  candle_resolution: '1D' | '1W' | '1M';
+  data_source: string;
+  source_note: string;
+  date_start: string | null;
+  date_end: string | null;
+  trading_days_count: number;
+  bars_count: number;
+  period_return_pct: number | null;
+  period_high: number | null;
+  period_low: number | null;
+  candles: Array<{
+    date: string;
+    period_start?: string;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    volume: number;
+  }>;
+  event_flags_on_chart: Array<{
+    event_id: string;
+    date: string;
+    event_date?: string;
+    label: string;
+    source_event_group: string;
+    headline: string;
+    impact_direction: string;
+    t0_t5_abn_nifty_pct: number | null;
+  }>;
+}
+
 export interface StockPatternEventIntelResponse {
   symbol: string;
   company_name: string;
@@ -955,10 +1005,12 @@ export interface StockPatternEventIntelResponse {
   policy_enforced: Record<string, string>;
   patterns_by_timeframe: Record<string, ChartPatternDetectionItem[]>;
   total_patterns_detected: number;
+  pattern_catalogue_72?: PatternCatalogue72Entry[];
   daily_chart_series: Array<{ date: string; open: number; high: number; low: number; close: number; volume: number }>;
   event_flags_on_chart: Array<{
     event_id: string;
     date: string;
+    event_date?: string;
     label: string;
     source_event_group: string;
     headline: string;

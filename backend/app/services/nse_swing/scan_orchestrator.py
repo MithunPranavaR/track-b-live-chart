@@ -1029,6 +1029,14 @@ class ScanOrchestrator:
             })
             s.commit()
 
+            # Automatically run all 72 multi-timeframe chart pattern detectors + unified signal composer
+            # for every newly completed scan so Tab 3 (Patterns & Timeframes) is NEVER empty!
+            try:
+                from app.pattern_event_intel.learning_engine import refresh_pattern_detections_and_signals_for_scan
+                refresh_pattern_detections_and_signals_for_scan(s, scan_id=run_id)
+            except Exception as pat_exc:
+                logger.warning("Post-scan 72-pattern detection refresh failed for %s: %s", run_id, pat_exc)
+
         return self.get_scan_summary(run_id)
 
     def get_scan_summary(self, run_id: str) -> dict[str, Any]:
