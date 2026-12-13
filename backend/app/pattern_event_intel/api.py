@@ -24,7 +24,11 @@ from app.pattern_event_intel.learning_engine import (
     compute_pattern_baseline_edge_stats,
     run_full_universe_pattern_event_pipeline,
 )
-from app.pattern_event_intel.pattern_config import ACTIVE_PATTERN_STATES
+from app.pattern_event_intel.pattern_config import (
+    ACTIVE_PATTERN_STATES,
+    MIN_HIT_RATE_DISPLAY_N,
+    SHRINKAGE_K,
+)
 from app.pattern_event_intel.pattern_engine import (
     Bar,
     PatternDetectionResult,
@@ -89,8 +93,9 @@ def _serialize_detection(
     d: ChartPatternDetection,
     hit_rates_stock: dict[str, Any],
     hit_rates_univ: dict[str, Any],
-    edge_by_pid: dict[str, Any],
+    edge_by_combo: dict[str, Any],
 ) -> dict[str, Any]:
+    ck = f"{d.pattern_id}|{d.timeframe}|{d.direction}"
     return {
         "pattern_detection_id": d.pattern_detection_id,
         "symbol": d.symbol,
@@ -131,9 +136,9 @@ def _serialize_detection(
         "explanation": d.explanation,
         "contradictions": _parse_json(d.contradictions_json, []),
         "dq_flags": _parse_json(d.dq_flags_json, []),
-        "historical_hit_rate_stock": hit_rates_stock.get(d.pattern_id),
-        "historical_hit_rate_universe": hit_rates_univ.get(d.pattern_id),
-        "baseline_excess_edge": edge_by_pid.get(d.pattern_id),
+        "historical_hit_rate_stock": hit_rates_stock.get(ck),
+        "historical_hit_rate_universe": hit_rates_univ.get(ck),
+        "baseline_excess_edge": edge_by_combo.get(ck),
     }
 
 
@@ -182,56 +187,111 @@ def _serialize_signature(s: StockEventSignature) -> dict[str, Any]:
     }
 
 
-def _compute_pattern_hit_rates(session: Session, symbol: str, pattern_ids: set[str]) -> tuple[dict[str, Any], dict[str, Any]]:
+def _compute_pattern_hit_rates(
+    session: Session,
+    symbol: str,
+    pattern_ids: set[str],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Compute timeframe- & direction-scoped pattern stats with Empirical-Bayes shrinkage (k=30)
+    and strict hit-rate suppression whenever n < 30.
+    """
     if not pattern_ids:
         return {}, {}
     rows = session.execute(
         select(
             ChartPatternOutcome.symbol,
             ChartPatternOutcome.pattern_id,
+            ChartPatternOutcome.timeframe,
             ChartPatternOutcome.direction,
             ChartPatternOutcome.ret_5d_pct,
+            ChartPatternOutcome.trade_return_pct,
+            ChartPatternOutcome.r_multiple,
+            ChartPatternOutcome.mfe_trade_pct,
+            ChartPatternOutcome.mae_trade_pct,
             ChartPatternOutcome.mfe_5d_pct,
             ChartPatternOutcome.mae_5d_pct,
             ChartPatternOutcome.target_before_stop,
         ).where(ChartPatternOutcome.pattern_id.in_(list(pattern_ids)))
     ).all()
 
-    def _agg(subset: list[Any]) -> dict[str, Any]:
+    def _agg(subset: list[Any], univ_prior: dict[str, Any] | None = None) -> dict[str, Any]:
         if not subset:
             return {}
         n = len(subset)
-        r5 = [float(x[3]) for x in subset if x[3] is not None]
-        mfe = [float(x[4]) for x in subset if x[4] is not None]
-        mae = [float(x[5]) for x in subset if x[5] is not None]
+        dr = str(subset[0][3] or "BULLISH").upper()
+        r_trade = [float(x[5] if x[5] is not None else x[4]) for x in subset if (x[5] is not None or x[4] is not None)]
+        r5 = [float(x[4]) for x in subset if x[4] is not None]
+        rmults = [float(x[6]) for x in subset if x[6] is not None]
+        mfe = [float(x[7] if x[7] is not None else x[9]) for x in subset if (x[7] is not None or x[9] is not None)]
+        mae = [float(x[8] if x[8] is not None else x[10]) for x in subset if (x[8] is not None or x[10] is not None)]
         pos = sum(
             1 for x in subset
-            if x[3] is not None and ((x[2] != "BEARISH" and float(x[3]) > 0) or (x[2] == "BEARISH" and float(x[3]) < 0))
+            if (x[5] is not None or x[4] is not None)
+            and (
+                (dr != "BEARISH" and float(x[5] if x[5] is not None else x[4]) > 0)
+                or (dr == "BEARISH" and float(x[5] if x[5] is not None else x[4]) < 0)
+            )
         )
-        t_eval = [x[6] for x in subset if x[6] is not None]
-        tier = "NOT_EVALUABLE" if n == 0 else ("DESCRIPTIVE_ONLY" if n < 5 else ("EXPLORATORY" if n < 20 else "ELIGIBLE_FOR_VALIDATION"))
+        t_eval = [x[11] for x in subset if x[11] is not None]
+        raw_hr = pos / n if n > 0 else None
+        raw_mean_ret = (sum(r_trade) / len(r_trade)) if r_trade else None
+
+        # Empirical-Bayes shrinkage toward universe prior: (n_s * x_s + k * x_u) / (n_s + k), k=30
+        shrunk_hr: float | None = None
+        shrunk_ret: float | None = None
+        if univ_prior is not None:
+            u_hr = univ_prior.get("_raw_hit_rate")
+            u_ret = univ_prior.get("_raw_mean_ret")
+            if raw_hr is not None and u_hr is not None and univ_prior.get("n", 0) >= MIN_HIT_RATE_DISPLAY_N:
+                shrunk_hr = round((n * raw_hr + SHRINKAGE_K * u_hr) / (n + SHRINKAGE_K), 3)
+            if raw_mean_ret is not None and u_ret is not None and univ_prior.get("n", 0) >= MIN_HIT_RATE_DISPLAY_N:
+                shrunk_ret = round((n * raw_mean_ret + SHRINKAGE_K * u_ret) / (n + SHRINKAGE_K), 2)
+
+        # STRICT P2 RULE: NEVER return/display hit_rate when n < 30!
+        insufficient = n < MIN_HIT_RATE_DISPLAY_N
+        hit_rate_public = None if insufficient else round(raw_hr, 3) if raw_hr is not None else None
+        sample_status = "INSUFFICIENT_DATA" if insufficient else "SAMPLE_ADEQUATE"
         return {
             "n": n,
-            "hit_rate_5d": round(pos / n, 3),
+            "insufficient_sample": insufficient,
+            "sample_label": f"n={n}, insufficient" if insufficient else f"n={n}",
+            "hit_rate_5d": hit_rate_public,
+            "shrunk_hit_rate": shrunk_hr,
+            "shrunk_mean_ret_pct": shrunk_ret,
+            "shrinkage_k": SHRINKAGE_K,
             "median_ret_5d_pct": round(median(r5), 2) if r5 else None,
+            "mean_trade_ret_pct": round(raw_mean_ret, 2) if raw_mean_ret is not None else None,
+            "mean_r_multiple": round(sum(rmults) / len(rmults), 3) if rmults else None,
             "median_mfe_5d_pct": round(median(mfe), 2) if mfe else None,
             "worst_mae_5d_pct": round(min(mae), 2) if mae else None,
-            "target_before_stop_rate": round(sum(1 for t in t_eval if t) / len(t_eval), 3) if t_eval else None,
-            "evidence_tier": tier,
+            "target_before_stop_rate": round(sum(1 for t in t_eval if t) / len(t_eval), 3) if (t_eval and not insufficient) else None,
+            "evidence_tier": sample_status,
+            "hit_definition": (
+                "Forward return below baseline (bearish risk warning useful for long-only)"
+                if dr == "BEARISH"
+                else "Forward trade return positive in pattern direction"
+            ),
+            "_raw_hit_rate": raw_hr,
+            "_raw_mean_ret": raw_mean_ret,
         }
 
-    by_pid_univ: dict[str, list[Any]] = {}
-    by_pid_stk: dict[str, list[Any]] = {}
+    by_ck_univ: dict[str, list[Any]] = {}
+    by_ck_stk: dict[str, list[Any]] = {}
     sym_u = symbol.upper()
     for r in rows:
-        by_pid_univ.setdefault(r[1], []).append(r)
+        ck = f"{r[1]}|{str(r[2] or '1D').upper()}|{str(r[3] or 'BULLISH').upper()}"
+        by_ck_univ.setdefault(ck, []).append(r)
         if r[0].upper() == sym_u:
-            by_pid_stk.setdefault(r[1], []).append(r)
+            by_ck_stk.setdefault(ck, []).append(r)
 
-    return (
-        {pid: _agg(vals) for pid, vals in by_pid_stk.items()},
-        {pid: _agg(vals) for pid, vals in by_pid_univ.items()},
-    )
+    univ_agg = {ck: _agg(vals) for ck, vals in by_ck_univ.items()}
+    stk_agg = {ck: _agg(vals, univ_prior=univ_agg.get(ck)) for ck, vals in by_ck_stk.items()}
+    # Strip internal helper keys before serializing
+    for dmap in (univ_agg, stk_agg):
+        for v in dmap.values():
+            v.pop("_raw_hit_rate", None)
+            v.pop("_raw_mean_ret", None)
+    return stk_agg, univ_agg
 
 
 def _build_event_aligned_overlay(
@@ -354,7 +414,19 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         raise HTTPException(status_code=404, detail=f"Symbol {sym_u} not found in 10-index universe.")
 
     latest_rec = _latest_reconciliation(session)
-    pat_edge_map = (_parse_json(latest_rec.pattern_edge_json, {}) if latest_rec else {}).get("by_pattern", {})
+    pat_edge_full = _parse_json(latest_rec.pattern_edge_json, {}) if latest_rec else {}
+    pat_edge_combos = pat_edge_full.get("by_pattern_tf_dir", {})
+    pat_edge_map = pat_edge_full.get("by_pattern", {})
+    pat_gate_summary = {
+        "combinations_evaluated": pat_edge_full.get("combinations_evaluated", 0),
+        "eligible_combinations_count": pat_edge_full.get("eligible_combinations_count", 0),
+        "total_hypotheses_tested_fdr": pat_edge_full.get("total_hypotheses_tested_fdr", 288),
+        "min_oos_n": pat_edge_full.get("min_oos_n", 100),
+        "fdr_q_max": pat_edge_full.get("fdr_q_max", 0.10),
+        "shrinkage_k": pat_edge_full.get("shrinkage_k", SHRINKAGE_K),
+        "holdout_start_date": pat_edge_full.get("holdout_start_date"),
+        "gate_summary_by_tf": pat_edge_full.get("gate_summary_by_tf", {}),
+    }
     rec_meta = _parse_json(latest_rec.reconciliation_json, {}) if latest_rec else {}
     ev_412_summary = rec_meta.get("event_matrix_412_summary", {})
 
@@ -372,7 +444,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         pids = {d.pattern_id for d in det_rows}
         hr_stk, hr_univ = _compute_pattern_hit_rates(session, sym_u, pids)
         for d in det_rows:
-            by_tf.setdefault(d.timeframe, []).append(_serialize_detection(d, hr_stk, hr_univ, pat_edge_map))
+            by_tf.setdefault(d.timeframe, []).append(_serialize_detection(d, hr_stk, hr_univ, pat_edge_combos))
     elif inst is not None:
         # On-demand live deterministic detection across all 72 patterns (1W/1D/1H/15M) so NO scan ever shows 0 falsely!
         live_d_rows = session.execute(
@@ -482,9 +554,9 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
                 "explanation": d.explanation,
                 "contradictions": d.contradictions,
                 "dq_flags": d.dq_flags,
-                "historical_hit_rate_stock": hr_stk.get(d.pattern_id),
-                "historical_hit_rate_universe": hr_univ.get(d.pattern_id),
-                "baseline_excess_edge": pat_edge_map.get(d.pattern_id),
+                "historical_hit_rate_stock": hr_stk.get(f"{d.pattern_id}|{d.timeframe}|{d.direction}"),
+                "historical_hit_rate_universe": hr_univ.get(f"{d.pattern_id}|{d.timeframe}|{d.direction}"),
+                "baseline_excess_edge": pat_edge_combos.get(f"{d.pattern_id}|{d.timeframe}|{d.direction}"),
             })
 
     active_primary_pats = [
@@ -1010,6 +1082,7 @@ def _build_stock_intel_payload(session: Session, symbol: str, scan_id: str | Non
         "total_patterns_detected": total_pats_detected,
         "total_historical_patterns": total_historical_pats,
         "total_aliases_hidden": total_aliases_hidden,
+        "pattern_gate_summary": pat_gate_summary,
         "pattern_catalogue_72": pattern_catalogue_72_summary,
         "daily_chart_series": daily_series,
         "event_flags_on_chart": event_flags_on_chart,
@@ -1341,7 +1414,7 @@ def get_stock_pattern_event_intel(symbol: str, request: Request, scan_id: str | 
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p1v1"},
+        {"symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p2v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )
@@ -1610,7 +1683,7 @@ def get_stock_patterns(symbol: str, request: Request, scan_id: str | None = Quer
     return nse_swing_cache.build_http_response(
         request,
         "intel_stock_detail",
-        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p1v1"},
+        {"sub": "patterns", "symbol": sym_u, "scan_id": scan_id or "latest", "v": f"{PATTERN_EVENT_INTEL_VERSION}-p2v1"},
         _loader,
         tags={"intel_latest", f"intel_sym:{sym_u}"},
     )

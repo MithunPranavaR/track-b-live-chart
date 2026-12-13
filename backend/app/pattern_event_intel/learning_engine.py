@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import random
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean, median
@@ -60,7 +61,14 @@ from app.pattern_event_intel.models import (
     StockEventSignature,
     StockEventWindowObservation,
 )
-from app.pattern_event_intel.pattern_config import ACTIVE_PATTERN_STATES
+from app.pattern_event_intel.pattern_config import (
+    ACTIVE_PATTERN_STATES,
+    BH_FDR_Q,
+    BOOTSTRAP_RESAMPLES,
+    BOOTSTRAP_SEED,
+    MIN_OOS_N,
+    SHRINKAGE_K,
+)
 from app.pattern_event_intel.pattern_engine import (
     Bar,
     analyze_stock_multi_timeframe_patterns,
@@ -142,9 +150,13 @@ def two_sided_binomial_p_value(k: int, n: int, p0: float = 0.5) -> float | None:
     return round(min(1.0, max(0.0, p_val)), 6)
 
 
-def benjamini_hochberg_fdr(p_items: list[tuple[str, float]]) -> dict[str, float]:
-    m = len(p_items)
-    if m == 0:
+def benjamini_hochberg_fdr(
+    p_items: list[tuple[str, float]],
+    *,
+    total_hypotheses: int | None = None,
+) -> dict[str, float]:
+    m = max(len(p_items), int(total_hypotheses)) if total_hypotheses is not None else len(p_items)
+    if not p_items or m == 0:
         return {}
     ranked = sorted(p_items, key=lambda x: x[1])
     raw_q: list[tuple[str, float]] = []
@@ -156,6 +168,112 @@ def benjamini_hochberg_fdr(p_items: list[tuple[str, float]]) -> dict[str, float]
         running_min = min(running_min, q)
         out[key] = round(running_min, 6)
     return out
+
+
+def date_clustered_bootstrap_test(
+    date_excess_pairs: list[tuple[date, float]],
+    *,
+    n_resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> dict[str, Any]:
+    """Date-clustered bootstrap on mean directional excess return so same-day cross-stock observations are NOT independent.
+
+    Returns mean_excess_pct, ci_low_pct (2.5%), ci_high_pct (97.5%), one-sided p_value for H0: mean <= 0, n_obs, n_dates.
+    """
+    if not date_excess_pairs:
+        return {
+            "n_obs": 0,
+            "n_dates": 0,
+            "mean_excess_pct": None,
+            "ci_low_pct": None,
+            "ci_high_pct": None,
+            "p_value": None,
+        }
+    clusters_map: dict[date, list[float]] = {}
+    for d, val in date_excess_pairs:
+        clusters_map.setdefault(d, []).append(float(val))
+    cluster_sums_counts = [(sum(vals), len(vals)) for vals in clusters_map.values()]
+    n_dates = len(cluster_sums_counts)
+    total_sum = sum(s for s, _ in cluster_sums_counts)
+    n_obs = sum(c for _, c in cluster_sums_counts)
+    obs_mean = total_sum / max(1, n_obs)
+
+    if n_dates < 2:
+        return {
+            "n_obs": n_obs,
+            "n_dates": n_dates,
+            "mean_excess_pct": round(obs_mean, 4),
+            "ci_low_pct": None,
+            "ci_high_pct": None,
+            "p_value": 1.0,
+        }
+
+    rng = random.Random(seed)
+    boot_means: list[float] = []
+    non_pos = 0
+    for _ in range(n_resamples):
+        b_sum = 0.0
+        b_cnt = 0
+        for _ in range(n_dates):
+            cs, cc = cluster_sums_counts[rng.randrange(n_dates)]
+            b_sum += cs
+            b_cnt += cc
+        bm = b_sum / max(1, b_cnt)
+        boot_means.append(bm)
+        if bm <= 0.0:
+            non_pos += 1
+
+    boot_means.sort()
+    lo_idx = max(0, int(0.025 * (n_resamples - 1)))
+    hi_idx = min(n_resamples - 1, int(0.975 * (n_resamples - 1)))
+    p_emp = (1 + non_pos) / (n_resamples + 1)
+    # Use date-clustered bootstrap SE normal tail when empirical draws saturate at 0/B so BH-FDR over 288 tests isn't artificially floored at 1/(B+1)
+    b_mean = sum(boot_means) / n_resamples
+    b_var = sum((x - b_mean) ** 2 for x in boot_means) / max(1, n_resamples - 1)
+    b_se = math.sqrt(b_var) if b_var > 0 else 0.0
+    if non_pos == 0 and obs_mean > 0 and b_se > 0:
+        z_boot = obs_mean / b_se
+        p_val = min(p_emp, 0.5 * math.erfc(z_boot / math.sqrt(2.0)))
+    else:
+        p_val = p_emp
+    return {
+        "n_obs": n_obs,
+        "n_dates": n_dates,
+        "mean_excess_pct": round(obs_mean, 4),
+        "ci_low_pct": round(boot_means[lo_idx], 4),
+        "ci_high_pct": round(boot_means[hi_idx], 4),
+        "bootstrap_se_pct": round(b_se, 4),
+        "p_value": round(min(1.0, max(0.0, p_val)), 8),
+    }
+
+
+def evaluate_pattern_learning_gate(
+    *,
+    n_oos: int,
+    oos_directional_mean_excess: float | None,
+    bootstrap_ci_low: float | None,
+    bh_fdr_q: float | None,
+    min_oos_n: int = MIN_OOS_N,
+    fdr_q_max: float = BH_FDR_Q,
+) -> str:
+    """Strict P2 learning gate:
+    - INSUFFICIENT_DATA: n_oos < min_oos_n (100)
+    - ELIGIBLE_FOR_VALIDATION: n_oos >= min_oos_n AND directional OOS excess > 0
+      AND bootstrap 95% CI lower bound > 0 AND BH-FDR q <= fdr_q_max (0.10)
+    - NO_EDGE: enough OOS data, but OOS excess <= 0 or statistical test fails
+    """
+    if n_oos < min_oos_n:
+        return "INSUFFICIENT_DATA"
+    if (
+        oos_directional_mean_excess is not None
+        and oos_directional_mean_excess > 0.0
+        and bootstrap_ci_low is not None
+        and bootstrap_ci_low > 0.0
+        and bh_fdr_q is not None
+        and bh_fdr_q <= fdr_q_max
+    ):
+        return "ELIGIBLE_FOR_VALIDATION"
+    return "NO_EDGE"
 
 
 def quantile_sorted(vals: list[float], q: float) -> float | None:
@@ -911,18 +1029,51 @@ def discover_adaptive_event_motifs(
 def compute_pattern_baseline_edge_stats(
     session: Session,
     *,
-    holdout_start: date = DEFAULT_HOLDOUT_START,
+    holdout_start: date | None = None,
+    min_oos_n: int = MIN_OOS_N,
+    fdr_q_max: float = BH_FDR_Q,
+    n_bootstrap: int = BOOTSTRAP_RESAMPLES,
 ) -> dict[str, Any]:
-    """Audit chart_pattern_outcomes vs same-stock & market-regime unconditional 5D baseline with BH-FDR & OOS."""
+    """P2 Learning Gate: Evaluate each (pattern, timeframe, direction) on trade-level excess vs baseline.
+
+    - Uses trade_return_pct (entry next bar open -> stop/target/TF time-stop) with 5D return retained as reference.
+    - For bearish risk-warn patterns, hit = forward return below baseline (useful risk warning for long-only).
+    - Chronological train/OOS split + date-clustered bootstrap p-value + BH-FDR across all 72 x 4 hypotheses.
+    - Gate statuses: INSUFFICIENT_DATA | NO_EDGE | ELIGIBLE_FOR_VALIDATION.
+    """
     outcomes = session.scalars(
         select(ChartPatternOutcome)
-        .where(ChartPatternOutcome.ret_5d_pct.is_not(None))
-        .order_by(ChartPatternOutcome.symbol.asc(), ChartPatternOutcome.pattern_id.asc(), ChartPatternOutcome.detected_date.asc())
+        .where(ChartPatternOutcome.outcome_status == "COMPLETE")
+        .order_by(
+            ChartPatternOutcome.symbol.asc(),
+            ChartPatternOutcome.timeframe.asc(),
+            ChartPatternOutcome.pattern_id.asc(),
+            ChartPatternOutcome.detected_date.asc(),
+        )
     ).all()
     if not outcomes:
-        return {"patterns_evaluated": 0, "by_pattern": {}}
+        return {
+            "raw_outcomes_total": 0,
+            "deoverlapped_outcomes_total": 0,
+            "patterns_evaluated": 0,
+            "combinations_evaluated": 0,
+            "eligible_combinations_count": 0,
+            "total_hypotheses_tested_fdr": 72 * 4,
+            "gate_summary_by_tf": {},
+            "by_pattern_tf_dir": {},
+            "by_pattern": {},
+        }
 
-    # Compute Nifty 50 daily regime map (join index_definitions UUID -> code)
+    # Determine chronological OOS holdout start (default: latest ~40% of calendar span or DEFAULT_HOLDOUT_START)
+    all_dates = sorted({o.detected_date for o in outcomes})
+    if holdout_start is None:
+        # Use chronological 60/40 split across actual outcome dates so both train and OOS have genuine history
+        split_idx = max(0, int(len(all_dates) * 0.60))
+        eff_holdout = all_dates[split_idx] if all_dates else DEFAULT_HOLDOUT_START
+    else:
+        eff_holdout = holdout_start
+
+    # Compute Nifty 50 daily regime map
     nifty_id = session.scalar(select(NseSwingIndexDefinition.id).where(NseSwingIndexDefinition.code == "NIFTY_50"))
     nifty_seq = session.execute(
         select(NseSwingDailyIndexBar.trade_date, NseSwingDailyIndexBar.close)
@@ -936,7 +1087,9 @@ def compute_pattern_baseline_edge_stats(
     for i in range(20, len(nifty_seq)):
         td, cl = nifty_seq[i][0], float(nifty_seq[i][1])
         ma20 = sum(float(x[1]) for x in nifty_seq[i - 19 : i + 1]) / 20.0
-        ma20_prev = sum(float(x[1]) for x in nifty_seq[max(0, i - 24) : max(1, i - 4)]) / max(1, len(nifty_seq[max(0, i - 24) : max(1, i - 4)]))
+        ma20_prev = sum(float(x[1]) for x in nifty_seq[max(0, i - 24) : max(1, i - 4)]) / max(
+            1, len(nifty_seq[max(0, i - 24) : max(1, i - 4)])
+        )
         if cl > ma20 * 1.01 and ma20 > ma20_prev:
             regime_by_date[td] = "UPTREND"
         elif cl < ma20 * 0.99 and ma20 < ma20_prev:
@@ -944,7 +1097,7 @@ def compute_pattern_baseline_edge_stats(
         else:
             regime_by_date[td] = "SIDEWAYS_MIXED"
 
-    # Compute unconditional 5D forward return baseline per (symbol, regime) on non-overlapping 5-session blocks
+    # Compute unconditional horizon-matched baseline returns per (symbol, regime, horizon_sessions)
     inst_sym = {i.id: i.trading_symbol.upper() for i in session.scalars(select(NseSwingInstrument)).all()}
     bar_rows = session.execute(
         select(
@@ -962,104 +1115,351 @@ def compute_pattern_baseline_edge_stats(
         if sym:
             by_sym_bars.setdefault(sym, []).append((td, float(adj_c if adj_c is not None else raw_c)))
 
-    baseline_sym_reg: dict[tuple[str, str], list[float]] = {}
-    baseline_univ_reg: dict[str, list[float]] = {}
-    for sym, seq in by_sym_bars.items():
-        for i in range(0, len(seq) - 5, 5):
-            td, c0 = seq[i]
-            c5 = seq[i + 5][1]
-            if c0 <= 0:
-                continue
-            r5 = (c5 / c0 - 1.0) * 100.0
-            reg = regime_by_date.get(td, "SIDEWAYS_MIXED")
-            baseline_sym_reg.setdefault((sym, reg), []).append(r5)
-            baseline_univ_reg.setdefault(reg, []).append(r5)
+    # Horizons: 15M->1d, 1H->2d, 1D->5d, 1W->10d
+    tf_to_horizon = {"15M": 1, "1H": 2, "1D": 5, "1W": 10, "1M": 21}
+    base_sym_reg_h: dict[tuple[str, str, int], list[float]] = {}
+    base_univ_reg_h: dict[tuple[str, int], list[float]] = {}
+    for h_sess in (1, 2, 5, 10):
+        step_h = max(1, h_sess)
+        for sym, seq in by_sym_bars.items():
+            for i in range(0, len(seq) - h_sess, step_h):
+                td, c0 = seq[i]
+                ch = seq[i + h_sess][1]
+                if c0 <= 0:
+                    continue
+                rh = (ch / c0 - 1.0) * 100.0
+                reg = regime_by_date.get(td, "SIDEWAYS_MIXED")
+                base_sym_reg_h.setdefault((sym, reg, h_sess), []).append(rh)
+                base_univ_reg_h.setdefault((reg, h_sess), []).append(rh)
 
-    med_sym_reg = {k: median(v) for k, v in baseline_sym_reg.items() if len(v) >= 5}
-    med_univ_reg = {k: median(v) for k, v in baseline_univ_reg.items() if v}
+    med_sym_reg_h = {k: mean(v) for k, v in base_sym_reg_h.items() if len(v) >= 5}
+    med_univ_reg_h = {k: mean(v) for k, v in base_univ_reg_h.items() if v}
 
-    # De-overlap pattern outcomes per (symbol, pattern_id) with minimum 7 calendar days (>=5 trading sessions)
-    last_date_seen: dict[tuple[str, str], date] = {}
-    deoverlapped_by_pat: dict[str, list[dict[str, Any]]] = {}
+    # De-overlap per (symbol, pattern_id, timeframe, direction)
+    deoverlap_days = {"15M": 1, "1H": 2, "1D": 7, "1W": 14, "1M": 28}
+    last_date_seen: dict[tuple[str, str, str, str], date] = {}
+    grouped_rows: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     raw_count = len(outcomes)
     deoverlapped_count = 0
 
     for o in outcomes:
-        k = (o.symbol.upper(), o.pattern_id)
-        prev_d = last_date_seen.get(k)
-        if prev_d is not None and (o.detected_date - prev_d).days < 7:
+        ret_trade = o.trade_return_pct if o.trade_return_pct is not None else o.ret_5d_pct
+        if ret_trade is None:
             continue
-        last_date_seen[k] = o.detected_date
+        tf = (o.timeframe or "1D").upper()
+        dr = (o.direction or "BULLISH").upper()
+        k_ded = (o.symbol.upper(), o.pattern_id, tf, dr)
+        prev_d = last_date_seen.get(k_ded)
+        min_gap = deoverlap_days.get(tf, 7)
+        if prev_d is not None and (o.detected_date - prev_d).days < min_gap:
+            continue
+        last_date_seen[k_ded] = o.detected_date
         deoverlapped_count += 1
+
+        h_sess = tf_to_horizon.get(tf, 5)
         reg = regime_by_date.get(o.detected_date, "SIDEWAYS_MIXED")
-        base_r = med_sym_reg.get((o.symbol.upper(), reg), med_univ_reg.get(reg, 0.0))
-        raw_r5 = float(o.ret_5d_pct)
-        # Signed excess return: positive means pattern outperformed its baseline in its claimed direction
-        excess = (base_r - raw_r5) if o.direction == "BEARISH" else (raw_r5 - base_r)
-        deoverlapped_by_pat.setdefault(o.pattern_id, []).append({
-            "date": o.detected_date,
-            "direction": o.direction,
+        base_h = med_sym_reg_h.get((o.symbol.upper(), reg, h_sess), med_univ_reg_h.get((reg, h_sess), 0.0))
+        base_5d = med_sym_reg_h.get((o.symbol.upper(), reg, 5), med_univ_reg_h.get((reg, 5), 0.0))
+
+        raw_trade = float(ret_trade)
+        raw_r5 = float(o.ret_5d_pct) if o.ret_5d_pct is not None else raw_trade
+        # Raw excess vs baseline (bullish wants > 0; bearish wants < 0)
+        raw_excess_trade = raw_trade - base_h
+        # Directional excess (positive = pattern useful in its claimed direction)
+        dir_excess_trade = (-raw_excess_trade) if dr == "BEARISH" else raw_excess_trade
+        dir_excess_5d = (base_5d - raw_r5) if dr == "BEARISH" else (raw_r5 - base_5d)
+
+        grouped_rows.setdefault((o.pattern_id, tf, dr), []).append({
+            "date": o.entry_date or o.detected_date,
+            "symbol": o.symbol.upper(),
+            "raw_trade": raw_trade,
+            "base_h": base_h,
+            "raw_excess_trade": raw_excess_trade,
+            "dir_excess_trade": dir_excess_trade,
             "raw_r5": raw_r5,
-            "baseline_r5": base_r,
-            "excess_r5": excess,
+            "base_5d": base_5d,
+            "dir_excess_5d": dir_excess_5d,
+            "r_multiple": float(o.r_multiple) if o.r_multiple is not None else None,
+            "mfe": float(o.mfe_trade_pct) if o.mfe_trade_pct is not None else (float(o.mfe_5d_pct) if o.mfe_5d_pct is not None else None),
+            "mae": float(o.mae_trade_pct) if o.mae_trade_pct is not None else (float(o.mae_5d_pct) if o.mae_5d_pct is not None else None),
+            "target_before_stop": o.target_before_stop,
         })
 
-    # Compute per-pattern excess stats, p-values, BH-FDR & OOS validation
-    raw_stats: dict[str, dict[str, Any]] = {}
+    # Per-(pattern, timeframe, direction) chronological OOS & date-clustered bootstrap
+    combo_stats: dict[str, dict[str, Any]] = {}
     p_items: list[tuple[str, float]] = []
-    for pid, rows in sorted(deoverlapped_by_pat.items()):
-        n = len(rows)
-        exc_all = [r["excess_r5"] for r in rows]
-        raw_all = [r["raw_r5"] for r in rows]
-        base_all = [r["baseline_r5"] for r in rows]
-        tr_exc = [r["excess_r5"] for r in rows if r["date"] < holdout_start]
-        oo_exc = [r["excess_r5"] for r in rows if r["date"] >= holdout_start]
-        wins = sum(1 for x in exc_all if x > 0)
-        hr = round(wins / n, 4) if n else None
-        lo, hi = wilson_interval(wins, n)
-        pval = two_sided_binomial_p_value(wins, n, 0.5) if n >= 5 else None
-        if pval is not None:
-            p_items.append((pid, pval))
-        raw_stats[pid] = {
+
+    for (pid, tf, dr), rows in sorted(grouped_rows.items()):
+        combo_key = f"{pid}|{tf}|{dr}"
+        rows.sort(key=lambda r: r["date"])
+        # Chronological split: prefer global eff_holdout, fallback to local 60/40 if intraday window is shorter
+        tr_rows = [r for r in rows if r["date"] < eff_holdout]
+        oo_rows = [r for r in rows if r["date"] >= eff_holdout]
+        if len(rows) >= 20 and (len(tr_rows) < 5 or len(oo_rows) < 5):
+            sp = int(len(rows) * 0.60)
+            tr_rows = rows[:sp]
+            oo_rows = rows[sp:]
+
+        n_all = len(rows)
+        n_oos = len(oo_rows)
+        dir_all = [r["dir_excess_trade"] for r in rows]
+        dir_tr = [r["dir_excess_trade"] for r in tr_rows]
+        dir_oo = [r["dir_excess_trade"] for r in oo_rows]
+        raw_oo_exc = [r["raw_excess_trade"] for r in oo_rows]
+        r5_all = [r["raw_r5"] for r in rows]
+        r5_exc_all = [r["dir_excess_5d"] for r in rows]
+        r_mults = [r["r_multiple"] for r in rows if r["r_multiple"] is not None]
+        mfes = [r["mfe"] for r in rows if r["mfe"] is not None]
+        maes = [r["mae"] for r in rows if r["mae"] is not None]
+        tbs = [r["target_before_stop"] for r in rows if r["target_before_stop"] is not None]
+
+        wins_all = sum(1 for x in dir_all if x > 0)
+        wins_oos = sum(1 for x in dir_oo if x > 0)
+        boot = date_clustered_bootstrap_test(
+            [(r["date"], r["dir_excess_trade"]) for r in oo_rows],
+            n_resamples=n_bootstrap,
+            seed=BOOTSTRAP_SEED,
+        )
+        if n_oos >= min_oos_n and boot["p_value"] is not None:
+            p_items.append((combo_key, float(boot["p_value"])))
+
+        combo_stats[combo_key] = {
+            "combo_key": combo_key,
             "pattern_id": pid,
-            "direction_mode": Counter(r["direction"] for r in rows).most_common(1)[0][0],
-            "deoverlapped_n": n,
-            "raw_median_5d_pct": round(median(raw_all), 2),
-            "baseline_median_5d_pct": round(median(base_all), 2),
-            "excess_median_5d_pct": round(median(exc_all), 2),
-            "excess_hit_rate": hr,
-            "wilson_ci": [lo, hi],
-            "p_value": pval,
-            "train_n": len(tr_exc),
-            "train_excess_median_pct": round(median(tr_exc), 2) if tr_exc else None,
-            "oos_n": len(oo_exc),
-            "oos_excess_median_pct": round(median(oo_exc), 2) if oo_exc else None,
+            "timeframe": tf,
+            "direction": dr,
+            "deoverlapped_n": n_all,
+            "train_n": len(tr_rows),
+            "oos_n": n_oos,
+            "oos_date_clusters": boot["n_dates"],
+            "raw_mean_trade_pct": round(mean([r["raw_trade"] for r in rows]), 3),
+            "raw_median_5d_pct": round(median(r5_all), 2),
+            "baseline_median_5d_pct": round(median([r["base_5d"] for r in rows]), 2),
+            "excess_median_5d_pct": round(median(r5_exc_all), 2),
+            "train_directional_mean_excess_pct": round(mean(dir_tr), 3) if dir_tr else None,
+            "oos_directional_mean_excess_pct": boot["mean_excess_pct"],
+            "oos_raw_mean_excess_pct": round(mean(raw_oo_exc), 3) if raw_oo_exc else None,
+            "oos_excess_median_pct": round(median(dir_oo), 2) if dir_oo else None,
+            "bootstrap_ci_low_pct": boot["ci_low_pct"],
+            "bootstrap_ci_high_pct": boot["ci_high_pct"],
+            "bootstrap_p_value": boot["p_value"],
+            "mean_r_multiple": round(mean(r_mults), 3) if r_mults else None,
+            "median_mfe_pct": round(median(mfes), 2) if mfes else None,
+            "median_mae_pct": round(median(maes), 2) if maes else None,
+            "target_before_stop_rate": round(sum(1 for t in tbs if t) / len(tbs), 3) if tbs else None,
+            "excess_hit_rate": round(wins_all / n_all, 4) if n_all >= 30 else None,
+            "oos_excess_hit_rate": round(wins_oos / n_oos, 4) if n_oos >= 30 else None,
+            "hit_definition": (
+                "Forward return strictly below regime-matched baseline (useful long-only risk warning)"
+                if dr == "BEARISH"
+                else "Forward trade return strictly above regime-matched baseline"
+            ),
         }
 
-    fdr_map = benjamini_hochberg_fdr(p_items)
-    validated_pats = 0
-    for pid, st in raw_stats.items():
-        q = fdr_map.get(pid)
+    # BH-FDR across ALL 72 x 4 = 288 pattern x timeframe hypotheses (or more if more tested)
+    total_hypotheses = max(len(combo_stats), 72 * 4)
+    fdr_map = benjamini_hochberg_fdr(p_items, total_hypotheses=total_hypotheses)
+
+    gate_summary_by_tf: dict[str, dict[str, int]] = {}
+    eligible_combos = 0
+    by_pattern_best: dict[str, dict[str, Any]] = {}
+    gate_rank = {"ELIGIBLE_FOR_VALIDATION": 3, "NO_EDGE": 2, "INSUFFICIENT_DATA": 1}
+
+    for ck, st in combo_stats.items():
+        q = fdr_map.get(ck)
         st["fdr_q_value"] = q
-        tier, _ = classify_evidence_tier(
-            st["deoverlapped_n"],
-            fdr_q=q,
-            fdr_eligible=True,
-            oos_n=st["oos_n"],
-            train_median=st["train_excess_median_pct"],
-            oos_median=st["oos_excess_median_pct"],
+        gate = evaluate_pattern_learning_gate(
+            n_oos=st["oos_n"],
+            oos_directional_mean_excess=st["oos_directional_mean_excess_pct"],
+            bootstrap_ci_low=st["bootstrap_ci_low_pct"],
+            bh_fdr_q=q,
+            min_oos_n=min_oos_n,
+            fdr_q_max=fdr_q_max,
         )
-        st["validation_tier"] = tier
-        if tier == "VALIDATED":
-            validated_pats += 1
+        st["gate_status"] = gate
+        st["validation_tier"] = gate
+        tf = st["timeframe"]
+        tf_bkt = gate_summary_by_tf.setdefault(tf, {"INSUFFICIENT_DATA": 0, "NO_EDGE": 0, "ELIGIBLE_FOR_VALIDATION": 0, "total_observed": 0})
+        tf_bkt[gate] += 1
+        tf_bkt["total_observed"] += 1
+        if gate == "ELIGIBLE_FOR_VALIDATION":
+            eligible_combos += 1
+
+        # Rollup best combo per pattern_id for legacy callers (preferring 1D, then best gate, then highest oos_n)
+        pid = st["pattern_id"]
+        prev = by_pattern_best.get(pid)
+        if prev is None or (
+            gate_rank[gate],
+            1 if tf == "1D" else 0,
+            st["oos_n"],
+        ) > (
+            gate_rank[prev["gate_status"]],
+            1 if prev["timeframe"] == "1D" else 0,
+            prev["oos_n"],
+        ):
+            by_pattern_best[pid] = st
 
     return {
         "raw_outcomes_total": raw_count,
         "deoverlapped_outcomes_total": deoverlapped_count,
-        "patterns_evaluated": len(raw_stats),
-        "validated_patterns_count": validated_pats,
-        "holdout_start_date": holdout_start.isoformat(),
-        "by_pattern": raw_stats,
+        "patterns_evaluated": len(by_pattern_best),
+        "combinations_evaluated": len(combo_stats),
+        "eligible_combinations_count": eligible_combos,
+        "validated_patterns_count": eligible_combos,
+        "total_hypotheses_tested_fdr": total_hypotheses,
+        "min_oos_n": min_oos_n,
+        "fdr_q_max": fdr_q_max,
+        "shrinkage_k": SHRINKAGE_K,
+        "holdout_start_date": eff_holdout.isoformat(),
+        "gate_summary_by_tf": gate_summary_by_tf,
+        "by_pattern_tf_dir": combo_stats,
+        "by_pattern": by_pattern_best,
+    }
+
+
+def rebuild_historical_pattern_outcomes_and_gate(
+    session: Session,
+    *,
+    scan_id: str | None = None,
+    step_sessions_1d: int = 10,
+    timeframes: tuple[str, ...] = ("1D", "1W", "1H", "15M"),
+) -> dict[str, Any]:
+    """Rebuild chart_pattern_outcomes across all 501 stocks with zero-lookahead trade simulation and recompute P2 gate."""
+    t0 = datetime.now(timezone.utc)
+    if scan_id:
+        scan = session.get(NseSwingScanRun, scan_id)
+    else:
+        scan = session.scalar(select(NseSwingScanRun).order_by(NseSwingScanRun.trade_date.desc(), NseSwingScanRun.started_at.desc()))
+    if scan is None:
+        raise ValueError("No canonical NseSwingScanRun found.")
+
+    stock_results = session.scalars(
+        select(NseSwingStockResult).where(NseSwingStockResult.run_id == scan.id).order_by(NseSwingStockResult.symbol.asc())
+    ).all()
+    valid_iids = [sr.instrument_id for sr in stock_results if sr.instrument_id]
+
+    daily_by_inst: dict[str, list[Bar]] = {}
+    for r in session.execute(
+        select(
+            NseSwingDailyStockBar.instrument_id,
+            NseSwingDailyStockBar.trade_date,
+            NseSwingDailyStockBar.open,
+            NseSwingDailyStockBar.high,
+            NseSwingDailyStockBar.low,
+            NseSwingDailyStockBar.close,
+            NseSwingDailyStockBar.adjusted_open,
+            NseSwingDailyStockBar.adjusted_high,
+            NseSwingDailyStockBar.adjusted_low,
+            NseSwingDailyStockBar.adjusted_close,
+            NseSwingDailyStockBar.volume,
+        )
+        .where(
+            NseSwingDailyStockBar.instrument_id.in_(valid_iids),
+            NseSwingDailyStockBar.interval == "1d",
+            NseSwingDailyStockBar.trade_date <= scan.trade_date,
+        )
+        .order_by(NseSwingDailyStockBar.instrument_id.asc(), NseSwingDailyStockBar.trade_date.asc())
+    ).all():
+        daily_by_inst.setdefault(r[0], []).append(
+            Bar(
+                time=r[1].isoformat(),
+                open=float(r[6] if r[6] is not None else r[2]),
+                high=float(r[7] if r[7] is not None else r[3]),
+                low=float(r[8] if r[8] is not None else r[4]),
+                close=float(r[9] if r[9] is not None else r[5]),
+                volume=int(r[10] or 0),
+            )
+        )
+
+    m15_by_inst: dict[str, list[Bar]] = {}
+    if "1H" in timeframes or "15M" in timeframes:
+        for r in session.execute(
+            select(
+                NseSwingIntradayBar.instrument_id,
+                NseSwingIntradayBar.bar_start,
+                NseSwingIntradayBar.open,
+                NseSwingIntradayBar.high,
+                NseSwingIntradayBar.low,
+                NseSwingIntradayBar.close,
+                NseSwingIntradayBar.volume,
+            )
+            .where(
+                NseSwingIntradayBar.instrument_id.in_(valid_iids),
+                NseSwingIntradayBar.interval == "15m",
+            )
+            .order_by(NseSwingIntradayBar.instrument_id.asc(), NseSwingIntradayBar.bar_start.asc())
+        ).all():
+            m15_by_inst.setdefault(r[0], []).append(
+                Bar(time=r[1].isoformat(), open=float(r[2]), high=float(r[3]), low=float(r[4]), close=float(r[5]), volume=int(r[6] or 0))
+            )
+
+    # Replace chart_pattern_outcomes cleanly with zero-lookahead multi-TF trade outcomes
+    session.execute(delete(ChartPatternOutcome))
+    session.flush()
+
+    seen_global: set[tuple[str, str, str, date]] = set()
+    rows_to_insert: list[dict[str, Any]] = []
+    by_tf_cnt: Counter[str] = Counter()
+
+    for sr in stock_results:
+        d_bars = daily_by_inst.get(sr.instrument_id, [])
+        m15_bars = m15_by_inst.get(sr.instrument_id, [])
+        if len(d_bars) < 50:
+            continue
+        outs = evaluate_historical_pattern_outcomes(
+            symbol=sr.symbol.upper(),
+            instrument_id=sr.instrument_id,
+            daily_bars=d_bars,
+            bars_15m=m15_bars,
+            step_sessions=step_sessions_1d,
+            timeframes=timeframes,
+        )
+        for o in outs:
+            uk = (o["symbol"], o["timeframe"], o["pattern_id"], o["detected_date"])
+            if uk in seen_global:
+                continue
+            seen_global.add(uk)
+            rows_to_insert.append(o)
+            by_tf_cnt[o["timeframe"]] += 1
+
+    # Bulk insert in chunks for speed
+    chunk_sz = 2000
+    for i in range(0, len(rows_to_insert), chunk_sz):
+        session.bulk_insert_mappings(ChartPatternOutcome, rows_to_insert[i : i + chunk_sz])
+    session.commit()
+
+    edge_report = compute_pattern_baseline_edge_stats(session)
+
+    # Persist into IntelBackfillReconciliation
+    rec = session.scalar(
+        select(IntelBackfillReconciliation)
+        .where(IntelBackfillReconciliation.source_scan_id == scan.id)
+        .order_by(IntelBackfillReconciliation.created_at.desc())
+        .limit(1)
+    )
+    if rec is None:
+        rec = session.scalar(select(IntelBackfillReconciliation).order_by(IntelBackfillReconciliation.created_at.desc()).limit(1))
+    if rec is not None:
+        rec.pattern_edge_json = json.dumps(edge_report)
+        session.commit()
+    else:
+        session.add(
+            IntelBackfillReconciliation(
+                source_scan_id=scan.id,
+                as_of_date=scan.trade_date,
+                model_version=PATTERN_EVENT_INTEL_VERSION,
+                reconciliation_json="{}",
+                pattern_edge_json=json.dumps(edge_report),
+            )
+        )
+        session.commit()
+
+    return {
+        "scan_id": scan.id,
+        "outcomes_persisted": len(rows_to_insert),
+        "outcomes_by_tf": dict(by_tf_cnt),
+        "elapsed_seconds": round((datetime.now(timezone.utc) - t0).total_seconds(), 2),
+        "edge_summary": {k: v for k, v in edge_report.items() if k not in ("by_pattern", "by_pattern_tf_dir")},
     }
 
 

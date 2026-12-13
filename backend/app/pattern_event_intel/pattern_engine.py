@@ -31,6 +31,7 @@ from app.pattern_event_intel.pattern_config import (
     TERMINAL_PATTERN_STATES,
     TICK_SIZE_INR,
     TIMEFRAME_PRIORITY,
+    TIME_STOP_SESSIONS,
     get_lifecycle_limits,
 )
 
@@ -242,19 +243,27 @@ def extract_confirmed_pivots(
     raw_swings: list[tuple[int, float, str]] = []
     # Local fractal extrema confirmed strictly by `right_confirm` right-side completed bars
     usable_end = n - right_confirm
-    for i in range(right_confirm, usable_end):
-        hi = bars[i].high
-        lo = bars[i].low
-        left_hi = max(bars[j].high for j in range(i - right_confirm, i))
-        right_hi = max(bars[j].high for j in range(i + 1, i + right_confirm + 1))
-        left_lo = min(bars[j].low for j in range(i - right_confirm, i))
-        right_lo = min(bars[j].low for j in range(i + 1, i + right_confirm + 1))
+    highs = [b.high for b in bars]
+    lows = [b.low for b in bars]
+    rc = right_confirm
+    for i in range(rc, usable_end):
+        hi = highs[i]
+        lo = lows[i]
+        # Fast inline 2-bar check for default rc=2 (avoids generator overhead in hot loop)
+        if rc == 2:
+            lh = highs[i - 2] if highs[i - 2] > highs[i - 1] else highs[i - 1]
+            rh = highs[i + 1] if highs[i + 1] > highs[i + 2] else highs[i + 2]
+            ll = lows[i - 2] if lows[i - 2] < lows[i - 1] else lows[i - 1]
+            rl = lows[i + 1] if lows[i + 1] < lows[i + 2] else lows[i + 2]
+        else:
+            lh = max(highs[i - rc : i])
+            rh = max(highs[i + 1 : i + rc + 1])
+            ll = min(lows[i - rc : i])
+            rl = min(lows[i + 1 : i + rc + 1])
 
-        is_h = hi >= left_hi and hi >= right_hi and (hi > left_hi or hi > right_hi)
-        is_l = lo <= left_lo and lo <= right_lo and (lo < left_lo or lo < right_lo)
-        if is_h:
+        if hi >= lh and hi >= rh and (hi > lh or hi > rh):
             raw_swings.append((i, hi, "HIGH"))
-        if is_l:
+        if lo <= ll and lo <= rl and (lo < ll or lo < rl):
             raw_swings.append((i, lo, "LOW"))
 
     # Filter into alternating percentage-significant zigzag swings
@@ -681,6 +690,9 @@ def evaluate_detection_lifecycle(
     det.status_history = history
     if vol_confirmed is not None:
         det.volume_ratio = vol_confirmed
+    # Never award Grade A purely on unconfirmed forming geometry
+    if det.state == "FORMING" and det.evidence_grade == "A":
+        det.evidence_grade = "B"
     return det
 
 
@@ -785,22 +797,16 @@ def _detect_reversals_and_continuations(
 
     # --- 1. Double Bottom (W) [ID 1] & 9. Double Top (M) [ID 9] ---
     if len(rec_pivs) >= 3:
+        found_db = False
+        found_dt = False
         for k in range(len(rec_pivs) - 3, max(-1, len(rec_pivs) - 6), -1):
             p1, p2, p3 = rec_pivs[k], rec_pivs[k + 1], rec_pivs[k + 2]
-            if p1.kind == "LOW" and p2.kind == "HIGH" and p3.kind == "LOW":
+            if not found_db and p1.kind == "LOW" and p2.kind == "HIGH" and p3.kind == "LOW":
                 if _pct_diff(p1.price, p3.price) <= 0.03 and (p2.price - min(p1.price, p3.price)) / max(p1.price, 1e-6) >= 0.04:
                     neck = p2.price
                     inv = min(p1.price, p3.price) * 0.995
                     target = neck + (neck - min(p1.price, p3.price))
-                    if last_bar.close > neck * 1.002:
-                        st, conf = "CONFIRMED", last_idx
-                    elif last_bar.close < inv:
-                        st, conf = "FAILED", None
-                    elif last_bar.close >= neck * 0.96:
-                        st, conf = "COMPLETED_UNCONFIRMED", None
-                    else:
-                        st, conf = "FORMING", None
-                    q = 0.80 - _pct_diff(p1.price, p3.price) * 4.0 + (0.10 if st == "CONFIRMED" else 0.0)
+                    q = 0.80 - _pct_diff(p1.price, p3.price) * 4.0
                     out.append(_mk_det(
                         sid=1, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BULLISH",
                         quality_score=q, start_idx=p1.idx, end_idx=p3.idx, detected_idx=p3.confirmed_idx,
@@ -809,13 +815,12 @@ def _detect_reversals_and_continuations(
                         tolerances={"bottom_symmetry_pct": round(_pct_diff(p1.price, p3.price) * 100, 2), "max_allowed_pct": 3.0},
                         explanation=f"Double Bottom (W) across {p1.time}..{p3.time} with lows ₹{p1.price:.1f}/₹{p3.price:.1f} and neckline ₹{neck:.1f}.",
                     ))
-                    break
-            elif p1.kind == "HIGH" and p2.kind == "LOW" and p3.kind == "HIGH":
+                    found_db = True
+            elif not found_dt and p1.kind == "HIGH" and p2.kind == "LOW" and p3.kind == "HIGH":
                 if _pct_diff(p1.price, p3.price) <= 0.03 and (max(p1.price, p3.price) - p2.price) / max(p2.price, 1e-6) >= 0.04:
                     neck = p2.price
                     inv = max(p1.price, p3.price) * 1.005
                     target = neck - (max(p1.price, p3.price) - neck)
-                    st = "FORMING"
                     q = 0.78 - _pct_diff(p1.price, p3.price) * 4.0
                     out.append(_mk_det(
                         sid=9, cat_by_id=cat_by_id, timeframe=timeframe, bars=bars, state="FORMING", direction="BEARISH",
@@ -825,7 +830,9 @@ def _detect_reversals_and_continuations(
                         tolerances={"top_symmetry_pct": round(_pct_diff(p1.price, p3.price) * 100, 2), "max_allowed_pct": 3.0},
                         explanation=f"Bearish Double Top (M) risk warning across {p1.time}..{p3.time} with peaks ₹{p1.price:.1f}/₹{p3.price:.1f} and neckline ₹{neck:.1f} (long-risk warning only).",
                     ))
-                    break
+                    found_dt = True
+            if found_db and found_dt:
+                break
 
     # --- 2. Inverse H&S [ID 2], 10. H&S [ID 10], 3. Triple Bottom [ID 3], 11. Triple Top [ID 11] ---
     if len(rec_pivs) >= 5:
@@ -1847,7 +1854,12 @@ def _detect_candlesticks(
     return out
 
 
-def _cluster_overlapping_detections(detections: list[PatternDetectionResult], symbol: str) -> list[PatternDetectionResult]:
+def _cluster_overlapping_detections(
+    detections: list[PatternDetectionResult],
+    symbol: str,
+    *,
+    ignore_terminal_for_primary: bool = False,
+) -> list[PatternDetectionResult]:
     """P1 Pivot-overlap clustering: collapse same-TF formations sharing >=75% defining pivots into 1 primary + aliases.
 
     Primary priority inside each cluster:
@@ -1941,9 +1953,9 @@ def _cluster_overlapping_detections(detections: list[PatternDetectionResult], sy
         groups.setdefault(_find(i), []).append(det)
 
     def _primary_sort_key(x: PatternDetectionResult) -> tuple[Any, ...]:
-        is_active = 0 if x.state in ACTIVE_PATTERN_STATES else 1
+        is_active = 0 if (ignore_terminal_for_primary or x.state in ACTIVE_PATTERN_STATES) else 1
         spec = -_specificity_rank(x)
-        is_conf = 0 if x.state == "CONFIRMED" else 1
+        is_conf = 0 if (x.confirmed_at is not None if ignore_terminal_for_primary else x.state == "CONFIRMED") else 1
         return (is_active, spec, is_conf, -x.quality_score, x.pattern_id)
 
     out: list[PatternDetectionResult] = []
@@ -2378,72 +2390,255 @@ def analyze_stock_multi_timeframe_patterns(
     }
 
 
+def simulate_pattern_trade(
+    *,
+    direction: str,
+    bars: list[Bar],
+    conf_idx: int,
+    invalidation_level: float | None,
+    measured_target: float | None,
+    timeframe: str,
+) -> dict[str, Any] | None:
+    """Zero-lookahead trade simulation starting strictly at bars[conf_idx + 1].open.
+
+    - Stop = invalidation_level (if valid side of entry).
+    - Target = measured_target (if valid side of entry).
+    - Time-stop by timeframe: 15M = EOD same session; 1H = 2 sessions; 1D = 5 sessions; 1W = 10 sessions (2 bars).
+    - Conservative stop-first tie-break if both stop and target touch in the same bar.
+    """
+    entry_idx = conf_idx + 1
+    if entry_idx >= len(bars):
+        return None
+    entry_bar = bars[entry_idx]
+    entry_px = float(entry_bar.open)
+    if entry_px <= 0:
+        return None
+
+    tf = timeframe.upper()
+    entry_day = entry_bar.time[:10]
+
+    # Build slice of bars up to the timeframe-specific time-stop
+    fut_bars: list[Bar] = []
+    if tf == "15M":
+        for b in bars[entry_idx:]:
+            if b.time[:10] != entry_day:
+                break
+            fut_bars.append(b)
+    elif tf == "1H":
+        seen_days: list[str] = []
+        for b in bars[entry_idx:]:
+            d_s = b.time[:10]
+            if not seen_days or seen_days[-1] != d_s:
+                if len(seen_days) >= TIME_STOP_SESSIONS.get("1H", 2):
+                    break
+                seen_days.append(d_s)
+            fut_bars.append(b)
+    elif tf == "1W":
+        # 10 NSE trading sessions = 2 weekly bars
+        fut_bars = bars[entry_idx : min(len(bars), entry_idx + 2)]
+    elif tf == "1M":
+        fut_bars = bars[entry_idx : min(len(bars), entry_idx + 1)]
+    else:
+        # 1D: 5 NSE trading sessions
+        fut_bars = bars[entry_idx : min(len(bars), entry_idx + TIME_STOP_SESSIONS.get("1D", 5))]
+
+    if not fut_bars:
+        return None
+
+    is_bear = direction.upper() == "BEARISH"
+    stop_px: float | None = None
+    target_px: float | None = None
+    if invalidation_level is not None:
+        if (not is_bear and invalidation_level < entry_px) or (is_bear and invalidation_level > entry_px):
+            stop_px = float(invalidation_level)
+    if measured_target is not None:
+        if (not is_bear and measured_target > entry_px) or (is_bear and measured_target < entry_px):
+            target_px = float(measured_target)
+
+    exit_px = float(fut_bars[-1].close)
+    exit_date_str = fut_bars[-1].time[:10]
+    exit_reason = "TIME_STOP"
+    target_before_stop: bool | None = None
+    bars_held = 0
+    max_hi = entry_px
+    min_lo = entry_px
+
+    for b in fut_bars:
+        bars_held += 1
+        max_hi = max(max_hi, float(b.high))
+        min_lo = min(min_lo, float(b.low))
+        if not is_bear:
+            if stop_px is not None and b.open <= stop_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = float(b.open), b.time[:10], "STOP", False
+                break
+            if stop_px is not None and b.low <= stop_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = stop_px, b.time[:10], "STOP", False
+                break
+            if target_px is not None and b.open >= target_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = float(b.open), b.time[:10], "TARGET", True
+                break
+            if target_px is not None and b.high >= target_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = target_px, b.time[:10], "TARGET", True
+                break
+        else:
+            if stop_px is not None and b.open >= stop_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = float(b.open), b.time[:10], "STOP", False
+                break
+            if stop_px is not None and b.high >= stop_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = stop_px, b.time[:10], "STOP", False
+                break
+            if target_px is not None and b.open <= target_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = float(b.open), b.time[:10], "TARGET", True
+                break
+            if target_px is not None and b.low <= target_px:
+                exit_px, exit_date_str, exit_reason, target_before_stop = target_px, b.time[:10], "TARGET", True
+                break
+
+    trade_ret_pct = round((exit_px / entry_px - 1.0) * 100.0, 2)
+    if not is_bear:
+        mfe_pct = round((max_hi / entry_px - 1.0) * 100.0, 2)
+        mae_pct = round((min_lo / entry_px - 1.0) * 100.0, 2)
+    else:
+        # For bearish risk warning, favorable move is downside drop, adverse move is rally up
+        mfe_pct = round((entry_px - min_lo) / entry_px * 100.0, 2)
+        mae_pct = round((entry_px - max_hi) / entry_px * 100.0, 2)
+
+    r_mult: float | None = None
+    if stop_px is not None:
+        risk = abs(entry_px - stop_px)
+        if risk >= TICK_SIZE_INR:
+            pnl = (entry_px - exit_px) if is_bear else (exit_px - entry_px)
+            r_mult = round(pnl / risk, 3)
+
+    return {
+        "confirmed_date": date.fromisoformat(bars[conf_idx].time[:10]),
+        "entry_date": date.fromisoformat(entry_day),
+        "entry_price": round(entry_px, 2),
+        "exit_date": date.fromisoformat(exit_date_str),
+        "exit_price": round(exit_px, 2),
+        "exit_reason": exit_reason,
+        "trade_return_pct": trade_ret_pct,
+        "r_multiple": r_mult,
+        "mfe_trade_pct": mfe_pct,
+        "mae_trade_pct": mae_pct,
+        "target_before_stop": target_before_stop,
+        "time_stop_bars": bars_held,
+    }
+
+
 def evaluate_historical_pattern_outcomes(
     *,
     symbol: str,
     instrument_id: str | None,
     daily_bars: list[Bar],
+    bars_15m: list[Bar] | None = None,
     step_sessions: int = 12,
+    timeframes: tuple[str, ...] = ("1D", "1W", "1H", "15M"),
 ) -> list[dict[str, Any]]:
-    """Back-log historical closed-date 1D detections with realized +1/+3/+5 session returns & MFE/MAE."""
-    n = len(daily_bars)
-    if n < 50:
-        return []
+    """Back-log historical confirmed pattern trades across 1W/1D/1H/15M with zero-lookahead next-bar-open entry.
+
+    Retains 1D/3D/5D reference returns alongside trade-level return, R-multiple, MFE, MAE & target-before-stop.
+    """
     cat_by_id = _get_cat_map()
     outcomes: list[dict[str, Any]] = []
-    seen: set[tuple[str, str]] = set()
-    # Evaluate up to n - 6 so +5 session outcome is strictly known on closed bars
-    for end_i in range(45, n - 5, step_sessions):
-        sub = daily_bars[: end_i + 1]
-        pivs = extract_confirmed_pivots(sub, pct_threshold=TF_PIVOT_PCT["1D"], right_confirm=2)
-        dets = _detect_reversals_and_continuations(sub, pivs, "1D", cat_by_id)
-        dets.extend(_detect_price_structures(sub, pivs, "1D", cat_by_id))
-        dets = [d for d in _cluster_overlapping_detections(dets, symbol) if d.is_primary_in_cluster and d.state == "CONFIRMED"]
-        if not dets:
+    seen: set[tuple[str, str, str]] = set()
+
+    # Build date->index map on daily_bars for 5D reference return column across all timeframes
+    d_idx_by_date = {b.time[:10]: i for i, b in enumerate(daily_bars)}
+
+    def _ref_5d_metrics(entry_day_iso: str) -> tuple[float | None, float | None, float | None, float | None, float | None]:
+        idx_d = d_idx_by_date.get(entry_day_iso)
+        if idx_d is None or idx_d + 5 >= len(daily_bars):
+            return None, None, None, None, None
+        ep = float(daily_bars[idx_d].open)
+        if ep <= 0:
+            return None, None, None, None, None
+        fut5 = daily_bars[idx_d : idx_d + 5]
+        r1 = round((fut5[0].close / ep - 1.0) * 100.0, 2)
+        r3 = round((fut5[2].close / ep - 1.0) * 100.0, 2)
+        r5 = round((fut5[4].close / ep - 1.0) * 100.0, 2)
+        mfe5 = round((max(x.high for x in fut5) / ep - 1.0) * 100.0, 2)
+        mae5 = round((min(x.low for x in fut5) / ep - 1.0) * 100.0, 2)
+        return r1, r3, r5, mfe5, mae5
+
+    w_bars = resample_daily_to_weekly(daily_bars, drop_incomplete_last=False) if "1W" in timeframes else []
+    m15_bars = list(bars_15m or []) if ("15M" in timeframes or "1H" in timeframes) else []
+    h1_bars = resample_15m_to_1h(m15_bars) if "1H" in timeframes else []
+
+    tf_configs: list[tuple[str, list[Bar], int, int]] = [
+        ("1D", daily_bars, 45, max(1, step_sessions)),
+        ("1W", w_bars, 22, 1),
+        ("1H", h1_bars, 35, 10),
+        ("15M", m15_bars, 40, 25),
+    ]
+
+    for tf, bars, min_start, step in tf_configs:
+        if tf not in timeframes or len(bars) < min_start + 3:
             continue
-        det_date_str = sub[-1].time[:10]
-        entry_px = sub[-1].close
-        fut = daily_bars[end_i + 1 : end_i + 6]
-        if len(fut) < 5 or entry_px <= 0:
-            continue
-        r1 = round((fut[0].close / entry_px - 1.0) * 100.0, 2)
-        r3 = round((fut[2].close / entry_px - 1.0) * 100.0, 2)
-        r5 = round((fut[4].close / entry_px - 1.0) * 100.0, 2)
-        mfe = round((max(b.high for b in fut) / entry_px - 1.0) * 100.0, 2)
-        mae = round((min(b.low for b in fut) / entry_px - 1.0) * 100.0, 2)
-        for d in dets:
-            key = (d.pattern_id, det_date_str)
-            if key in seen:
-                continue
-            seen.add(key)
-            t_first: bool | None = None
-            if d.measured_target and d.invalidation_level and d.direction == "BULLISH":
-                for fb in fut:
-                    hit_s = fb.low <= d.invalidation_level
-                    hit_t = fb.high >= d.measured_target
-                    if hit_s:
-                        t_first = False  # Conservative stop-first on ambiguity
-                        break
-                    if hit_t:
-                        t_first = True
-                        break
-            outcomes.append({
-                "instrument_id": instrument_id,
-                "symbol": symbol,
-                "timeframe": "1D",
-                "pattern_id": d.pattern_id,
-                "direction": d.direction,
-                "detected_date": date.fromisoformat(det_date_str),
-                "entry_ref_price": round(entry_px, 2),
-                "trigger_level": d.trigger_level,
-                "invalidation_level": d.invalidation_level,
-                "measured_target": d.measured_target,
-                "ret_1d_pct": r1,
-                "ret_3d_pct": r3,
-                "ret_5d_pct": r5,
-                "mfe_5d_pct": mfe,
-                "mae_5d_pct": mae,
-                "target_before_stop": t_first,
-                "outcome_status": "COMPLETE",
-            })
+        n_b = len(bars)
+        end_limit = n_b - (5 if tf == "1D" else 2)
+        for end_i in range(min_start, end_limit, step):
+            # Strict point-in-time causal window: ZERO bars > end_i ever exist in `sub`!
+            win_start = max(0, end_i - 80)
+            sub = bars[win_start : end_i + 1]
+            cur_time = sub[-1].time
+            pivs = extract_confirmed_pivots(sub, pct_threshold=TF_PIVOT_PCT[tf], right_confirm=2)
+            dets = _detect_reversals_and_continuations(sub, pivs, tf, cat_by_id)
+            dets.extend(_detect_price_structures(sub, pivs, tf, cat_by_id))
+            dets.extend(_detect_harmonics(sub, pivs, tf, cat_by_id))
+            dets = [evaluate_detection_lifecycle(d, sub) for d in dets]
+            # IRONCLAD ZERO-LOOKAHEAD / ZERO-SURVIVORSHIP RULE:
+            # Accept ONLY patterns whose confirmation occurred strictly ON `cur_time` (bars[end_i])!
+            # No future bar after confirmation has been seen, so future failure/reversals CANNOT bias inclusion!
+            dets = [
+                d for d in _cluster_overlapping_detections(dets, symbol)
+                if d.is_primary_in_cluster and d.state == "CONFIRMED" and d.confirmed_at == cur_time
+            ]
+            for d in dets:
+                det_d_str = cur_time[:10]
+                key = (tf, d.pattern_id, det_d_str)
+                if key in seen:
+                    continue
+                sim = simulate_pattern_trade(
+                    direction=d.direction,
+                    bars=bars,
+                    conf_idx=end_i,
+                    invalidation_level=d.invalidation_level,
+                    measured_target=d.measured_target,
+                    timeframe=tf,
+                )
+                if sim is None:
+                    continue
+                seen.add(key)
+                r1, r3, r5, mfe5, mae5 = _ref_5d_metrics(sim["entry_date"].isoformat())
+                outcomes.append({
+                    "instrument_id": instrument_id,
+                    "symbol": symbol,
+                    "timeframe": tf,
+                    "pattern_id": d.pattern_id,
+                    "direction": d.direction,
+                    "detected_date": date.fromisoformat(det_d_str),
+                    "entry_ref_price": sim["entry_price"],
+                    "trigger_level": d.trigger_level,
+                    "invalidation_level": d.invalidation_level,
+                    "measured_target": d.measured_target,
+                    "ret_1d_pct": r1,
+                    "ret_3d_pct": r3,
+                    "ret_5d_pct": r5 if r5 is not None else sim["trade_return_pct"],
+                    "mfe_5d_pct": mfe5 if mfe5 is not None else sim["mfe_trade_pct"],
+                    "mae_5d_pct": mae5 if mae5 is not None else sim["mae_trade_pct"],
+                    "target_before_stop": sim["target_before_stop"],
+                    "confirmed_date": sim["confirmed_date"],
+                    "entry_date": sim["entry_date"],
+                    "entry_price": sim["entry_price"],
+                    "exit_date": sim["exit_date"],
+                    "exit_price": sim["exit_price"],
+                    "exit_reason": sim["exit_reason"],
+                    "trade_return_pct": sim["trade_return_pct"],
+                    "r_multiple": sim["r_multiple"],
+                    "mfe_trade_pct": sim["mfe_trade_pct"],
+                    "mae_trade_pct": sim["mae_trade_pct"],
+                    "time_stop_bars": sim["time_stop_bars"],
+                    "outcome_status": "COMPLETE",
+                })
     return outcomes

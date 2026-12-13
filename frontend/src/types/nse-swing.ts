@@ -685,12 +685,20 @@ export interface DailyActionPlanResponse {
 
 export interface PatternHitRateStat {
   n: number;
-  hit_rate_5d: number;
+  insufficient_sample?: boolean;
+  sample_label?: string;
+  hit_rate_5d: number | null;
+  shrunk_hit_rate?: number | null;
+  shrunk_mean_ret_pct?: number | null;
+  shrinkage_k?: number;
   median_ret_5d_pct: number | null;
+  mean_trade_ret_pct?: number | null;
+  mean_r_multiple?: number | null;
   median_mfe_5d_pct: number | null;
   worst_mae_5d_pct: number | null;
   target_before_stop_rate: number | null;
   evidence_tier: string;
+  hit_definition?: string;
 }
 
 export interface ChartPatternDetectionItem {
@@ -736,14 +744,33 @@ export interface ChartPatternDetectionItem {
   historical_hit_rate_stock?: PatternHitRateStat | null;
   historical_hit_rate_universe?: PatternHitRateStat | null;
   baseline_excess_edge?: {
+    combo_key?: string;
+    timeframe?: string;
+    direction?: string;
     deoverlapped_n: number;
+    train_n?: number;
+    raw_mean_trade_pct?: number | null;
     raw_median_5d_pct: number | null;
     baseline_median_5d_pct: number | null;
     excess_median_5d_pct: number | null;
     oos_n: number;
+    oos_date_clusters?: number;
+    oos_directional_mean_excess_pct?: number | null;
+    oos_raw_mean_excess_pct?: number | null;
     oos_excess_median_pct: number | null;
+    bootstrap_ci_low_pct?: number | null;
+    bootstrap_ci_high_pct?: number | null;
+    bootstrap_p_value?: number | null;
+    mean_r_multiple?: number | null;
+    median_mfe_pct?: number | null;
+    median_mae_pct?: number | null;
+    target_before_stop_rate?: number | null;
+    excess_hit_rate?: number | null;
+    oos_excess_hit_rate?: number | null;
     fdr_q_value: number | null;
+    gate_status?: 'INSUFFICIENT_DATA' | 'NO_EDGE' | 'ELIGIBLE_FOR_VALIDATION' | string;
     validation_tier: string;
+    hit_definition?: string;
   } | null;
 }
 
@@ -1049,6 +1076,16 @@ export interface StockPatternEventIntelResponse {
   total_patterns_detected: number;
   total_historical_patterns?: number;
   total_aliases_hidden?: number;
+  pattern_gate_summary?: {
+    combinations_evaluated: number;
+    eligible_combinations_count: number;
+    total_hypotheses_tested_fdr: number;
+    min_oos_n: number;
+    fdr_q_max: number;
+    shrinkage_k: number;
+    holdout_start_date?: string | null;
+    gate_summary_by_tf: Record<string, { INSUFFICIENT_DATA: number; NO_EDGE: number; ELIGIBLE_FOR_VALIDATION: number; total_observed: number }>;
+  } | null;
   pattern_catalogue_72?: PatternCatalogue72Entry[];
   daily_chart_series: Array<{ date: string; open: number; high: number; low: number; close: number; volume: number }>;
   event_flags_on_chart: Array<{

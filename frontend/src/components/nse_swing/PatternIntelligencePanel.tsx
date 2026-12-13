@@ -906,57 +906,112 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
                   {/* Plain-English Explanation */}
                   <p className="text-[11px] text-slate-300 leading-snug">{d.explanation}</p>
 
-                  {/* Historical 5D Empirical Hit-Rate & Baseline-Relative Edge (Stock + Universe) */}
-                  {(hrStk?.n || hrUni?.n || d.baseline_excess_edge) && (
-                    <div className="p-2 rounded bg-[#0b111e] border border-slate-800/80 font-mono text-[10px] space-y-1">
-                      {hrStk && hrStk.n > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-slate-300">
-                          <span className="flex items-center gap-1 text-emerald-300">
-                            <TrendingUp size={11} aria-hidden="true" focusable="false" />
-                            Same-Stock 5D (n={hrStk.n}):
-                          </span>
-                          <span>
-                            Hit <strong>{(hrStk.hit_rate_5d * 100).toFixed(0)}%</strong> · Med{' '}
-                            <strong>{hrStk.median_ret_5d_pct != null ? `${hrStk.median_ret_5d_pct >= 0 ? '+' : ''}${hrStk.median_ret_5d_pct}%` : '—'}</strong> · Tier{' '}
-                            <span className="text-amber-300">{hrStk.evidence_tier}</span>
-                          </span>
-                        </div>
-                      )}
-                      {hrUni && hrUni.n > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
-                          <span className="flex items-center gap-1">
-                            <CheckCircle2 size={11} aria-hidden="true" focusable="false" />
-                            Universe 5D (n={hrUni.n}):
-                          </span>
-                          <span>
-                            Hit <strong className="text-slate-200">{(hrUni.hit_rate_5d * 100).toFixed(0)}%</strong> · Med{' '}
-                            <strong className="text-slate-200">{hrUni.median_ret_5d_pct != null ? `${hrUni.median_ret_5d_pct >= 0 ? '+' : ''}${hrUni.median_ret_5d_pct}%` : '—'}</strong>
-                            {hrUni.target_before_stop_rate != null && ` · Tgt>SL ${(hrUni.target_before_stop_rate * 100).toFixed(0)}%`}
-                          </span>
-                        </div>
-                      )}
-                      {d.baseline_excess_edge && d.baseline_excess_edge.deoverlapped_n > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-indigo-300 pt-1 border-t border-slate-800/70">
-                          <span>Baseline-Excess 5D (de-ovlp n={d.baseline_excess_edge.deoverlapped_n}):</span>
-                          <span>
-                            Excess{' '}
-                            <strong>
-                              {d.baseline_excess_edge.excess_median_5d_pct != null
-                                ? `${d.baseline_excess_edge.excess_median_5d_pct >= 0 ? '+' : ''}${d.baseline_excess_edge.excess_median_5d_pct}%`
-                                : '—'}
-                            </strong>{' '}
-                            · OOS(n={d.baseline_excess_edge.oos_n}){' '}
-                            <strong>
-                              {d.baseline_excess_edge.oos_excess_median_pct != null
-                                ? `${d.baseline_excess_edge.oos_excess_median_pct >= 0 ? '+' : ''}${d.baseline_excess_edge.oos_excess_median_pct}%`
-                                : '—'}
-                            </strong>{' '}
-                            · <span className="text-amber-300">{d.baseline_excess_edge.validation_tier}</span>
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* Historical Statistical Evidence: Trade-Level Gate + Empirical-Bayes Shrinkage (k=30) + 5D Ref */}
+                  {(hrStk?.n || hrUni?.n || d.baseline_excess_edge) && (() => {
+                    const gate = d.baseline_excess_edge?.gate_status || d.baseline_excess_edge?.validation_tier || 'INSUFFICIENT_DATA';
+                    const gateColor =
+                      gate === 'ELIGIBLE_FOR_VALIDATION'
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45'
+                        : gate === 'NO_EDGE'
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                          : 'bg-slate-800 text-slate-300 border-slate-700';
+                    const isBear = d.direction === 'BEARISH';
+                    const hitTip =
+                      d.baseline_excess_edge?.hit_definition ||
+                      (isBear
+                        ? 'Bearish hit = forward return strictly below regime-matched baseline (risk warning useful for long-only).'
+                        : 'Bullish hit = forward trade return above regime-matched baseline.');
+                    return (
+                      <div className="p-2 rounded bg-[#0b111e] border border-slate-800/80 font-mono text-[10px] space-y-1">
+                        {hrStk && hrStk.n > 0 && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-slate-300" title={hitTip}>
+                            <span className="flex items-center gap-1 text-emerald-300">
+                              <TrendingUp size={11} aria-hidden="true" focusable="false" />
+                              Same-Stock {d.timeframe}
+                              <span className="text-[9px] text-slate-500">(raw n={hrStk.n})</span>:
+                            </span>
+                            <span>
+                              {hrStk.n >= 30 && hrStk.shrunk_hit_rate != null ? (
+                                <>
+                                  Shrunk Hit <strong>{(hrStk.shrunk_hit_rate * 100).toFixed(0)}%</strong>
+                                </>
+                              ) : hrStk.n >= 30 && hrStk.hit_rate_5d != null ? (
+                                <>
+                                  Hit <strong>{(hrStk.hit_rate_5d * 100).toFixed(0)}%</strong>
+                                </>
+                              ) : (
+                                <span className="text-slate-400">
+                                  n={hrStk.n}, insufficient
+                                  {hrStk.shrunk_mean_ret_pct != null && (
+                                    <> · EB Est {hrStk.shrunk_mean_ret_pct >= 0 ? '+' : ''}{hrStk.shrunk_mean_ret_pct}%</>
+                                  )}
+                                </span>
+                              )}
+                              {hrStk.n >= 30 && hrStk.median_ret_5d_pct != null && (
+                                <> · 5D Ref <strong>{hrStk.median_ret_5d_pct >= 0 ? '+' : ''}{hrStk.median_ret_5d_pct}%</strong></>
+                              )}
+                            </span>
+                          </div>
+                        )}
+                        {hrUni && hrUni.n > 0 && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400" title={hitTip}>
+                            <span className="flex items-center gap-1">
+                              <CheckCircle2 size={11} aria-hidden="true" focusable="false" />
+                              Universe {d.timeframe} (n={hrUni.n}):
+                            </span>
+                            <span>
+                              {hrUni.n >= 30 && hrUni.hit_rate_5d != null ? (
+                                <>Hit <strong className="text-slate-200">{(hrUni.hit_rate_5d * 100).toFixed(0)}%</strong></>
+                              ) : (
+                                <span className="text-slate-500">n={hrUni.n}, insufficient</span>
+                              )}
+                              {hrUni.mean_r_multiple != null && (
+                                <> · R <strong className="text-slate-200">{hrUni.mean_r_multiple >= 0 ? '+' : ''}{hrUni.mean_r_multiple.toFixed(2)}</strong></>
+                              )}
+                              {hrUni.median_ret_5d_pct != null && (
+                                <> · 5D Ref <strong className="text-slate-200">{hrUni.median_ret_5d_pct >= 0 ? '+' : ''}{hrUni.median_ret_5d_pct}%</strong></>
+                              )}
+                              {hrUni.target_before_stop_rate != null && (
+                                <> · Tgt&gt;SL {(hrUni.target_before_stop_rate * 100).toFixed(0)}%</>
+                              )}
+                            </span>
+                          </div>
+                        )}
+                        {d.baseline_excess_edge && d.baseline_excess_edge.deoverlapped_n > 0 && (
+                          <div
+                            className="flex flex-wrap items-center justify-between gap-2 text-indigo-300 pt-1 border-t border-slate-800/70"
+                            title={`${hitTip} | Gate requires n_oos >= 100, OOS directional excess > 0, bootstrap 95% CI low > 0, and BH-FDR q <= 0.10.`}
+                          >
+                            <span>
+                              OOS Gate ({d.timeframe} · n_oos={d.baseline_excess_edge.oos_n}):
+                            </span>
+                            <span className="flex flex-wrap items-center" style={{ gap: '6px' }}>
+                              <span>
+                                OOS Exc{' '}
+                                <strong>
+                                  {d.baseline_excess_edge.oos_directional_mean_excess_pct != null
+                                    ? `${d.baseline_excess_edge.oos_directional_mean_excess_pct >= 0 ? '+' : ''}${d.baseline_excess_edge.oos_directional_mean_excess_pct.toFixed(2)}%`
+                                    : '—'}
+                                </strong>
+                                {d.baseline_excess_edge.bootstrap_ci_low_pct != null && (
+                                  <span className="text-slate-400">
+                                    {' '}
+                                    [CI {d.baseline_excess_edge.bootstrap_ci_low_pct.toFixed(2)}..{d.baseline_excess_edge.bootstrap_ci_high_pct?.toFixed(2)}%]
+                                  </span>
+                                )}
+                                {d.baseline_excess_edge.fdr_q_value != null && (
+                                  <span className="text-slate-400"> · q={d.baseline_excess_edge.fdr_q_value.toFixed(3)}</span>
+                                )}
+                              </span>
+                              <span className={`px-1.5 py-0.5 rounded border text-[9px] font-bold ${gateColor}`}>
+                                {gate}
+                              </span>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Contradictions / Risk Warnings */}
                   {d.contradictions.length > 0 && (
@@ -993,6 +1048,41 @@ export const PatternIntelligencePanel: React.FC<Props> = ({ intel, loading, erro
           </div>
         )}
       </div>
+
+      {/* P2 Statistical Learning Gate Summary (72 x 4 Hypotheses · Date-Clustered Bootstrap + BH-FDR q=0.10) */}
+      {intel.pattern_gate_summary && Object.keys(intel.pattern_gate_summary.gate_summary_by_tf || {}).length > 0 && (
+        <div
+          className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800 space-y-2"
+          data-testid="pattern-learning-gate-summary"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold uppercase text-indigo-300">
+              Statistical Pattern Learning Gate (Zero-Lookahead Trade Backtest · BH-FDR q={intel.pattern_gate_summary.fdr_q_max})
+            </div>
+            <div className="text-[10px] font-mono text-slate-400">
+              Passing: <strong className="text-emerald-300">{intel.pattern_gate_summary.eligible_combinations_count}</strong> /{' '}
+              {intel.pattern_gate_summary.total_hypotheses_tested_fdr} (72×4) · Min OOS n={intel.pattern_gate_summary.min_oos_n} · EB k={intel.pattern_gate_summary.shrinkage_k}
+              {intel.pattern_gate_summary.holdout_start_date ? ` · OOS ≥ ${intel.pattern_gate_summary.holdout_start_date}` : ''}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-[10px]">
+            {(['1W', '1D', '1H', '15M'] as const).map((tf) => {
+              const row = intel.pattern_gate_summary?.gate_summary_by_tf?.[tf];
+              return (
+                <div key={tf} className="p-2 rounded bg-[#070b12] border border-slate-800 space-y-0.5">
+                  <div className="text-sky-300 font-bold">{tf} Timeframe</div>
+                  <div className="text-emerald-300">Eligible: {row?.ELIGIBLE_FOR_VALIDATION ?? 0}</div>
+                  <div className="text-rose-300">No Edge: {row?.NO_EDGE ?? 0}</div>
+                  <div className="text-slate-400">Insuff Data: {row?.INSUFFICIENT_DATA ?? 0}</div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="text-[9px] font-mono text-slate-500">
+            Nothing feeds any production score until ELIGIBLE_FOR_VALIDATION. Hit rates are strictly hidden whenever n &lt; 30. Bearish &ldquo;hit&rdquo; = forward return below regime-matched baseline (long-only risk warning).
+          </div>
+        </div>
+      )}
 
       {/* Collapsible All-72 Chart Pattern Catalogue & Stock Evaluation Status */}
       {catalogue72.length > 0 && (
