@@ -1366,6 +1366,16 @@ def _run_schema_migrations(active_engine) -> None:
                             logger.debug("v24 column note (%s.%s): %s", tname, cname, col_exc)
         _record_migration_version(active_engine, 24, "024_phase_e2_execution_and_loss_diagnostics")
 
+        # Migration 25: Resumable Unselected 15m Discovery Backfill Ledger & Append-Only Post-Holdout
+        # Forward Execution Shadow Ledger (>2026-12-18 ONLY, Zerodha Primary / Upstox Secondary)
+        for rf_v25_tbl in (
+            rf_models.RfIntradayBackfillChunk.__table__,
+            rf_models.RfForwardShadowSession.__table__,
+            rf_models.RfForwardShadowLedger.__table__,
+        ):
+            rf_v25_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 25, "025_unselected_15m_backfill_and_forward_shadow_ledger")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

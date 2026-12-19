@@ -357,6 +357,39 @@ def api_rf_e30_readiness() -> dict[str, Any]:
     }
 
 
+@router.get("/backfill/15m-status")
+def api_rf_unselected_15m_backfill_status() -> dict[str, Any]:
+    """Read-only coverage & corporate-action basis status for the unselected 493-security 15m discovery backfill."""
+    from pathlib import Path
+
+    report_path = (
+        Path(__file__).resolve().parents[3]
+        / "artifacts"
+        / "unselected_15m_backfill"
+        / "BACKFILL_COVERAGE_REPORT.json"
+    )
+    if report_path.exists():
+        try:
+            data = json.loads(report_path.read_text(encoding="utf-8"))
+            return {k: v for k, v in data.items() if k != "per_symbol_coverage"}
+        except Exception:
+            pass
+    return {
+        "selection_policy": "UNSELECTED_FULL_493_DISCOVERY_UNIVERSE_ZERO_SIGNAL_FILTERING",
+        "h1_replication_ready": False,
+        "status": "NOT_STARTED",
+    }
+
+
+@router.get("/forward-shadow/report")
+def api_rf_forward_shadow_report() -> dict[str, Any]:
+    """Read-only Post-Holdout (>2026-12-18) Forward Execution Shadow Ledger completeness & broker cost report."""
+    from app.research_factory.forward_shadow import build_forward_shadow_report
+
+    with SessionLocal() as s:
+        return build_forward_shadow_report(s)
+
+
 @router.post("/audit")
 def api_rf_run_audit() -> dict[str, Any]:
     with SessionLocal() as s:

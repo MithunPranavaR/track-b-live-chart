@@ -1,0 +1,76 @@
+{
+  "generated_utc": "2026-12-19T17:34:40.691982+00:00",
+  "trading_edge_verdict": "NO_VALIDATED_SWING_TRADING_EDGE",
+  "observation_status": "ARMED_AWAITING_NEXT_NSE_SESSION",
+  "execution_fill_disclaimer": "LIVE_MARKET_SHADOW_SIMULATION ONLY \u2014 Quote-based execution estimates from live market quotes/depth, NOT actual broker fills. Zero live broker order routes exist.",
+  "frozen_strategy_configuration": {
+    "strategy_version": "1.0.0",
+    "frozen_config_sha256": "5bea29340395245d",
+    "risk_envelope": "ENFORCED_SWING_RISK_ENVELOPE_V1",
+    "reference_capital_inr": 300000.0,
+    "max_concurrent_positions": 3,
+    "target_risk_per_trade_pct": 0.35,
+    "hard_max_risk_per_trade_pct": 0.5,
+    "max_aggregate_open_risk_pct": 1.0,
+    "max_deployed_capital_pct": 75.0,
+    "min_order_value_inr": 10000.0,
+    "max_hold_sessions": 5,
+    "settlement_mode": "CNC_DELIVERY"
+  },
+  "sealed_holdout_governance": {
+    "sealed_holdout_window": "2026-07-01..2026-12-18",
+    "earliest_allowed_forward_shadow_date": "2026-12-21",
+    "next_eligible_nse_session": "2026-12-21",
+    "dec4_signals_replayed_on_dec5_18": false,
+    "pre_boundary_records_count": 0,
+    "global_sealed_holdout_used_count": 0
+  },
+  "shadow_ledger_completeness": {
+    "target_sessions_window": "40-60",
+    "sessions_observed": 0,
+    "total_immutable_events_appended": 0,
+    "unique_candidates_recorded": 0,
+    "open_shadow_positions": 0,
+    "closed_shadow_trades": 0,
+    "rejected_candidates_logged": 0,
+    "unfilled_candidates_logged": 0,
+    "append_only_integrity_verified": true
+  },
+  "quote_quality_statistics": {
+    "status_breakdown": {},
+    "quoted_spread_bps_median": null,
+    "quoted_spread_bps_p90": null,
+    "observed_vs_assumed_slippage_by_bucket_bps": {}
+  },
+  "broker_execution_estimates_strictly_separate": {
+    "primary_benchmark_zerodha_cnc": {
+      "broker_profile": "ZERODHA",
+      "closed_trades": 0,
+      "win_rate_pct": null,
+      "avg_net_ret_pct": null,
+      "total_net_pnl_inr": 0.0,
+      "avg_cost_per_trade_pct": null,
+      "total_brokerage_inr": 0.0,
+      "total_stt_inr": 0.0,
+      "total_dp_inr": 0.0,
+      "total_other_charges_inr": 0.0,
+      "total_cost_inr": 0.0,
+      "worst_realized_equity_impact_pct": null
+    },
+    "secondary_comparison_upstox_cnc": {
+      "broker_profile": "UPSTOX",
+      "closed_trades": 0,
+      "win_rate_pct": null,
+      "avg_net_ret_pct": null,
+      "total_net_pnl_inr": 0.0,
+      "avg_cost_per_trade_pct": null,
+      "total_brokerage_inr": 0.0,
+      "total_stt_inr": 0.0,
+      "total_dp_inr": 0.0,
+      "total_other_charges_inr": 0.0,
+      "total_cost_inr": 0.0,
+      "worst_realized_equity_impact_pct": null
+    },
+    "never_merged_guarantee": true
+  }
+}

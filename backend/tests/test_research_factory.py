@@ -600,3 +600,165 @@ def test_phase_e26_risk_envelope_strict_5d_partition_loss_and_200seed_controls()
     assert ctrl["control_a_broad_200seed_hold_matched"]["n_seeds"] == 20
     assert "stock_selection_alpha_vs_same_dates_pct" in ctrl["control_b_same_entry_dates_equal_weight"]
     assert ctrl["control_d_identical_stop_target_200seed"]["n_seeds"] == 20
+
+
+def test_unselected_15m_backfill_guards_and_rate_limiter() -> None:
+    """Verify 15m unselected backfill enforces sealed holdout boundary, <=28d chunks, and rate pacing."""
+    from app.quant_research.intraday_data import (
+        UpstoxSlidingWindowRateLimiter,
+        acquire_unselected_discovery_15m_upstox,
+    )
+
+    # 1. Sealed holdout boundary hard-blocked (>= 2026-07-01)
+    with pytest.raises(ValueError, match="SEALED_HOLDOUT_VIOLATION"):
+        acquire_unselected_discovery_15m_upstox(None, start_date=date(2026, 6, 1), end_date=date(2026, 7, 1))  # type: ignore[arg-type]
+
+    # 2. >28d chunk hard-blocked per Upstox V3 monthly-or-smaller rule
+    with pytest.raises(ValueError, match="monthly-or-smaller"):
+        acquire_unselected_discovery_15m_upstox(None, start_date=date(2023, 11, 10), end_date=date(2026, 6, 30), step_days=35)  # type: ignore[arg-type]
+
+    # 3. Rate limiter acquires cleanly within cap
+    lim = UpstoxSlidingWindowRateLimiter(max_per_sec=10, max_per_min=100, max_per_30m=1850)
+    assert lim.acquire() is True
+    assert lim.acquire() is True
+    assert lim.total_acquired == 2
+
+
+def test_forward_shadow_ledger_post_holdout_append_only_and_dual_broker(tmp_path) -> None:
+    """Verify Forward Execution Shadow Ledger blocks Dec 4-18 holdout, stays append-only, separates Zerodha vs Upstox, and handles circuits honestly."""
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import sessionmaker
+
+    from app.research_factory.forward_shadow import (
+        build_forward_shadow_report,
+        capture_forward_shadow_session,
+        enforce_post_holdout_shadow_date,
+        mark_forward_shadow_exits,
+    )
+    from app.research_factory.models import RfForwardShadowLedger, RfForwardShadowSession, RfGlobalLedger
+    from app.research_factory.registry_service import SealedHoldoutViolationError
+    from app.storage.database import Base
+
+    # 1. Sealed holdout strictly blocked (NEVER replay Dec 4 signals on Dec 5-18!)
+    for forbidden in (date(2026, 7, 1), date(2026, 12, 4), date(2026, 12, 5), date(2026, 12, 18)):
+        with pytest.raises(SealedHoldoutViolationError):
+            enforce_post_holdout_shadow_date(forbidden)
+    enforce_post_holdout_shadow_date(date(2026, 12, 21))
+
+    # 2. Isolated in-memory SQLite DB to test full append-only capture + circuit exit + dual-broker separation
+    eng = create_engine("sqlite:///:memory:")
+    for tbl in (RfGlobalLedger.__table__, RfForwardShadowSession.__table__, RfForwardShadowLedger.__table__):
+        tbl.create(eng)
+    TestSess = sessionmaker(bind=eng)
+
+    with TestSess() as s:
+        cands = [
+            {
+                "symbol": "TESTWIN",
+                "instrument_key": "NSE_EQ|INE001",
+                "sector_bucket": "IT",
+                "liquidity_bucket": "LARGE_CAP",
+                "v3_score": 82.0,
+                "v3_verdict": "ENTRY_READY",
+                "trigger_price": 1000.0,
+                "stop_price": 965.0,
+                "target_1_price": 1065.0,
+                "target_2_price": 1100.0,
+                "signal_reason": "Frozen v3.0 test candidate",
+            },
+            {
+                "symbol": "TESTCIRC",
+                "instrument_key": "NSE_EQ|INE002",
+                "sector_bucket": "METALS",
+                "liquidity_bucket": "MID_CAP",
+                "v3_score": 78.0,
+                "v3_verdict": "ENTRY_READY",
+                "trigger_price": 500.0,
+                "stop_price": 480.0,
+                "target_1_price": 535.0,
+                "signal_reason": "Upper-circuit lock candidate",
+            },
+        ]
+        quotes = {
+            "NSE_EQ|INE001": {
+                "quote_quality_status": "LIVE_FULL_DEPTH_L1_L5",
+                "ltp": 1002.0,
+                "open_0915_price": 1001.0,
+                "best_bid": 1001.5,
+                "best_ask": 1002.5,
+                "bid_qty": 500,
+                "ask_qty": 500,
+                "quoted_spread_bps": 9.98,
+                "depth": {
+                    "buy": [{"price": 1001.5, "quantity": 500}],
+                    "sell": [{"price": 1002.5, "quantity": 500}],
+                },
+            },
+            "NSE_EQ|INE002": {
+                "quote_quality_status": "LIVE_ONE_SIDED_BOOK",
+                "ltp": 525.0,
+                "open_0915_price": 525.0,
+                "best_bid": 525.0,
+                "best_ask": None,
+                "bid_qty": 50000,
+                "ask_qty": None,
+                "quoted_spread_bps": None,
+                "depth": {"buy": [{"price": 525.0, "quantity": 50000}], "sell": []},
+            },
+        }
+        cap = capture_forward_shadow_session(
+            s, session_date=date(2026, 12, 21), quotes_override=quotes, candidates_override=cands
+        )
+        assert cap["status"] == "CAPTURED"
+        assert cap["admitted_count"] == 1
+        assert cap["unfilled_count"] == 1
+        assert cap["execution_mode"] == "LIVE_MARKET_SHADOW_SIMULATION"
+
+        # Day 2: TESTWIN hits lower-circuit lock while stop is breached -> MUST log EXIT_UNFILLED_CIRCUIT (zero synthetic fill!)
+        m1 = mark_forward_shadow_exits(
+            s,
+            observation_date=date(2026, 12, 22),
+            ohlc_override={"TESTWIN": {"open": 950.0, "high": 950.0, "low": 950.0, "close": 950.0, "lower_circuit_locked": True}},
+        )
+        assert m1["unfilled_circuit_count"] == 1
+        assert m1["closed_count"] == 0
+
+        # Day 3: Market unlocks -> MUST close at actual executable Open (940.0)
+        m2 = mark_forward_shadow_exits(
+            s,
+            observation_date=date(2026, 12, 23),
+            ohlc_override={"TESTWIN": {"open": 940.0, "high": 955.0, "low": 935.0, "close": 948.0, "lower_circuit_locked": False}},
+        )
+        assert m2["closed_count"] == 1
+
+        # Verify strict append-only sequence for TESTWIN: seq 1 (SIGNAL_CAPTURED) -> 2 (ENTRY_SIMULATED_FILLED) -> 3 (EXIT_UNFILLED_CIRCUIT) -> 4 (EXIT_OBSERVED_CLOSED)
+        rows = s.scalars(
+            select(RfForwardShadowLedger)
+            .where(RfForwardShadowLedger.symbol == "TESTWIN")
+            .order_by(RfForwardShadowLedger.sequence_no.asc())
+        ).all()
+        assert [r.sequence_no for r in rows] == [1, 2, 3, 4]
+        assert [r.event_type for r in rows] == [
+            "SIGNAL_CAPTURED",
+            "ENTRY_SIMULATED_FILLED",
+            "EXIT_UNFILLED_CIRCUIT",
+            "EXIT_OBSERVED_CLOSED",
+        ]
+        closed = rows[-1]
+        assert closed.exit_status == "CLOSED_CIRCUIT_DELAYED_ACTUAL_OPEN"
+        assert closed.observable_exit_price == 940.0
+        assert closed.unfilled_exit_days == 1
+        # Primary Zerodha CNC vs Secondary Upstox CNC strictly separated and Upstox costs > Zerodha costs!
+        assert closed.zerodha_brokerage_inr == 0.0
+        assert closed.upstox_brokerage_inr == 40.0
+        assert closed.upstox_total_cost_inr > closed.zerodha_total_cost_inr
+        assert closed.zerodha_net_pnl_inr > closed.upstox_net_pnl_inr
+
+        rep = build_forward_shadow_report(s, artifact_dir=tmp_path)
+        assert rep["trading_edge_verdict"] == "NO_VALIDATED_SWING_TRADING_EDGE"
+        assert rep["sealed_holdout_governance"]["dec4_signals_replayed_on_dec5_18"] is False
+        assert rep["sealed_holdout_governance"]["pre_boundary_records_count"] == 0
+        assert rep["broker_execution_estimates_strictly_separate"]["never_merged_guarantee"] is True
+        assert rep["broker_execution_estimates_strictly_separate"]["primary_benchmark_zerodha_cnc"]["closed_trades"] == 1
+        assert rep["broker_execution_estimates_strictly_separate"]["secondary_comparison_upstox_cnc"]["closed_trades"] == 1
+

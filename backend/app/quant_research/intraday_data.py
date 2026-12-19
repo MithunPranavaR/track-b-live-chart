@@ -17,10 +17,11 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, time as dt_time, timedelta, timezone
 from pathlib import Path
+import threading
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -563,3 +564,816 @@ def audit_intraday_15m_coverage(
     export_path.parent.mkdir(parents=True, exist_ok=True)
     export_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
+
+
+# =============================================================================
+# Unselected Full-Universe Discovery 15m Backfill (2023-11-10 .. 2026-06-30)
+# =============================================================================
+
+UNSELECTED_DISCOVERY_START = date(2023, 11, 10)
+UNSELECTED_DISCOVERY_END = date(2026, 6, 30)
+SEALED_HOLDOUT_START_GUARD = date(2026, 7, 1)
+BACKFILL_ARTIFACT_DIR = Path(__file__).resolve().parents[3] / "artifacts" / "unselected_15m_backfill"
+
+_DONE_CHUNK_STATUSES = frozenset(
+    {
+        "COMPLETED_POPULATED",
+        "COMPLETED_PRE_LISTING_EMPTY",
+        "COMPLETED_UPSTOX_EMPTY",
+        "COMPLETED_ALREADY_IN_DB",
+    }
+)
+
+
+class UpstoxSlidingWindowRateLimiter:
+    """Thread-safe sliding-window rate limiter strictly below Upstox V3 limits (2,000 req / 30 min)."""
+
+    def __init__(
+        self,
+        *,
+        max_per_sec: int = 6,
+        max_per_min: int = 220,
+        max_per_30m: int = 1850,
+    ) -> None:
+        self._lock = threading.Lock()
+        self._max_1s = max(1, int(max_per_sec))
+        self._max_60s = max(1, int(max_per_min))
+        self._max_1800s = max(1, int(max_per_30m))
+        self._ts_1s: deque[float] = deque()
+        self._ts_60s: deque[float] = deque()
+        self._ts_1800s: deque[float] = deque()
+        self.total_acquired = 0
+        self.total_sleep_seconds = 0.0
+
+    def acquire(self, stop_event: threading.Event | None = None) -> bool:
+        """Block until a request slot is available. Returns False if stop_event is triggered."""
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                return False
+            wait_s = 0.0
+            with self._lock:
+                now = time.monotonic()
+                while self._ts_1s and (now - self._ts_1s[0]) >= 1.0:
+                    self._ts_1s.popleft()
+                while self._ts_60s and (now - self._ts_60s[0]) >= 60.0:
+                    self._ts_60s.popleft()
+                while self._ts_1800s and (now - self._ts_1800s[0]) >= 1800.0:
+                    self._ts_1800s.popleft()
+
+                if (
+                    len(self._ts_1s) < self._max_1s
+                    and len(self._ts_60s) < self._max_60s
+                    and len(self._ts_1800s) < self._max_1800s
+                ):
+                    self._ts_1s.append(now)
+                    self._ts_60s.append(now)
+                    self._ts_1800s.append(now)
+                    self.total_acquired += 1
+                    return True
+
+                waits = []
+                if len(self._ts_1s) >= self._max_1s:
+                    waits.append(1.02 - (now - self._ts_1s[0]))
+                if len(self._ts_60s) >= self._max_60s:
+                    waits.append(60.05 - (now - self._ts_60s[0]))
+                if len(self._ts_1800s) >= self._max_1800s:
+                    waits.append(1800.1 - (now - self._ts_1800s[0]))
+                wait_s = max(0.05, max(waits))
+                self.total_sleep_seconds += wait_s
+
+            # Interruptible sleep so SIGINT / stop_event exits promptly
+            if stop_event is not None:
+                if stop_event.wait(min(wait_s, 1.0)):
+                    return False
+            else:
+                time.sleep(min(wait_s, 1.0))
+
+
+def _compute_daily_cumulative_vwap_rows(inst_id: str, raw_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Compute per-session cumulative typical-price VWAP resetting at 09:15 IST (zero fabrication)."""
+    by_day: dict[date, list[dict[str, Any]]] = defaultdict(list)
+    for r in raw_rows:
+        by_day[r["bar_start"].astimezone(IST).date()].append(r)
+
+    staged: list[dict[str, Any]] = []
+    for d in sorted(by_day.keys()):
+        day_rows = sorted(by_day[d], key=lambda x: x["bar_start"])
+        cum_pv = 0.0
+        cum_v = 0
+        for r in day_rows:
+            tp = (r["high"] + r["low"] + r["close"]) / 3.0
+            vol = int(r["volume"] or 0)
+            cum_pv += tp * vol
+            cum_v += vol
+            sess_vwap = round(cum_pv / cum_v, 4) if cum_v > 0 else round(r["close"], 4)
+            staged.append(
+                {
+                    "instrument_id": inst_id,
+                    "interval": "15m",
+                    "bar_start": r["bar_start"],
+                    "open": r["open"],
+                    "high": r["high"],
+                    "low": r["low"],
+                    "close": r["close"],
+                    "volume": vol,
+                    "traded_value": round(tp * vol, 2),
+                    "vwap": sess_vwap,
+                    "vwap_source": "APPROXIMATE_BAR_VWAP",
+                    "source_id": "upstox_v3_unselected_discovery",
+                }
+            )
+    return staged
+
+
+def _fetch_upstox_15m_chunk_paced(
+    instrument_key: str,
+    start_d: date,
+    end_d: date,
+    headers: dict[str, str],
+    limiter: UpstoxSlidingWindowRateLimiter,
+    stop_event: threading.Event | None = None,
+) -> tuple[list[dict[str, Any]], str | None, str | None, int]:
+    """Rate-limited fetch of one monthly-or-smaller Upstox V3 15m chunk with 429 backoff & 401 detection."""
+    enc_ik = instrument_key.replace("|", "%7C")
+    url = f"https://api.upstox.com/v3/historical-candle/{enc_ik}/minutes/15/{end_d.isoformat()}/{start_d.isoformat()}"
+    for attempt in range(5):
+        if not limiter.acquire(stop_event):
+            return [], None, "INTERRUPTED_STOP_EVENT", 0
+        try:
+            r = httpx.get(url, headers=headers, timeout=22.0)
+            if r.status_code == 401:
+                return [], None, "HTTP_401_UNAUTHORIZED_TOKEN_EXPIRED", 401
+            if r.status_code == 429:
+                ra = r.headers.get("Retry-After")
+                try:
+                    backoff = float(ra) if ra else (4.0 * (2**attempt))
+                except ValueError:
+                    backoff = 4.0 * (2**attempt)
+                backoff = min(90.0, max(2.0, backoff))
+                if stop_event is not None:
+                    if stop_event.wait(backoff):
+                        return [], None, "INTERRUPTED_STOP_EVENT", 429
+                else:
+                    time.sleep(backoff)
+                continue
+            if r.status_code >= 500:
+                time.sleep(min(20.0, 1.5 * (attempt + 1)))
+                continue
+            if r.status_code != 200:
+                return [], None, f"HTTP_{r.status_code}", r.status_code
+
+            sha = hashlib.sha256(r.content).hexdigest()
+            payload = r.json()
+            candles = (payload.get("data") or {}).get("candles") or []
+            rows: list[dict[str, Any]] = []
+            for c in candles:
+                if len(c) < 6:
+                    continue
+                dt_raw = datetime.fromisoformat(c[0])
+                dt_ist = dt_raw.astimezone(IST)
+                if (dt_ist.hour, dt_ist.minute) not in NSE_15M_SLOT_SET:
+                    continue
+                o, h, l, cl, v = float(c[1]), float(c[2]), float(c[3]), float(c[4]), int(c[5] or 0)
+                if o <= 0 or h <= 0 or l <= 0 or cl <= 0 or l > min(o, cl) or h < max(o, cl) or v < 0:
+                    continue
+                rows.append(
+                    {
+                        "bar_start": dt_raw.astimezone(timezone.utc),
+                        "open": o,
+                        "high": h,
+                        "low": l,
+                        "close": cl,
+                        "volume": v,
+                    }
+                )
+            return rows, sha, None, 200
+        except Exception as exc:
+            if attempt >= 4:
+                return [], None, f"EXC:{str(exc)[:120]}", 0
+            time.sleep(min(15.0, 1.0 * (attempt + 1)))
+    return [], None, "MAX_RETRIES_EXCEEDED", 429
+
+
+def _load_eligible_493_discovery_instruments(
+    session: Session,
+    *,
+    start_date: date = UNSELECTED_DISCOVERY_START,
+    end_date: date = UNSELECTED_DISCOVERY_END,
+) -> list[dict[str, Any]]:
+    """Return the exact eligible discovery securities (493) with resolved Upstox keys and first daily date."""
+    from app.research_factory.data_layer import load_research_market_panel
+
+    mkt = load_research_market_panel(session, start_date=start_date, end_date=end_date)
+    elig_syms = sorted(mkt.symbols)
+    rows = session.execute(
+        text(
+            "SELECT i.id, i.trading_symbol, i.provider_instrument_key, i.isin, "
+            "MIN(b.trade_date) AS first_daily_date, COUNT(DISTINCT b.trade_date) AS daily_sessions "
+            "FROM nse_swing_instruments i "
+            "LEFT JOIN nse_swing_daily_stock_bars b "
+            "  ON b.instrument_id = i.id AND b.trade_date >= :s AND b.trade_date <= :e "
+            "WHERE i.trading_symbol = ANY(:syms) "
+            "GROUP BY i.id, i.trading_symbol, i.provider_instrument_key, i.isin "
+            "ORDER BY i.trading_symbol ASC"
+        ),
+        {"syms": elig_syms, "s": start_date, "e": end_date},
+    ).all()
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        key = str(r[2] or "").strip()
+        if not key and r[3]:
+            key = f"NSE_EQ|{str(r[3]).strip().upper()}"
+        out.append(
+            {
+                "instrument_id": str(r[0]),
+                "symbol": str(r[1]),
+                "instrument_key": key,
+                "isin": str(r[3] or ""),
+                "first_daily_date": r[4],
+                "daily_sessions": int(r[5] or 0),
+            }
+        )
+    return out
+
+
+def build_unselected_15m_coverage_and_ca_report(
+    session: Session,
+    *,
+    start_date: date = UNSELECTED_DISCOVERY_START,
+    end_date: date = UNSELECTED_DISCOVERY_END,
+    artifact_dir: Path = BACKFILL_ARTIFACT_DIR,
+    eligible_instruments: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Generate per-symbol 15m coverage, missing-session accounting, chunk progress & corporate-action basis audit."""
+    if end_date >= SEALED_HOLDOUT_START_GUARD:
+        raise ValueError(
+            f"SEALED_HOLDOUT_VIOLATION: end_date={end_date} overlaps sealed holdout (>= {SEALED_HOLDOUT_START_GUARD})."
+        )
+
+    insts = eligible_instruments or _load_eligible_493_discovery_instruments(
+        session, start_date=start_date, end_date=end_date
+    )
+    inst_ids = [x["instrument_id"] for x in insts]
+    iid_to_info = {x["instrument_id"]: x for x in insts}
+
+    exp_dates = sorted(
+        r[0]
+        for r in session.execute(
+            select(NseSwingDailyIndexBar.trade_date)
+            .where(NseSwingDailyIndexBar.trade_date >= start_date, NseSwingDailyIndexBar.trade_date <= end_date)
+            .distinct()
+        ).all()
+    )
+    exp_set = set(exp_dates)
+
+    # 1. Existing 15m dates + bar counts per instrument inside [start_date, end_date]
+    sess_by_iid: dict[str, set[date]] = defaultdict(set)
+    bars_by_iid: dict[str, int] = defaultdict(int)
+    for iid, d_ist, b_cnt in session.execute(
+        text(
+            "SELECT instrument_id, (bar_start AT TIME ZONE 'Asia/Kolkata')::date AS d, COUNT(*) "
+            "FROM nse_swing_intraday_bars "
+            "WHERE interval = '15m' AND instrument_id = ANY(:iids) "
+            "AND (bar_start AT TIME ZONE 'Asia/Kolkata')::date >= :s "
+            "AND (bar_start AT TIME ZONE 'Asia/Kolkata')::date <= :e "
+            "GROUP BY 1, 2"
+        ),
+        {"iids": inst_ids, "s": start_date, "e": end_date},
+    ).all():
+        sid = str(iid)
+        sess_by_iid[sid].add(d_ist)
+        bars_by_iid[sid] += int(b_cnt or 0)
+
+    # 2. Chunk ledger status summary
+    chunk_status_counts: dict[str, int] = defaultdict(int)
+    chunks_done_by_iid: dict[str, int] = defaultdict(int)
+    chunks_total_by_iid: dict[str, int] = defaultdict(int)
+    for iid, st, cnt in session.execute(
+        text(
+            "SELECT instrument_id, status, COUNT(*) FROM rf_intraday_15m_backfill_chunks "
+            "WHERE instrument_id = ANY(:iids) GROUP BY 1, 2"
+        ),
+        {"iids": inst_ids},
+    ).all():
+        sid = str(iid)
+        chunk_status_counts[str(st)] += int(cnt)
+        chunks_total_by_iid[sid] += int(cnt)
+        if str(st) in _DONE_CHUNK_STATUSES:
+            chunks_done_by_iid[sid] += int(cnt)
+
+    # 3. Corporate-action basis validation: compare last 15m bar close vs daily adjusted_close & raw close
+    ca_rows = session.execute(
+        text(
+            "WITH last_15m AS ("
+            "  SELECT DISTINCT ON (instrument_id, (bar_start AT TIME ZONE 'Asia/Kolkata')::date) "
+            "    instrument_id, (bar_start AT TIME ZONE 'Asia/Kolkata')::date AS trade_date, close AS c15 "
+            "  FROM nse_swing_intraday_bars "
+            "  WHERE interval = '15m' AND instrument_id = ANY(:iids) "
+            "    AND (bar_start AT TIME ZONE 'Asia/Kolkata')::date >= :s "
+            "    AND (bar_start AT TIME ZONE 'Asia/Kolkata')::date <= :e "
+            "  ORDER BY instrument_id, (bar_start AT TIME ZONE 'Asia/Kolkata')::date, bar_start DESC"
+            ") "
+            "SELECT l.instrument_id, "
+            "  COUNT(*) AS overlap_sessions, "
+            "  SUM(CASE WHEN COALESCE(d.adjusted_close, d.close) > 0 AND ABS(l.c15 - COALESCE(d.adjusted_close, d.close)) / COALESCE(d.adjusted_close, d.close) > 0.05 THEN 1 ELSE 0 END) AS adj_gt5, "
+            "  SUM(CASE WHEN COALESCE(d.adjusted_close, d.close) > 0 AND ABS(l.c15 - COALESCE(d.adjusted_close, d.close)) / COALESCE(d.adjusted_close, d.close) > 0.20 THEN 1 ELSE 0 END) AS adj_gt20, "
+            "  SUM(CASE WHEN d.close > 0 AND ABS(l.c15 - d.close) / d.close > 0.05 THEN 1 ELSE 0 END) AS raw_gt5, "
+            "  MIN(CASE WHEN COALESCE(d.adjusted_close, d.close) > 0 AND ABS(l.c15 - COALESCE(d.adjusted_close, d.close)) / COALESCE(d.adjusted_close, d.close) > 0.20 THEN l.trade_date END) AS first_div20_dt, "
+            "  MAX(CASE WHEN COALESCE(d.adjusted_close, d.close) > 0 AND ABS(l.c15 - COALESCE(d.adjusted_close, d.close)) / COALESCE(d.adjusted_close, d.close) > 0.20 THEN l.trade_date END) AS last_div20_dt, "
+            "  MAX(CASE WHEN COALESCE(d.adjusted_close, d.close) > 0 THEN ABS(l.c15 - COALESCE(d.adjusted_close, d.close)) / COALESCE(d.adjusted_close, d.close) ELSE 0 END) AS max_adj_diff_ratio "
+            "FROM last_15m l "
+            "JOIN nse_swing_daily_stock_bars d ON d.instrument_id = l.instrument_id AND d.trade_date = l.trade_date "
+            "GROUP BY l.instrument_id"
+        ),
+        {"iids": inst_ids, "s": start_date, "e": end_date},
+    ).all()
+    ca_by_iid = {
+        str(r[0]): {
+            "overlap_sessions": int(r[1] or 0),
+            "adj_gt_5pct_sessions": int(r[2] or 0),
+            "adj_gt_20pct_sessions": int(r[3] or 0),
+            "raw_gt_5pct_sessions": int(r[4] or 0),
+            "first_div_20pct_date": r[5].isoformat() if r[5] else None,
+            "last_div_20pct_date": r[6].isoformat() if r[6] else None,
+            "max_adj_diff_pct": round(float(r[7] or 0.0) * 100.0, 2),
+        }
+        for r in ca_rows
+    }
+
+    per_symbol_rows: list[dict[str, Any]] = []
+    ca_flagged_symbols: list[dict[str, Any]] = []
+    full_100pct_syms = 0
+    ge_95pct_syms = 0
+    zero_15m_syms = 0
+    cov_list: list[float] = []
+
+    for info in insts:
+        sid = info["instrument_id"]
+        sym = info["symbol"]
+        first_daily = info["first_daily_date"]
+        have = sess_by_iid.get(sid, set())
+        listed_exp = {d for d in exp_set if (first_daily is None or d >= first_daily)}
+        pre_listing_cnt = len(exp_set) - len(listed_exp)
+        acquired_listed = len(have & listed_exp)
+        missing_listed = sorted(listed_exp - have)
+        cov_pct = round((acquired_listed / max(1, len(listed_exp))) * 100.0, 2)
+        cov_list.append(cov_pct)
+        if cov_pct >= 99.9:
+            full_100pct_syms += 1
+        if cov_pct >= 95.0:
+            ge_95pct_syms += 1
+        if len(have) == 0:
+            zero_15m_syms += 1
+
+        ca = ca_by_iid.get(sid)
+        if not ca or ca["overlap_sessions"] == 0:
+            ca_status = "NO_15M_DATA_YET"
+        elif ca["adj_gt_20pct_sessions"] > 0:
+            ca_status = "CORPORATE_ACTION_BASIS_DIVERGENCE_GT_20PCT"
+            ca_flagged_symbols.append(
+                {
+                    "symbol": sym,
+                    "adj_gt_20pct_sessions": ca["adj_gt_20pct_sessions"],
+                    "raw_gt_5pct_sessions": ca["raw_gt_5pct_sessions"],
+                    "max_adj_diff_pct": ca["max_adj_diff_pct"],
+                    "divergence_window": [ca["first_div_20pct_date"], ca["last_div_20pct_date"]],
+                }
+            )
+        elif ca["adj_gt_5pct_sessions"] > 0:
+            ca_status = "MINOR_ADJUSTMENT_DIFF_5_TO_20PCT"
+        else:
+            ca_status = "ALIGNED_WITH_ADJUSTED_DAILY"
+
+        per_symbol_rows.append(
+            {
+                "symbol": sym,
+                "instrument_key": info["instrument_key"],
+                "first_daily_date": first_daily.isoformat() if first_daily else None,
+                "expected_window_sessions": len(exp_dates),
+                "pre_listing_sessions": pre_listing_cnt,
+                "expected_listed_sessions": len(listed_exp),
+                "acquired_sessions": len(have),
+                "missing_listed_sessions": len(missing_listed),
+                "coverage_pct_of_listed": cov_pct,
+                "bars_15m_persisted": bars_by_iid.get(sid, 0),
+                "chunks_completed": chunks_done_by_iid.get(sid, 0),
+                "chunks_total": chunks_total_by_iid.get(sid, 0),
+                "corporate_action_basis_status": ca_status,
+                "corporate_action_audit": ca or {},
+                "missing_dates_sample": [d.isoformat() for d in missing_listed[:10]],
+            }
+        )
+
+    cov_sorted = sorted(cov_list)
+    n_c = len(cov_sorted)
+    total_chunks_all = sum(chunk_status_counts.values())
+    done_chunks_all = sum(v for k, v in chunk_status_counts.items() if k in _DONE_CHUNK_STATUSES)
+
+    report = {
+        "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "selection_policy": "UNSELECTED_FULL_493_DISCOVERY_UNIVERSE_ZERO_SIGNAL_FILTERING",
+        "window_start": start_date.isoformat(),
+        "window_end": end_date.isoformat(),
+        "sealed_holdout_protected": "2026-07-01..2026-12-18 (ZERO ACCESS)",
+        "provider": "Upstox V3 Historical Candle API (minutes/15, <=28d chunks, <=1850 req / 30 min)",
+        "eligible_securities_count": len(insts),
+        "expected_discovery_trading_sessions": len(exp_dates),
+        "chunk_progress": {
+            "total_chunks": total_chunks_all,
+            "completed_chunks": done_chunks_all,
+            "remaining_chunks": max(0, total_chunks_all - done_chunks_all),
+            "completion_pct": round((done_chunks_all / max(1, total_chunks_all)) * 100.0, 2),
+            "status_breakdown": dict(chunk_status_counts),
+        },
+        "symbol_coverage_summary": {
+            "symbols_100pct_listed_coverage": full_100pct_syms,
+            "symbols_ge_95pct_listed_coverage": ge_95pct_syms,
+            "symbols_zero_15m_bars": zero_15m_syms,
+            "coverage_pct_min_p25_p50_p75_max": (
+                [
+                    cov_sorted[0],
+                    cov_sorted[n_c // 4],
+                    cov_sorted[n_c // 2],
+                    cov_sorted[(3 * n_c) // 4],
+                    cov_sorted[-1],
+                ]
+                if n_c
+                else []
+            ),
+            "total_15m_bars_in_discovery_window": sum(bars_by_iid.values()),
+        },
+        "corporate_action_basis_validation": {
+            "total_symbols_with_gt_20pct_divergence": len(ca_flagged_symbols),
+            "flagged_symbols": sorted(ca_flagged_symbols, key=lambda x: -x["adj_gt_20pct_sessions"]),
+            "rule": "Compares 15:15 IST close vs daily adjusted_close; >20% divergence marks split/bonus/demerger basis mismatch.",
+        },
+        "h1_replication_ready": bool(total_chunks_all > 0 and done_chunks_all >= total_chunks_all and ge_95pct_syms >= int(0.95 * len(insts))),
+        "per_symbol_coverage": per_symbol_rows,
+    }
+
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    (artifact_dir / "BACKFILL_COVERAGE_REPORT.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+    # Compact human-readable summary
+    md_lines = [
+        "# Unselected Full-Universe 15-Minute Discovery Backfill — Coverage & CA Basis Report",
+        "",
+        f"- **Generated (UTC):** `{report['generated_utc']}`",
+        f"- **Window:** `{start_date.isoformat()}` to `{end_date.isoformat()}` (`{len(exp_dates)}` NSE sessions) — **Sealed Holdout `2026-07-01..2026-12-18` untouched**",
+        f"- **Selection Policy:** `{report['selection_policy']}` (`{len(insts)}` securities)",
+        f"- **Chunk Progress:** `{done_chunks_all} / {total_chunks_all}` (`{report['chunk_progress']['completion_pct']}%`) · Statuses: `{dict(chunk_status_counts)}`",
+        f"- **Symbol Coverage:** `100%` complete: **{full_100pct_syms}** · `>=95%`: **{ge_95pct_syms}** · `0` bars: **{zero_15m_syms}** · P25/P50/P75: `{report['symbol_coverage_summary']['coverage_pct_min_p25_p50_p75_max']}`",
+        f"- **Corporate-Action Basis Divergences (>20% vs Daily Adjusted Close):** **{len(ca_flagged_symbols)}** symbols flagged",
+        f"- **H1 Full-Universe Replication Ready:** **`{report['h1_replication_ready']}`**",
+    ]
+    if ca_flagged_symbols:
+        md_lines.extend(["", "## Corporate-Action Basis Flags (>20% Divergence)", "| Symbol | Sessions >20% Diff | Max Diff % | Window |", "|---|---:|---:|---|"])
+        for row in ca_flagged_symbols[:25]:
+            md_lines.append(
+                f"| `{row['symbol']}` | {row['adj_gt_20pct_sessions']} | {row['max_adj_diff_pct']}% | `{row['divergence_window'][0]}..{row['divergence_window'][1]}` |"
+            )
+    (artifact_dir / "BACKFILL_COVERAGE_SUMMARY.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    return report
+
+
+def acquire_unselected_discovery_15m_upstox(
+    session: Session,
+    *,
+    start_date: date = UNSELECTED_DISCOVERY_START,
+    end_date: date = UNSELECTED_DISCOVERY_END,
+    step_days: int = 27,
+    max_chunks: int | None = None,
+    max_workers: int = 4,
+    max_per_30m: int = 1850,
+    stop_event: threading.Event | None = None,
+    artifact_dir: Path = BACKFILL_ARTIFACT_DIR,
+) -> dict[str, Any]:
+    """Resumable, rate-limited, unselected Upstox V3 15m backfill for all 493 discovery securities.
+
+    STRICT INVARIANTS:
+    - NEVER accesses sealed holdout dates (`>= 2026-07-01`).
+    - NEVER selects chunks from historical signals; every eligible security receives the exact same
+      contiguous `[start_date, end_date]` monthly-or-smaller (`<=28d`) chunk grid.
+    - Persists every chunk status to `rf_intraday_15m_backfill_chunks` so interruptions resume cleanly.
+    - Respects Upstox V3 limits (`<= 1,850 req / 30 min`, `<= 220 req / min`, `<= 6 req / sec`) with 429 backoff.
+    """
+    from app.research_factory.models import RfIntradayBackfillChunk
+
+    if end_date >= SEALED_HOLDOUT_START_GUARD:
+        raise ValueError(
+            f"SEALED_HOLDOUT_VIOLATION: end_date={end_date} cannot enter sealed holdout (>= {SEALED_HOLDOUT_START_GUARD})."
+        )
+    if step_days > 28 or step_days < 1:
+        raise ValueError("Upstox V3 15m requests must be monthly-or-smaller (step_days <= 28).")
+
+    t0 = time.time()
+    tok = getattr(app_config, "UPSTOX_ACCESS_TOKEN", None)
+    headers = {"Accept": "application/json"}
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+
+    insts = _load_eligible_493_discovery_instruments(session, start_date=start_date, end_date=end_date)
+    exp_dates = sorted(
+        r[0]
+        for r in session.execute(
+            select(NseSwingDailyIndexBar.trade_date)
+            .where(NseSwingDailyIndexBar.trade_date >= start_date, NseSwingDailyIndexBar.trade_date <= end_date)
+            .distinct()
+        ).all()
+    )
+    exp_set = set(exp_dates)
+    raw_chunks = _date_chunks(start_date, end_date, step_days=step_days)
+    valid_chunks = [(cs, ce, {d for d in exp_set if cs <= d <= ce}) for cs, ce in raw_chunks]
+    valid_chunks = [(cs, ce, sset) for cs, ce, sset in valid_chunks if sset]
+
+    # Existing 15m dates in DB per instrument so already-complete chunks consume 0 API calls
+    inst_ids = [x["instrument_id"] for x in insts]
+    existing_dates_by_iid: dict[str, set[date]] = defaultdict(set)
+    for iid, d_ist in session.execute(
+        text(
+            "SELECT instrument_id, (bar_start AT TIME ZONE 'Asia/Kolkata')::date "
+            "FROM nse_swing_intraday_bars "
+            "WHERE interval = '15m' AND instrument_id = ANY(:iids) "
+            "AND (bar_start AT TIME ZONE 'Asia/Kolkata')::date >= :s "
+            "AND (bar_start AT TIME ZONE 'Asia/Kolkata')::date <= :e "
+            "GROUP BY 1, 2"
+        ),
+        {"iids": inst_ids, "s": start_date, "e": end_date},
+    ).all():
+        existing_dates_by_iid[str(iid)].add(d_ist)
+
+    # Load existing chunk ledger statuses
+    existing_ledger: dict[tuple[str, date, date], str] = {}
+    for iid, cs, ce, st in session.execute(
+        select(
+            RfIntradayBackfillChunk.instrument_id,
+            RfIntradayBackfillChunk.chunk_start,
+            RfIntradayBackfillChunk.chunk_end,
+            RfIntradayBackfillChunk.status,
+        )
+    ).all():
+        existing_ledger[(str(iid), cs, ce)] = str(st)
+
+    # Seed missing ledger rows + mark already-complete DB chunks cleanly (0 API calls)
+    seed_rows: list[dict[str, Any]] = []
+    pending_jobs: list[dict[str, Any]] = []
+    already_in_db_marked = 0
+    skipped_ledger_done = 0
+
+    for info in insts:
+        iid = info["instrument_id"]
+        have_d = existing_dates_by_iid.get(iid, set())
+        for cs, ce, exp_in in valid_chunks:
+            k = (iid, cs, ce)
+            cur_st = existing_ledger.get(k)
+            if cur_st in _DONE_CHUNK_STATUSES:
+                skipped_ledger_done += 1
+                continue
+            if len(exp_in - have_d) == 0:
+                already_in_db_marked += 1
+                seed_rows.append(
+                    {
+                        "instrument_id": iid,
+                        "symbol": info["symbol"],
+                        "instrument_key": info["instrument_key"],
+                        "chunk_start": cs,
+                        "chunk_end": ce,
+                        "expected_sessions": len(exp_in),
+                        "acquired_sessions": len(exp_in),
+                        "bars_fetched": 0,
+                        "bars_inserted": 0,
+                        "status": "COMPLETED_ALREADY_IN_DB",
+                        "attempts": 0,
+                    }
+                )
+                continue
+            if cur_st is None:
+                seed_rows.append(
+                    {
+                        "instrument_id": iid,
+                        "symbol": info["symbol"],
+                        "instrument_key": info["instrument_key"],
+                        "chunk_start": cs,
+                        "chunk_end": ce,
+                        "expected_sessions": len(exp_in),
+                        "acquired_sessions": len(exp_in & have_d),
+                        "bars_fetched": 0,
+                        "bars_inserted": 0,
+                        "status": "PENDING",
+                        "attempts": 0,
+                    }
+                )
+            pending_jobs.append(
+                {
+                    "instrument_id": iid,
+                    "symbol": info["symbol"],
+                    "instrument_key": info["instrument_key"],
+                    "first_daily_date": info["first_daily_date"],
+                    "chunk_start": cs,
+                    "chunk_end": ce,
+                    "expected_sessions": len(exp_in),
+                }
+            )
+
+    if seed_rows:
+        for i in range(0, len(seed_rows), 2000):
+            stmt = pg_insert(RfIntradayBackfillChunk).values(seed_rows[i : i + 2000])
+            stmt = stmt.on_conflict_do_update(
+                constraint="uq_rf_15m_chunk_inst_range",
+                set_={
+                    "status": stmt.excluded.status,
+                    "acquired_sessions": stmt.excluded.acquired_sessions,
+                    "updated_at": datetime.now(timezone.utc),
+                },
+            )
+            session.execute(stmt)
+        session.commit()
+
+    jobs_to_run = pending_jobs[:max_chunks] if max_chunks is not None else pending_jobs
+    limiter = UpstoxSlidingWindowRateLimiter(
+        max_per_sec=min(6, max_workers + 2),
+        max_per_min=min(220, max_per_30m),
+        max_per_30m=max_per_30m,
+    )
+
+    run_stats: dict[str, Any] = {
+        "window": f"{start_date.isoformat()}..{end_date.isoformat()}",
+        "eligible_securities": len(insts),
+        "total_grid_chunks": len(insts) * len(valid_chunks),
+        "skipped_ledger_done": skipped_ledger_done,
+        "marked_already_in_db": already_in_db_marked,
+        "pending_before_run": len(pending_jobs),
+        "chunks_targeted_this_run": len(jobs_to_run),
+        "chunks_succeeded": 0,
+        "chunks_pre_listing_empty": 0,
+        "chunks_upstox_empty": 0,
+        "chunks_failed": 0,
+        "bars_fetched": 0,
+        "bars_inserted": 0,
+        "stopped_early_reason": None,
+        "sample_errors": [],
+    }
+
+    batch_sz = 40
+    auth_aborted = False
+
+    def _exec_one(job: dict[str, Any]):
+        rows, sha, err, code = _fetch_upstox_15m_chunk_paced(
+            job["instrument_key"],
+            job["chunk_start"],
+            job["chunk_end"],
+            headers,
+            limiter,
+            stop_event,
+        )
+        return job, rows, sha, err, code
+
+    for b_idx in range(0, len(jobs_to_run), batch_sz):
+        if auth_aborted or (stop_event is not None and stop_event.is_set()):
+            if not run_stats["stopped_early_reason"]:
+                run_stats["stopped_early_reason"] = "STOP_SIGNAL_RECEIVED"
+            break
+
+        sub = jobs_to_run[b_idx : b_idx + batch_sz]
+        staged_bars: list[dict[str, Any]] = []
+        chunk_updates: list[dict[str, Any]] = []
+
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futs = [pool.submit(_exec_one, j) for j in sub]
+            for fut in as_completed(futs):
+                job, rows, sha, err, code = fut.result()
+                if code == 401:
+                    auth_aborted = True
+                    run_stats["stopped_early_reason"] = "UPSTOX_TOKEN_EXPIRED_HTTP_401"
+                if err == "INTERRUPTED_STOP_EVENT":
+                    continue
+                if err:
+                    run_stats["chunks_failed"] += 1
+                    if len(run_stats["sample_errors"]) < 20:
+                        run_stats["sample_errors"].append(
+                            {"symbol": job["symbol"], "chunk": f"{job['chunk_start']}..{job['chunk_end']}", "error": err}
+                        )
+                    chunk_updates.append(
+                        {
+                            "instrument_id": job["instrument_id"],
+                            "symbol": job["symbol"],
+                            "instrument_key": job["instrument_key"],
+                            "chunk_start": job["chunk_start"],
+                            "chunk_end": job["chunk_end"],
+                            "expected_sessions": job["expected_sessions"],
+                            "acquired_sessions": 0,
+                            "bars_fetched": 0,
+                            "bars_inserted": 0,
+                            "status": "FAILED_RETRYABLE",
+                            "payload_sha256": None,
+                            "error_message": err[:400],
+                            "attempts": 1,
+                        }
+                    )
+                    continue
+
+                if rows:
+                    run_stats["chunks_succeeded"] += 1
+                    run_stats["bars_fetched"] += len(rows)
+                    vwap_rows = _compute_daily_cumulative_vwap_rows(job["instrument_id"], rows)
+                    staged_bars.extend(vwap_rows)
+                    acq_dates = {r["bar_start"].astimezone(IST).date() for r in rows}
+                    st_code = "COMPLETED_POPULATED"
+                    acq_cnt = len(acq_dates)
+                else:
+                    first_d = job["first_daily_date"]
+                    if first_d is not None and job["chunk_end"] < first_d:
+                        st_code = "COMPLETED_PRE_LISTING_EMPTY"
+                        run_stats["chunks_pre_listing_empty"] += 1
+                    else:
+                        st_code = "COMPLETED_UPSTOX_EMPTY"
+                        run_stats["chunks_upstox_empty"] += 1
+                    acq_cnt = 0
+
+                chunk_updates.append(
+                    {
+                        "instrument_id": job["instrument_id"],
+                        "symbol": job["symbol"],
+                        "instrument_key": job["instrument_key"],
+                        "chunk_start": job["chunk_start"],
+                        "chunk_end": job["chunk_end"],
+                        "expected_sessions": job["expected_sessions"],
+                        "acquired_sessions": acq_cnt,
+                        "bars_fetched": len(rows),
+                        "bars_inserted": len(rows),
+                        "status": st_code,
+                        "payload_sha256": sha,
+                        "error_message": None,
+                        "attempts": 1,
+                    }
+                )
+
+        if staged_bars:
+            uniq_map = {(r["instrument_id"], r["interval"], r["bar_start"]): r for r in staged_bars}
+            uniq_list = list(uniq_map.values())
+            for s_i in range(0, len(uniq_list), 2000):
+                stmt = (
+                    pg_insert(NseSwingIntradayBar)
+                    .values(uniq_list[s_i : s_i + 2000])
+                    .on_conflict_do_nothing(constraint="uq_nse_swing_intraday_bar")
+                    .returning(NseSwingIntradayBar.id)
+                )
+                rc = len(session.execute(stmt).all())
+                run_stats["bars_inserted"] += rc
+
+        if chunk_updates:
+            stmt_c = pg_insert(RfIntradayBackfillChunk).values(chunk_updates)
+            stmt_c = stmt_c.on_conflict_do_update(
+                constraint="uq_rf_15m_chunk_inst_range",
+                set_={
+                    "acquired_sessions": stmt_c.excluded.acquired_sessions,
+                    "bars_fetched": stmt_c.excluded.bars_fetched,
+                    "bars_inserted": stmt_c.excluded.bars_inserted,
+                    "status": stmt_c.excluded.status,
+                    "payload_sha256": stmt_c.excluded.payload_sha256,
+                    "error_message": stmt_c.excluded.error_message,
+                    "attempts": RfIntradayBackfillChunk.attempts + 1,
+                    "updated_at": datetime.now(timezone.utc),
+                },
+            )
+            session.execute(stmt_c)
+
+        session.commit()
+
+        done_so_far = min(b_idx + batch_sz, len(jobs_to_run))
+        print(
+            f"[Unselected-15m] batch {done_so_far}/{len(jobs_to_run)} "
+            f"ok={run_stats['chunks_succeeded']} prelist={run_stats['chunks_pre_listing_empty']} "
+            f"empty={run_stats['chunks_upstox_empty']} fail={run_stats['chunks_failed']} "
+            f"bars_ins={run_stats['bars_inserted']} elapsed={round(time.time() - t0, 1)}s",
+            flush=True,
+        )
+
+        # Refresh coverage report periodically (every 5 batches = 200 chunks)
+        if done_so_far % 200 == 0 or done_so_far >= len(jobs_to_run):
+            build_unselected_15m_coverage_and_ca_report(
+                session,
+                start_date=start_date,
+                end_date=end_date,
+                artifact_dir=artifact_dir,
+                eligible_instruments=insts,
+            )
+
+    run_stats["elapsed_seconds"] = round(time.time() - t0, 2)
+    run_stats["rate_limiter_requests"] = limiter.total_acquired
+    run_stats["rate_limiter_sleep_seconds"] = round(limiter.total_sleep_seconds, 2)
+    cov_report = build_unselected_15m_coverage_and_ca_report(
+        session,
+        start_date=start_date,
+        end_date=end_date,
+        artifact_dir=artifact_dir,
+        eligible_instruments=insts,
+    )
+    run_stats["coverage_summary"] = {
+        "chunk_progress": cov_report["chunk_progress"],
+        "symbol_coverage_summary": cov_report["symbol_coverage_summary"],
+        "corporate_action_divergences_gt_20pct": cov_report["corporate_action_basis_validation"]["total_symbols_with_gt_20pct_divergence"],
+        "h1_replication_ready": cov_report["h1_replication_ready"],
+    }
+    return run_stats
+
