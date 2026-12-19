@@ -1269,6 +1269,22 @@ def _run_schema_migrations(active_engine) -> None:
                     logger.debug("v21 core flag update note: %s", upd_exc)
         _record_migration_version(active_engine, 21, "021_dynamic_nse_index_registry")
 
+        # Migration 22: Quant Research Factory — Append-Only Experiment Registry, Global Trial Counter,
+        # Feature Catalogue, Data Audits, Trade/Equity Ledgers & AI Idea Backlog
+        from app.research_factory import models as rf_models  # noqa: F401
+
+        for rf_tbl in (
+            rf_models.RfGlobalLedger.__table__,
+            rf_models.RfDataAuditSnapshot.__table__,
+            rf_models.RfFeatureRegistry.__table__,
+            rf_models.RfExperimentRegistry.__table__,
+            rf_models.RfExperimentTrade.__table__,
+            rf_models.RfExperimentEquity.__table__,
+            rf_models.RfIdeaBacklog.__table__,
+        ):
+            rf_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 22, "022_quant_research_factory_foundation")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

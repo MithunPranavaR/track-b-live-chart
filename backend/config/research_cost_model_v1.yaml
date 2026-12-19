@@ -1,0 +1,105 @@
+# NSE Swing Engine — Quant Research Factory Cost Model & Locked Governance Specification
+# Versioned config: ANY edit here changes `cost_model_version` and `config_hash` across all new experiments.
+# Never modify silently after running experiments.
+
+cost_model_version: "NSE_CASH_COST_V1.0"
+effective_as_of: "2026-12-19"
+currency: "INR"
+
+# Effective-dated NSE Equity Exchange Transaction + IPFT rates (reconciled to NSE Circular NSE/F&A/66731)
+nse_exchange_schedule:
+  - from_date: "2000-01-01"
+    to_date: "2024-03-31"
+    exchange_txn_rate: 0.0000345
+    ipft_rate: 0.0000010
+  - from_date: "2024-04-01"
+    to_date: "2024-09-30"
+    exchange_txn_rate: 0.0000322
+    ipft_rate: 0.0000010
+  - from_date: "2024-10-01"
+    to_date: "2026-02-28"
+    exchange_txn_rate: 0.0000297
+    ipft_rate: 0.0000010
+  - from_date: "2026-03-01"
+    to_date: "2099-12-31"
+    exchange_txn_rate: 0.000030699
+    ipft_rate: 0.000000001
+
+statutory:
+  gst_rate: 0.18
+  sebi_turnover_rate: 0.0000010  # Rs 10 per crore
+  delivery_cnc:
+    stt_buy_rate: 0.00100        # 0.10% on buy turnover
+    stt_sell_rate: 0.00100       # 0.10% on sell turnover
+    stamp_duty_buy_rate: 0.00015 # 0.015% on buy turnover only
+  intraday_mis:
+    stt_buy_rate: 0.00000        # 0% on buy
+    stt_sell_rate: 0.00025       # 0.025% on sell turnover only
+    stamp_duty_buy_rate: 0.00003 # 0.003% on buy turnover only
+
+broker_profiles:
+  UPSTOX:
+    delivery_brokerage_flat_inr: 20.0
+    delivery_brokerage_pct_cap: 0.025
+    delivery_dp_sell_inclusive_inr: 23.60  # Rs 20 base + 18% GST
+    gst_includes_ipft: true
+    intraday_brokerage_flat_inr: 20.0
+    intraday_brokerage_pct_cap: 0.0005     # 0.05% or Rs 20 whichever lower
+    intraday_dp_sell_inclusive_inr: 0.0
+  ZERODHA:
+    delivery_brokerage_flat_inr: 0.0
+    delivery_brokerage_pct_cap: 0.0
+    delivery_dp_sell_inclusive_inr: 15.34  # Rs 13 base + 18% GST
+    gst_includes_ipft: false
+    intraday_brokerage_flat_inr: 20.0
+    intraday_brokerage_pct_cap: 0.0003     # 0.03% or Rs 20 whichever lower
+    intraday_dp_sell_inclusive_inr: 0.0
+
+# Liquidity-bucket one-way adverse slippage assumptions (applied to BOTH entry and exit legs)
+slippage_bps_by_liquidity_bucket:
+  LARGE_CAP: 5.0    # Nifty 50 / > Rs 150 Cr median daily turnover
+  MID_CAP: 12.5     # Nifty Next 50 / Midcap 150 / Rs 25-150 Cr median daily turnover
+  SMALL_CAP: 25.0   # Smallcap / < Rs 25 Cr median daily turnover
+
+# Pre-Registered Unified Promotion Pass Gates (STRICTER SET — LOCKED UPFRONT, NEVER LOOSENED)
+locked_pass_gates:
+  gate_version: "RF_GATES_V1_STRICT"
+  min_trades_is: 300
+  min_trades_oos: 100
+  min_net_expectancy_pct_delivery: 0.30
+  min_net_expectancy_pct_intraday: 0.15
+  min_net_profit_factor: 1.35
+  min_oos_to_is_ratio: 0.60
+  min_positive_calendar_years_pct: 70.0
+  min_positive_wf_folds_pct: 70.0
+  require_cost_2x_positive: true
+  min_plateau_retention: 0.65
+  max_drawdown_pct: 18.0
+  min_newey_west_t: 3.0
+  max_bh_fdr_q: 0.10
+  min_dsr: 0.95
+  max_pbo: 0.10
+  pbo_min_years_for_reliability: 5.0
+  min_forward_paper_sessions: 60
+  min_forward_paper_trades: 100
+
+# Sealed Historical Holdout Lock (NEVER queried during exploratory research; single-use only!)
+sealed_holdout:
+  discovery_start_date: "2023-11-10"
+  discovery_end_date: "2026-06-30"
+  sealed_holdout_start_date: "2026-07-01"
+  sealed_holdout_end_date: "2026-12-18"
+  forward_paper_start_date: "2026-12-19"
+  purge_embargo_sessions: 5
+
+# Default Portfolio & Execution Constraints (aligned with NSE Swing core risk posture)
+default_execution:
+  initial_capital_inr: 300000.0
+  cash_reserve_pct: 0.25
+  max_positions: 5
+  max_position_pct: 0.20
+  max_sector_pct: 0.40
+  max_adv_participation_pct: 0.02
+  min_adv20_inr: 50000000.0  # Rs 5 Cr 20-day median daily traded value
+  settlement_t_plus_days: 1  # Indian T+1 equity settlement
+  circuit_move_threshold_pct: 4.75

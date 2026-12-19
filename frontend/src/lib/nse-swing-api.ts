@@ -691,3 +691,92 @@ export const getQuantLabTrackDIntegrity = () =>
 
 export const getQuantLabTrackESwing = () =>
   apiFetch<QuantTrackESwingResponse>(`${BASE}/quant-lab/track-e-swing`);
+
+// =============================================================================
+// Quant Research Factory (Append-Only Paper Sandbox inside Backtest Lab)
+// =============================================================================
+
+export const getRfOverview = () =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/overview`, { forceRefresh: true });
+
+export const postRfRunAudit = () =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/audit`, { method: 'POST' });
+
+export const postRfRunStage0 = () =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/stage0/run`, { method: 'POST' });
+
+export const getRfFeatures = (family?: string, role?: string) => {
+  const sp = new URLSearchParams();
+  if (family && family !== 'ALL') sp.set('family', family);
+  if (role && role !== 'ALL') sp.set('role', role);
+  const qs = sp.toString();
+  return apiFetch<{ total: number; items: any[] }>(`${BASE}/research-factory/features${qs ? `?${qs}` : ''}`, { forceRefresh: true });
+};
+
+export const postRfRunStage1 = (payload: { broker_profile: 'ZERODHA' | 'UPSTOX'; horizon_override?: number; feature_codes?: string[] }) =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/stage1/run`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const postRfRunZoo = (payload: { broker_profile: 'ZERODHA' | 'UPSTOX' }) =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/stage2/zoo/run`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const postRfRunCombinations = (payload: { broker_profile: 'ZERODHA' | 'UPSTOX' }) =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/stage3/combinations/run`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const postRfCustomThresholdGrid = (payload: {
+  buy_drop_pct: number;
+  sell_rise_pct: number;
+  anchor_mode: string;
+  trend_filter: string;
+  max_tranches_per_symbol: number;
+  max_total_tranches: number;
+  max_hold_sessions?: number;
+  stop_loss_pct?: number | null;
+  broker_profile: 'ZERODHA' | 'UPSTOX';
+}) =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/custom/threshold-grid/run`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const listRfExperiments = (params?: { kind?: string; verdict?: string; family?: string; page?: number; page_size?: number }) => {
+  const sp = new URLSearchParams();
+  if (params?.kind && params.kind !== 'ALL') sp.set('kind', params.kind);
+  if (params?.verdict && params.verdict !== 'ALL') sp.set('verdict', params.verdict);
+  if (params?.family && params.family !== 'ALL') sp.set('family', params.family);
+  if (params?.page) sp.set('page', String(params.page));
+  if (params?.page_size) sp.set('page_size', String(params.page_size));
+  const qs = sp.toString();
+  return apiFetch<{ total: number; page: number; page_size: number; items: any[] }>(
+    `${BASE}/research-factory/experiments${qs ? `?${qs}` : ''}`,
+    { forceRefresh: true }
+  );
+};
+
+export const getRfExperimentDetail = (experimentId: string) =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/experiments/${encodeURIComponent(experimentId)}`, { forceRefresh: true });
+
+export const getRfIdeas = () =>
+  apiFetch<{ total: number; items: any[] }>(`${BASE}/research-factory/ideas`, { forceRefresh: true });
+
+export const postRfSubmitIdea = (payload: {
+  title: string;
+  hypothesis_text: string;
+  economic_rationale?: string;
+  strategy_family?: string;
+}) =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/ideas`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const postRfAiCycle = () =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/ai/research-cycle`, { method: 'POST' });

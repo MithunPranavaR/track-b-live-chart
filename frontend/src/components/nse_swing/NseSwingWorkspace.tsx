@@ -74,6 +74,7 @@ import { Phase5PaperTradingView } from './Phase5PaperTradingView';
 import { Phase6PlatformHubView } from './Phase6PlatformHubView';
 import { QuantResearchLabPanel } from './QuantResearchLabPanel';
 import { RejectionFunnelPanel } from './RejectionFunnelPanel';
+import { ResearchFactoryPanel } from './ResearchFactoryPanel';
 import './nse-swing.css';
 
 type SubView =
@@ -326,7 +327,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
   const [ingDryRun, setIngDryRun] = useState(false);
 
   // Backtest lab
-  const [btSubTab, setBtSubTab] = useState<'quant_lab' | 'parity_backtest'>('quant_lab');
+  const [btSubTab, setBtSubTab] = useState<'research_factory' | 'quant_lab' | 'parity_backtest'>('research_factory');
   const [btStart, setBtStart] = useState('2026-07-01');
   const [btEnd, setBtEnd] = useState('2026-11-27');
   const [btTargetMode, setBtTargetMode] = useState<'target_1' | 'target_2'>('target_1');
@@ -2461,6 +2462,18 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                 <button
                   type="button"
+                  onClick={() => setBtSubTab('research_factory')}
+                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                    btSubTab === 'research_factory'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
+                      : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+                  }`}
+                >
+                  <Activity size={13} aria-hidden="true" focusable="false" />
+                  <span>Strategy Research Factory (Zoo, ±X% Grid &amp; AI Lab)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setBtSubTab('quant_lab')}
                   className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
                     btSubTab === 'quant_lab'
@@ -2469,7 +2482,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                   }`}
                 >
                   <BarChart3 size={13} aria-hidden="true" focusable="false" />
-                  <span>Quant Research Lab (356k Stock-Days)</span>
+                  <span>Quant Research Lab (Tracks A–E)</span>
                 </button>
                 <button
                   type="button"
@@ -2488,6 +2501,8 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                 {utilityControls}
               </div>
             </div>
+
+            {btSubTab === 'research_factory' && <ResearchFactoryPanel />}
 
             {btSubTab === 'quant_lab' && <QuantResearchLabPanel />}
 
