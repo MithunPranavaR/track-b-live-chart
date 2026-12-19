@@ -175,15 +175,16 @@ export const addNseSwingUniverseIndex = (payload: {
   index_kind?: string;
   csv_url?: string;
   fetch_constituents_now?: boolean;
+  experimental_opt_in?: boolean;
 }) =>
   apiFetch<NseSwingIndexAddResult>(`${BASE}/universe/indices/add`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 
-export const enableNseSwingUniverseIndex = (indexCode: string, fetchNow = true) =>
+export const enableNseSwingUniverseIndex = (indexCode: string, fetchNow = true, experimentalOptIn = false) =>
   apiFetch<NseSwingIndexAddResult>(
-    `${BASE}/universe/indices/${encodeURIComponent(indexCode)}/enable?fetch_constituents_now=${fetchNow ? 'true' : 'false'}`,
+    `${BASE}/universe/indices/${encodeURIComponent(indexCode)}/enable?fetch_constituents_now=${fetchNow ? 'true' : 'false'}&experimental_opt_in=${experimentalOptIn ? 'true' : 'false'}`,
     { method: 'POST' }
   );
 
@@ -747,11 +748,21 @@ export const postRfCustomThresholdGrid = (payload: {
     body: JSON.stringify(payload),
   });
 
-export const listRfExperiments = (params?: { kind?: string; verdict?: string; family?: string; page?: number; page_size?: number }) => {
+export const listRfExperiments = (params?: {
+  kind?: string;
+  verdict?: string;
+  family?: string;
+  scope_category?: string;
+  include_out_of_scope?: boolean;
+  page?: number;
+  page_size?: number;
+}) => {
   const sp = new URLSearchParams();
   if (params?.kind && params.kind !== 'ALL') sp.set('kind', params.kind);
   if (params?.verdict && params.verdict !== 'ALL') sp.set('verdict', params.verdict);
   if (params?.family && params.family !== 'ALL') sp.set('family', params.family);
+  if (params?.scope_category && params.scope_category !== 'ALL') sp.set('scope_category', params.scope_category);
+  if (params?.include_out_of_scope) sp.set('include_out_of_scope', 'true');
   if (params?.page) sp.set('page', String(params.page));
   if (params?.page_size) sp.set('page_size', String(params.page_size));
   const qs = sp.toString();
@@ -772,6 +783,11 @@ export const postRfSubmitIdea = (payload: {
   hypothesis_text: string;
   economic_rationale?: string;
   strategy_family?: string;
+  intended_entry_rule?: string;
+  intended_exit_rule?: string;
+  max_holding_sessions?: number;
+  expected_effect?: string;
+  validation_method?: string;
 }) =>
   apiFetch<Record<string, any>>(`${BASE}/research-factory/ideas`, {
     method: 'POST',

@@ -13,20 +13,33 @@ from app.research_factory.backtest_engine import (
     run_event_driven_portfolio_backtest,
     run_multi_tranche_grid_backtest,
 )
-from app.research_factory.cost_model import ResearchCostEngine, load_research_governance
-from app.research_factory.data_layer import ResearchMarketPanel, SymbolSeries
+from app.research_factory.cost_model import (
+    SWING_CANONICAL_PROFILE,
+    ResearchCostEngine,
+    SwingScopeViolationError,
+    enforce_swing_scope_lock,
+    load_research_governance,
+)
+from app.research_factory.data_layer import (
+    ResearchMarketPanel,
+    SymbolSeries,
+    build_canonical_10_index_reconciliation,
+)
 from app.research_factory.models import RfExperimentRegistry
 from app.research_factory.registry_service import (
     DuplicateExperimentError,
     SealedHoldoutViolationError,
     compute_experiment_config_hash,
+    compute_or_get_placebo_benchmarks,
     enforce_sealed_holdout_guard,
     ensure_global_ledger_and_backfill_trials,
     evaluate_locked_pass_gates,
     persist_experiment_run,
+    reclassify_all_existing_trials,
 )
 from app.research_factory.signal_library import FEATURE_CATALOG, seed_feature_registry
 from app.research_factory.strategy_zoo import run_ai_researcher_idea_generator, run_skeptic_audit
+from app.services.nse_swing.universe_service import ensure_index_definitions
 from app.storage.database import Base
 
 
@@ -95,7 +108,11 @@ def test_versioned_cost_model_cnc_mis_upstox_zerodha_and_2x_stress():
 
     z_cnc = ResearchCostEngine("ZERODHA", "CNC_DELIVERY")
     u_cnc = ResearchCostEngine("UPSTOX", "CNC_DELIVERY")
-    z_mis = ResearchCostEngine("ZERODHA", "MIS_INTRADAY")
+    # Active MIS_INTRADAY MUST be blocked by SWING_CNC_1_TO_5_SESSIONS scope lock!
+    with pytest.raises(SwingScopeViolationError):
+        ResearchCostEngine("ZERODHA", "MIS_INTRADAY")
+    # Historical audit MIS calculation remains available ONLY behind explicit opt-in flag
+    z_mis = ResearchCostEngine("ZERODHA", "MIS_INTRADAY", allow_historical_audit_mis=True)
     z_2x = ResearchCostEngine("ZERODHA", "CNC_DELIVERY", cost_multiplier=2.0, slippage_multiplier=2.0)
 
     r_z = z_cnc.compute_round_trip(quantity=50, entry_price_raw=1000.0, exit_price_raw=1020.0, entry_date="2026-04-01", exit_date="2026-04-08", liquidity_bucket="LARGE_CAP")
@@ -153,6 +170,20 @@ def test_backtest_next_open_t1_settlement_circuit_guard_and_zero_lookahead():
 
 def test_grid_simulator_tracks_inventory_and_skeptic_catches_tail_trap():
     panel = _make_synthetic_panel(70, 6)
+    # >5D hold MUST be rejected by the Phase E1 Swing Scope Lock
+    with pytest.raises(SwingScopeViolationError):
+        run_multi_tranche_grid_backtest(
+            panel,
+            buy_drop_pct=3.0,
+            sell_rise_pct=4.0,
+            anchor_mode="LAST_FILL",
+            trend_filter="NONE",
+            max_tranches_per_symbol=2,
+            max_total_tranches=8,
+            max_hold_sessions=20,
+        )
+
+    # Strictly <= 5D CNC grid runs cleanly and reports full inventory audit
     res = run_multi_tranche_grid_backtest(
         panel,
         buy_drop_pct=3.0,
@@ -161,7 +192,7 @@ def test_grid_simulator_tracks_inventory_and_skeptic_catches_tail_trap():
         trend_filter="NONE",
         max_tranches_per_symbol=2,
         max_total_tranches=8,
-        max_hold_sessions=20,
+        max_hold_sessions=5,
     )
     assert "grid_inventory_audit" in res["metrics"]
     inv = res["metrics"]["grid_inventory_audit"]
@@ -169,7 +200,7 @@ def test_grid_simulator_tracks_inventory_and_skeptic_catches_tail_trap():
     assert "max_inventory_tied_inr" in inv
     assert "opportunity_cost_vs_nifty_pct" in inv
 
-    # Independent Skeptic MUST flag a high-win-rate negative-skew trap!
+    # Independent Skeptic MUST flag high-win-rate negative-skew trap, placebo failure & scope violation!
     fake_trap_metrics = {
         "total_trades": 350,
         "trades_is": 250,
@@ -179,6 +210,7 @@ def test_grid_simulator_tracks_inventory_and_skeptic_catches_tail_trap():
         "avg_loss_pct": -14.0,
         "gross_expectancy_pct": -0.5,
         "net_expectancy_pct": -1.2,
+        "excess_vs_placebo_net_pct": -0.8,
         "net_profit_factor": 0.65,
         "max_drawdown_pct": 24.5,
         "worst_trade_pct": -22.0,
@@ -192,10 +224,27 @@ def test_grid_simulator_tracks_inventory_and_skeptic_catches_tail_trap():
         strategy_family="THRESHOLD_REEL_GRID",
         total_trials=600,
         history_years=3.1,
+        holding_horizon_days=5,
+        settlement_mode="CNC_DELIVERY",
     )
     assert sk["verdict"] == "REJECTED"
     assert any("HIGH_WIN_RATE_TAIL_TRAP" in c for c in sk["challenges"])
     assert any("SURVIVORSHIP_UPPER_BOUND" in c for c in sk["challenges"])
+    assert any("FAILS_RANDOM_PLACEBO" in c for c in sk["challenges"])
+
+    # Skeptic MUST catch any out-of-scope >5D or MIS submission
+    sk_bad_scope = run_skeptic_audit(
+        metrics=fake_trap_metrics,
+        gate_eval=ge,
+        survivorship_flag="PIT_VERIFIED",
+        strategy_family="MOMENTUM_TREND",
+        total_trials=600,
+        history_years=3.1,
+        holding_horizon_days=20,
+        settlement_mode="MIS_INTRADAY",
+    )
+    assert sk_bad_scope["verdict"] == "REJECTED"
+    assert any("SCOPE_VIOLATION" in c for c in sk_bad_scope["challenges"])
 
 
 def test_registry_dedup_sealed_holdout_lock_and_ai_researcher(rf_db):
@@ -278,9 +327,94 @@ def test_registry_dedup_sealed_holdout_lock_and_ai_researcher(rf_db):
             skeptic_audit={},
         )
 
-    # AI Researcher generates follow-up idea once, and skips duplicates on second pass!
+    # AI Researcher generates follow-up idea once (strictly <= 5D CNC!), and skips duplicates on second pass!
     ai1 = run_ai_researcher_idea_generator(rf_db)
     assert ai1["ideas_proposed"] >= 1
     ai2 = run_ai_researcher_idea_generator(rf_db)
     assert ai2["ideas_proposed"] == 0
     assert ai2["duplicates_skipped"] >= 1
+
+
+def test_phase_e1_swing_scope_lock_reclassification_placebo_and_50_features(rf_db):
+    # 1. Scope lock rejects >5D and MIS
+    enforce_swing_scope_lock(max_hold_sessions=5, settlement_mode="CNC_DELIVERY")
+    with pytest.raises(SwingScopeViolationError):
+        enforce_swing_scope_lock(max_hold_sessions=10, settlement_mode="CNC_DELIVERY")
+    with pytest.raises(SwingScopeViolationError):
+        enforce_swing_scope_lock(max_hold_sessions=1, settlement_mode="MIS_INTRADAY")
+
+    # 2. Portfolio backtester rejects >5D when enforce_swing_scope=True
+    panel = _make_synthetic_panel(60, 4)
+    sigs = {panel.trading_dates[10]: [("SYNTH0", 1.0)]}
+    with pytest.raises(SwingScopeViolationError):
+        run_event_driven_portfolio_backtest(
+            panel, sigs, PortfolioSimConfig(max_hold_sessions=15, broker_profile="ZERODHA", enforce_pit_membership=False)
+        )
+
+    # 3. 50 registered features including transparent missing-feed flags
+    assert len(FEATURE_CATALOG) >= 50
+    exec_entries = [f for f in FEATURE_CATALOG if f.data_status == "EXECUTABLE"]
+    missing_entries = [f for f in FEATURE_CATALOG if f.data_status != "EXECUTABLE"]
+    assert len(exec_entries) >= 46
+    assert len(missing_entries) >= 4
+
+    # 4. Matched-horizon 1D..5D placebo benchmarks persist cleanly on RfGlobalLedger
+    ledger = ensure_global_ledger_and_backfill_trials(rf_db)
+    pl = compute_or_get_placebo_benchmarks(rf_db, panel, broker_profile="ZERODHA", force_recompute=True)
+    for h in ("1D", "2D", "3D", "4D", "5D"):
+        assert h in pl
+        assert "gross_expectancy_pct" in pl[h]
+        assert "net_expectancy_pct" in pl[h]
+
+    # 5. Reclassification separates >5D positional & MIS runs transparently with zero deletions
+    def _add_rec(key: str, title: str, kind: str, fam: str, settle: str, cfg: dict):
+        ge = evaluate_locked_pass_gates({"total_trades": 50, "net_expectancy_pct": -0.2}, total_trials=100)
+        return persist_experiment_run(
+            rf_db,
+            config_hash=compute_experiment_config_hash({"k": key, **cfg}),
+            experiment_kind=kind,
+            strategy_family=fam,
+            title=title,
+            hypothesis_text="Test reclassification.",
+            economic_rationale="Audit test.",
+            policy_lane="CORE_5D_LONG_ONLY",
+            source_origin="LIBRARY",
+            dataset_version="TEST_V1",
+            cost_model_version="NSE_CASH_COST_V1.0",
+            broker_profile="ZERODHA",
+            settlement_mode=settle,
+            universe_mode="CANONICAL_10_INDICES",
+            survivorship_flag="SURVIVORSHIP_UPPER_BOUND",
+            start_date=date(2024, 1, 1),
+            end_date=date(2026, 6, 30),
+            uses_sealed_holdout=False,
+            config_dict=cfg,
+            metrics={"total_trades": 50, "net_expectancy_pct": -0.2},
+            cost_decomposition={},
+            regime_breakdown={},
+            gate_eval=ge,
+            skeptic_audit={"verdict": "REJECTED"},
+            holding_horizon_days=cfg.get("hold_sessions") or cfg.get("max_hold_sessions") or 5,
+        )
+
+    r_pos = _add_rec("pos20", "Momentum 20D Hold", "STAGE2_STRATEGY_ZOO", "MOMENTUM_TREND", "CNC_DELIVERY", {"max_hold_sessions": 20})
+    r_mis = _add_rec("mis1", "ORB MIS Intraday", "STAGE2_STRATEGY_ZOO", "INTRADAY_ORB", "MIS_INTRADAY", {"max_hold_sessions": 1})
+    r_grid = _add_rec("grid5", "Grid 5D Swing", "STAGE2_STRATEGY_ZOO", "THRESHOLD_REEL_GRID", "CNC_DELIVERY", {"max_hold_sessions": 5})
+    r_sw = _add_rec("sw5", "Swing 5D Breakout", "STAGE2_STRATEGY_ZOO", "BREAKOUT_CONTINUATION", "CNC_DELIVERY", {"max_hold_sessions": 5})
+    before_count = rf_db.query(RfExperimentRegistry).count()
+
+    cls = reclassify_all_existing_trials(rf_db)
+    after_count = rf_db.query(RfExperimentRegistry).count()
+    assert after_count == before_count  # Zero deletions!
+    assert rf_db.get(RfExperimentRegistry, r_pos.experiment_id).scope_category == "POSITIONAL_OUT_OF_SCOPE"
+    assert rf_db.get(RfExperimentRegistry, r_mis.experiment_id).scope_category == "INTRADAY_OUT_OF_SCOPE"
+    assert rf_db.get(RfExperimentRegistry, r_grid.experiment_id).scope_category == "EXPERIMENTAL_GRID_SWING"
+    assert rf_db.get(RfExperimentRegistry, r_sw.experiment_id).scope_category == "SWING_1_TO_5D"
+    assert cls["canonical_profile"] == SWING_CANONICAL_PROFILE
+
+    # 6. Canonical 10-index reconciliation check
+    ensure_index_definitions(rf_db)
+    recon = build_canonical_10_index_reconciliation(rf_db)
+    assert recon["canonical_10_indices_locked"] is True
+    assert recon["active_index_count"] == 10
+    assert recon["reconciles_100_pct"] is True

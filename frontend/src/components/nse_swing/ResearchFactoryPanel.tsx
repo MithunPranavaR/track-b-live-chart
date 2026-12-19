@@ -57,8 +57,25 @@ const verdictBadge = (verdict: string) => {
       return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
     case 'BACKFILLED_HISTORICAL':
       return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35';
+    case 'MISSING_DATA_FEED':
+    case 'PARTIAL_DATA_FEED':
+      return 'bg-slate-700/40 text-slate-300 border-slate-600/50';
     default:
       return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+  }
+};
+
+const scopeBadge = (scope: string | null | undefined) => {
+  switch (scope) {
+    case 'SWING_1_TO_5D':
+      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+    case 'EXPERIMENTAL_GRID_SWING':
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+    case 'POSITIONAL_OUT_OF_SCOPE':
+    case 'INTRADAY_OUT_OF_SCOPE':
+      return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+    default:
+      return 'bg-slate-700/40 text-slate-300 border-slate-600/40';
   }
 };
 
@@ -71,6 +88,8 @@ export const ResearchFactoryPanel: React.FC = () => {
   const [expTotal, setExpTotal] = useState(0);
   const [expKindFilter, setExpKindFilter] = useState<string>('ALL');
   const [expVerdictFilter, setExpVerdictFilter] = useState<string>('ALL');
+  const [expScopeFilter, setExpScopeFilter] = useState<string>('ALL');
+  const [includeOutOfScope, setIncludeOutOfScope] = useState<boolean>(false);
   const [ideas, setIdeas] = useState<any[]>([]);
   const [selectedExp, setSelectedExp] = useState<any>(null);
   const [featFamilyFilter, setFeatFamilyFilter] = useState<string>('ALL');
@@ -79,20 +98,22 @@ export const ResearchFactoryPanel: React.FC = () => {
   const [runningAction, setRunningAction] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ kind: 'info' | 'success' | 'error'; text: string } | null>(null);
 
-  // Interactive ±X% Threshold & Grid Tester
+  // Interactive ±X% Threshold & Grid Tester (Strictly <= 5 NSE sessions CNC)
   const [gridBuyDrop, setGridBuyDrop] = useState(5.0);
-  const [gridSellRise, setGridSellRise] = useState(5.0);
+  const [gridSellRise, setGridSellRise] = useState(4.0);
   const [gridAnchor, setGridAnchor] = useState<'LAST_FILL' | 'ROLLING_HIGH_20D' | 'FIXED_INITIAL'>('LAST_FILL');
   const [gridTrend, setGridTrend] = useState<'ABOVE_200EMA' | 'NONE' | 'BELOW_200EMA'>('ABOVE_200EMA');
-  const [gridMaxTranchesSym, setGridMaxTranchesSym] = useState(3);
-  const [gridMaxTotal, setGridMaxTotal] = useState(15);
-  const [gridStopPct, setGridStopPct] = useState(10.0);
+  const [gridMaxTranchesSym, setGridMaxTranchesSym] = useState(2);
+  const [gridMaxTotal, setGridMaxTotal] = useState(12);
+  const [gridMaxHold, setGridMaxHold] = useState(5);
+  const [gridStopPct, setGridStopPct] = useState(6.0);
   const [customGridResult, setCustomGridResult] = useState<any>(null);
 
-  // User Submit Idea form
+  // User Submit Idea form (8-field swing spec)
   const [ideaTitle, setIdeaTitle] = useState('');
   const [ideaHyp, setIdeaHyp] = useState('');
   const [ideaRat, setIdeaRat] = useState('');
+  const [ideaMaxHold, setIdeaMaxHold] = useState(5);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -100,7 +121,14 @@ export const ResearchFactoryPanel: React.FC = () => {
       const [ov, ft, ex, id] = await Promise.all([
         getRfOverview(),
         getRfFeatures(),
-        listRfExperiments({ kind: expKindFilter, verdict: expVerdictFilter, page: 1, page_size: 60 }),
+        listRfExperiments({
+          kind: expKindFilter,
+          verdict: expVerdictFilter,
+          scope_category: expScopeFilter,
+          include_out_of_scope: includeOutOfScope,
+          page: 1,
+          page_size: 100,
+        }),
         getRfIdeas(),
       ]);
       setOverview(ov);
@@ -113,7 +141,7 @@ export const ResearchFactoryPanel: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [expKindFilter, expVerdictFilter]);
+  }, [expKindFilter, expVerdictFilter, expScopeFilter, includeOutOfScope]);
 
   useEffect(() => {
     void loadAll();
@@ -170,6 +198,9 @@ export const ResearchFactoryPanel: React.FC = () => {
   const holdout = overview?.sealed_holdout || {};
   const audit = overview?.latest_data_audit || {};
   const stage0 = overview?.stage0_sanity || null;
+  const placeboForBroker = overview?.placebo_benchmarks?.[broker] || {};
+  const recon = overview?.universe_reconciliation || {};
+  const trialCls = overview?.trial_classification || {};
 
   return (
     <div className="space-y-4">
@@ -182,6 +213,9 @@ export const ResearchFactoryPanel: React.FC = () => {
                 <Beaker size={16} className="text-sky-400" />
                 <span>NSE Swing — Strategy Research Factory</span>
               </h2>
+              <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/40 font-mono text-[10px]">
+                <Lock size={10} className="mr-1" /> {overview?.canonical_profile || 'SWING_CNC_1_TO_5_SESSIONS'} · MAX 5D CNC ONLY
+              </span>
               <span className="nse-pill bg-amber-500/15 text-amber-300 border-amber-500/35 font-mono text-[10px]">
                 PAPER-ONLY · APPEND-ONLY REGISTRY · ZERO LIVE ORDERS
               </span>
@@ -190,7 +224,7 @@ export const ResearchFactoryPanel: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Frozen v3.0 100-pt production engine remains untouched. Every signal, ±X% grid variant, and combination runs inside the quarantined research sandbox under effective-dated Indian charges (Cost×1 &amp; Cost×2) with global multiple-testing control.
+              Exclusively locked to long-only cash-equity swing trading (1–5 NSE sessions, CNC delivery charges only). MIS intraday &amp; &gt;5D positional strategies are excluded from active execution &amp; leaderboard (preserved transparently in audit archive). Every edge is measured as excess over matched-horizon random-entry placebo.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
@@ -283,11 +317,11 @@ export const ResearchFactoryPanel: React.FC = () => {
             </div>
           </div>
           <div className="nse-kpi-card">
-            <div className="nse-kpi-label"><span>Trading-Edge Verdict</span></div>
-            <div className={`text-xs font-bold font-mono mt-1 ${(overview?.counts?.passed_all_gates ?? 0) > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {(overview?.counts?.passed_all_gates ?? 0) > 0 ? `${overview.counts.passed_all_gates} PASS` : 'NO VALIDATED EDGE'}
+            <div className="nse-kpi-label"><span>Swing Trading Verdict</span></div>
+            <div className={`text-xs font-bold font-mono mt-1 ${(overview?.counts?.passed_all_gates_swing ?? 0) > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {(overview?.counts?.passed_all_gates_swing ?? 0) > 0 ? `${overview.counts.passed_all_gates_swing} PASS` : 'NO VALIDATED SWING EDGE'}
             </div>
-            <div className="text-[10px] font-mono text-slate-400">Strict {overview?.gate_version}</div>
+            <div className="text-[10px] font-mono text-slate-400">Strict {overview?.gate_version} (≤5D CNC)</div>
           </div>
           <div className="nse-kpi-card">
             <div className="nse-kpi-label"><span>Stage 0 Sanity</span></div>
@@ -312,6 +346,30 @@ export const ResearchFactoryPanel: React.FC = () => {
             <div className="text-[10px] font-mono text-slate-400">SHA {overview?.cost_config_sha256}</div>
           </div>
         </div>
+
+        {/* Matched-Horizon 1D–5D Random-Entry Placebo Benchmark Strip */}
+        {Object.keys(placeboForBroker).length > 0 && (
+          <div className="p-2.5 rounded-lg bg-[#070b12] border border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <span className="text-slate-300 font-semibold">
+              Matched-Horizon Random-Entry Placebo ({broker} CNC):
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {['1D', '2D', '3D', '4D', '5D'].map((hk) => {
+                const pl = placeboForBroker[hk];
+                if (!pl) return null;
+                return (
+                  <span key={hk} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
+                    <strong className="text-sky-300">{hk}</strong>{' '}
+                    Gross {fmtPct(pl.gross_expectancy_pct, 2)} · Net{' '}
+                    <span className={(pl.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                      {fmtPct(pl.net_expectancy_pct, 2)}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Inner Sub-Nav Pills (Inside Existing Backtest Lab Tab) */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80 text-xs font-mono">
@@ -418,8 +476,76 @@ export const ResearchFactoryPanel: React.FC = () => {
               <p className="text-[11px] text-slate-400">
                 All prior Tracks A–E, Pattern Intelligence P2 (288), and Event Signature trials count permanently toward DSR &amp; BH-FDR multiple-testing penalties.
               </p>
+              {Object.keys(trialCls.trials_by_category || {}).length > 0 && (
+                <div className="pt-2 border-t border-slate-800/80 space-y-1 text-[11px] font-mono">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400">Scope Classification Audit (0 Deleted)</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(trialCls.trials_by_category || {}).map(([cat, cnt]) => (
+                      <span key={cat} className={`nse-pill text-[10px] ${scopeBadge(cat)}`}>
+                        {cat}: {String(cnt)} trials ({trialCls.records_by_category?.[cat] ?? 0} recs)
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Canonical 10-Index Universe Reconciliation (501 = 493 + 8) */}
+          {recon.canonical_unique_securities != null && (
+            <div className="nse-panel overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <Database size={14} className="text-sky-400" />
+                    <span>
+                      Canonical 10-Index Universe Reconciliation ({recon.canonical_unique_securities} = {recon.included_in_discovery_panel} Included + {recon.excluded_total} Accounted Exclusions)
+                    </span>
+                  </h3>
+                  <div className="text-[11px] font-mono text-slate-400">
+                    Active Indices: {recon.active_index_count}/10 Canonical Core · Lock: {recon.canonical_10_indices_locked ? 'VERIFIED LOCKED' : 'NON-CORE ACTIVE'} · PIT Intervals: {recon.historical_pit_coverage?.pit_membership_intervals}
+                  </div>
+                </div>
+                <span className={`nse-pill font-mono text-[10px] ${recon.reconciles_100_pct ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35'}`}>
+                  {recon.reconciles_100_pct ? '100% ACCOUNTED (0 UNEXPLAINED)' : 'RECONCILIATION GAP'}
+                </span>
+              </div>
+              {Array.isArray(recon.exclusions_detail) && recon.exclusions_detail.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-[#0a101d] text-[10px] uppercase tracking-wider text-left font-mono">
+                        <th className="py-2 px-3">Symbol</th>
+                        <th className="py-2 px-3">Series</th>
+                        <th className="py-2 px-3">Memberships</th>
+                        <th className="py-2 px-3 text-right">Full Bars</th>
+                        <th className="py-2 px-3 text-right">Discovery Bars</th>
+                        <th className="py-2 px-3">Terminal Status</th>
+                        <th className="py-2 px-3">Exact Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody className="font-mono">
+                      {recon.exclusions_detail.map((ex: any) => (
+                        <tr key={ex.symbol} className="border-t border-slate-800/60">
+                          <td className="py-1.5 px-3 font-bold text-white">{ex.symbol}</td>
+                          <td className="py-1.5 px-3 text-slate-300">{ex.series || '—'}</td>
+                          <td className="py-1.5 px-3 text-[10px] text-slate-400">{(ex.memberships || []).join(', ')}</td>
+                          <td className="py-1.5 px-3 text-right text-slate-300">{ex.full_daily_bars}</td>
+                          <td className="py-1.5 px-3 text-right text-amber-300">{ex.discovery_daily_bars}</td>
+                          <td className="py-1.5 px-3">
+                            <span className="nse-pill text-[9px] bg-amber-500/15 text-amber-300 border-amber-500/35">
+                              {ex.terminal_accounting_status}
+                            </span>
+                          </td>
+                          <td className="py-1.5 px-3 text-[10px] text-slate-400">{ex.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 13-Point Data Audit Checklist */}
           <div className="nse-panel overflow-hidden">
@@ -531,17 +657,23 @@ export const ResearchFactoryPanel: React.FC = () => {
 
                   {hasEv ? (
                     <div className="space-y-2 pt-2 border-t border-slate-800/80 font-mono text-[11px]">
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-4 gap-1.5">
                         <div className="p-1.5 rounded bg-[#070b12] border border-slate-800">
-                          <div className="text-[9px] text-slate-500">GROSS / TR</div>
+                          <div className="text-[9px] text-slate-500">GROSS/TR</div>
                           <div className={ev.gross_expectancy_pct >= 0 ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
                             {fmtPct(ev.gross_expectancy_pct)}
                           </div>
                         </div>
                         <div className="p-1.5 rounded bg-[#070b12] border border-slate-800">
-                          <div className="text-[9px] text-slate-500">NET / TR</div>
+                          <div className="text-[9px] text-slate-500">NET/TR</div>
                           <div className={ev.net_expectancy_pct >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                             {fmtPct(ev.net_expectancy_pct)}
+                          </div>
+                        </div>
+                        <div className="p-1.5 rounded bg-[#070b12] border border-slate-800">
+                          <div className="text-[9px] text-slate-500">EXC vs PL</div>
+                          <div className={(ev.excess_vs_placebo_net_pct ?? 0) >= 0 ? 'text-sky-300 font-bold' : 'text-rose-300 font-bold'}>
+                            {fmtPct(ev.excess_vs_placebo_net_pct)}
                           </div>
                         </div>
                         <div className="p-1.5 rounded bg-[#070b12] border border-slate-800">
@@ -577,8 +709,12 @@ export const ResearchFactoryPanel: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <div className="pt-2 border-t border-slate-800/80 text-[10px] font-mono text-slate-500">
-                      Click &ldquo;Run Stage 1 Singles&rdquo; to compute empirical evidence card.
+                    <div className="pt-2 border-t border-slate-800/80 text-[10px] font-mono text-slate-400">
+                      {f.empirical_status === 'MISSING_DATA_FEED' || f.empirical_status === 'PARTIAL_DATA_FEED' ? (
+                        <span className="text-amber-300/90">Feed Status: {f.empirical_status} ({f.input_source}) — transparently flagged, never fabricated.</span>
+                      ) : (
+                        <span>Click &ldquo;Run Stage 1 Singles&rdquo; to compute 1–5D CNC evidence card.</span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -599,26 +735,30 @@ export const ResearchFactoryPanel: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                   <Layers size={14} className="text-amber-400" />
-                  <span>Interactive ±X% Threshold &amp; Multi-Tranche Grid Sandbox Tester</span>
+                  <span>Interactive ±X% Swing Grid Sandbox (EXPERIMENTAL_GRID_SWING · Max 1–5D CNC)</span>
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  Stress-test the mechanical &ldquo;buy after −X% drop, sell after +Y% rise&rdquo; strategy across the NSE universe with exact DP/brokerage drag, T+1 settlement, stuck-inventory accounting, and independent Skeptic audit. Tagged <strong className="text-amber-300">SURVIVORSHIP_UPPER_BOUND</strong>.
+                  Stress-test the mechanical &ldquo;buy after −X% drop, sell after +Y% rise&rdquo; idea strictly capped at 1–5 NSE sessions (CNC delivery only, zero MIS). Tagged <strong className="text-amber-300">EXPERIMENTAL_GRID_SWING</strong> &amp; <strong className="text-amber-300">SURVIVORSHIP_UPPER_BOUND</strong> — never bypasses production no-averaging-down rules.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-8 gap-2 text-xs font-mono items-end">
+            <div className="grid grid-cols-2 md:grid-cols-9 gap-2 text-xs font-mono items-end">
               <div>
                 <label className="text-[10px] text-slate-400 block mb-1">Buy Drop (−X%)</label>
-                <input type="number" step="0.5" min="1" max="25" value={gridBuyDrop} onChange={(e) => setGridBuyDrop(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+                <input type="number" step="0.5" min="1" max="20" value={gridBuyDrop} onChange={(e) => setGridBuyDrop(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
               </div>
               <div>
                 <label className="text-[10px] text-slate-400 block mb-1">Sell Target (+Y%)</label>
-                <input type="number" step="0.5" min="1" max="30" value={gridSellRise} onChange={(e) => setGridSellRise(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+                <input type="number" step="0.5" min="1" max="20" value={gridSellRise} onChange={(e) => setGridSellRise(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
               </div>
               <div>
                 <label className="text-[10px] text-slate-400 block mb-1">Hard Stop (−Z%)</label>
-                <input type="number" step="1" min="2" max="40" value={gridStopPct} onChange={(e) => setGridStopPct(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+                <input type="number" step="1" min="2" max="20" value={gridStopPct} onChange={(e) => setGridStopPct(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+              </div>
+              <div>
+                <label className="text-[10px] text-slate-400 block mb-1">Max Hold (1–5D)</label>
+                <input type="number" min="1" max="5" value={gridMaxHold} onChange={(e) => setGridMaxHold(Math.max(1, Math.min(5, Number(e.target.value))))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-sky-700/70 text-sky-300 font-bold" />
               </div>
               <div>
                 <label className="text-[10px] text-slate-400 block mb-1">Anchor Mode</label>
@@ -637,12 +777,12 @@ export const ResearchFactoryPanel: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] text-slate-400 block mb-1">Tranches / Stock</label>
-                <input type="number" min="1" max="5" value={gridMaxTranchesSym} onChange={(e) => setGridMaxTranchesSym(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+                <label className="text-[10px] text-slate-400 block mb-1">Tranches / Sym</label>
+                <input type="number" min="1" max="4" value={gridMaxTranchesSym} onChange={(e) => setGridMaxTranchesSym(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
               </div>
               <div>
                 <label className="text-[10px] text-slate-400 block mb-1">Total Slots</label>
-                <input type="number" min="3" max="30" value={gridMaxTotal} onChange={(e) => setGridMaxTotal(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+                <input type="number" min="3" max="24" value={gridMaxTotal} onChange={(e) => setGridMaxTotal(Number(e.target.value))} className="w-full px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
               </div>
               <button
                 type="button"
@@ -658,6 +798,7 @@ export const ResearchFactoryPanel: React.FC = () => {
                         trend_filter: gridTrend,
                         max_tranches_per_symbol: gridMaxTranchesSym,
                         max_total_tranches: gridMaxTotal,
+                        max_hold_sessions: gridMaxHold,
                         stop_loss_pct: gridStopPct,
                         broker_profile: broker,
                       }),
@@ -674,7 +815,7 @@ export const ResearchFactoryPanel: React.FC = () => {
                 style={{ height: 32 }}
               >
                 {runningAction === 'Custom Grid' ? <RefreshCw size={12} className="animate-spin" /> : <Play size={12} />}
-                <span>Test Grid</span>
+                <span>Test 5D Grid</span>
               </button>
             </div>
 
@@ -683,6 +824,9 @@ export const ResearchFactoryPanel: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-white">{customGridResult.title}</span>
                   <div className="flex items-center gap-2">
+                    <span className={`nse-pill text-[10px] ${scopeBadge(customGridResult.scope_category)}`}>
+                      {customGridResult.scope_category || 'EXPERIMENTAL_GRID_SWING'}
+                    </span>
                     <span className="nse-pill bg-amber-500/15 text-amber-300 border-amber-500/35 text-[10px]">
                       {customGridResult.survivorship_flag}
                     </span>
@@ -691,10 +835,11 @@ export const ResearchFactoryPanel: React.FC = () => {
                     </span>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+                <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
                   <div>Trades: <strong className="text-white">{customGridResult.metrics?.total_trades}</strong></div>
                   <div>Win %: <strong className="text-white">{customGridResult.metrics?.win_rate_pct}%</strong></div>
                   <div>Net Exp/Tr: <strong className={(customGridResult.metrics?.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{fmtPct(customGridResult.metrics?.net_expectancy_pct)}</strong></div>
+                  <div>Exc vs PL: <strong className={(customGridResult.excess_vs_placebo_net_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-400'}>{fmtPct(customGridResult.excess_vs_placebo_net_pct)}</strong></div>
                   <div>Total Net Ret: <strong className={(customGridResult.metrics?.total_return_net_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{fmtPct(customGridResult.metrics?.total_return_net_pct)}</strong></div>
                   <div>Max DD: <strong className="text-rose-300">{customGridResult.metrics?.max_drawdown_pct}%</strong></div>
                   <div>Total Costs: <strong className="text-amber-300">{fmtInr(customGridResult.cost_decomposition?.total_cost_inr)}</strong></div>
@@ -721,12 +866,13 @@ export const ResearchFactoryPanel: React.FC = () => {
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-[#0a101d] text-[10px] uppercase tracking-wider text-left font-mono">
-                    <th className="py-2.5 px-3">Strategy</th>
+                    <th className="py-2.5 px-3">Strategy (≤5D CNC)</th>
+                    <th className="py-2.5 px-3 text-right">Hold</th>
                     <th className="py-2.5 px-3 text-right">Trades</th>
                     <th className="py-2.5 px-3 text-right">Win %</th>
-                    <th className="py-2.5 px-3 text-right">Avg W / L</th>
                     <th className="py-2.5 px-3 text-right">Gross Exp</th>
                     <th className="py-2.5 px-3 text-right">Net Exp</th>
+                    <th className="py-2.5 px-3 text-right">Exc vs PL</th>
                     <th className="py-2.5 px-3 text-right">Cost×2</th>
                     <th className="py-2.5 px-3 text-right">Net Ret</th>
                     <th className="py-2.5 px-3 text-right">Max DD</th>
@@ -743,20 +889,22 @@ export const ResearchFactoryPanel: React.FC = () => {
                     >
                       <td className="py-2 px-3 font-sans">
                         <div className="font-semibold text-white">{e.title}</div>
-                        <div className="text-[10px] font-mono text-slate-500">
-                          {e.strategy_family} · {e.broker_profile} · {e.survivorship_flag}
+                        <div className="text-[10px] font-mono text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className={`nse-pill text-[9px] ${scopeBadge(e.scope_category)}`}>{e.scope_category}</span>
+                          <span>{e.strategy_family} · {e.broker_profile}</span>
                         </div>
                       </td>
+                      <td className="py-2 px-3 text-right text-sky-300">{e.holding_horizon_days ? `${e.holding_horizon_days}D` : '—'}</td>
                       <td className="py-2 px-3 text-right text-slate-200">{e.total_trades}</td>
                       <td className="py-2 px-3 text-right text-slate-200">{e.win_rate_pct != null ? `${e.win_rate_pct.toFixed(1)}%` : '—'}</td>
-                      <td className="py-2 px-3 text-right text-slate-300">
-                        {fmtPct(e.avg_win_pct, 1)} / {fmtPct(e.avg_loss_pct, 1)}
-                      </td>
                       <td className={`py-2 px-3 text-right ${(e.gross_expectancy_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                         {fmtPct(e.gross_expectancy_pct)}
                       </td>
                       <td className={`py-2 px-3 text-right font-bold ${(e.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {fmtPct(e.net_expectancy_pct)}
+                      </td>
+                      <td className={`py-2 px-3 text-right font-bold ${(e.excess_vs_placebo_net_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-400'}`}>
+                        {fmtPct(e.excess_vs_placebo_net_pct)}
                       </td>
                       <td className={`py-2 px-3 text-right ${(e.cost_2x_expectancy_pct ?? 0) > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                         {fmtPct(e.cost_2x_expectancy_pct)}
@@ -773,8 +921,8 @@ export const ResearchFactoryPanel: React.FC = () => {
                   ))}
                   {zooExperiments.length === 0 && (
                     <tr>
-                      <td colSpan={11} className="py-8 text-center text-slate-500">
-                        No Strategy Zoo runs yet. Click &ldquo;Run Zoo, Combos &amp; AI Loop&rdquo; above to test all 10 competitors and orthogonal pairs.
+                      <td colSpan={12} className="py-8 text-center text-slate-500">
+                        No 1–5D Swing Strategy Zoo runs yet. Click &ldquo;Run Zoo, Combos &amp; AI Loop&rdquo; above to test all swing competitors, exit ablations, and combinations.
                       </td>
                     </tr>
                   )}
@@ -791,8 +939,26 @@ export const ResearchFactoryPanel: React.FC = () => {
       {tab === 'registry' && (
         <div className="nse-panel overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span className="text-sm font-sans font-semibold text-white">Append-Only Experiment Leaderboard &amp; Graveyard ({expTotal})</span>
+            <span className="text-sm font-sans font-semibold text-white">
+              Append-Only Swing Leaderboard &amp; Graveyard ({expTotal})
+            </span>
             <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer px-2 py-1 rounded bg-[#070b12] border border-slate-700">
+                <input
+                  type="checkbox"
+                  checked={includeOutOfScope}
+                  onChange={(e) => setIncludeOutOfScope(e.target.checked)}
+                />
+                <span>Show Out-of-Scope Archive (10D–60D / MIS)</span>
+              </label>
+              <select value={expScopeFilter} onChange={(e) => setExpScopeFilter(e.target.value)} className="px-2 py-1 rounded bg-[#070b12] border border-slate-700 text-slate-200">
+                <option value="ALL">All In-Scope Categories</option>
+                <option value="SWING_1_TO_5D">Swing 1–5D CNC</option>
+                <option value="EXPERIMENTAL_GRID_SWING">Experimental Grid 1–5D</option>
+                <option value="POSITIONAL_OUT_OF_SCOPE">Archive: Positional (&gt;5D)</option>
+                <option value="INTRADAY_OUT_OF_SCOPE">Archive: Intraday (MIS/15m)</option>
+                <option value="FEATURE_LOOKBACK_ONLY">Feature Lookback Only</option>
+              </select>
               <select value={expKindFilter} onChange={(e) => setExpKindFilter(e.target.value)} className="px-2 py-1 rounded bg-[#070b12] border border-slate-700 text-slate-200">
                 <option value="ALL">All Kinds</option>
                 <option value="STAGE0_SANITY">Stage 0 Sanity</option>
@@ -817,10 +983,11 @@ export const ResearchFactoryPanel: React.FC = () => {
                 <tr className="bg-[#0a101d] text-[10px] uppercase tracking-wider text-left font-mono">
                   <th className="py-2 px-3">Trial #</th>
                   <th className="py-2 px-3">Experiment &amp; Hash</th>
-                  <th className="py-2 px-3">Kind</th>
+                  <th className="py-2 px-3">Scope / Hold</th>
                   <th className="py-2 px-3 text-right">Trades</th>
                   <th className="py-2 px-3 text-right">Gross Exp</th>
                   <th className="py-2 px-3 text-right">Net Exp</th>
+                  <th className="py-2 px-3 text-right">Exc vs PL</th>
                   <th className="py-2 px-3 text-right">Cost×2</th>
                   <th className="py-2 px-3 text-right">DSR</th>
                   <th className="py-2 px-3">Verdict</th>
@@ -836,13 +1003,21 @@ export const ResearchFactoryPanel: React.FC = () => {
                     <td className="py-2 px-3 text-slate-400">#{e.trial_number}</td>
                     <td className="py-2 px-3 font-sans">
                       <div className="font-semibold text-white">{e.title}</div>
-                      <div className="text-[10px] font-mono text-slate-500">sha256:{e.config_hash} · {e.broker_profile} · {e.policy_lane}</div>
+                      <div className="text-[10px] font-mono text-slate-500">sha256:{e.config_hash} · {e.broker_profile} · {e.experiment_kind}</div>
                     </td>
-                    <td className="py-2 px-3 text-[10px] text-slate-300">{e.experiment_kind}</td>
+                    <td className="py-2 px-3 text-[10px]">
+                      <span className={`nse-pill text-[9px] ${scopeBadge(e.scope_category)}`}>
+                        {e.scope_category || 'SWING_1_TO_5D'}
+                      </span>
+                      {e.holding_horizon_days ? <span className="ml-1 text-slate-400">{e.holding_horizon_days}D</span> : null}
+                    </td>
                     <td className="py-2 px-3 text-right text-slate-200">{e.total_trades}</td>
                     <td className="py-2 px-3 text-right text-slate-300">{fmtPct(e.gross_expectancy_pct)}</td>
                     <td className={`py-2 px-3 text-right font-bold ${(e.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {fmtPct(e.net_expectancy_pct)}
+                    </td>
+                    <td className={`py-2 px-3 text-right font-bold ${(e.excess_vs_placebo_net_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-400'}`}>
+                      {fmtPct(e.excess_vs_placebo_net_pct)}
                     </td>
                     <td className="py-2 px-3 text-right text-slate-300">{fmtPct(e.cost_2x_expectancy_pct)}</td>
                     <td className="py-2 px-3 text-right text-slate-300">{e.dsr_prob != null ? e.dsr_prob.toFixed(3) : '—'}</td>
@@ -896,24 +1071,37 @@ export const ResearchFactoryPanel: React.FC = () => {
                 if (!ideaTitle.trim() || !ideaHyp.trim()) return;
                 void runAction(
                   'Submit Idea',
-                  () => postRfSubmitIdea({ title: ideaTitle, hypothesis_text: ideaHyp, economic_rationale: ideaRat }),
+                  () =>
+                    postRfSubmitIdea({
+                      title: ideaTitle,
+                      hypothesis_text: ideaHyp,
+                      economic_rationale: ideaRat,
+                      max_holding_sessions: ideaMaxHold,
+                    }),
                   (r) => {
                     setIdeaTitle('');
                     setIdeaHyp('');
                     setIdeaRat('');
                     setBanner({
                       kind: 'success',
-                      text: r.duplicate_skipped ? 'Duplicate hypothesis already exists in Research Memory.' : 'New hypothesis saved permanently to Idea Backlog.',
+                      text: r.duplicate_skipped ? 'Duplicate hypothesis already exists in Research Memory.' : 'New 1–5D swing hypothesis saved permanently to Idea Backlog.',
                     });
                   }
                 );
               }}
-              className="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs"
+              className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs"
             >
-              <input value={ideaTitle} onChange={(e) => setIdeaTitle(e.target.value)} required placeholder="Idea title (e.g. Gap-Down Reclaim + High Delivery)" className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
-              <input value={ideaHyp} onChange={(e) => setIdeaHyp(e.target.value)} required placeholder="Testable hypothesis & entry/exit rule..." className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
-              <input value={ideaRat} onChange={(e) => setIdeaRat(e.target.value)} placeholder="Economic rationale (who is on the other side?)" className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
-              <button type="submit" className="nse-primary-btn justify-center text-xs" style={{ height: 32 }}>Save to Backlog</button>
+              <input value={ideaTitle} onChange={(e) => setIdeaTitle(e.target.value)} required placeholder="Swing Idea Title (≤5D CNC)" className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+              <input value={ideaHyp} onChange={(e) => setIdeaHyp(e.target.value)} required placeholder="Testable entry/exit hypothesis..." className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+              <input value={ideaRat} onChange={(e) => setIdeaRat(e.target.value)} placeholder="Economic rationale (who is on other side?)" className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-white" />
+              <select value={ideaMaxHold} onChange={(e) => setIdeaMaxHold(Number(e.target.value))} className="px-2.5 py-1.5 rounded bg-[#070b12] border border-sky-700/60 text-sky-300 font-mono">
+                <option value={1}>Max Hold: 1 Session (CNC)</option>
+                <option value={2}>Max Hold: 2 Sessions (CNC)</option>
+                <option value={3}>Max Hold: 3 Sessions (CNC)</option>
+                <option value={4}>Max Hold: 4 Sessions (CNC)</option>
+                <option value={5}>Max Hold: 5 Sessions (CNC)</option>
+              </select>
+              <button type="submit" className="nse-primary-btn justify-center text-xs" style={{ height: 32 }}>Save 1–5D Idea</button>
             </form>
           </div>
 
@@ -923,15 +1111,35 @@ export const ResearchFactoryPanel: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-xs font-bold text-white">{id.title}</div>
                   <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/35 font-mono text-[9px] shrink-0">
-                    {id.source_origin} · {id.status}
+                    {id.source_origin} · ≤{id.max_holding_sessions ?? 5}D · {id.status}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300">{id.hypothesis_text}</p>
                 <div className="text-[10px] font-mono text-slate-400">
                   Rationale: {id.economic_rationale}
                 </div>
+                {(id.intended_entry_rule || id.intended_exit_rule) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10px] font-mono pt-1">
+                    {id.intended_entry_rule && (
+                      <div className="p-1.5 rounded bg-[#070b12] border border-slate-800 text-slate-300">
+                        <span className="text-slate-500">Entry:</span> {id.intended_entry_rule}
+                      </div>
+                    )}
+                    {id.intended_exit_rule && (
+                      <div className="p-1.5 rounded bg-[#070b12] border border-slate-800 text-slate-300">
+                        <span className="text-slate-500">Exit:</span> {id.intended_exit_rule}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {(id.expected_effect || id.validation_method) && (
+                  <div className="text-[10px] font-mono text-slate-400">
+                    {id.expected_effect ? <span>Expected: <strong className="text-slate-200">{id.expected_effect}</strong> · </span> : null}
+                    {id.validation_method ? <span>Validation: {id.validation_method}</span> : null}
+                  </div>
+                )}
                 <div className="text-[10px] font-mono text-amber-300/90 pt-1 border-t border-slate-800/80">
-                  {id.learnings_summary} · sha:{id.spec_hash}
+                  {id.cost_assumption || 'SWING_CNC_1_TO_5_SESSIONS'} · {id.learnings_summary} · sha:{id.spec_hash}
                 </div>
               </div>
             ))}
@@ -960,7 +1168,7 @@ export const ResearchFactoryPanel: React.FC = () => {
               <div>
                 <div className="text-base font-bold text-white">{selectedExp.title}</div>
                 <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-                  Trial #{selectedExp.trial_number} · {selectedExp.cost_model_version} · {selectedExp.broker_profile} · Dataset {selectedExp.dataset_version} · Code {selectedExp.code_version}
+                  Trial #{selectedExp.trial_number} · {selectedExp.scope_category || 'SWING_1_TO_5D'} ({selectedExp.holding_horizon_days ? `${selectedExp.holding_horizon_days}D` : '—'}) · {selectedExp.execution_profile || 'SWING_CNC_1_TO_5_SESSIONS'} · {selectedExp.broker_profile} · Exc vs PL (Net): {fmtPct(selectedExp.excess_vs_placebo_net_pct)}
                 </div>
               </div>
               <span className={`nse-pill font-mono text-xs ${verdictBadge(selectedExp.gate_verdict)}`}>

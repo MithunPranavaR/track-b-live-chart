@@ -975,6 +975,7 @@ def add_or_enable_index(
     csv_url: str | None = None,
     fetch_constituents_now: bool = True,
     constituent_source: IndexConstituentSource | None = None,
+    experimental_opt_in: bool = False,
 ) -> dict[str, Any]:
     """Add or re-enable an official NSE Nifty index (from catalog or validated niftyindices.com CSV URL).
 
@@ -985,6 +986,12 @@ def add_or_enable_index(
     code = re.sub(r"[^A-Z0-9_]+", "_", str(index_code or "").strip().upper()).strip("_")
     if not re.match(r"^[A-Z0-9_]{3,48}$", code):
         raise ValueError("index_code must be 3–48 uppercase alphanumeric/underscore characters.")
+
+    if code not in ALLOWED_INDICES and not experimental_opt_in:
+        raise ValueError(
+            f"Canonical 10-index universe lock active: '{code}' is outside the 10 core Nifty indices. "
+            f"Pass experimental_opt_in=True to explicitly opt in as an experimental universe addition."
+        )
 
     catalog = load_index_catalog()
     in_catalog = code in catalog

@@ -97,8 +97,18 @@ def test_dynamic_add_overlap_dedup_remove_and_benchmark_lock(db_session):
     add_or_enable_index(db_session, index_code="NIFTY_50", fetch_constituents_now=True, constituent_source=src)
     assert len(get_active_universe_members(db_session)) == 2
 
-    # Dynamically add NIFTY_FMCG
-    res = add_or_enable_index(db_session, index_code="NIFTY_FMCG", fetch_constituents_now=True, constituent_source=src)
+    # Without experimental_opt_in=True, adding a non-core index is blocked by the Canonical 10-Index lock
+    with pytest.raises(ValueError, match="Canonical 10-index universe lock"):
+        add_or_enable_index(db_session, index_code="NIFTY_FMCG", fetch_constituents_now=True, constituent_source=src)
+
+    # Dynamically add NIFTY_FMCG with explicit experimental_opt_in=True
+    res = add_or_enable_index(
+        db_session,
+        index_code="NIFTY_FMCG",
+        fetch_constituents_now=True,
+        constituent_source=src,
+        experimental_opt_in=True,
+    )
     assert res["configured_index_count"] == 11
     assert res["constituents_imported"] == 2
     assert res["overlap_with_existing_universe"] == 1
@@ -143,13 +153,14 @@ def test_strict_v1_parse_boundary_preserved_and_custom_url_validation(db_session
     assert len(parsed.rows) == 1
     assert parsed.rows[0].normalized_symbol == "TESTCO"
 
-    # Untrusted non-niftyindices custom domain is rejected
+    # Untrusted non-niftyindices custom domain is rejected even with experimental_opt_in=True
     with pytest.raises(ValueError, match="niftyindices.com"):
         add_or_enable_index(
             db_session,
             index_code="CUSTOM_RANDOM_IDX",
             csv_url="https://example.com/fake.csv",
             fetch_constituents_now=False,
+            experimental_opt_in=True,
         )
 
 

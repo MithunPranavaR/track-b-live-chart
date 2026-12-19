@@ -19,7 +19,7 @@ from app.quant_research.models import (
     TrackESwingExperiment,
 )
 from app.quant_research.stats_math import deflated_sharpe_ratio_prob
-from app.research_factory.cost_model import load_research_governance
+from app.research_factory.cost_model import SWING_CANONICAL_PROFILE, load_research_governance
 from app.research_factory.models import (
     RfExperimentEquity,
     RfExperimentRegistry,
@@ -386,6 +386,11 @@ def persist_experiment_run(
     parent_experiment_id: str | None = None,
     trials_in_batch: int = 1,
     override_verdict: str | None = None,
+    scope_category: str = "SWING_1_TO_5D",
+    execution_profile: str = SWING_CANONICAL_PROFILE,
+    holding_horizon_days: int | None = None,
+    excess_vs_placebo_gross_pct: float | None = None,
+    excess_vs_placebo_net_pct: float | None = None,
 ) -> RfExperimentRegistry:
     """Append-only insert of an experiment, incrementing the global trial counter atomically."""
     existing = session.scalar(select(RfExperimentRegistry).where(RfExperimentRegistry.config_hash == config_hash))
@@ -411,6 +416,9 @@ def persist_experiment_run(
         hypothesis_text=hypothesis_text,
         economic_rationale=economic_rationale,
         policy_lane=policy_lane,
+        scope_category=scope_category,
+        execution_profile=execution_profile,
+        holding_horizon_days=holding_horizon_days,
         source_origin=source_origin,
         parent_experiment_id=parent_experiment_id,
         trial_number=ledger.total_trials_count,
@@ -433,6 +441,8 @@ def persist_experiment_run(
         avg_loss_pct=metrics.get("avg_loss_pct"),
         gross_expectancy_pct=metrics.get("gross_expectancy_pct"),
         net_expectancy_pct=metrics.get("net_expectancy_pct"),
+        excess_vs_placebo_gross_pct=excess_vs_placebo_gross_pct if excess_vs_placebo_gross_pct is not None else metrics.get("excess_vs_placebo_gross_pct"),
+        excess_vs_placebo_net_pct=excess_vs_placebo_net_pct if excess_vs_placebo_net_pct is not None else metrics.get("excess_vs_placebo_net_pct"),
         net_profit_factor=metrics.get("net_profit_factor"),
         total_return_gross_pct=metrics.get("total_return_gross_pct"),
         total_return_net_pct=metrics.get("total_return_net_pct"),
@@ -508,3 +518,178 @@ def persist_experiment_run(
             )
     session.flush()
     return rec
+
+
+def reclassify_all_existing_trials(session: Session) -> dict[str, Any]:
+    """Audit and transparently classify ALL existing trials in `rf_experiment_registry` without deleting or rewriting results.
+
+    Categories:
+    - SWING_1_TO_5D: 1–5 session CNC cash-equity swing research & Stage 0 sanity & core Tracks A–E 1–5D backfills
+    - EXPERIMENTAL_GRID_SWING: quarantined 1–5 session grid / percentage-threshold experiments
+    - POSITIONAL_OUT_OF_SCOPE: prior 10D, 15D, 20D, 60D holding-period experiments (quarantined off active swing leaderboard)
+    - INTRADAY_OUT_OF_SCOPE: Track D same-day ORB parity backfill or MIS runs
+    - FEATURE_LOOKBACK_ONLY: pure predictor diagnostics without holding simulation
+    - UNCLASSIFIED_REQUIRES_REVIEW: fallback
+    """
+    rows = session.scalars(select(RfExperimentRegistry).order_by(RfExperimentRegistry.created_at.asc())).all()
+    counts_by_cat: dict[str, int] = {}
+    trials_by_cat: dict[str, int] = {}
+    details: list[dict[str, Any]] = []
+
+    for r in rows:
+        cfg = json.loads(r.config_json or "{}")
+        hold_d = (
+            cfg.get("hold_sessions")
+            or cfg.get("max_hold_sessions")
+            or cfg.get("hold")
+            or cfg.get("max_hold")
+            or cfg.get("rebal")
+            or r.holding_horizon_days
+        )
+        if hold_d is None and "60" in str(r.title) and "Grid" in str(r.title):
+            hold_d = 60
+        if hold_d is None and r.experiment_kind == "STAGE0_SANITY":
+            hold_d = 5
+
+        try:
+            hold_int = int(hold_d) if hold_d is not None else None
+        except Exception:
+            hold_int = None
+
+        if r.experiment_kind == "BACKFILLED_HISTORICAL":
+            bkey = str(cfg.get("backfill_key") or "")
+            if "ORB" in bkey:
+                cat = "INTRADAY_OUT_OF_SCOPE"
+                prof = "OUT_OF_SCOPE_HISTORICAL"
+                hold_int = 0
+            else:
+                cat = "SWING_1_TO_5D"
+                prof = SWING_CANONICAL_PROFILE
+                hold_int = 5
+        elif r.settlement_mode == "MIS_INTRADAY":
+            cat = "INTRADAY_OUT_OF_SCOPE"
+            prof = "OUT_OF_SCOPE_HISTORICAL"
+            hold_int = 0
+        elif hold_int is not None and hold_int > 5:
+            cat = "POSITIONAL_OUT_OF_SCOPE"
+            prof = "OUT_OF_SCOPE_HISTORICAL"
+        elif r.strategy_family in {"THRESHOLD_REEL_GRID"} or "GRID" in str(r.title).upper() or "REEL" in str(r.title).upper():
+            if hold_int is not None and hold_int <= 5:
+                cat = "EXPERIMENTAL_GRID_SWING"
+                prof = SWING_CANONICAL_PROFILE
+            else:
+                cat = "POSITIONAL_OUT_OF_SCOPE"
+                prof = "OUT_OF_SCOPE_HISTORICAL"
+        elif hold_int is not None and 1 <= hold_int <= 5:
+            cat = "SWING_1_TO_5D"
+            prof = SWING_CANONICAL_PROFILE
+        elif r.experiment_kind == "STAGE0_SANITY":
+            cat = "SWING_1_TO_5D"
+            prof = SWING_CANONICAL_PROFILE
+            hold_int = 5
+        else:
+            cat = "UNCLASSIFIED_REQUIRES_REVIEW"
+            prof = "OUT_OF_SCOPE_HISTORICAL"
+
+        r.scope_category = cat
+        r.execution_profile = prof
+        r.holding_horizon_days = hold_int
+
+        t_cnt = max(1, int(r.trials_in_batch or 1)) if r.experiment_kind != "STAGE0_SANITY" else 0
+        counts_by_cat[cat] = counts_by_cat.get(cat, 0) + 1
+        trials_by_cat[cat] = trials_by_cat.get(cat, 0) + t_cnt
+        details.append({
+            "experiment_id": r.experiment_id,
+            "experiment_kind": r.experiment_kind,
+            "title": r.title,
+            "strategy_family": r.strategy_family,
+            "holding_horizon_days": hold_int,
+            "settlement_mode": r.settlement_mode,
+            "broker_profile": r.broker_profile,
+            "scope_category": cat,
+            "execution_profile": prof,
+            "trials_counted": t_cnt,
+            "gate_verdict": r.gate_verdict,
+            "net_expectancy_pct": r.net_expectancy_pct,
+        })
+
+    session.flush()
+    ledger = ensure_global_ledger_and_backfill_trials(session)
+    return {
+        "canonical_profile": SWING_CANONICAL_PROFILE,
+        "total_registry_records": len(rows),
+        "global_total_trials": ledger.total_trials_count,
+        "records_by_category": counts_by_cat,
+        "trials_by_category": trials_by_cat,
+        "classified_records": details,
+    }
+
+
+def compute_or_get_placebo_benchmarks(
+    session: Session,
+    panel: Any,
+    *,
+    broker_profile: str = "ZERODHA",
+    force_recompute: bool = False,
+) -> dict[str, dict[str, float]]:
+    """Compute matched-horizon (1D..5D) random-entry CNC placebo gross & net expectancy on the discovery panel.
+
+    Crucial anti-drift control: because the 2023–26 NSE universe drifts upward (+bull window + survivorship),
+    every signal's true edge is its EXCESS over the matched-horizon random-entry placebo, NOT raw return over 0%!
+    """
+    import random
+    import statistics as _stats
+    from app.research_factory.backtest_engine import PortfolioSimConfig, run_event_driven_portfolio_backtest
+
+    ledger = ensure_global_ledger_and_backfill_trials(session)
+    bp = broker_profile.upper()
+    cache_key = f"{panel.dataset_version}:{bp}"
+    stored = json.loads(ledger.placebo_benchmarks_json or "{}")
+    if not force_recompute and cache_key in stored and len(stored[cache_key]) >= 5:
+        return stored[cache_key]
+
+    disc_start = ledger.discovery_start_date
+    disc_end = ledger.discovery_end_date
+    sim_dates = [d for d in panel.trading_dates if disc_start <= d <= disc_end]
+    all_syms = sorted(panel.symbols.keys())
+
+    out: dict[str, dict[str, float]] = {}
+    for h in (1, 2, 3, 4, 5):
+        rng = random.Random(20261219 + h * 97)
+        rand_sigs: dict[date, list[tuple[str, float]]] = {}
+        step = max(1, h)
+        for i in range(25, len(sim_dates) - h - 1, step):
+            td = sim_dates[i]
+            pool = [s for s in all_syms if td in panel.symbols[s].date_to_idx]
+            if len(pool) >= 2:
+                picks = rng.sample(pool, min(6, len(pool)))
+                rand_sigs[td] = [(s, float(6 - k)) for k, s in enumerate(picks)]
+        cfg = PortfolioSimConfig(
+            initial_capital_inr=300_000.0,
+            cash_reserve_pct=0.20,
+            max_positions=6,
+            max_position_pct=0.15,
+            max_hold_sessions=h,
+            broker_profile=bp,
+            settlement_mode="CNC_DELIVERY",
+            enforce_pit_membership=False,
+            enforce_swing_scope=True,
+            start_date=sim_dates[20],
+            end_date=sim_dates[-1],
+        )
+        res = run_event_driven_portfolio_backtest(panel, rand_sigs, cfg)
+        m = res["metrics"]
+        out[f"{h}D"] = {
+            "horizon_days": h,
+            "trades": int(m["total_trades"]),
+            "gross_expectancy_pct": float(m["gross_expectancy_pct"]),
+            "net_expectancy_pct": float(m["net_expectancy_pct"]),
+            "avg_cost_per_trade_pct": float(m["avg_cost_per_trade_pct"]),
+            "win_rate_pct": float(m["win_rate_pct"]),
+        }
+
+    stored[cache_key] = out
+    stored[bp] = out  # Convenient broker-keyed alias for UI & API consumers
+    ledger.placebo_benchmarks_json = json.dumps(stored, sort_keys=True)
+    session.flush()
+    return out

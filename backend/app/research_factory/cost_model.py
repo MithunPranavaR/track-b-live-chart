@@ -16,6 +16,34 @@ import yaml
 
 COST_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "research_cost_model_v1.yaml"
 
+SWING_CANONICAL_PROFILE = "SWING_CNC_1_TO_5_SESSIONS"
+SWING_MAX_HOLD_SESSIONS = 5
+SWING_SUPPORTED_HORIZONS: tuple[int, ...] = (1, 2, 3, 4, 5)
+
+
+class SwingScopeViolationError(ValueError):
+    """Raised when an active research experiment violates the SWING_CNC_1_TO_5_SESSIONS lock."""
+
+
+def enforce_swing_scope_lock(
+    *,
+    max_hold_sessions: int,
+    settlement_mode: str = "CNC_DELIVERY",
+) -> None:
+    """Hard-enforce absolute NSE long-only cash-equity swing scope (1–5 sessions, CNC delivery only)."""
+    sm = str(settlement_mode or "").strip().upper()
+    if sm != "CNC_DELIVERY":
+        raise SwingScopeViolationError(
+            f"SCOPE VIOLATION: Active profile {SWING_CANONICAL_PROFILE} permits ONLY CNC_DELIVERY charges; "
+            f"got '{sm}'. Standalone MIS intraday strategies are excluded from the swing engine."
+        )
+    if int(max_hold_sessions) < 1 or int(max_hold_sessions) > SWING_MAX_HOLD_SESSIONS:
+        raise SwingScopeViolationError(
+            f"SCOPE VIOLATION: Active profile {SWING_CANONICAL_PROFILE} caps holding period at "
+            f"1..{SWING_MAX_HOLD_SESSIONS} NSE sessions; got {max_hold_sessions}D. "
+            f"Longer feature lookbacks are permitted, but simulated holding horizon must be <= 5 sessions."
+        )
+
 
 @dataclass(frozen=True)
 class LoadedResearchGovernance:
@@ -114,7 +142,7 @@ class RoundTripCostResult:
 
 
 class ResearchCostEngine:
-    """Config-driven Indian cash-equity cost calculator (Delivery CNC & Intraday MIS)."""
+    """Config-driven Indian cash-equity cost calculator (Active default: CNC_DELIVERY only; MIS quarantined for historical audit)."""
 
     def __init__(
         self,
@@ -122,6 +150,8 @@ class ResearchCostEngine:
         settlement_mode: str = "CNC_DELIVERY",
         cost_multiplier: float = 1.0,
         slippage_multiplier: float = 1.0,
+        *,
+        allow_historical_audit_mis: bool = False,
     ) -> None:
         self.gov = load_research_governance()
         self.broker_profile = broker_profile.strip().upper()
@@ -130,6 +160,11 @@ class ResearchCostEngine:
         self.settlement_mode = settlement_mode.strip().upper()
         if self.settlement_mode not in {"CNC_DELIVERY", "MIS_INTRADAY"}:
             raise ValueError(f"Unknown settlement_mode '{self.settlement_mode}'")
+        if self.settlement_mode == "MIS_INTRADAY" and not allow_historical_audit_mis:
+            raise SwingScopeViolationError(
+                "MIS_INTRADAY is removed from active swing research. Use CNC_DELIVERY "
+                "(or pass allow_historical_audit_mis=True strictly for historical audit)."
+            )
         self.cost_multiplier = float(cost_multiplier)
         self.slippage_multiplier = float(slippage_multiplier)
         self._bprof = self.gov.raw["broker_profiles"][self.broker_profile]

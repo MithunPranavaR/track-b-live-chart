@@ -75,8 +75,8 @@ export const DynamicIndexManagerPanel: React.FC<Props> = ({ onUniverseChanged, o
     setErr(null);
     try {
       const res = item.is_added
-        ? await enableNseSwingUniverseIndex(item.index_code, true)
-        : await addNseSwingUniverseIndex({ index_code: item.index_code, fetch_constituents_now: true });
+        ? await enableNseSwingUniverseIndex(item.index_code, true, !item.is_core)
+        : await addNseSwingUniverseIndex({ index_code: item.index_code, fetch_constituents_now: true, experimental_opt_in: !item.is_core });
       await afterMutation(
         `Added ${res.display_name}`,
         `${res.constituents_imported} constituents (${res.net_new_instruments_added} net-new stocks, ${res.overlap_with_existing_universe} overlap). Active across all ${res.configured_index_count} indices (${res.deduplicated_unique_count} unique stocks).`
@@ -122,6 +122,7 @@ export const DynamicIndexManagerPanel: React.FC<Props> = ({ onUniverseChanged, o
         index_kind: customKind,
         csv_url: customCsvUrl.trim(),
         fetch_constituents_now: true,
+        experimental_opt_in: true,
       });
       setCustomCode('');
       setCustomName('');
@@ -144,9 +145,9 @@ export const DynamicIndexManagerPanel: React.FC<Props> = ({ onUniverseChanged, o
     <div className="nse-panel p-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-white">Dynamic NSE Index Search &amp; Manager</h3>
+          <h3 className="text-sm font-semibold text-white">Canonical 10-Index Lock &amp; Experimental NSE Index Catalog</h3>
           <p className="text-[11px] text-slate-400">
-            Search 40+ official Nifty indices or validate a custom niftyindices.com CSV. Changes propagate immediately across all NSE Swing tabs while keeping historical scans &amp; PIT snapshots immutable.
+            The original 10 NSE indices remain the canonical baseline. Additional indices from the 42-index catalog require explicit opt-in and never modify historical PIT snapshots or frozen scans.
           </p>
         </div>
         <div className="flex items-center gap-2">

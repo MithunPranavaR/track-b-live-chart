@@ -1,0 +1,3630 @@
+{
+  "generated_at_utc": "2026-12-19T10:03:57.197035+00:00",
+  "canonical_profile": "SWING_CNC_1_TO_5_SESSIONS",
+  "total_registered_features": 50,
+  "executable_1_to_5d_features": 46,
+  "missing_or_partial_feed_features": 4,
+  "charter_family_coverage": {
+    "C": {
+      "total": 5,
+      "executable": 5,
+      "missing_or_partial": 0
+    },
+    "O": {
+      "total": 1,
+      "executable": 1,
+      "missing_or_partial": 0
+    },
+    "E": {
+      "total": 5,
+      "executable": 5,
+      "missing_or_partial": 0
+    },
+    "K": {
+      "total": 2,
+      "executable": 2,
+      "missing_or_partial": 0
+    },
+    "M": {
+      "total": 1,
+      "executable": 1,
+      "missing_or_partial": 0
+    },
+    "F": {
+      "total": 4,
+      "executable": 4,
+      "missing_or_partial": 0
+    },
+    "N": {
+      "total": 1,
+      "executable": 0,
+      "missing_or_partial": 1
+    },
+    "G": {
+      "total": 2,
+      "executable": 1,
+      "missing_or_partial": 1
+    },
+    "D": {
+      "total": 8,
+      "executable": 8,
+      "missing_or_partial": 0
+    },
+    "L": {
+      "total": 1,
+      "executable": 0,
+      "missing_or_partial": 1
+    },
+    "I": {
+      "total": 3,
+      "executable": 2,
+      "missing_or_partial": 1
+    },
+    "A": {
+      "total": 8,
+      "executable": 8,
+      "missing_or_partial": 0
+    },
+    "H": {
+      "total": 3,
+      "executable": 3,
+      "missing_or_partial": 0
+    },
+    "J": {
+      "total": 1,
+      "executable": 1,
+      "missing_or_partial": 0
+    },
+    "B": {
+      "total": 5,
+      "executable": 5,
+      "missing_or_partial": 0
+    }
+  },
+  "placebo_benchmarks_zerodha_cnc": {
+    "1D": {
+      "horizon_days": 1,
+      "trades": 3232,
+      "gross_expectancy_pct": -0.1167,
+      "net_expectancy_pct": -1.0592,
+      "avg_cost_per_trade_pct": 0.9425,
+      "win_rate_pct": 26.58
+    },
+    "2D": {
+      "horizon_days": 2,
+      "trades": 1805,
+      "gross_expectancy_pct": -0.1832,
+      "net_expectancy_pct": -0.7931,
+      "avg_cost_per_trade_pct": 0.6099,
+      "win_rate_pct": 36.34
+    },
+    "3D": {
+      "horizon_days": 3,
+      "trades": 1218,
+      "gross_expectancy_pct": -0.0297,
+      "net_expectancy_pct": -0.5738,
+      "avg_cost_per_trade_pct": 0.5442,
+      "win_rate_pct": 40.56
+    },
+    "4D": {
+      "horizon_days": 4,
+      "trades": 916,
+      "gross_expectancy_pct": 0.0194,
+      "net_expectancy_pct": -0.522,
+      "avg_cost_per_trade_pct": 0.5414,
+      "win_rate_pct": 43.56
+    },
+    "5D": {
+      "horizon_days": 5,
+      "trades": 735,
+      "gross_expectancy_pct": 0.4142,
+      "net_expectancy_pct": -0.1004,
+      "avg_cost_per_trade_pct": 0.5146,
+      "win_rate_pct": 45.31
+    }
+  },
+  "placebo_benchmarks_upstox_cnc": {
+    "1D": {
+      "horizon_days": 1,
+      "trades": 1806,
+      "gross_expectancy_pct": -0.1999,
+      "net_expectancy_pct": -3.4844,
+      "avg_cost_per_trade_pct": 3.2844,
+      "win_rate_pct": 19.1
+    },
+    "2D": {
+      "horizon_days": 2,
+      "trades": 1668,
+      "gross_expectancy_pct": -0.1794,
+      "net_expectancy_pct": -2.1442,
+      "avg_cost_per_trade_pct": 1.9648,
+      "win_rate_pct": 24.52
+    },
+    "3D": {
+      "horizon_days": 3,
+      "trades": 1211,
+      "gross_expectancy_pct": -0.0267,
+      "net_expectancy_pct": -0.8795,
+      "avg_cost_per_trade_pct": 0.8528,
+      "win_rate_pct": 36.5
+    },
+    "4D": {
+      "horizon_days": 4,
+      "trades": 915,
+      "gross_expectancy_pct": 0.0161,
+      "net_expectancy_pct": -0.7647,
+      "avg_cost_per_trade_pct": 0.7807,
+      "win_rate_pct": 40.66
+    },
+    "5D": {
+      "horizon_days": 5,
+      "trades": 735,
+      "gross_expectancy_pct": 0.4142,
+      "net_expectancy_pct": -0.2583,
+      "avg_cost_per_trade_pct": 0.6725,
+      "win_rate_pct": 43.54
+    }
+  },
+  "features": [
+    {
+      "feature_code": "BRK_10D_HIGH_CLOSE",
+      "canonical_name": "10-Session High Breakout Close",
+      "family": "BREAKOUT_STRUCTURE",
+      "charter_group": "C",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 623,
+        "hold_sessions": 5,
+        "win_rate_pct": 39.65,
+        "gross_expectancy_pct": -0.2484,
+        "net_expectancy_pct": -0.9599,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.6626,
+        "excess_vs_placebo_net_pct": -0.8595,
+        "cost_2x_expectancy_pct": -1.5526,
+        "newey_west_t": -2.697,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 60.45,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 23164,
+            "active_dates": 625,
+            "mean_gross_pct": -0.1685,
+            "mean_excess_vs_matched_baseline_pct": -0.0638,
+            "newey_west_t": -1.316,
+            "newey_west_p": 0.188291
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 23137,
+            "active_dates": 624,
+            "mean_gross_pct": -0.2199,
+            "mean_excess_vs_matched_baseline_pct": -0.1956,
+            "newey_west_t": -3.319,
+            "newey_west_p": 0.000902
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 23098,
+            "active_dates": 623,
+            "mean_gross_pct": -0.1618,
+            "mean_excess_vs_matched_baseline_pct": -0.2233,
+            "newey_west_t": -3.155,
+            "newey_west_p": 0.001603
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 23074,
+            "active_dates": 622,
+            "mean_gross_pct": -0.0809,
+            "mean_excess_vs_matched_baseline_pct": -0.2296,
+            "newey_west_t": -2.798,
+            "newey_west_p": 0.005141
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 22995,
+            "active_dates": 621,
+            "mean_gross_pct": -0.0575,
+            "mean_excess_vs_matched_baseline_pct": -0.2813,
+            "newey_west_t": -3.121,
+            "newey_west_p": 0.001803
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "BRK_20D_HIGH_CLOSE",
+      "canonical_name": "20-Session High Breakout Close",
+      "family": "BREAKOUT_STRUCTURE",
+      "charter_group": "C",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 622,
+        "hold_sessions": 5,
+        "win_rate_pct": 40.84,
+        "gross_expectancy_pct": -0.1945,
+        "net_expectancy_pct": -0.7924,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.6087,
+        "excess_vs_placebo_net_pct": -0.692,
+        "cost_2x_expectancy_pct": -1.4367,
+        "newey_west_t": -2.03,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 58.23,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 16455,
+            "active_dates": 621,
+            "mean_gross_pct": -0.2133,
+            "mean_excess_vs_matched_baseline_pct": -0.1067,
+            "newey_west_t": -2.015,
+            "newey_west_p": 0.043949
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 16431,
+            "active_dates": 620,
+            "mean_gross_pct": -0.256,
+            "mean_excess_vs_matched_baseline_pct": -0.2291,
+            "newey_west_t": -3.375,
+            "newey_west_p": 0.000737
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 16403,
+            "active_dates": 619,
+            "mean_gross_pct": -0.1802,
+            "mean_excess_vs_matched_baseline_pct": -0.2481,
+            "newey_west_t": -2.989,
+            "newey_west_p": 0.002803
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 16384,
+            "active_dates": 618,
+            "mean_gross_pct": -0.1125,
+            "mean_excess_vs_matched_baseline_pct": -0.2655,
+            "newey_west_t": -2.776,
+            "newey_west_p": 0.005495
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 16333,
+            "active_dates": 617,
+            "mean_gross_pct": -0.1046,
+            "mean_excess_vs_matched_baseline_pct": -0.3236,
+            "newey_west_t": -3.064,
+            "newey_west_p": 0.002186
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "BRK_52W_HIGH_PROXIMITY",
+      "canonical_name": "Near 52-Week High (Within 3%) -> 5D Hold",
+      "family": "BREAKOUT_STRUCTURE",
+      "charter_group": "C",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 252,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 445,
+        "hold_sessions": 5,
+        "win_rate_pct": 41.12,
+        "gross_expectancy_pct": -0.1932,
+        "net_expectancy_pct": -0.6639,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.6074,
+        "excess_vs_placebo_net_pct": -0.5635,
+        "cost_2x_expectancy_pct": -1.0385,
+        "newey_west_t": -2.141,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 38.75,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 13259,
+            "active_dates": 447,
+            "mean_gross_pct": -0.1141,
+            "mean_excess_vs_matched_baseline_pct": -0.0152,
+            "newey_west_t": -0.358,
+            "newey_west_p": 0.720629
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 13217,
+            "active_dates": 446,
+            "mean_gross_pct": -0.1099,
+            "mean_excess_vs_matched_baseline_pct": -0.0389,
+            "newey_west_t": -0.548,
+            "newey_west_p": 0.583671
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 13169,
+            "active_dates": 445,
+            "mean_gross_pct": -0.0837,
+            "mean_excess_vs_matched_baseline_pct": -0.0461,
+            "newey_west_t": -0.434,
+            "newey_west_p": 0.664079
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 13126,
+            "active_dates": 444,
+            "mean_gross_pct": -0.0795,
+            "mean_excess_vs_matched_baseline_pct": -0.0679,
+            "newey_west_t": -0.523,
+            "newey_west_p": 0.601314
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 13066,
+            "active_dates": 443,
+            "mean_gross_pct": -0.0775,
+            "mean_excess_vs_matched_baseline_pct": -0.0878,
+            "newey_west_t": -0.552,
+            "newey_west_p": 0.580755
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "BRK_5D_HIGH_CLOSE",
+      "canonical_name": "5-Session (Weekly) High Breakout Close",
+      "family": "BREAKOUT_STRUCTURE",
+      "charter_group": "C",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 624,
+        "hold_sessions": 5,
+        "win_rate_pct": 38.14,
+        "gross_expectancy_pct": -0.5782,
+        "net_expectancy_pct": -1.2037,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.9924,
+        "excess_vs_placebo_net_pct": -1.1033,
+        "cost_2x_expectancy_pct": -1.8397,
+        "newey_west_t": -4.279,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 71.4,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 30948,
+            "active_dates": 625,
+            "mean_gross_pct": -0.1497,
+            "mean_excess_vs_matched_baseline_pct": -0.045,
+            "newey_west_t": -0.951,
+            "newey_west_p": 0.341638
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 30914,
+            "active_dates": 624,
+            "mean_gross_pct": -0.1932,
+            "mean_excess_vs_matched_baseline_pct": -0.1689,
+            "newey_west_t": -3.152,
+            "newey_west_p": 0.00162
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 30869,
+            "active_dates": 623,
+            "mean_gross_pct": -0.1282,
+            "mean_excess_vs_matched_baseline_pct": -0.1897,
+            "newey_west_t": -3.234,
+            "newey_west_p": 0.001219
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 30837,
+            "active_dates": 622,
+            "mean_gross_pct": -0.058,
+            "mean_excess_vs_matched_baseline_pct": -0.2067,
+            "newey_west_t": -3.057,
+            "newey_west_p": 0.002237
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 30747,
+            "active_dates": 621,
+            "mean_gross_pct": -0.0068,
+            "mean_excess_vs_matched_baseline_pct": -0.2306,
+            "newey_west_t": -3.149,
+            "newey_west_p": 0.001637
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "BRK_PREV_DAY_HIGH_VOL",
+      "canonical_name": "Previous-Day High Breakout + RVol >= 1.5x",
+      "family": "BREAKOUT_STRUCTURE",
+      "charter_group": "C",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 3,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 1043,
+        "hold_sessions": 3,
+        "win_rate_pct": 35.67,
+        "gross_expectancy_pct": -0.6927,
+        "net_expectancy_pct": -1.3596,
+        "placebo_net_pct": -0.5738,
+        "excess_vs_placebo_gross_pct": -0.663,
+        "excess_vs_placebo_net_pct": -0.7858,
+        "cost_2x_expectancy_pct": -2.3716,
+        "newey_west_t": -6.203,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 88.38,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 24531,
+            "active_dates": 628,
+            "mean_gross_pct": -0.1945,
+            "mean_excess_vs_matched_baseline_pct": -0.0906,
+            "newey_west_t": -2.552,
+            "newey_west_p": 0.010716
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 24490,
+            "active_dates": 627,
+            "mean_gross_pct": -0.2459,
+            "mean_excess_vs_matched_baseline_pct": -0.225,
+            "newey_west_t": -4.676,
+            "newey_west_p": 3e-06
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 24451,
+            "active_dates": 626,
+            "mean_gross_pct": -0.1901,
+            "mean_excess_vs_matched_baseline_pct": -0.2482,
+            "newey_west_t": -4.431,
+            "newey_west_p": 9e-06
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 24425,
+            "active_dates": 625,
+            "mean_gross_pct": -0.1093,
+            "mean_excess_vs_matched_baseline_pct": -0.2482,
+            "newey_west_t": -3.796,
+            "newey_west_p": 0.000147
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 24350,
+            "active_dates": 624,
+            "mean_gross_pct": -0.0554,
+            "mean_excess_vs_matched_baseline_pct": -0.2745,
+            "newey_west_t": -3.769,
+            "newey_west_p": 0.000164
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "CAL_TURN_OF_MONTH_SWING",
+      "canonical_name": "Turn-of-Month Seasonal Window (>50 EMA, 5D)",
+      "family": "CALENDAR_MACRO",
+      "charter_group": "O",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 145,
+        "hold_sessions": 5,
+        "win_rate_pct": 47.59,
+        "gross_expectancy_pct": 1.0382,
+        "net_expectancy_pct": 0.5561,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.624,
+        "excess_vs_placebo_net_pct": 0.6565,
+        "cost_2x_expectancy_pct": 0.0705,
+        "newey_west_t": 0.867,
+        "dsr_prob": 0.0094,
+        "max_drawdown_pct": 10.78,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 20521,
+            "active_dates": 85,
+            "mean_gross_pct": -0.0322,
+            "mean_excess_vs_matched_baseline_pct": -0.0187,
+            "newey_west_t": -0.574,
+            "newey_west_p": 0.565984
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 20521,
+            "active_dates": 85,
+            "mean_gross_pct": 0.0965,
+            "mean_excess_vs_matched_baseline_pct": -0.101,
+            "newey_west_t": -1.796,
+            "newey_west_p": 0.072565
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 20521,
+            "active_dates": 85,
+            "mean_gross_pct": 0.2112,
+            "mean_excess_vs_matched_baseline_pct": -0.1354,
+            "newey_west_t": -1.825,
+            "newey_west_p": 0.068005
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 20521,
+            "active_dates": 85,
+            "mean_gross_pct": 0.3004,
+            "mean_excess_vs_matched_baseline_pct": -0.156,
+            "newey_west_t": -1.568,
+            "newey_west_p": 0.116841
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 20521,
+            "active_dates": 85,
+            "mean_gross_pct": 0.316,
+            "mean_excess_vs_matched_baseline_pct": -0.1672,
+            "newey_west_t": -1.238,
+            "newey_west_p": 0.215819
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "COMP_5D_20D_RANGE",
+      "canonical_name": "5D / 20D Range Compression (< 0.45, 5D Swing)",
+      "family": "COMPRESSION",
+      "charter_group": "E",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "REGIME_DEPENDENT",
+      "evidence_summary": {
+        "total_trades": 629,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.26,
+        "gross_expectancy_pct": 0.3244,
+        "net_expectancy_pct": -0.1542,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.0898,
+        "excess_vs_placebo_net_pct": -0.0538,
+        "cost_2x_expectancy_pct": -0.6319,
+        "newey_west_t": -0.823,
+        "dsr_prob": 0.0002,
+        "max_drawdown_pct": 34.25,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 65932,
+            "active_dates": 629,
+            "mean_gross_pct": -0.0852,
+            "mean_excess_vs_matched_baseline_pct": 0.0158,
+            "newey_west_t": 1.017,
+            "newey_west_p": 0.309246
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 65778,
+            "active_dates": 628,
+            "mean_gross_pct": 0.0032,
+            "mean_excess_vs_matched_baseline_pct": 0.021,
+            "newey_west_t": 0.687,
+            "newey_west_p": 0.491818
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 65613,
+            "active_dates": 627,
+            "mean_gross_pct": 0.097,
+            "mean_excess_vs_matched_baseline_pct": 0.0336,
+            "newey_west_t": 0.779,
+            "newey_west_p": 0.436013
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 65468,
+            "active_dates": 626,
+            "mean_gross_pct": 0.1762,
+            "mean_excess_vs_matched_baseline_pct": 0.032,
+            "newey_west_t": 0.572,
+            "newey_west_p": 0.567447
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 65307,
+            "active_dates": 625,
+            "mean_gross_pct": 0.252,
+            "mean_excess_vs_matched_baseline_pct": 0.0264,
+            "newey_west_t": 0.396,
+            "newey_west_p": 0.692395
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "COMP_NR7_TIGHT_BAR",
+      "canonical_name": "NR7 Narrowest Range of 7 Sessions (5D Swing)",
+      "family": "COMPRESSION",
+      "charter_group": "E",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 598,
+        "hold_sessions": 5,
+        "win_rate_pct": 43.81,
+        "gross_expectancy_pct": -0.0213,
+        "net_expectancy_pct": -0.4819,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.4355,
+        "excess_vs_placebo_net_pct": -0.3815,
+        "cost_2x_expectancy_pct": -0.9139,
+        "newey_west_t": -2.594,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 38.34,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 23151,
+            "active_dates": 599,
+            "mean_gross_pct": -0.0067,
+            "mean_excess_vs_matched_baseline_pct": 0.0917,
+            "newey_west_t": 3.515,
+            "newey_west_p": 0.00044
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 23111,
+            "active_dates": 598,
+            "mean_gross_pct": 0.0939,
+            "mean_excess_vs_matched_baseline_pct": 0.12,
+            "newey_west_t": 3.109,
+            "newey_west_p": 0.001879
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 23069,
+            "active_dates": 597,
+            "mean_gross_pct": 0.1499,
+            "mean_excess_vs_matched_baseline_pct": 0.1016,
+            "newey_west_t": 2.104,
+            "newey_west_p": 0.035387
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 23042,
+            "active_dates": 596,
+            "mean_gross_pct": 0.2164,
+            "mean_excess_vs_matched_baseline_pct": 0.0926,
+            "newey_west_t": 1.56,
+            "newey_west_p": 0.118825
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 22978,
+            "active_dates": 595,
+            "mean_gross_pct": 0.2645,
+            "mean_excess_vs_matched_baseline_pct": 0.071,
+            "newey_west_t": 1.07,
+            "newey_west_p": 0.284744
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "EV_PEAD_RESULTS_SURGE",
+      "canonical_name": "Post-Earnings Drift (Results >=+3% + RVol >=1.8x, 5D)",
+      "family": "CORPORATE_EVENTS",
+      "charter_group": "K",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "stock_event_records",
+      "empirical_status": "GROSS_EDGE_KILLED_BY_COSTS",
+      "evidence_summary": {
+        "total_trades": 338,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.75,
+        "gross_expectancy_pct": 0.3433,
+        "net_expectancy_pct": -0.2089,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.0709,
+        "excess_vs_placebo_net_pct": -0.1085,
+        "cost_2x_expectancy_pct": -0.7932,
+        "newey_west_t": -0.04,
+        "dsr_prob": 0.0001,
+        "max_drawdown_pct": 19.46,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 1218,
+            "active_dates": 313,
+            "mean_gross_pct": 0.0894,
+            "mean_excess_vs_matched_baseline_pct": 0.2387,
+            "newey_west_t": 1.656,
+            "newey_west_p": 0.09774
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 1218,
+            "active_dates": 313,
+            "mean_gross_pct": 0.0536,
+            "mean_excess_vs_matched_baseline_pct": 0.1623,
+            "newey_west_t": 0.935,
+            "newey_west_p": 0.350018
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 1218,
+            "active_dates": 313,
+            "mean_gross_pct": 0.0397,
+            "mean_excess_vs_matched_baseline_pct": 0.104,
+            "newey_west_t": 0.568,
+            "newey_west_p": 0.570089
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 1218,
+            "active_dates": 313,
+            "mean_gross_pct": 0.1088,
+            "mean_excess_vs_matched_baseline_pct": 0.1123,
+            "newey_west_t": 0.546,
+            "newey_west_p": 0.584905
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 1218,
+            "active_dates": 313,
+            "mean_gross_pct": 0.2881,
+            "mean_excess_vs_matched_baseline_pct": 0.1847,
+            "newey_west_t": 0.861,
+            "newey_west_p": 0.389262
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "EV_POSITIVE_CATALYST_VOL",
+      "canonical_name": "Positive Catalyst (Order/Buyback/Upgrade) + Vol (5D)",
+      "family": "CORPORATE_EVENTS",
+      "charter_group": "K",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "stock_event_records",
+      "empirical_status": "REGIME_DEPENDENT",
+      "evidence_summary": {
+        "total_trades": 128,
+        "hold_sessions": 5,
+        "win_rate_pct": 47.66,
+        "gross_expectancy_pct": 0.1707,
+        "net_expectancy_pct": -0.3191,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.2435,
+        "excess_vs_placebo_net_pct": -0.2187,
+        "cost_2x_expectancy_pct": -0.8123,
+        "newey_west_t": -0.465,
+        "dsr_prob": 0.0001,
+        "max_drawdown_pct": 18.14,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 144,
+            "active_dates": 120,
+            "mean_gross_pct": -0.0796,
+            "mean_excess_vs_matched_baseline_pct": 0.0135,
+            "newey_west_t": 0.06,
+            "newey_west_p": 0.952229
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 144,
+            "active_dates": 120,
+            "mean_gross_pct": -0.2507,
+            "mean_excess_vs_matched_baseline_pct": -0.3548,
+            "newey_west_t": -1.504,
+            "newey_west_p": 0.132661
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 144,
+            "active_dates": 120,
+            "mean_gross_pct": 0.3387,
+            "mean_excess_vs_matched_baseline_pct": 0.0221,
+            "newey_west_t": 0.062,
+            "newey_west_p": 0.950264
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 144,
+            "active_dates": 120,
+            "mean_gross_pct": 0.4186,
+            "mean_excess_vs_matched_baseline_pct": 0.0442,
+            "newey_west_t": 0.116,
+            "newey_west_p": 0.907306
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 143,
+            "active_dates": 119,
+            "mean_gross_pct": 0.1767,
+            "mean_excess_vs_matched_baseline_pct": -0.2422,
+            "newey_west_t": -0.557,
+            "newey_west_p": 0.577586
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "EV_PROMOTER_OPEN_MKT_BUY",
+      "canonical_name": "Official Promoter Open-Market Buying (H16, 5D)",
+      "family": "CORPORATE_EVENTS",
+      "charter_group": "M",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 5,
+      "input_source": "stock_event_records",
+      "empirical_status": "INSUFFICIENT_DATA",
+      "evidence_summary": {
+        "total_trades": 10,
+        "hold_sessions": 5,
+        "win_rate_pct": 30.0,
+        "gross_expectancy_pct": -1.4093,
+        "net_expectancy_pct": -2.0232,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -1.8235,
+        "excess_vs_placebo_net_pct": -1.9228,
+        "cost_2x_expectancy_pct": -2.6379,
+        "newey_west_t": -4.086,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 3.0,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 16,
+            "active_dates": 14,
+            "mean_gross_pct": 0.3304,
+            "mean_excess_vs_matched_baseline_pct": 0.2357,
+            "newey_west_t": 0.602,
+            "newey_west_p": 0.546965
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 16,
+            "active_dates": 14,
+            "mean_gross_pct": 0.289,
+            "mean_excess_vs_matched_baseline_pct": 0.0697,
+            "newey_west_t": 0.103,
+            "newey_west_p": 0.918116
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 16,
+            "active_dates": 14,
+            "mean_gross_pct": 0.366,
+            "mean_excess_vs_matched_baseline_pct": 0.2414,
+            "newey_west_t": 0.526,
+            "newey_west_p": 0.599071
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 16,
+            "active_dates": 14,
+            "mean_gross_pct": -0.1472,
+            "mean_excess_vs_matched_baseline_pct": -0.4962,
+            "newey_west_t": -0.769,
+            "newey_west_p": 0.441767
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 16,
+            "active_dates": 14,
+            "mean_gross_pct": -0.6127,
+            "mean_excess_vs_matched_baseline_pct": -1.0621,
+            "newey_west_t": -1.436,
+            "newey_west_p": 0.150995
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "DELIV_3D_PERSISTENCE",
+      "canonical_name": "3-Session Persistent Above-Baseline Delivery (5D)",
+      "family": "DELIVERY_FLOW",
+      "charter_group": "F",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_delivery",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 584,
+        "hold_sessions": 5,
+        "win_rate_pct": 40.58,
+        "gross_expectancy_pct": -0.011,
+        "net_expectancy_pct": -0.5144,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.4252,
+        "excess_vs_placebo_net_pct": -0.414,
+        "cost_2x_expectancy_pct": -1.0579,
+        "newey_west_t": -1.55,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 44.72,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 5768,
+            "active_dates": 586,
+            "mean_gross_pct": -0.1162,
+            "mean_excess_vs_matched_baseline_pct": -0.0168,
+            "newey_west_t": -0.435,
+            "newey_west_p": 0.663425
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 5758,
+            "active_dates": 585,
+            "mean_gross_pct": -0.0607,
+            "mean_excess_vs_matched_baseline_pct": -0.0324,
+            "newey_west_t": -0.502,
+            "newey_west_p": 0.61563
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 5746,
+            "active_dates": 584,
+            "mean_gross_pct": -0.017,
+            "mean_excess_vs_matched_baseline_pct": -0.0589,
+            "newey_west_t": -0.688,
+            "newey_west_p": 0.491404
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 5737,
+            "active_dates": 583,
+            "mean_gross_pct": -0.0313,
+            "mean_excess_vs_matched_baseline_pct": -0.149,
+            "newey_west_t": -1.405,
+            "newey_west_p": 0.159873
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 5718,
+            "active_dates": 582,
+            "mean_gross_pct": -0.0507,
+            "mean_excess_vs_matched_baseline_pct": -0.2379,
+            "newey_west_t": -1.89,
+            "newey_west_p": 0.058731
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "DELIV_HIGH_ABS_65PCT",
+      "canonical_name": "High Absolute Delivery >= 65% + Up Close (5D)",
+      "family": "DELIVERY_FLOW",
+      "charter_group": "F",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_delivery",
+      "empirical_status": "GROSS_EDGE_KILLED_BY_COSTS",
+      "evidence_summary": {
+        "total_trades": 621,
+        "hold_sessions": 5,
+        "win_rate_pct": 45.89,
+        "gross_expectancy_pct": 0.5809,
+        "net_expectancy_pct": -0.0207,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.1667,
+        "excess_vs_placebo_net_pct": 0.0797,
+        "cost_2x_expectancy_pct": -0.618,
+        "newey_west_t": -0.179,
+        "dsr_prob": 0.0009,
+        "max_drawdown_pct": 33.54,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 6541,
+            "active_dates": 618,
+            "mean_gross_pct": -0.0072,
+            "mean_excess_vs_matched_baseline_pct": 0.0865,
+            "newey_west_t": 2.575,
+            "newey_west_p": 0.010028
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 6537,
+            "active_dates": 617,
+            "mean_gross_pct": 0.1312,
+            "mean_excess_vs_matched_baseline_pct": 0.1487,
+            "newey_west_t": 2.791,
+            "newey_west_p": 0.005262
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 6530,
+            "active_dates": 616,
+            "mean_gross_pct": 0.2067,
+            "mean_excess_vs_matched_baseline_pct": 0.137,
+            "newey_west_t": 2.091,
+            "newey_west_p": 0.036573
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 6525,
+            "active_dates": 615,
+            "mean_gross_pct": 0.3084,
+            "mean_excess_vs_matched_baseline_pct": 0.147,
+            "newey_west_t": 1.87,
+            "newey_west_p": 0.061545
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 6516,
+            "active_dates": 614,
+            "mean_gross_pct": 0.431,
+            "mean_excess_vs_matched_baseline_pct": 0.1778,
+            "newey_west_t": 1.967,
+            "newey_west_p": 0.049152
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "DELIV_RATIO_1_5X",
+      "canonical_name": "Delivery % Expansion >= 1.5x 20D Median (5D)",
+      "family": "DELIVERY_FLOW",
+      "charter_group": "F",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_delivery",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 625,
+        "hold_sessions": 5,
+        "win_rate_pct": 42.56,
+        "gross_expectancy_pct": 0.2291,
+        "net_expectancy_pct": -0.3418,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.1851,
+        "excess_vs_placebo_net_pct": -0.2414,
+        "cost_2x_expectancy_pct": -0.932,
+        "newey_west_t": -0.574,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 41.8,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 6561,
+            "active_dates": 629,
+            "mean_gross_pct": -0.0759,
+            "mean_excess_vs_matched_baseline_pct": 0.0251,
+            "newey_west_t": 0.781,
+            "newey_west_p": 0.434563
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 6554,
+            "active_dates": 628,
+            "mean_gross_pct": 0.0613,
+            "mean_excess_vs_matched_baseline_pct": 0.0792,
+            "newey_west_t": 1.686,
+            "newey_west_p": 0.091736
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 6548,
+            "active_dates": 627,
+            "mean_gross_pct": 0.1889,
+            "mean_excess_vs_matched_baseline_pct": 0.1255,
+            "newey_west_t": 2.014,
+            "newey_west_p": 0.043991
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 6540,
+            "active_dates": 626,
+            "mean_gross_pct": 0.3301,
+            "mean_excess_vs_matched_baseline_pct": 0.1858,
+            "newey_west_t": 2.35,
+            "newey_west_p": 0.018784
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 6532,
+            "active_dates": 625,
+            "mean_gross_pct": 0.3865,
+            "mean_excess_vs_matched_baseline_pct": 0.1609,
+            "newey_west_t": 1.814,
+            "newey_west_p": 0.069719
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "DELIV_STEALTH_ABSORPTION",
+      "canonical_name": "Stealth Delivery Absorption (Red Close + High Delivery, 5D)",
+      "family": "DELIVERY_FLOW",
+      "charter_group": "F",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_delivery",
+      "empirical_status": "REGIME_DEPENDENT",
+      "evidence_summary": {
+        "total_trades": 584,
+        "hold_sessions": 5,
+        "win_rate_pct": 44.18,
+        "gross_expectancy_pct": 0.4124,
+        "net_expectancy_pct": -0.1639,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.0018,
+        "excess_vs_placebo_net_pct": -0.0635,
+        "cost_2x_expectancy_pct": -0.7282,
+        "newey_west_t": -0.909,
+        "dsr_prob": 0.0001,
+        "max_drawdown_pct": 28.69,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 2258,
+            "active_dates": 540,
+            "mean_gross_pct": 0.0557,
+            "mean_excess_vs_matched_baseline_pct": 0.1513,
+            "newey_west_t": 2.109,
+            "newey_west_p": 0.034951
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 2253,
+            "active_dates": 539,
+            "mean_gross_pct": 0.0018,
+            "mean_excess_vs_matched_baseline_pct": 0.0433,
+            "newey_west_t": 0.457,
+            "newey_west_p": 0.647565
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 2253,
+            "active_dates": 539,
+            "mean_gross_pct": 0.1825,
+            "mean_excess_vs_matched_baseline_pct": 0.1618,
+            "newey_west_t": 1.317,
+            "newey_west_p": 0.187733
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 2244,
+            "active_dates": 538,
+            "mean_gross_pct": 0.2553,
+            "mean_excess_vs_matched_baseline_pct": 0.1845,
+            "newey_west_t": 1.281,
+            "newey_west_p": 0.200108
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 2242,
+            "active_dates": 537,
+            "mean_gross_pct": 0.2466,
+            "mean_excess_vs_matched_baseline_pct": 0.1065,
+            "newey_west_t": 0.676,
+            "newey_west_p": 0.498899
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "FNO_STOCK_OI_BUILDUP_BASIS",
+      "canonical_name": "Stock-Level Futures OI Buildup & Basis (Contextual)",
+      "family": "DERIVATIVES_CONTEXT",
+      "charter_group": "N",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "DATA_UNAVAILABLE_PENDING_BACKFILL",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 5,
+      "input_source": "nse_swing_derivatives_daily (starts 2026-11-30 only)",
+      "empirical_status": "DATA_UNAVAILABLE_PENDING_BACKFILL",
+      "evidence_summary": null
+    },
+    {
+      "feature_code": "EXEC_LIQUIDITY_AND_NO_BAD_EVENT",
+      "canonical_name": "Execution Shield: ADV>=5Cr + No Negative Event",
+      "family": "EXECUTION_RISK",
+      "charter_group": "G",
+      "feature_role": "EXECUTION_RISK",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "REGIME_DEPENDENT",
+      "evidence_summary": {
+        "total_trades": 625,
+        "hold_sessions": 5,
+        "win_rate_pct": 45.6,
+        "gross_expectancy_pct": 0.4906,
+        "net_expectancy_pct": -0.0093,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.0764,
+        "excess_vs_placebo_net_pct": 0.0911,
+        "cost_2x_expectancy_pct": -0.5442,
+        "newey_west_t": -0.059,
+        "dsr_prob": 0.0011,
+        "max_drawdown_pct": 36.12,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 112875,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1081,
+            "mean_excess_vs_matched_baseline_pct": -0.0071,
+            "newey_west_t": -0.554,
+            "newey_west_p": 0.579282
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 112668,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0247,
+            "mean_excess_vs_matched_baseline_pct": -0.0069,
+            "newey_west_t": -0.282,
+            "newey_west_p": 0.778094
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 112429,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0604,
+            "mean_excess_vs_matched_baseline_pct": -0.003,
+            "newey_west_t": -0.085,
+            "newey_west_p": 0.93262
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 112194,
+            "active_dates": 626,
+            "mean_gross_pct": 0.143,
+            "mean_excess_vs_matched_baseline_pct": -0.0013,
+            "newey_west_t": -0.027,
+            "newey_west_p": 0.978155
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 111907,
+            "active_dates": 625,
+            "mean_gross_pct": 0.2268,
+            "mean_excess_vs_matched_baseline_pct": 0.0012,
+            "newey_west_t": 0.022,
+            "newey_west_p": 0.98278
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MR_DROP_5PCT_FROM_20D_HIGH",
+      "canonical_name": "Threshold Dip: -5% Below 20D High (5D Swing)",
+      "family": "EXPERIMENTAL_GRID",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 629,
+        "hold_sessions": 5,
+        "win_rate_pct": 45.47,
+        "gross_expectancy_pct": 0.4827,
+        "net_expectancy_pct": -0.0505,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.0685,
+        "excess_vs_placebo_net_pct": 0.0499,
+        "cost_2x_expectancy_pct": -0.5585,
+        "newey_west_t": -0.255,
+        "dsr_prob": 0.0008,
+        "max_drawdown_pct": 30.2,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 170413,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1258,
+            "mean_excess_vs_matched_baseline_pct": -0.0248,
+            "newey_west_t": -4.132,
+            "newey_west_p": 3.6e-05
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 170166,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0434,
+            "mean_excess_vs_matched_baseline_pct": -0.0256,
+            "newey_west_t": -2.402,
+            "newey_west_p": 0.016284
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 169947,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0333,
+            "mean_excess_vs_matched_baseline_pct": -0.0301,
+            "newey_west_t": -1.945,
+            "newey_west_p": 0.051716
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 169732,
+            "active_dates": 626,
+            "mean_gross_pct": 0.1114,
+            "mean_excess_vs_matched_baseline_pct": -0.0328,
+            "newey_west_t": -1.641,
+            "newey_west_p": 0.100742
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 169555,
+            "active_dates": 625,
+            "mean_gross_pct": 0.1917,
+            "mean_excess_vs_matched_baseline_pct": -0.0339,
+            "newey_west_t": -1.394,
+            "newey_west_p": 0.163369
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MR_DROP_8PCT_UPTREND",
+      "canonical_name": "Threshold Dip: -8% Below 20D High (>200 EMA, 5D)",
+      "family": "EXPERIMENTAL_GRID",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 548,
+        "hold_sessions": 5,
+        "win_rate_pct": 43.61,
+        "gross_expectancy_pct": 0.1586,
+        "net_expectancy_pct": -0.3365,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.2556,
+        "excess_vs_placebo_net_pct": -0.2361,
+        "cost_2x_expectancy_pct": -0.848,
+        "newey_west_t": -1.032,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 35.97,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 37192,
+            "active_dates": 550,
+            "mean_gross_pct": -0.1215,
+            "mean_excess_vs_matched_baseline_pct": -0.0208,
+            "newey_west_t": -1.085,
+            "newey_west_p": 0.27791
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 37139,
+            "active_dates": 549,
+            "mean_gross_pct": -0.0403,
+            "mean_excess_vs_matched_baseline_pct": -0.0032,
+            "newey_west_t": -0.101,
+            "newey_west_p": 0.919805
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 37088,
+            "active_dates": 548,
+            "mean_gross_pct": 0.0367,
+            "mean_excess_vs_matched_baseline_pct": 0.0105,
+            "newey_west_t": 0.239,
+            "newey_west_p": 0.811148
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 37046,
+            "active_dates": 547,
+            "mean_gross_pct": 0.1286,
+            "mean_excess_vs_matched_baseline_pct": 0.0395,
+            "newey_west_t": 0.689,
+            "newey_west_p": 0.490706
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 37005,
+            "active_dates": 546,
+            "mean_gross_pct": 0.2167,
+            "mean_excess_vs_matched_baseline_pct": 0.0627,
+            "newey_west_t": 0.869,
+            "newey_west_p": 0.384961
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "FUND_PIT_EARNINGS_ACCEL_ROCE",
+      "canonical_name": "Point-in-Time Earnings Acceleration & ROCE",
+      "family": "FUNDAMENTALS_PIT",
+      "charter_group": "L",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "DATA_UNAVAILABLE_PENDING_BACKFILL",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 60,
+      "input_source": "NOT_YET_INGESTED_PIT_XBRL_FUNDAMENTALS",
+      "empirical_status": "DATA_UNAVAILABLE_PENDING_BACKFILL",
+      "evidence_summary": null
+    },
+    {
+      "feature_code": "INTRADAY_VWAP_ORB_EXECUTION_SUBSYSTEM",
+      "canonical_name": "15m/1H VWAP & ORB Swing Execution Timing",
+      "family": "INTRADAY_EXECUTION",
+      "charter_group": "G",
+      "feature_role": "EXECUTION_RISK",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTION_SUBSYSTEM_PARTIAL",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 5,
+      "input_source": "nse_swing_intraday_bars",
+      "empirical_status": "EXECUTION_SUBSYSTEM_PARTIAL",
+      "evidence_summary": null
+    },
+    {
+      "feature_code": "REGIME_BREADTH_STRONG_60",
+      "canonical_name": "Market Regime Gate: Universe Breadth >= 60%",
+      "family": "MARKET_REGIME",
+      "charter_group": "I",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_index_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 305,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.23,
+        "gross_expectancy_pct": 0.5187,
+        "net_expectancy_pct": 0.0147,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.1045,
+        "excess_vs_placebo_net_pct": 0.1151,
+        "cost_2x_expectancy_pct": -0.4837,
+        "newey_west_t": 0.023,
+        "dsr_prob": 0.0009,
+        "max_drawdown_pct": 36.25,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 67444,
+            "active_dates": 229,
+            "mean_gross_pct": -0.1677,
+            "mean_excess_vs_matched_baseline_pct": 0.0089,
+            "newey_west_t": 0.798,
+            "newey_west_p": 0.425013
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 67203,
+            "active_dates": 228,
+            "mean_gross_pct": -0.1003,
+            "mean_excess_vs_matched_baseline_pct": 0.0241,
+            "newey_west_t": 1.435,
+            "newey_west_p": 0.151242
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 66925,
+            "active_dates": 227,
+            "mean_gross_pct": -0.0944,
+            "mean_excess_vs_matched_baseline_pct": 0.0432,
+            "newey_west_t": 1.925,
+            "newey_west_p": 0.054178
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 66925,
+            "active_dates": 227,
+            "mean_gross_pct": -0.0813,
+            "mean_excess_vs_matched_baseline_pct": 0.0631,
+            "newey_west_t": 2.282,
+            "newey_west_p": 0.02251
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 66599,
+            "active_dates": 226,
+            "mean_gross_pct": -0.0752,
+            "mean_excess_vs_matched_baseline_pct": 0.0734,
+            "newey_west_t": 2.204,
+            "newey_west_p": 0.027543
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "REGIME_BREADTH_WASHOUT_25",
+      "canonical_name": "Market Regime Gate: Oversold Breadth Washout (<= 30%)",
+      "family": "MARKET_REGIME",
+      "charter_group": "I",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_index_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 175,
+        "hold_sessions": 5,
+        "win_rate_pct": 55.43,
+        "gross_expectancy_pct": 1.2872,
+        "net_expectancy_pct": 0.8058,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.873,
+        "excess_vs_placebo_net_pct": 0.9062,
+        "cost_2x_expectancy_pct": 0.3191,
+        "newey_west_t": 0.912,
+        "dsr_prob": 0.0129,
+        "max_drawdown_pct": 17.4,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 20020,
+            "active_dates": 111,
+            "mean_gross_pct": -0.0772,
+            "mean_excess_vs_matched_baseline_pct": -0.0281,
+            "newey_west_t": -0.872,
+            "newey_west_p": 0.382977
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 20020,
+            "active_dates": 111,
+            "mean_gross_pct": 0.0962,
+            "mean_excess_vs_matched_baseline_pct": -0.0913,
+            "newey_west_t": -1.703,
+            "newey_west_p": 0.088631
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 20020,
+            "active_dates": 111,
+            "mean_gross_pct": 0.2187,
+            "mean_excess_vs_matched_baseline_pct": -0.1316,
+            "newey_west_t": -1.596,
+            "newey_west_p": 0.110418
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 20020,
+            "active_dates": 111,
+            "mean_gross_pct": 0.3439,
+            "mean_excess_vs_matched_baseline_pct": -0.1451,
+            "newey_west_t": -1.432,
+            "newey_west_p": 0.152168
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 20020,
+            "active_dates": 111,
+            "mean_gross_pct": 0.4665,
+            "mean_excess_vs_matched_baseline_pct": -0.1732,
+            "newey_west_t": -1.563,
+            "newey_west_p": 0.118041
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "REGIME_INDIA_VIX_FII_CASH",
+      "canonical_name": "India VIX Tier & Daily FII/DII Cash Net Flow",
+      "family": "MARKET_REGIME",
+      "charter_group": "I",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "DATA_UNAVAILABLE_PENDING_BACKFILL",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 5,
+      "input_source": "NOT_YET_INGESTED_UPSTOX_VIX_AND_NSE_FII_CASH",
+      "empirical_status": "DATA_UNAVAILABLE_PENDING_BACKFILL",
+      "evidence_summary": null
+    },
+    {
+      "feature_code": "MOM_MACD_HIST_ACCEL",
+      "canonical_name": "MACD Histogram Positive Turn & Acceleration",
+      "family": "MOMENTUM_OSCILLATORS",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 599,
+        "hold_sessions": 5,
+        "win_rate_pct": 43.57,
+        "gross_expectancy_pct": -0.3017,
+        "net_expectancy_pct": -0.8835,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.7159,
+        "excess_vs_placebo_net_pct": -0.7831,
+        "cost_2x_expectancy_pct": -1.4948,
+        "newey_west_t": -2.712,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 62.9,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 38710,
+            "active_dates": 600,
+            "mean_gross_pct": -0.1502,
+            "mean_excess_vs_matched_baseline_pct": -0.0508,
+            "newey_west_t": -2.128,
+            "newey_west_p": 0.033373
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 38651,
+            "active_dates": 599,
+            "mean_gross_pct": -0.1144,
+            "mean_excess_vs_matched_baseline_pct": -0.0894,
+            "newey_west_t": -2.162,
+            "newey_west_p": 0.030585
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 38597,
+            "active_dates": 598,
+            "mean_gross_pct": -0.0768,
+            "mean_excess_vs_matched_baseline_pct": -0.1255,
+            "newey_west_t": -2.211,
+            "newey_west_p": 0.027019
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 38520,
+            "active_dates": 597,
+            "mean_gross_pct": -0.037,
+            "mean_excess_vs_matched_baseline_pct": -0.1574,
+            "newey_west_t": -2.323,
+            "newey_west_p": 0.020166
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 38367,
+            "active_dates": 596,
+            "mean_gross_pct": -0.0119,
+            "mean_excess_vs_matched_baseline_pct": -0.205,
+            "newey_west_t": -2.781,
+            "newey_west_p": 0.005424
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_RSI14_BULL_ZONE_55_70",
+      "canonical_name": "RSI(14) Bullish Regime (55..70) + Rising",
+      "family": "MOMENTUM_OSCILLATORS",
+      "charter_group": "D",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 630,
+        "hold_sessions": 5,
+        "win_rate_pct": 41.59,
+        "gross_expectancy_pct": 0.0999,
+        "net_expectancy_pct": -0.4338,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.3143,
+        "excess_vs_placebo_net_pct": -0.3334,
+        "cost_2x_expectancy_pct": -1.021,
+        "newey_west_t": -1.285,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 51.84,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 54783,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1162,
+            "mean_excess_vs_matched_baseline_pct": -0.0153,
+            "newey_west_t": -0.912,
+            "newey_west_p": 0.361615
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 54700,
+            "active_dates": 628,
+            "mean_gross_pct": -0.077,
+            "mean_excess_vs_matched_baseline_pct": -0.0592,
+            "newey_west_t": -1.931,
+            "newey_west_p": 0.053457
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 54587,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0022,
+            "mean_excess_vs_matched_baseline_pct": -0.0612,
+            "newey_west_t": -1.449,
+            "newey_west_p": 0.147338
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 54480,
+            "active_dates": 626,
+            "mean_gross_pct": 0.0678,
+            "mean_excess_vs_matched_baseline_pct": -0.0765,
+            "newey_west_t": -1.443,
+            "newey_west_p": 0.14907
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 54300,
+            "active_dates": 625,
+            "mean_gross_pct": 0.108,
+            "mean_excess_vs_matched_baseline_pct": -0.1176,
+            "newey_west_t": -2.008,
+            "newey_west_p": 0.044637
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_RSI7_OVERSOLD_30",
+      "canonical_name": "RSI(7) < 30 Oversold Above 200 EMA (5D Swing)",
+      "family": "MOMENTUM_OSCILLATORS",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 494,
+        "hold_sessions": 5,
+        "win_rate_pct": 44.13,
+        "gross_expectancy_pct": 0.0193,
+        "net_expectancy_pct": -0.4915,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.3949,
+        "excess_vs_placebo_net_pct": -0.3911,
+        "cost_2x_expectancy_pct": -1.0076,
+        "newey_west_t": -1.356,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 37.75,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 7738,
+            "active_dates": 504,
+            "mean_gross_pct": -0.0972,
+            "mean_excess_vs_matched_baseline_pct": 0.0118,
+            "newey_west_t": 0.264,
+            "newey_west_p": 0.792053
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 7729,
+            "active_dates": 503,
+            "mean_gross_pct": -0.0866,
+            "mean_excess_vs_matched_baseline_pct": -0.0409,
+            "newey_west_t": -0.541,
+            "newey_west_p": 0.588217
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 7722,
+            "active_dates": 502,
+            "mean_gross_pct": -0.1218,
+            "mean_excess_vs_matched_baseline_pct": -0.1258,
+            "newey_west_t": -1.056,
+            "newey_west_p": 0.290893
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 7714,
+            "active_dates": 501,
+            "mean_gross_pct": -0.0568,
+            "mean_excess_vs_matched_baseline_pct": -0.1202,
+            "newey_west_t": -0.769,
+            "newey_west_p": 0.441789
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 7713,
+            "active_dates": 500,
+            "mean_gross_pct": 0.0072,
+            "mean_excess_vs_matched_baseline_pct": -0.1454,
+            "newey_west_t": -0.852,
+            "newey_west_p": 0.394323
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MR_IBS_LOW_REVERSAL",
+      "canonical_name": "Internal Bar Strength (IBS < 0.15, 3D Swing)",
+      "family": "MOMENTUM_OSCILLATORS",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 3,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 908,
+        "hold_sessions": 3,
+        "win_rate_pct": 39.43,
+        "gross_expectancy_pct": -0.123,
+        "net_expectancy_pct": -0.6501,
+        "placebo_net_pct": -0.5738,
+        "excess_vs_placebo_gross_pct": -0.0933,
+        "excess_vs_placebo_net_pct": -0.0763,
+        "cost_2x_expectancy_pct": -1.2288,
+        "newey_west_t": -3.065,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 62.45,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 18375,
+            "active_dates": 548,
+            "mean_gross_pct": -0.1447,
+            "mean_excess_vs_matched_baseline_pct": -0.0438,
+            "newey_west_t": -1.377,
+            "newey_west_p": 0.168499
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 18302,
+            "active_dates": 547,
+            "mean_gross_pct": -0.0553,
+            "mean_excess_vs_matched_baseline_pct": -0.0223,
+            "newey_west_t": -0.447,
+            "newey_west_p": 0.654819
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 18266,
+            "active_dates": 546,
+            "mean_gross_pct": 0.021,
+            "mean_excess_vs_matched_baseline_pct": -0.0178,
+            "newey_west_t": -0.267,
+            "newey_west_p": 0.789135
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 18193,
+            "active_dates": 545,
+            "mean_gross_pct": 0.1005,
+            "mean_excess_vs_matched_baseline_pct": 0.0021,
+            "newey_west_t": 0.027,
+            "newey_west_p": 0.978353
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 18168,
+            "active_dates": 544,
+            "mean_gross_pct": 0.2067,
+            "mean_excess_vs_matched_baseline_pct": 0.045,
+            "newey_west_t": 0.462,
+            "newey_west_p": 0.644056
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MR_RSI2_BELOW_10",
+      "canonical_name": "Connors RSI(2) < 10 Oversold (3D Swing)",
+      "family": "MOMENTUM_OSCILLATORS",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 3,
+      "lookback_sessions": 14,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 1036,
+        "hold_sessions": 3,
+        "win_rate_pct": 41.8,
+        "gross_expectancy_pct": 0.1144,
+        "net_expectancy_pct": -0.4439,
+        "placebo_net_pct": -0.5738,
+        "excess_vs_placebo_gross_pct": 0.1441,
+        "excess_vs_placebo_net_pct": 0.1299,
+        "cost_2x_expectancy_pct": -1.0554,
+        "newey_west_t": -2.748,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 52.84,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 39780,
+            "active_dates": 624,
+            "mean_gross_pct": -0.0789,
+            "mean_excess_vs_matched_baseline_pct": 0.0255,
+            "newey_west_t": 0.985,
+            "newey_west_p": 0.324572
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 39701,
+            "active_dates": 623,
+            "mean_gross_pct": -0.0104,
+            "mean_excess_vs_matched_baseline_pct": 0.0138,
+            "newey_west_t": 0.319,
+            "newey_west_p": 0.750064
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 39649,
+            "active_dates": 622,
+            "mean_gross_pct": 0.0853,
+            "mean_excess_vs_matched_baseline_pct": 0.0318,
+            "newey_west_t": 0.576,
+            "newey_west_p": 0.564931
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 39600,
+            "active_dates": 621,
+            "mean_gross_pct": 0.1585,
+            "mean_excess_vs_matched_baseline_pct": 0.0281,
+            "newey_west_t": 0.439,
+            "newey_west_p": 0.660634
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 39586,
+            "active_dates": 620,
+            "mean_gross_pct": 0.2221,
+            "mean_excess_vs_matched_baseline_pct": 0.0121,
+            "newey_west_t": 0.174,
+            "newey_west_p": 0.861573
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MR_RSI2_BELOW_10_UPTREND",
+      "canonical_name": "Connors RSI(2) < 10 Above 200 EMA (5D Swing)",
+      "family": "MOMENTUM_OSCILLATORS",
+      "charter_group": "D",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 537,
+        "hold_sessions": 5,
+        "win_rate_pct": 45.07,
+        "gross_expectancy_pct": 0.0032,
+        "net_expectancy_pct": -0.5076,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.411,
+        "excess_vs_placebo_net_pct": -0.4072,
+        "cost_2x_expectancy_pct": -1.0321,
+        "newey_west_t": -1.823,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 49.77,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 14322,
+            "active_dates": 530,
+            "mean_gross_pct": -0.0321,
+            "mean_excess_vs_matched_baseline_pct": 0.0717,
+            "newey_west_t": 2.043,
+            "newey_west_p": 0.041031
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 14286,
+            "active_dates": 529,
+            "mean_gross_pct": 0.0011,
+            "mean_excess_vs_matched_baseline_pct": 0.0513,
+            "newey_west_t": 0.897,
+            "newey_west_p": 0.369604
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 14257,
+            "active_dates": 528,
+            "mean_gross_pct": 0.0332,
+            "mean_excess_vs_matched_baseline_pct": 0.0288,
+            "newey_west_t": 0.378,
+            "newey_west_p": 0.705232
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 14238,
+            "active_dates": 527,
+            "mean_gross_pct": 0.0814,
+            "mean_excess_vs_matched_baseline_pct": 0.0107,
+            "newey_west_t": 0.113,
+            "newey_west_p": 0.909672
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 14231,
+            "active_dates": 526,
+            "mean_gross_pct": 0.1613,
+            "mean_excess_vs_matched_baseline_pct": 0.0194,
+            "newey_west_t": 0.176,
+            "newey_west_p": 0.860314
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_12_1M_CLASSIC",
+      "canonical_name": "12-1M Lookback Predictor -> 5D Swing Hold",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 252,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 394,
+        "hold_sessions": 5,
+        "win_rate_pct": 47.97,
+        "gross_expectancy_pct": 0.6345,
+        "net_expectancy_pct": 0.1606,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.2203,
+        "excess_vs_placebo_net_pct": 0.261,
+        "cost_2x_expectancy_pct": -0.3269,
+        "newey_west_t": 0.749,
+        "dsr_prob": 0.0041,
+        "max_drawdown_pct": 35.72,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 26279,
+            "active_dates": 398,
+            "mean_gross_pct": -0.097,
+            "mean_excess_vs_matched_baseline_pct": -0.0254,
+            "newey_west_t": -1.041,
+            "newey_west_p": 0.297696
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 26192,
+            "active_dates": 397,
+            "mean_gross_pct": -0.0462,
+            "mean_excess_vs_matched_baseline_pct": -0.0278,
+            "newey_west_t": -0.632,
+            "newey_west_p": 0.52724
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 26112,
+            "active_dates": 396,
+            "mean_gross_pct": 0.0022,
+            "mean_excess_vs_matched_baseline_pct": -0.031,
+            "newey_west_t": -0.478,
+            "newey_west_p": 0.632862
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 26033,
+            "active_dates": 395,
+            "mean_gross_pct": 0.0481,
+            "mean_excess_vs_matched_baseline_pct": -0.0397,
+            "newey_west_t": -0.446,
+            "newey_west_p": 0.655352
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 25949,
+            "active_dates": 394,
+            "mean_gross_pct": 0.1072,
+            "mean_excess_vs_matched_baseline_pct": -0.0337,
+            "newey_west_t": -0.309,
+            "newey_west_p": 0.757223
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_RET_10D_LOOKBACK",
+      "canonical_name": "10-Session Momentum Predictor -> 5D Hold",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 628,
+        "hold_sessions": 5,
+        "win_rate_pct": 42.2,
+        "gross_expectancy_pct": -0.0723,
+        "net_expectancy_pct": -0.6123,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.4865,
+        "excess_vs_placebo_net_pct": -0.5119,
+        "cost_2x_expectancy_pct": -1.1629,
+        "newey_west_t": -1.786,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 58.07,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 56740,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1321,
+            "mean_excess_vs_matched_baseline_pct": -0.0312,
+            "newey_west_t": -1.364,
+            "newey_west_p": 0.172504
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 56540,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0644,
+            "mean_excess_vs_matched_baseline_pct": -0.0465,
+            "newey_west_t": -1.322,
+            "newey_west_p": 0.186174
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 56354,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0144,
+            "mean_excess_vs_matched_baseline_pct": -0.049,
+            "newey_west_t": -1.04,
+            "newey_west_p": 0.29856
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 56210,
+            "active_dates": 626,
+            "mean_gross_pct": 0.0901,
+            "mean_excess_vs_matched_baseline_pct": -0.0542,
+            "newey_west_t": -0.928,
+            "newey_west_p": 0.353332
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 55974,
+            "active_dates": 625,
+            "mean_gross_pct": 0.166,
+            "mean_excess_vs_matched_baseline_pct": -0.0596,
+            "newey_west_t": -0.834,
+            "newey_west_p": 0.404435
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_RET_20D",
+      "canonical_name": "20-Session Momentum Predictor -> 5D Hold",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 626,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.65,
+        "gross_expectancy_pct": 0.6885,
+        "net_expectancy_pct": 0.1905,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.2743,
+        "excess_vs_placebo_net_pct": 0.2909,
+        "cost_2x_expectancy_pct": -0.3269,
+        "newey_west_t": 0.678,
+        "dsr_prob": 0.0049,
+        "max_drawdown_pct": 31.97,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 63596,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1295,
+            "mean_excess_vs_matched_baseline_pct": -0.0285,
+            "newey_west_t": -1.342,
+            "newey_west_p": 0.179607
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 63502,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0429,
+            "mean_excess_vs_matched_baseline_pct": -0.0251,
+            "newey_west_t": -0.678,
+            "newey_west_p": 0.497764
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 63400,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0469,
+            "mean_excess_vs_matched_baseline_pct": -0.0165,
+            "newey_west_t": -0.319,
+            "newey_west_p": 0.749822
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 63292,
+            "active_dates": 626,
+            "mean_gross_pct": 0.1409,
+            "mean_excess_vs_matched_baseline_pct": -0.0034,
+            "newey_west_t": -0.049,
+            "newey_west_p": 0.960686
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 63151,
+            "active_dates": 625,
+            "mean_gross_pct": 0.2381,
+            "mean_excess_vs_matched_baseline_pct": 0.0125,
+            "newey_west_t": 0.145,
+            "newey_west_p": 0.884609
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_RET_5D",
+      "canonical_name": "5-Session Return Momentum (5D Swing)",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 5,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 629,
+        "hold_sessions": 5,
+        "win_rate_pct": 39.59,
+        "gross_expectancy_pct": -0.4377,
+        "net_expectancy_pct": -1.0052,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.8519,
+        "excess_vs_placebo_net_pct": -0.9048,
+        "cost_2x_expectancy_pct": -1.6482,
+        "newey_west_t": -3.708,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 64.51,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 58078,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1428,
+            "mean_excess_vs_matched_baseline_pct": -0.0418,
+            "newey_west_t": -1.816,
+            "newey_west_p": 0.069357
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 58009,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0749,
+            "mean_excess_vs_matched_baseline_pct": -0.0571,
+            "newey_west_t": -1.642,
+            "newey_west_p": 0.100636
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 57914,
+            "active_dates": 627,
+            "mean_gross_pct": -0.0037,
+            "mean_excess_vs_matched_baseline_pct": -0.067,
+            "newey_west_t": -1.42,
+            "newey_west_p": 0.155596
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 57809,
+            "active_dates": 626,
+            "mean_gross_pct": 0.0701,
+            "mean_excess_vs_matched_baseline_pct": -0.0741,
+            "newey_west_t": -1.293,
+            "newey_west_p": 0.196123
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 57658,
+            "active_dates": 625,
+            "mean_gross_pct": 0.1387,
+            "mean_excess_vs_matched_baseline_pct": -0.0869,
+            "newey_west_t": -1.326,
+            "newey_west_p": 0.184698
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MOM_RET_60D_LEADER",
+      "canonical_name": "60-Session Trend Leader Predictor -> 5D Hold",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 60,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 587,
+        "hold_sessions": 5,
+        "win_rate_pct": 47.19,
+        "gross_expectancy_pct": 0.0595,
+        "net_expectancy_pct": -0.4518,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.3547,
+        "excess_vs_placebo_net_pct": -0.3514,
+        "cost_2x_expectancy_pct": -1.0336,
+        "newey_west_t": -0.094,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 61.1,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 60389,
+            "active_dates": 590,
+            "mean_gross_pct": -0.1466,
+            "mean_excess_vs_matched_baseline_pct": -0.0412,
+            "newey_west_t": -1.926,
+            "newey_west_p": 0.054129
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 60182,
+            "active_dates": 589,
+            "mean_gross_pct": -0.0846,
+            "mean_excess_vs_matched_baseline_pct": -0.0454,
+            "newey_west_t": -1.116,
+            "newey_west_p": 0.264239
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 59951,
+            "active_dates": 588,
+            "mean_gross_pct": -0.0134,
+            "mean_excess_vs_matched_baseline_pct": -0.0416,
+            "newey_west_t": -0.705,
+            "newey_west_p": 0.480969
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 59704,
+            "active_dates": 587,
+            "mean_gross_pct": 0.0706,
+            "mean_excess_vs_matched_baseline_pct": -0.0299,
+            "newey_west_t": -0.388,
+            "newey_west_p": 0.698303
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 59484,
+            "active_dates": 586,
+            "mean_gross_pct": 0.1724,
+            "mean_excess_vs_matched_baseline_pct": -0.0007,
+            "newey_west_t": -0.008,
+            "newey_west_p": 0.993516
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "MR_3_RED_DAYS_UPTREND",
+      "canonical_name": "3+ Consecutive Down Sessions Above 200 EMA",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 537,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.93,
+        "gross_expectancy_pct": 0.3131,
+        "net_expectancy_pct": -0.191,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.1011,
+        "excess_vs_placebo_net_pct": -0.0906,
+        "cost_2x_expectancy_pct": -0.7528,
+        "newey_west_t": -0.806,
+        "dsr_prob": 0.0002,
+        "max_drawdown_pct": 36.34,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 9434,
+            "active_dates": 530,
+            "mean_gross_pct": -0.0895,
+            "mean_excess_vs_matched_baseline_pct": 0.0124,
+            "newey_west_t": 0.298,
+            "newey_west_p": 0.765842
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 9390,
+            "active_dates": 529,
+            "mean_gross_pct": -0.074,
+            "mean_excess_vs_matched_baseline_pct": -0.0269,
+            "newey_west_t": -0.416,
+            "newey_west_p": 0.677462
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 9366,
+            "active_dates": 528,
+            "mean_gross_pct": -0.001,
+            "mean_excess_vs_matched_baseline_pct": 0.0015,
+            "newey_west_t": 0.018,
+            "newey_west_p": 0.98577
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 9351,
+            "active_dates": 527,
+            "mean_gross_pct": 0.0556,
+            "mean_excess_vs_matched_baseline_pct": 0.0059,
+            "newey_west_t": 0.058,
+            "newey_west_p": 0.953492
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 9346,
+            "active_dates": 526,
+            "mean_gross_pct": 0.1143,
+            "mean_excess_vs_matched_baseline_pct": 0.0047,
+            "newey_west_t": 0.042,
+            "newey_west_p": 0.966608
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "RET_1D_SHARP_DROP_3PCT",
+      "canonical_name": "1D Sharp Pullback <= -3% (>200 EMA)",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 3,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 886,
+        "hold_sessions": 3,
+        "win_rate_pct": 38.49,
+        "gross_expectancy_pct": -0.4196,
+        "net_expectancy_pct": -0.9586,
+        "placebo_net_pct": -0.5738,
+        "excess_vs_placebo_gross_pct": -0.3899,
+        "excess_vs_placebo_net_pct": -0.3848,
+        "cost_2x_expectancy_pct": -1.6051,
+        "newey_west_t": -4.662,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 72.86,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 8014,
+            "active_dates": 537,
+            "mean_gross_pct": -0.2161,
+            "mean_excess_vs_matched_baseline_pct": -0.1104,
+            "newey_west_t": -1.904,
+            "newey_west_p": 0.056954
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 7993,
+            "active_dates": 536,
+            "mean_gross_pct": -0.2067,
+            "mean_excess_vs_matched_baseline_pct": -0.1728,
+            "newey_west_t": -2.075,
+            "newey_west_p": 0.038
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 7976,
+            "active_dates": 535,
+            "mean_gross_pct": -0.2146,
+            "mean_excess_vs_matched_baseline_pct": -0.2465,
+            "newey_west_t": -2.458,
+            "newey_west_p": 0.013975
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 7959,
+            "active_dates": 534,
+            "mean_gross_pct": -0.2042,
+            "mean_excess_vs_matched_baseline_pct": -0.2979,
+            "newey_west_t": -2.518,
+            "newey_west_p": 0.01181
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 7953,
+            "active_dates": 533,
+            "mean_gross_pct": -0.1583,
+            "mean_excess_vs_matched_baseline_pct": -0.3089,
+            "newey_west_t": -2.25,
+            "newey_west_p": 0.024479
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "RET_2D_PULLBACK",
+      "canonical_name": "2-Session Pullback <= -4% (>50 EMA)",
+      "family": "PRICE_RETURNS",
+      "charter_group": "A",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 4,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 710,
+        "hold_sessions": 4,
+        "win_rate_pct": 41.97,
+        "gross_expectancy_pct": -0.0537,
+        "net_expectancy_pct": -0.5737,
+        "placebo_net_pct": -0.522,
+        "excess_vs_placebo_gross_pct": -0.0731,
+        "excess_vs_placebo_net_pct": -0.0517,
+        "cost_2x_expectancy_pct": -1.1005,
+        "newey_west_t": -2.373,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 55.55,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 5958,
+            "active_dates": 565,
+            "mean_gross_pct": -0.1774,
+            "mean_excess_vs_matched_baseline_pct": -0.0815,
+            "newey_west_t": -1.114,
+            "newey_west_p": 0.265126
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 5938,
+            "active_dates": 564,
+            "mean_gross_pct": -0.1191,
+            "mean_excess_vs_matched_baseline_pct": -0.118,
+            "newey_west_t": -1.075,
+            "newey_west_p": 0.282512
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 5916,
+            "active_dates": 563,
+            "mean_gross_pct": -0.1045,
+            "mean_excess_vs_matched_baseline_pct": -0.1812,
+            "newey_west_t": -1.426,
+            "newey_west_p": 0.153993
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 5907,
+            "active_dates": 562,
+            "mean_gross_pct": -0.0595,
+            "mean_excess_vs_matched_baseline_pct": -0.1833,
+            "newey_west_t": -1.316,
+            "newey_west_p": 0.188244
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 5902,
+            "active_dates": 561,
+            "mean_gross_pct": -0.0745,
+            "mean_excess_vs_matched_baseline_pct": -0.2592,
+            "newey_west_t": -1.555,
+            "newey_west_p": 0.119988
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "RS_DOWN_MARKET_RESILIENCE",
+      "canonical_name": "Positive Return on Red Nifty Day (RS Resilience)",
+      "family": "RELATIVE_STRENGTH",
+      "charter_group": "H",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 262,
+        "hold_sessions": 5,
+        "win_rate_pct": 41.22,
+        "gross_expectancy_pct": -0.351,
+        "net_expectancy_pct": -0.9108,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.7652,
+        "excess_vs_placebo_net_pct": -0.8104,
+        "cost_2x_expectancy_pct": -1.4814,
+        "newey_west_t": -1.489,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 37.09,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 3077,
+            "active_dates": 94,
+            "mean_gross_pct": -0.2344,
+            "mean_excess_vs_matched_baseline_pct": -0.3153,
+            "newey_west_t": -3.031,
+            "newey_west_p": 0.002438
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 3077,
+            "active_dates": 94,
+            "mean_gross_pct": -0.1103,
+            "mean_excess_vs_matched_baseline_pct": -0.4809,
+            "newey_west_t": -3.307,
+            "newey_west_p": 0.000944
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 3077,
+            "active_dates": 94,
+            "mean_gross_pct": 0.0458,
+            "mean_excess_vs_matched_baseline_pct": -0.4011,
+            "newey_west_t": -2.291,
+            "newey_west_p": 0.021955
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 3048,
+            "active_dates": 93,
+            "mean_gross_pct": -0.1268,
+            "mean_excess_vs_matched_baseline_pct": -0.5184,
+            "newey_west_t": -2.847,
+            "newey_west_p": 0.004416
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 3048,
+            "active_dates": 93,
+            "mean_gross_pct": 0.1135,
+            "mean_excess_vs_matched_baseline_pct": -0.6102,
+            "newey_west_t": -3.444,
+            "newey_west_p": 0.000573
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "RS_NIFTY_20D_OUTPERF",
+      "canonical_name": "20D Relative Strength vs Nifty >= +5% (5D Hold)",
+      "family": "RELATIVE_STRENGTH",
+      "charter_group": "H",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 626,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.65,
+        "gross_expectancy_pct": 0.6885,
+        "net_expectancy_pct": 0.1905,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.2743,
+        "excess_vs_placebo_net_pct": 0.2909,
+        "cost_2x_expectancy_pct": -0.3269,
+        "newey_west_t": 0.678,
+        "dsr_prob": 0.0047,
+        "max_drawdown_pct": 31.97,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 75222,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1135,
+            "mean_excess_vs_matched_baseline_pct": -0.0125,
+            "newey_west_t": -0.864,
+            "newey_west_p": 0.387862
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 75084,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0336,
+            "mean_excess_vs_matched_baseline_pct": -0.0157,
+            "newey_west_t": -0.579,
+            "newey_west_p": 0.562445
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 74928,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0585,
+            "mean_excess_vs_matched_baseline_pct": -0.0048,
+            "newey_west_t": -0.129,
+            "newey_west_p": 0.89701
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 74744,
+            "active_dates": 626,
+            "mean_gross_pct": 0.1545,
+            "mean_excess_vs_matched_baseline_pct": 0.0103,
+            "newey_west_t": 0.218,
+            "newey_west_p": 0.827798
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 74563,
+            "active_dates": 625,
+            "mean_gross_pct": 0.2531,
+            "mean_excess_vs_matched_baseline_pct": 0.0275,
+            "newey_west_t": 0.48,
+            "newey_west_p": 0.631144
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "RS_NIFTY_5D_OUTPERF",
+      "canonical_name": "5D Relative Strength vs Nifty >= +3%",
+      "family": "RELATIVE_STRENGTH",
+      "charter_group": "H",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 629,
+        "hold_sessions": 5,
+        "win_rate_pct": 39.59,
+        "gross_expectancy_pct": -0.3841,
+        "net_expectancy_pct": -0.9565,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.7983,
+        "excess_vs_placebo_net_pct": -0.8561,
+        "cost_2x_expectancy_pct": -1.5714,
+        "newey_west_t": -3.295,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 62.76,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 59373,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1424,
+            "mean_excess_vs_matched_baseline_pct": -0.0415,
+            "newey_west_t": -2.489,
+            "newey_west_p": 0.012811
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 59263,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0836,
+            "mean_excess_vs_matched_baseline_pct": -0.0658,
+            "newey_west_t": -2.277,
+            "newey_west_p": 0.022761
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 59131,
+            "active_dates": 627,
+            "mean_gross_pct": -0.0053,
+            "mean_excess_vs_matched_baseline_pct": -0.0687,
+            "newey_west_t": -1.728,
+            "newey_west_p": 0.083944
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 58957,
+            "active_dates": 626,
+            "mean_gross_pct": 0.0721,
+            "mean_excess_vs_matched_baseline_pct": -0.0722,
+            "newey_west_t": -1.485,
+            "newey_west_p": 0.137548
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 58807,
+            "active_dates": 625,
+            "mean_gross_pct": 0.1474,
+            "mean_excess_vs_matched_baseline_pct": -0.0782,
+            "newey_west_t": -1.385,
+            "newey_west_p": 0.166158
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "SECTOR_TOP3_RS_LEADER",
+      "canonical_name": "Top-3 Leading Sector Peer Leader (5D Swing)",
+      "family": "SECTOR_ROTATION",
+      "charter_group": "J",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 626,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.65,
+        "gross_expectancy_pct": 0.3534,
+        "net_expectancy_pct": -0.2012,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.0608,
+        "excess_vs_placebo_net_pct": -0.1008,
+        "cost_2x_expectancy_pct": -0.7496,
+        "newey_west_t": -0.371,
+        "dsr_prob": 0.0002,
+        "max_drawdown_pct": 41.08,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 17373,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1404,
+            "mean_excess_vs_matched_baseline_pct": -0.0394,
+            "newey_west_t": -1.158,
+            "newey_west_p": 0.24694
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 17359,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0604,
+            "mean_excess_vs_matched_baseline_pct": -0.0426,
+            "newey_west_t": -0.705,
+            "newey_west_p": 0.48051
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 17352,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0455,
+            "mean_excess_vs_matched_baseline_pct": -0.0179,
+            "newey_west_t": -0.213,
+            "newey_west_p": 0.831054
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 17346,
+            "active_dates": 626,
+            "mean_gross_pct": 0.1375,
+            "mean_excess_vs_matched_baseline_pct": -0.0067,
+            "newey_west_t": -0.065,
+            "newey_west_p": 0.948028
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 17340,
+            "active_dates": 625,
+            "mean_gross_pct": 0.2338,
+            "mean_excess_vs_matched_baseline_pct": 0.0082,
+            "newey_west_t": 0.068,
+            "newey_west_p": 0.945977
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "TREND_DIST_EMA20_TIGHT",
+      "canonical_name": "Tight Pullback Within 0..2% of Rising 20 EMA",
+      "family": "TREND_STRUCTURE",
+      "charter_group": "B",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "REGIME_DEPENDENT",
+      "evidence_summary": {
+        "total_trades": 597,
+        "hold_sessions": 5,
+        "win_rate_pct": 48.58,
+        "gross_expectancy_pct": 0.299,
+        "net_expectancy_pct": -0.1942,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.1152,
+        "excess_vs_placebo_net_pct": -0.0938,
+        "cost_2x_expectancy_pct": -0.6988,
+        "newey_west_t": -1.012,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 39.22,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 25434,
+            "active_dates": 600,
+            "mean_gross_pct": -0.076,
+            "mean_excess_vs_matched_baseline_pct": 0.0234,
+            "newey_west_t": 1.148,
+            "newey_west_p": 0.251137
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 25359,
+            "active_dates": 599,
+            "mean_gross_pct": -0.0147,
+            "mean_excess_vs_matched_baseline_pct": 0.0103,
+            "newey_west_t": 0.309,
+            "newey_west_p": 0.757492
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 25289,
+            "active_dates": 598,
+            "mean_gross_pct": 0.0533,
+            "mean_excess_vs_matched_baseline_pct": 0.0046,
+            "newey_west_t": 0.103,
+            "newey_west_p": 0.918161
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 25227,
+            "active_dates": 597,
+            "mean_gross_pct": 0.1056,
+            "mean_excess_vs_matched_baseline_pct": -0.0149,
+            "newey_west_t": -0.266,
+            "newey_west_p": 0.790291
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 25187,
+            "active_dates": 596,
+            "mean_gross_pct": 0.1884,
+            "mean_excess_vs_matched_baseline_pct": -0.0048,
+            "newey_west_t": -0.072,
+            "newey_west_p": 0.942747
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "TREND_EMA20_SLOPE_RISING",
+      "canonical_name": "Rising 20 EMA Slope (>= +1.5% over 5D)",
+      "family": "TREND_STRUCTURE",
+      "charter_group": "B",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 25,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 626,
+        "hold_sessions": 5,
+        "win_rate_pct": 44.57,
+        "gross_expectancy_pct": 0.3838,
+        "net_expectancy_pct": -0.1361,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.0304,
+        "excess_vs_placebo_net_pct": -0.0357,
+        "cost_2x_expectancy_pct": -0.7031,
+        "newey_west_t": -0.229,
+        "dsr_prob": 0.0004,
+        "max_drawdown_pct": 47.05,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 74866,
+            "active_dates": 629,
+            "mean_gross_pct": -0.1327,
+            "mean_excess_vs_matched_baseline_pct": -0.0317,
+            "newey_west_t": -1.803,
+            "newey_west_p": 0.071455
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 74678,
+            "active_dates": 628,
+            "mean_gross_pct": -0.0513,
+            "mean_excess_vs_matched_baseline_pct": -0.0334,
+            "newey_west_t": -1.049,
+            "newey_west_p": 0.293984
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 74466,
+            "active_dates": 627,
+            "mean_gross_pct": 0.0274,
+            "mean_excess_vs_matched_baseline_pct": -0.036,
+            "newey_west_t": -0.807,
+            "newey_west_p": 0.419476
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 74246,
+            "active_dates": 626,
+            "mean_gross_pct": 0.1132,
+            "mean_excess_vs_matched_baseline_pct": -0.0311,
+            "newey_west_t": -0.55,
+            "newey_west_p": 0.582286
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 74031,
+            "active_dates": 625,
+            "mean_gross_pct": 0.2013,
+            "mean_excess_vs_matched_baseline_pct": -0.0243,
+            "newey_west_t": -0.354,
+            "newey_west_p": 0.723566
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "TREND_EMA_9_20_CROSS",
+      "canonical_name": "Fresh Bullish 9 EMA / 20 EMA Crossover",
+      "family": "TREND_STRUCTURE",
+      "charter_group": "B",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 588,
+        "hold_sessions": 5,
+        "win_rate_pct": 41.33,
+        "gross_expectancy_pct": 0.1178,
+        "net_expectancy_pct": -0.4564,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.2964,
+        "excess_vs_placebo_net_pct": -0.356,
+        "cost_2x_expectancy_pct": -1.0065,
+        "newey_west_t": -1.64,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 38.8,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 5479,
+            "active_dates": 577,
+            "mean_gross_pct": -0.0207,
+            "mean_excess_vs_matched_baseline_pct": 0.0736,
+            "newey_west_t": 1.473,
+            "newey_west_p": 0.14075
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 5474,
+            "active_dates": 576,
+            "mean_gross_pct": -0.0401,
+            "mean_excess_vs_matched_baseline_pct": 0.0144,
+            "newey_west_t": 0.204,
+            "newey_west_p": 0.838383
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 5464,
+            "active_dates": 575,
+            "mean_gross_pct": -0.0315,
+            "mean_excess_vs_matched_baseline_pct": -0.0652,
+            "newey_west_t": -0.742,
+            "newey_west_p": 0.458136
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 5459,
+            "active_dates": 574,
+            "mean_gross_pct": 0.0131,
+            "mean_excess_vs_matched_baseline_pct": -0.0902,
+            "newey_west_t": -0.939,
+            "newey_west_p": 0.347673
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 5451,
+            "active_dates": 573,
+            "mean_gross_pct": 0.0282,
+            "mean_excess_vs_matched_baseline_pct": -0.1351,
+            "newey_west_t": -1.336,
+            "newey_west_p": 0.181571
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "TREND_EMA_STACK_20_50_200",
+      "canonical_name": "Bullish EMA Stack (20 > 50 > 200)",
+      "family": "TREND_STRUCTURE",
+      "charter_group": "B",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 200,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 528,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.59,
+        "gross_expectancy_pct": 0.4087,
+        "net_expectancy_pct": -0.0887,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.0055,
+        "excess_vs_placebo_net_pct": 0.0117,
+        "cost_2x_expectancy_pct": -0.6276,
+        "newey_west_t": 0.177,
+        "dsr_prob": 0.0004,
+        "max_drawdown_pct": 53.59,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 68568,
+            "active_dates": 530,
+            "mean_gross_pct": -0.1057,
+            "mean_excess_vs_matched_baseline_pct": -0.0061,
+            "newey_west_t": -0.344,
+            "newey_west_p": 0.730951
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 68400,
+            "active_dates": 529,
+            "mean_gross_pct": -0.0383,
+            "mean_excess_vs_matched_baseline_pct": -0.0062,
+            "newey_west_t": -0.178,
+            "newey_west_p": 0.858554
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 68218,
+            "active_dates": 528,
+            "mean_gross_pct": 0.0323,
+            "mean_excess_vs_matched_baseline_pct": -0.001,
+            "newey_west_t": -0.021,
+            "newey_west_p": 0.983587
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 68034,
+            "active_dates": 527,
+            "mean_gross_pct": 0.0948,
+            "mean_excess_vs_matched_baseline_pct": -0.0045,
+            "newey_west_t": -0.073,
+            "newey_west_p": 0.942115
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 67852,
+            "active_dates": 526,
+            "mean_gross_pct": 0.1673,
+            "mean_excess_vs_matched_baseline_pct": 0.0041,
+            "newey_west_t": 0.057,
+            "newey_west_p": 0.954522
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "TREND_SMA50_PERSISTENCE",
+      "canonical_name": "20+ Consecutive Sessions Above 50 SMA",
+      "family": "TREND_STRUCTURE",
+      "charter_group": "B",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 70,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_POSITIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 577,
+        "hold_sessions": 5,
+        "win_rate_pct": 46.62,
+        "gross_expectancy_pct": 0.5525,
+        "net_expectancy_pct": 0.0573,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": 0.1383,
+        "excess_vs_placebo_net_pct": 0.1577,
+        "cost_2x_expectancy_pct": -0.4734,
+        "newey_west_t": 0.145,
+        "dsr_prob": 0.0018,
+        "max_drawdown_pct": 38.62,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 62863,
+            "active_dates": 580,
+            "mean_gross_pct": -0.1198,
+            "mean_excess_vs_matched_baseline_pct": -0.0182,
+            "newey_west_t": -0.925,
+            "newey_west_p": 0.355137
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 62709,
+            "active_dates": 579,
+            "mean_gross_pct": -0.0709,
+            "mean_excess_vs_matched_baseline_pct": -0.0359,
+            "newey_west_t": -0.916,
+            "newey_west_p": 0.359629
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 62554,
+            "active_dates": 578,
+            "mean_gross_pct": -0.0128,
+            "mean_excess_vs_matched_baseline_pct": -0.0432,
+            "newey_west_t": -0.769,
+            "newey_west_p": 0.441653
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 62398,
+            "active_dates": 577,
+            "mean_gross_pct": 0.0518,
+            "mean_excess_vs_matched_baseline_pct": -0.0448,
+            "newey_west_t": -0.627,
+            "newey_west_p": 0.53053
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 62234,
+            "active_dates": 576,
+            "mean_gross_pct": 0.1188,
+            "mean_excess_vs_matched_baseline_pct": -0.0451,
+            "newey_west_t": -0.524,
+            "newey_west_p": 0.600466
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "VOL_DRYUP_IN_UPTREND",
+      "canonical_name": "Volume Dry-Up (< 0.6x 20D) Above 50 EMA",
+      "family": "VOLUME_ACTIVITY",
+      "charter_group": "E",
+      "feature_role": "CONDITIONAL_FILTER",
+      "policy_lane": "SANDBOX_EXPERIMENTAL",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 50,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "NO_PREDICTIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 591,
+        "hold_sessions": 5,
+        "win_rate_pct": 44.33,
+        "gross_expectancy_pct": 0.1708,
+        "net_expectancy_pct": -0.3583,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.2434,
+        "excess_vs_placebo_net_pct": -0.2579,
+        "cost_2x_expectancy_pct": -0.9067,
+        "newey_west_t": -0.908,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 31.32,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 20968,
+            "active_dates": 589,
+            "mean_gross_pct": -0.0539,
+            "mean_excess_vs_matched_baseline_pct": 0.0648,
+            "newey_west_t": 2.391,
+            "newey_west_p": 0.0168
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 20938,
+            "active_dates": 588,
+            "mean_gross_pct": 0.0334,
+            "mean_excess_vs_matched_baseline_pct": 0.0827,
+            "newey_west_t": 2.114,
+            "newey_west_p": 0.03455
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 20895,
+            "active_dates": 587,
+            "mean_gross_pct": 0.0995,
+            "mean_excess_vs_matched_baseline_pct": 0.0788,
+            "newey_west_t": 1.488,
+            "newey_west_p": 0.13664
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 20872,
+            "active_dates": 586,
+            "mean_gross_pct": 0.1762,
+            "mean_excess_vs_matched_baseline_pct": 0.0899,
+            "newey_west_t": 1.392,
+            "newey_west_p": 0.163835
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 20816,
+            "active_dates": 585,
+            "mean_gross_pct": 0.222,
+            "mean_excess_vs_matched_baseline_pct": 0.0731,
+            "newey_west_t": 0.917,
+            "newey_west_p": 0.35916
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "VOL_EXPANSION_2X_UP",
+      "canonical_name": "Volume Surge >= 2.0x 20D Median on Up Close",
+      "family": "VOLUME_ACTIVITY",
+      "charter_group": "E",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 20,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 626,
+        "hold_sessions": 5,
+        "win_rate_pct": 40.73,
+        "gross_expectancy_pct": -0.3162,
+        "net_expectancy_pct": -0.9195,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.7304,
+        "excess_vs_placebo_net_pct": -0.8191,
+        "cost_2x_expectancy_pct": -1.6062,
+        "newey_west_t": -2.829,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 62.65,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 14024,
+            "active_dates": 628,
+            "mean_gross_pct": -0.1194,
+            "mean_excess_vs_matched_baseline_pct": -0.0191,
+            "newey_west_t": -0.461,
+            "newey_west_p": 0.644847
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 14006,
+            "active_dates": 627,
+            "mean_gross_pct": -0.1645,
+            "mean_excess_vs_matched_baseline_pct": -0.148,
+            "newey_west_t": -2.731,
+            "newey_west_p": 0.006305
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 13983,
+            "active_dates": 626,
+            "mean_gross_pct": -0.1135,
+            "mean_excess_vs_matched_baseline_pct": -0.1805,
+            "newey_west_t": -2.902,
+            "newey_west_p": 0.003708
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 13974,
+            "active_dates": 625,
+            "mean_gross_pct": -0.0201,
+            "mean_excess_vs_matched_baseline_pct": -0.1671,
+            "newey_west_t": -2.298,
+            "newey_west_p": 0.021561
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 13938,
+            "active_dates": 624,
+            "mean_gross_pct": 0.0446,
+            "mean_excess_vs_matched_baseline_pct": -0.1859,
+            "newey_west_t": -2.279,
+            "newey_west_p": 0.022688
+          }
+        }
+      }
+    },
+    {
+      "feature_code": "VOL_OBV_20D_BREAKOUT",
+      "canonical_name": "On-Balance Volume (OBV) 20D High Breakout",
+      "family": "VOLUME_ACTIVITY",
+      "charter_group": "E",
+      "feature_role": "ALPHA_PREDICTOR",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "data_status": "EXECUTABLE",
+      "default_horizon_sessions": 5,
+      "lookback_sessions": 25,
+      "input_source": "nse_swing_daily_stock_bars",
+      "empirical_status": "WEAK_NEGATIVE_INFORMATION",
+      "evidence_summary": {
+        "total_trades": 625,
+        "hold_sessions": 5,
+        "win_rate_pct": 41.44,
+        "gross_expectancy_pct": -0.0266,
+        "net_expectancy_pct": -0.6158,
+        "placebo_net_pct": -0.1004,
+        "excess_vs_placebo_gross_pct": -0.4408,
+        "excess_vs_placebo_net_pct": -0.5154,
+        "cost_2x_expectancy_pct": -1.2954,
+        "newey_west_t": -1.924,
+        "dsr_prob": 0.0,
+        "max_drawdown_pct": 58.82,
+        "event_study": {
+          "1D": {
+            "horizon_sessions": 1,
+            "signal_events": 41229,
+            "active_dates": 628,
+            "mean_gross_pct": -0.1548,
+            "mean_excess_vs_matched_baseline_pct": -0.0531,
+            "newey_west_t": -2.326,
+            "newey_west_p": 0.020007
+          },
+          "2D": {
+            "horizon_sessions": 2,
+            "signal_events": 41155,
+            "active_dates": 627,
+            "mean_gross_pct": -0.1548,
+            "mean_excess_vs_matched_baseline_pct": -0.1369,
+            "newey_west_t": -3.914,
+            "newey_west_p": 9.1e-05
+          },
+          "3D": {
+            "horizon_sessions": 3,
+            "signal_events": 41080,
+            "active_dates": 626,
+            "mean_gross_pct": -0.08,
+            "mean_excess_vs_matched_baseline_pct": -0.1421,
+            "newey_west_t": -3.172,
+            "newey_west_p": 0.001515
+          },
+          "4D": {
+            "horizon_sessions": 4,
+            "signal_events": 41029,
+            "active_dates": 625,
+            "mean_gross_pct": -0.0276,
+            "mean_excess_vs_matched_baseline_pct": -0.1723,
+            "newey_west_t": -3.283,
+            "newey_west_p": 0.001027
+          },
+          "5D": {
+            "horizon_sessions": 5,
+            "signal_events": 40910,
+            "active_dates": 624,
+            "mean_gross_pct": 0.0116,
+            "mean_excess_vs_matched_baseline_pct": -0.2127,
+            "newey_west_t": -3.626,
+            "newey_west_p": 0.000288
+          }
+        }
+      }
+    }
+  ]
+}

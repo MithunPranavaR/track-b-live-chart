@@ -20,7 +20,11 @@ from app.quant_research.stats_math import (
     deflated_sharpe_ratio_prob,
     newey_west_mean_tstat,
 )
-from app.research_factory.cost_model import ResearchCostEngine
+from app.research_factory.cost_model import (
+    ResearchCostEngine,
+    SWING_CANONICAL_PROFILE,
+    enforce_swing_scope_lock,
+)
 from app.research_factory.data_layer import ResearchMarketPanel, SymbolSeries
 
 
@@ -46,6 +50,7 @@ class PortfolioSimConfig:
     end_date: date | None = None
     allow_multiple_tranches_per_symbol: bool = False  # Strictly False for Core; True only for Sandbox Grid
     max_tranches_per_symbol: int = 1
+    enforce_swing_scope: bool = True  # Hard-enforces SWING_CNC_1_TO_5_SESSIONS (1..5D, CNC_DELIVERY only)
 
 
 @dataclass
@@ -290,11 +295,17 @@ def run_event_driven_portfolio_backtest(
     `signals_by_date[T]` contains ranked `(symbol, score)` candidates generated strictly using data
     available on close of date `T`. They are submitted for entry strictly at date `T+1` Open.
     """
+    if config.enforce_swing_scope:
+        enforce_swing_scope_lock(
+            max_hold_sessions=config.max_hold_sessions,
+            settlement_mode=config.settlement_mode,
+        )
     cost_engine = ResearchCostEngine(
         broker_profile=config.broker_profile,
         settlement_mode=config.settlement_mode,
         cost_multiplier=config.cost_multiplier,
         slippage_multiplier=config.slippage_multiplier,
+        allow_historical_audit_mis=(not config.enforce_swing_scope),
     )
 
     sim_dates = [
@@ -625,17 +636,24 @@ def run_multi_tranche_grid_backtest(
         max_positions=max_total_tranches,
         max_position_pct=1.0 / max(1, max_total_tranches),
         max_sector_pct=0.35,
-        max_hold_sessions=max_hold_sessions,
+        max_hold_sessions=min(5, max_hold_sessions),
         stop_pct=stop_loss_pct,
         target_pct=sell_rise_pct,
         allow_multiple_tranches_per_symbol=True,
         max_tranches_per_symbol=max_tranches_per_symbol,
+        enforce_swing_scope=True,
     )
+    if cfg.enforce_swing_scope:
+        enforce_swing_scope_lock(
+            max_hold_sessions=max_hold_sessions,
+            settlement_mode=cfg.settlement_mode,
+        )
     cost_engine = ResearchCostEngine(
         broker_profile=cfg.broker_profile,
         settlement_mode=cfg.settlement_mode,
         cost_multiplier=cfg.cost_multiplier,
         slippage_multiplier=cfg.slippage_multiplier,
+        allow_historical_audit_mis=(not cfg.enforce_swing_scope),
     )
 
     sim_dates = [

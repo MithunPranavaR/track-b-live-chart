@@ -1285,6 +1285,45 @@ def _run_schema_migrations(active_engine) -> None:
             rf_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 22, "022_quant_research_factory_foundation")
 
+        # Migration 23: Phase E1 — Swing-Only Scope Lock (SWING_CNC_1_TO_5_SESSIONS), Trial Classification,
+        # Excess-Over-Placebo Benchmarks & Structured Swing AI Idea Governance
+        v23_additions: dict[str, dict[str, str]] = {
+            "rf_global_ledger": {
+                "canonical_profile": "VARCHAR(48) DEFAULT 'SWING_CNC_1_TO_5_SESSIONS' NOT NULL",
+                "placebo_benchmarks_json": "TEXT DEFAULT '{}' NOT NULL",
+            },
+            "rf_experiment_registry": {
+                "scope_category": "VARCHAR(40) DEFAULT 'UNCLASSIFIED_REQUIRES_REVIEW' NOT NULL",
+                "execution_profile": "VARCHAR(48) DEFAULT 'SWING_CNC_1_TO_5_SESSIONS' NOT NULL",
+                "holding_horizon_days": "INTEGER",
+                "excess_vs_placebo_gross_pct": "DOUBLE PRECISION",
+                "excess_vs_placebo_net_pct": "DOUBLE PRECISION",
+            },
+            "rf_idea_backlog": {
+                "intended_entry_rule": "TEXT DEFAULT '' NOT NULL",
+                "intended_exit_rule": "TEXT DEFAULT '' NOT NULL",
+                "max_holding_sessions": "INTEGER DEFAULT 5 NOT NULL",
+                "cost_assumption": "VARCHAR(64) DEFAULT 'SWING_CNC_1_TO_5_SESSIONS' NOT NULL",
+                "expected_effect": "TEXT DEFAULT '' NOT NULL",
+                "validation_method": "TEXT DEFAULT '' NOT NULL",
+            },
+        }
+        insp23 = inspect(active_engine)
+        existing_tables23 = set(insp23.get_table_names())
+        with active_engine.connect() as conn:
+            for tname, col_map in v23_additions.items():
+                if tname not in existing_tables23:
+                    continue
+                cur_cols = {c["name"] for c in insp23.get_columns(tname)}
+                for cname, ctype in col_map.items():
+                    if cname not in cur_cols:
+                        try:
+                            conn.execute(text(f"ALTER TABLE {tname} ADD COLUMN {cname} {ctype}"))
+                            conn.commit()
+                        except Exception as col_exc:
+                            logger.debug("v23 column note (%s.%s): %s", tname, cname, col_exc)
+        _record_migration_version(active_engine, 23, "023_swing_scope_lock_and_trial_classification")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

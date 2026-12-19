@@ -6,6 +6,21 @@ cost_model_version: "NSE_CASH_COST_V1.0"
 effective_as_of: "2026-12-19"
 currency: "INR"
 
+# Canonical Absolute Project Scope Lock (Phase E1 — Swing-Only)
+swing_scope_lock:
+  trading_objective: "NSE LONG-ONLY CASH EQUITY SWING TRADING"
+  canonical_execution_profile: "SWING_CNC_1_TO_5_SESSIONS"
+  max_holding_sessions: 5
+  supported_target_horizons_sessions: [1, 2, 3, 4, 5]
+  active_settlement_mode: "CNC_DELIVERY"
+  allow_mis_active_strategies: false
+  allow_positional_gt_5d_active_strategies: false
+  allow_longer_feature_lookbacks_for_1_to_5d_targets: true
+  intraday_candles_role: "SWING_EXECUTION_SUBSYSTEM_ONLY"
+  canonical_universe_locked_to_10_indices: true
+  experimental_catalog_requires_explicit_opt_in: true
+  zero_live_order_routes: true
+
 # Effective-dated NSE Equity Exchange Transaction + IPFT rates (reconciled to NSE Circular NSE/F&A/66731)
 nse_exchange_schedule:
   - from_date: "2000-01-01"

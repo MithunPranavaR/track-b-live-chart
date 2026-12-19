@@ -154,6 +154,7 @@ class UniverseIndexAddIn(BaseModel):
     index_kind: str | None = Field(default=None, pattern="^(BROAD_MARKET|SECTOR|THEMATIC|STRATEGY)$")
     csv_url: str | None = Field(default=None, max_length=512)
     fetch_constituents_now: bool = True
+    experimental_opt_in: bool = False
 
 
 class BacktestRunIn(BaseModel):
@@ -376,6 +377,7 @@ def api_universe_index_add(
                 index_kind=payload.index_kind,
                 csv_url=payload.csv_url,
                 fetch_constituents_now=payload.fetch_constituents_now,
+                experimental_opt_in=payload.experimental_opt_in,
             )
             s.commit()
     except ValueError as exc:
@@ -391,13 +393,19 @@ def api_universe_index_add(
 def api_universe_index_enable(
     index_code: str,
     fetch_constituents_now: bool = Query(True),
+    experimental_opt_in: bool = Query(False),
     x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
 ) -> dict[str, Any]:
     """Re-enable an existing or catalog NSE index."""
     _check_admin_auth(x_admin_token)
     try:
         with SessionLocal() as s:
-            res = add_or_enable_index(s, index_code=index_code, fetch_constituents_now=fetch_constituents_now)
+            res = add_or_enable_index(
+                s,
+                index_code=index_code,
+                fetch_constituents_now=fetch_constituents_now,
+                experimental_opt_in=experimental_opt_in,
+            )
             s.commit()
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

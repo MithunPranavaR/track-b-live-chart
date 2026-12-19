@@ -1,7 +1,11 @@
-"""FastAPI Router for the Quant Research Factory (`/api/nse-swing/research-factory`).
+"""FastAPI Router for the Swing-Only Quant Research Factory (`/api/nse-swing/research-factory`).
 
-Strictly paper-only, research-only, append-only. ZERO live broker order routes; NEVER mutates
-frozen v3.0 production scoring weights or peeks into the sealed holdout during discovery runs.
+ABSOLUTE SCOPE LOCK (`SWING_CNC_1_TO_5_SESSIONS`):
+- Active experiments strictly capped at 1–5 NSE trading sessions under CNC Delivery charges.
+- MIS intraday and >5D positional runs are hard-rejected on active endpoints; historical off-scope
+  records remain transparently archived under `POSITIONAL_OUT_OF_SCOPE` / `INTRADAY_OUT_OF_SCOPE`.
+- Every result reports exact excess over matched-horizon random-entry placebo benchmarks.
+- Strictly paper-only, zero live broker order routes, frozen v3.0 weights untouched.
 """
 from __future__ import annotations
 
@@ -14,8 +18,17 @@ from sqlalchemy import desc, func, select
 
 from app.research_factory import RESEARCH_FACTORY_VERSION
 from app.research_factory.backtest_engine import PortfolioSimConfig, run_multi_tranche_grid_backtest
-from app.research_factory.cost_model import load_research_governance
-from app.research_factory.data_layer import load_research_market_panel, run_data_layer_audit
+from app.research_factory.cost_model import (
+    SWING_CANONICAL_PROFILE,
+    SwingScopeViolationError,
+    enforce_swing_scope_lock,
+    load_research_governance,
+)
+from app.research_factory.data_layer import (
+    build_canonical_10_index_reconciliation,
+    load_research_market_panel,
+    run_data_layer_audit,
+)
 from app.research_factory.models import (
     RfDataAuditSnapshot,
     RfExperimentEquity,
@@ -25,13 +38,14 @@ from app.research_factory.models import (
     RfIdeaBacklog,
 )
 from app.research_factory.registry_service import (
-    DuplicateExperimentError,
     SealedHoldoutViolationError,
     compute_experiment_config_hash,
+    compute_or_get_placebo_benchmarks,
     enforce_sealed_holdout_guard,
     ensure_global_ledger_and_backfill_trials,
     evaluate_locked_pass_gates,
     persist_experiment_run,
+    reclassify_all_existing_trials,
 )
 from app.research_factory.sanity_tests import run_stage0_sanity_suite
 from app.research_factory.signal_library import run_stage1_single_signal_batch, seed_feature_registry
@@ -48,19 +62,19 @@ router = APIRouter()
 
 class RunBatchIn(BaseModel):
     broker_profile: str = Field(default="ZERODHA", pattern="^(ZERODHA|UPSTOX)$")
-    horizon_override: int | None = Field(default=None, ge=1, le=40)
+    horizon_override: int | None = Field(default=None, ge=1, le=5)
     feature_codes: list[str] | None = None
 
 
 class CustomThresholdGridIn(BaseModel):
-    buy_drop_pct: float = Field(default=5.0, ge=1.0, le=25.0)
-    sell_rise_pct: float = Field(default=5.0, ge=1.0, le=30.0)
+    buy_drop_pct: float = Field(default=5.0, ge=1.0, le=20.0)
+    sell_rise_pct: float = Field(default=4.0, ge=1.0, le=20.0)
     anchor_mode: str = Field(default="LAST_FILL", pattern="^(LAST_FILL|ROLLING_HIGH_20D|FIXED_INITIAL)$")
     trend_filter: str = Field(default="ABOVE_200EMA", pattern="^(NONE|ABOVE_200EMA|BELOW_200EMA)$")
-    max_tranches_per_symbol: int = Field(default=3, ge=1, le=5)
-    max_total_tranches: int = Field(default=15, ge=3, le=30)
-    max_hold_sessions: int = Field(default=40, ge=5, le=90)
-    stop_loss_pct: float | None = Field(default=10.0, ge=2.0, le=40.0)
+    max_tranches_per_symbol: int = Field(default=2, ge=1, le=4)
+    max_total_tranches: int = Field(default=12, ge=3, le=24)
+    max_hold_sessions: int = Field(default=5, ge=1, le=5)  # Strictly capped at <= 5 NSE sessions!
+    stop_loss_pct: float | None = Field(default=6.0, ge=2.0, le=20.0)
     broker_profile: str = Field(default="ZERODHA", pattern="^(ZERODHA|UPSTOX)$")
 
 
@@ -68,18 +82,23 @@ class SubmitIdeaIn(BaseModel):
     title: str = Field(..., min_length=4, max_length=180)
     hypothesis_text: str = Field(..., min_length=10)
     economic_rationale: str = Field(default="")
-    strategy_family: str = Field(default="USER_CUSTOM_IDEA", max_length=48)
-    policy_lane: str = Field(default="SANDBOX_EXPERIMENTAL", pattern="^(CORE_5D_LONG_ONLY|SANDBOX_EXPERIMENTAL)$")
+    strategy_family: str = Field(default="USER_SWING_IDEA", max_length=48)
+    intended_entry_rule: str = Field(default="")
+    intended_exit_rule: str = Field(default="Mandatory <= 5 session EOD exit")
+    max_holding_sessions: int = Field(default=5, ge=1, le=5)
+    expected_effect: str = Field(default="")
+    validation_method: str = Field(default="Purged walk-forward + 1-5D placebo excess + Cost x2 + Skeptic audit")
     spec: dict[str, Any] = Field(default_factory=dict)
 
 
 @router.get("/overview")
 def api_rf_overview() -> dict[str, Any]:
-    """Command centre summary: global trial counter, locked gates, sealed holdout status, Stage 0 & data audit."""
+    """Command centre summary: Swing-Only scope lock, global trial counter, placebo benchmarks, Stage 0 & 501-stock recon."""
     gov = load_research_governance()
     with SessionLocal() as s:
         ledger = ensure_global_ledger_and_backfill_trials(s)
         seed_feature_registry(s)
+        cls_summary = reclassify_all_existing_trials(s)
         latest_audit = s.scalar(select(RfDataAuditSnapshot).order_by(desc(RfDataAuditSnapshot.created_at)).limit(1))
         if latest_audit is None:
             audit_payload = run_data_layer_audit(s, persist=True)
@@ -114,14 +133,23 @@ def api_rf_overview() -> dict[str, Any]:
                 .group_by(RfExperimentRegistry.gate_verdict)
             ).all()
         )
-        kind_counts = dict(
-            s.execute(
-                select(RfExperimentRegistry.experiment_kind, func.count(RfExperimentRegistry.experiment_id))
-                .group_by(RfExperimentRegistry.experiment_kind)
-            ).all()
+        swing_passed = int(
+            s.scalar(
+                select(func.count(RfExperimentRegistry.experiment_id)).where(
+                    RfExperimentRegistry.gate_verdict == "PASS_ALL_GATES",
+                    RfExperimentRegistry.execution_profile == SWING_CANONICAL_PROFILE,
+                    RfExperimentRegistry.scope_category.in_(["SWING_1_TO_5D", "EXPERIMENTAL_GRID_SWING"]),
+                )
+            )
+            or 0
         )
         feat_count = int(s.scalar(select(func.count(RfFeatureRegistry.feature_id))) or 0)
         idea_count = int(s.scalar(select(func.count(RfIdeaBacklog.idea_id))) or 0)
+        recon_summary = build_canonical_10_index_reconciliation(
+            s, discovery_start=ledger.discovery_start_date, discovery_end=ledger.discovery_end_date
+        )
+        # Keep overview compact (full 501-row matrix available via /universe-reconciliation)
+        recon_compact = {k: v for k, v in recon_summary.items() if k != "symbol_matrix"}
         s.commit()
 
         stage0_summary = None
@@ -135,13 +163,15 @@ def api_rf_overview() -> dict[str, Any]:
                 "created_at": latest_stage0.created_at.isoformat(),
             }
 
-        passed_strategies = int(verdict_counts.get("PASS_ALL_GATES") or 0)
         return {
             "research_factory_version": RESEARCH_FACTORY_VERSION,
+            "canonical_profile": SWING_CANONICAL_PROFILE,
+            "swing_scope_lock": gov.raw.get("swing_scope_lock") or {},
             "cost_model_version": gov.cost_model_version,
             "cost_config_sha256": gov.config_sha256,
             "gate_version": ledger.gate_version,
             "locked_gates": json.loads(ledger.gates_json or "{}"),
+            "placebo_benchmarks": json.loads(ledger.placebo_benchmarks_json or "{}"),
             "sealed_holdout": {
                 "discovery_start": ledger.discovery_start_date.isoformat(),
                 "discovery_end": ledger.discovery_end_date.isoformat(),
@@ -156,22 +186,48 @@ def api_rf_overview() -> dict[str, Any]:
                 "new_factory_trials": max(0, ledger.total_trials_count - ledger.backfilled_historical_trials),
                 "backfill_breakdown": json.loads(ledger.backfill_summary_json or "{}"),
             },
+            "trial_classification": {
+                "records_by_category": cls_summary["records_by_category"],
+                "trials_by_category": cls_summary["trials_by_category"],
+            },
             "counts": {
                 "registered_features": feat_count,
                 "experiments_total": sum(int(v) for v in verdict_counts.values()),
-                "passed_all_gates": passed_strategies,
+                "passed_all_gates_swing": swing_passed,
+                "passed_all_gates": swing_passed,
                 "idea_backlog_total": idea_count,
                 "by_verdict": {str(k): int(v) for k, v in verdict_counts.items()},
-                "by_kind": {str(k): int(v) for k, v in kind_counts.items()},
             },
             "trading_edge_verdict": (
-                f"{passed_strategies} CANDIDATE(S) PASSED DISCOVERY — AWAITING 60-SESSION FORWARD PAPER"
-                if passed_strategies > 0
-                else "NO_VALIDATED_TRADING_EDGE"
+                f"{swing_passed} SWING CANDIDATE(S) PASSED DISCOVERY — AWAITING 60-SESSION FORWARD PAPER"
+                if swing_passed > 0
+                else "NO_VALIDATED_SWING_TRADING_EDGE"
             ),
             "stage0_sanity": stage0_summary,
+            "universe_reconciliation": recon_compact,
             "latest_data_audit": audit_payload,
         }
+
+
+@router.get("/universe-reconciliation")
+def api_rf_universe_reconciliation() -> dict[str, Any]:
+    """Symbol-by-symbol accounting of the 501 canonical 10-index securities vs the 493 discovery panel."""
+    with SessionLocal() as s:
+        ledger = ensure_global_ledger_and_backfill_trials(s)
+        res = build_canonical_10_index_reconciliation(
+            s, discovery_start=ledger.discovery_start_date, discovery_end=ledger.discovery_end_date
+        )
+        s.commit()
+    return res
+
+
+@router.get("/trial-classification")
+def api_rf_trial_classification() -> dict[str, Any]:
+    """Transparent classification audit of all registered trials (SWING_1_TO_5D vs OUT_OF_SCOPE)."""
+    with SessionLocal() as s:
+        res = reclassify_all_existing_trials(s)
+        s.commit()
+    return res
 
 
 @router.post("/audit")
@@ -206,6 +262,7 @@ def api_rf_list_features(
         s.commit()
         return {
             "total": len(rows),
+            "canonical_profile": SWING_CANONICAL_PROFILE,
             "items": [
                 {
                     "feature_id": r.feature_id,
@@ -232,15 +289,20 @@ def api_rf_list_features(
 
 @router.post("/stage1/run")
 def api_rf_run_stage1(payload: RunBatchIn) -> dict[str, Any]:
-    with SessionLocal() as s:
-        res = run_stage1_single_signal_batch(
-            s,
-            feature_codes=payload.feature_codes,
-            broker_profile=payload.broker_profile,
-            horizon_override=payload.horizon_override,
-        )
-        s.commit()
-    return res
+    try:
+        if payload.horizon_override is not None:
+            enforce_swing_scope_lock(max_hold_sessions=payload.horizon_override, settlement_mode="CNC_DELIVERY")
+        with SessionLocal() as s:
+            res = run_stage1_single_signal_batch(
+                s,
+                feature_codes=payload.feature_codes,
+                broker_profile=payload.broker_profile,
+                horizon_override=payload.horizon_override,
+            )
+            s.commit()
+        return res
+    except SwingScopeViolationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/stage2/zoo/run")
@@ -261,7 +323,12 @@ def api_rf_run_combinations(payload: RunBatchIn) -> dict[str, Any]:
 
 @router.post("/custom/threshold-grid/run")
 def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str, Any]:
-    """Run an interactive custom ±X% Buy / +Y% Sell Multi-Tranche Grid experiment inside discovery window."""
+    """Run an interactive custom ±X% Buy / +Y% Sell Swing Grid strictly capped at <= 5 sessions CNC."""
+    try:
+        enforce_swing_scope_lock(max_hold_sessions=payload.max_hold_sessions, settlement_mode="CNC_DELIVERY")
+    except SwingScopeViolationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     gov = load_research_governance()
     with SessionLocal() as s:
         ledger = ensure_global_ledger_and_backfill_trials(s)
@@ -273,9 +340,11 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
         mkt = load_research_market_panel(s, start_date=disc_start, end_date=disc_end)
+        placebo_map = compute_or_get_placebo_benchmarks(s, mkt, broker_profile=payload.broker_profile)
         span_years = round(((disc_end - disc_start).days / 365.25), 2)
         cfg_dict = {
-            "kind": "CUSTOM_THRESHOLD_GRID",
+            "kind": "CUSTOM_SWING_THRESHOLD_GRID",
+            "execution_profile": SWING_CANONICAL_PROFILE,
             **payload.model_dump(),
             "cost_model_version": gov.cost_model_version,
             "dataset_version": mkt.dataset_version,
@@ -288,8 +357,10 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
                 "experiment_id": existing.experiment_id,
                 "deduplicated_cached": True,
                 "title": existing.title,
+                "scope_category": existing.scope_category,
                 "gate_verdict": existing.gate_verdict,
                 "survivorship_flag": existing.survivorship_flag,
+                "excess_vs_placebo_net_pct": existing.excess_vs_placebo_net_pct,
                 "metrics": json.loads(existing.metrics_json or "{}"),
                 "cost_decomposition": json.loads(existing.cost_decomposition_json or "{}"),
                 "regime_breakdown": json.loads(existing.regime_breakdown_json or "{}"),
@@ -309,6 +380,7 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
             stop_pct=payload.stop_loss_pct,
             target_pct=payload.sell_rise_pct,
             enforce_pit_membership=False,
+            enforce_swing_scope=True,
             allow_multiple_tranches_per_symbol=True,
             max_tranches_per_symbol=payload.max_tranches_per_symbol,
             start_date=disc_start,
@@ -339,8 +411,14 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
             stop_loss_pct=payload.stop_loss_pct,
             config=PortfolioSimConfig(**{**sim_cfg.__dict__, "cost_multiplier": 2.0, "slippage_multiplier": 2.0}),
         )
+        pl = placebo_map.get(f"{payload.max_hold_sessions}D") or {"gross_expectancy_pct": 0.0, "net_expectancy_pct": 0.0}
         metrics = dict(base_res["metrics"])
+        exc_gross = round(float(metrics["gross_expectancy_pct"]) - float(pl["gross_expectancy_pct"]), 4)
+        exc_net = round(float(metrics["net_expectancy_pct"]) - float(pl["net_expectancy_pct"]), 4)
+        metrics["excess_vs_placebo_gross_pct"] = exc_gross
+        metrics["excess_vs_placebo_net_pct"] = exc_net
         metrics["cost_2x_expectancy_pct"] = stress_res["metrics"]["net_expectancy_pct"]
+
         gate_eval = evaluate_locked_pass_gates(
             metrics, total_trials=ledger.total_trials_count + 1, settlement_mode="CNC_DELIVERY", history_years=span_years
         )
@@ -351,9 +429,11 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
             strategy_family="THRESHOLD_REEL_GRID",
             total_trials=ledger.total_trials_count + 1,
             history_years=span_years,
+            holding_horizon_days=payload.max_hold_sessions,
+            settlement_mode="CNC_DELIVERY",
         )
         title = (
-            f"[Custom Grid] Buy -{payload.buy_drop_pct:.1f}% / Sell +{payload.sell_rise_pct:.1f}% "
+            f"[Exp Grid {payload.max_hold_sessions}D] Buy -{payload.buy_drop_pct:.1f}% / Sell +{payload.sell_rise_pct:.1f}% "
             f"({payload.trend_filter}, {payload.anchor_mode}, {payload.broker_profile})"
         )
         rec = persist_experiment_run(
@@ -362,15 +442,20 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
             experiment_kind="STAGE2_STRATEGY_ZOO",
             strategy_family="THRESHOLD_REEL_GRID",
             title=title,
-            hypothesis_text=f"Custom threshold grid test: buy after -{payload.buy_drop_pct}% drop, sell at +{payload.sell_rise_pct}% rise with {payload.trend_filter} filter.",
-            economic_rationale="User-initiated threshold/grid exploration under exact Indian CNC charges, T+1 settlement & inventory tracking.",
+            hypothesis_text=f"Custom swing grid test (<= {payload.max_hold_sessions}D CNC): buy -{payload.buy_drop_pct}%, sell +{payload.sell_rise_pct}%.",
+            economic_rationale="Quarantined experimental threshold swing test (never bypasses production no-averaging-down rule).",
             policy_lane="SANDBOX_EXPERIMENTAL",
+            scope_category="EXPERIMENTAL_GRID_SWING",
+            execution_profile=SWING_CANONICAL_PROFILE,
+            holding_horizon_days=payload.max_hold_sessions,
+            excess_vs_placebo_gross_pct=exc_gross,
+            excess_vs_placebo_net_pct=exc_net,
             source_origin="USER",
             dataset_version=mkt.dataset_version,
             cost_model_version=gov.cost_model_version,
             broker_profile=payload.broker_profile,
             settlement_mode="CNC_DELIVERY",
-            universe_mode="ACTIVE_UNION",
+            universe_mode="CANONICAL_10_INDICES",
             survivorship_flag="SURVIVORSHIP_UPPER_BOUND",
             start_date=disc_start,
             end_date=disc_end,
@@ -389,8 +474,10 @@ def api_rf_run_custom_threshold_grid(payload: CustomThresholdGridIn) -> dict[str
             "experiment_id": rec.experiment_id,
             "deduplicated_cached": False,
             "title": rec.title,
+            "scope_category": rec.scope_category,
             "gate_verdict": rec.gate_verdict,
             "survivorship_flag": rec.survivorship_flag,
+            "excess_vs_placebo_net_pct": exc_net,
             "metrics": metrics,
             "cost_decomposition": base_res["cost_decomposition"],
             "regime_breakdown": base_res["regime_breakdown"],
@@ -404,13 +491,19 @@ def api_rf_list_experiments(
     kind: str | None = Query(None),
     verdict: str | None = Query(None),
     family: str | None = Query(None),
+    scope_category: str | None = Query(None),
+    include_out_of_scope: bool = Query(False),
     page: int = Query(1, ge=1),
-    page_size: int = Query(30, ge=1, le=100),
+    page_size: int = Query(50, ge=1, le=200),
 ) -> dict[str, Any]:
-    """Paginated append-only Experiment Registry (Leaderboard + Graveyard + Backfilled Historical Trials)."""
+    """Paginated append-only Experiment Registry (defaults strictly to in-scope SWING_CNC_1_TO_5_SESSIONS)."""
     with SessionLocal() as s:
         ensure_global_ledger_and_backfill_trials(s)
         q = select(RfExperimentRegistry)
+        if not include_out_of_scope and (not scope_category or scope_category == "ALL"):
+            q = q.where(RfExperimentRegistry.scope_category.in_(["SWING_1_TO_5D", "EXPERIMENTAL_GRID_SWING", "FEATURE_LOOKBACK_ONLY"]))
+        if scope_category and scope_category != "ALL":
+            q = q.where(RfExperimentRegistry.scope_category == scope_category.upper())
         if kind and kind != "ALL":
             q = q.where(RfExperimentRegistry.experiment_kind == kind.upper())
         if verdict and verdict != "ALL":
@@ -419,12 +512,18 @@ def api_rf_list_experiments(
             q = q.where(RfExperimentRegistry.strategy_family == family.upper())
         total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
         rows = s.scalars(
-            q.order_by(desc(RfExperimentRegistry.net_expectancy_pct), desc(RfExperimentRegistry.created_at))
+            q.order_by(
+                desc(RfExperimentRegistry.excess_vs_placebo_net_pct),
+                desc(RfExperimentRegistry.net_expectancy_pct),
+                desc(RfExperimentRegistry.created_at),
+            )
             .offset((page - 1) * page_size)
             .limit(page_size)
         ).all()
         s.commit()
         return {
+            "canonical_profile": SWING_CANONICAL_PROFILE,
+            "include_out_of_scope": include_out_of_scope,
             "total": total,
             "page": page,
             "page_size": page_size,
@@ -437,6 +536,9 @@ def api_rf_list_experiments(
                     "title": r.title,
                     "hypothesis_text": r.hypothesis_text,
                     "policy_lane": r.policy_lane,
+                    "scope_category": r.scope_category,
+                    "execution_profile": r.execution_profile,
+                    "holding_horizon_days": r.holding_horizon_days,
                     "source_origin": r.source_origin,
                     "trial_number": r.trial_number,
                     "broker_profile": r.broker_profile,
@@ -449,6 +551,8 @@ def api_rf_list_experiments(
                     "avg_loss_pct": r.avg_loss_pct,
                     "gross_expectancy_pct": r.gross_expectancy_pct,
                     "net_expectancy_pct": r.net_expectancy_pct,
+                    "excess_vs_placebo_gross_pct": r.excess_vs_placebo_gross_pct,
+                    "excess_vs_placebo_net_pct": r.excess_vs_placebo_net_pct,
                     "cost_2x_expectancy_pct": r.cost_2x_expectancy_pct,
                     "net_profit_factor": r.net_profit_factor,
                     "total_return_net_pct": r.total_return_net_pct,
@@ -492,6 +596,9 @@ def api_rf_experiment_detail(experiment_id: str) -> dict[str, Any]:
             "hypothesis_text": r.hypothesis_text,
             "economic_rationale": r.economic_rationale,
             "policy_lane": r.policy_lane,
+            "scope_category": r.scope_category,
+            "execution_profile": r.execution_profile,
+            "holding_horizon_days": r.holding_horizon_days,
             "source_origin": r.source_origin,
             "trial_number": r.trial_number,
             "dataset_version": r.dataset_version,
@@ -500,6 +607,8 @@ def api_rf_experiment_detail(experiment_id: str) -> dict[str, Any]:
             "broker_profile": r.broker_profile,
             "settlement_mode": r.settlement_mode,
             "survivorship_flag": r.survivorship_flag,
+            "excess_vs_placebo_gross_pct": r.excess_vs_placebo_gross_pct,
+            "excess_vs_placebo_net_pct": r.excess_vs_placebo_net_pct,
             "start_date": r.start_date.isoformat() if r.start_date else None,
             "end_date": r.end_date.isoformat() if r.end_date else None,
             "gate_verdict": r.gate_verdict,
@@ -569,6 +678,12 @@ def api_rf_list_ideas() -> dict[str, Any]:
                     "skeptic_verdict": r.skeptic_verdict,
                     "skeptic_notes": r.skeptic_notes,
                     "learnings_summary": r.learnings_summary,
+                    "intended_entry_rule": r.intended_entry_rule,
+                    "intended_exit_rule": r.intended_exit_rule,
+                    "max_holding_sessions": r.max_holding_sessions,
+                    "cost_assumption": r.cost_assumption,
+                    "expected_effect": r.expected_effect,
+                    "validation_method": r.validation_method,
                     "created_at": r.created_at.isoformat(),
                 }
                 for r in rows
@@ -578,8 +693,9 @@ def api_rf_list_ideas() -> dict[str, Any]:
 
 @router.post("/ideas")
 def api_rf_submit_idea(payload: SubmitIdeaIn) -> dict[str, Any]:
+    enforce_swing_scope_lock(max_hold_sessions=payload.max_holding_sessions, settlement_mode="CNC_DELIVERY")
     with SessionLocal() as s:
-        spec_payload = {"title": payload.title.strip().lower(), "family": payload.strategy_family, "spec": payload.spec}
+        spec_payload = {"title": payload.title.strip().lower(), "family": payload.strategy_family, "max_hold": payload.max_holding_sessions, "spec": payload.spec}
         shash = compute_experiment_config_hash(spec_payload)
         dup = s.scalar(select(RfIdeaBacklog).where(RfIdeaBacklog.spec_hash == shash))
         if dup is not None:
@@ -587,15 +703,21 @@ def api_rf_submit_idea(payload: SubmitIdeaIn) -> dict[str, Any]:
         idea = RfIdeaBacklog(
             title=payload.title.strip(),
             hypothesis_text=payload.hypothesis_text.strip(),
-            economic_rationale=payload.economic_rationale.strip() or "User-submitted hypothesis.",
+            economic_rationale=payload.economic_rationale.strip() or "User-submitted swing hypothesis.",
             strategy_family=payload.strategy_family.strip().upper(),
-            policy_lane=payload.policy_lane,
+            policy_lane="CORE_5D_LONG_ONLY",
             source_origin="USER",
             spec_hash=shash,
             spec_json=json.dumps(payload.spec, sort_keys=True),
             status="PROPOSED",
             skeptic_verdict="PENDING",
-            learnings_summary="Pre-registered in permanent Idea Backlog awaiting sandbox execution & Skeptic audit.",
+            intended_entry_rule=payload.intended_entry_rule,
+            intended_exit_rule=payload.intended_exit_rule,
+            max_holding_sessions=payload.max_holding_sessions,
+            cost_assumption=SWING_CANONICAL_PROFILE,
+            expected_effect=payload.expected_effect,
+            validation_method=payload.validation_method,
+            learnings_summary="Pre-registered swing-only (<=5D CNC) hypothesis awaiting sandbox execution & Skeptic audit.",
         )
         s.add(idea)
         s.commit()

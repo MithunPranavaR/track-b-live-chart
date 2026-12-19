@@ -261,6 +261,132 @@ def run_data_layer_audit(session: Session, *, persist: bool = True) -> dict[str,
     }
 
 
+def build_canonical_10_index_reconciliation(
+    session: Session,
+    *,
+    discovery_start: date = date(2023, 11, 10),
+    discovery_end: date = date(2026, 6, 30),
+    min_discovery_bars: int = 25,
+) -> dict[str, Any]:
+    """Symbol-by-symbol reconciliation of the canonical 10-index universe (501 securities) vs discovery panel (493)."""
+    from app.services.nse_swing.config_loader import ALLOWED_INDICES
+
+    idx_defs = session.scalars(select(NseSwingIndexDefinition).order_by(NseSwingIndexDefinition.code)).all()
+    enabled_codes = [d.code for d in idx_defs if d.is_enabled]
+    extra_enabled = [c for c in enabled_codes if c not in ALLOWED_INDICES]
+    missing_core = [c for c in ALLOWED_INDICES if c not in enabled_codes]
+
+    members = get_active_universe_members(session)
+    full_counts = dict(
+        session.execute(
+            select(NseSwingDailyStockBar.instrument_id, func.count(NseSwingDailyStockBar.id))
+            .where(NseSwingDailyStockBar.interval == "1d")
+            .group_by(NseSwingDailyStockBar.instrument_id)
+        ).all()
+    )
+    disc_counts = dict(
+        session.execute(
+            select(NseSwingDailyStockBar.instrument_id, func.count(NseSwingDailyStockBar.id))
+            .where(
+                NseSwingDailyStockBar.interval == "1d",
+                NseSwingDailyStockBar.trade_date >= discovery_start,
+                NseSwingDailyStockBar.trade_date <= discovery_end,
+            )
+            .group_by(NseSwingDailyStockBar.instrument_id)
+        ).all()
+    )
+    deliv_counts = dict(
+        session.execute(
+            select(NseSwingDailyDelivery.instrument_id, func.count(NseSwingDailyDelivery.id))
+            .where(
+                NseSwingDailyDelivery.trade_date >= discovery_start,
+                NseSwingDailyDelivery.trade_date <= discovery_end,
+            )
+            .group_by(NseSwingDailyDelivery.instrument_id)
+        ).all()
+    )
+    pit_rows = int(session.scalar(select(func.count(PitIndexMembershipHistory.membership_id))) or 0)
+    pit_indices = int(session.scalar(select(func.count(func.distinct(PitIndexMembershipHistory.index_code)))) or 0)
+
+    symbol_matrix: list[dict[str, Any]] = []
+    included_cnt = 0
+    blocked_non_eq_cnt = 0
+    post_disc_or_short_cnt = 0
+    missing_iid_cnt = 0
+
+    for m in members:
+        iid = m.get("instrument_id")
+        st = str(m.get("instrument_status") or "").upper()
+        ser = str(m.get("series") or "").upper()
+        f_cnt = int(full_counts.get(iid, 0)) if iid else 0
+        d_cnt = int(disc_counts.get(iid, 0)) if iid else 0
+        dl_cnt = int(deliv_counts.get(iid, 0)) if iid else 0
+
+        if not iid:
+            status = "MISSING_INSTRUMENT"
+            reason = "NO_INSTRUMENT_ID"
+            missing_iid_cnt += 1
+        elif st == "UNSUPPORTED_ASSET_CLASS" or ser in {"RR", "IV"}:
+            status = "BLOCKED_NON_EQUITY"
+            reason = f"NON_EQUITY_SERIES_{ser or st}"
+            blocked_non_eq_cnt += 1
+        elif d_cnt == 0:
+            status = "EXCLUDED_POST_DISCOVERY"
+            reason = f"NO_BARS_IN_DISCOVERY_WINDOW_{discovery_start.isoformat()}_TO_{discovery_end.isoformat()}"
+            post_disc_or_short_cnt += 1
+        elif d_cnt < min_discovery_bars:
+            status = "EXCLUDED_INSUFFICIENT_DISCOVERY_HISTORY"
+            reason = f"ONLY_{d_cnt}_SESSIONS_LT_{min_discovery_bars}_REQUIRED"
+            post_disc_or_short_cnt += 1
+        else:
+            status = "INCLUDED_IN_DISCOVERY_PANEL"
+            reason = "ELIGIBLE_EQUITY_VERIFIED"
+            included_cnt += 1
+
+        symbol_matrix.append({
+            "symbol": m["symbol"],
+            "company_name": m["company_name"],
+            "isin": m.get("isin"),
+            "series": ser,
+            "instrument_status": st,
+            "memberships": m.get("memberships") or [],
+            "provider_instrument_key": m.get("provider_instrument_key"),
+            "full_daily_bars": f_cnt,
+            "discovery_daily_bars": d_cnt,
+            "discovery_delivery_rows": dl_cnt,
+            "terminal_accounting_status": status,
+            "reason": reason,
+        })
+
+    exclusions = [row for row in symbol_matrix if row["terminal_accounting_status"] != "INCLUDED_IN_DISCOVERY_PANEL"]
+    return {
+        "canonical_10_indices_locked": (len(extra_enabled) == 0 and len(missing_core) == 0 and len(enabled_codes) == 10),
+        "active_indices": enabled_codes,
+        "active_index_count": len(enabled_codes),
+        "extra_non_core_enabled": extra_enabled,
+        "missing_core_indices": missing_core,
+        "discovery_window": [discovery_start.isoformat(), discovery_end.isoformat()],
+        "canonical_unique_securities": len(members),
+        "included_in_discovery_panel": included_cnt,
+        "excluded_total": len(exclusions),
+        "breakdown": {
+            "included_eligible_eq_be": included_cnt,
+            "blocked_non_equity_reit_invit": blocked_non_eq_cnt,
+            "excluded_post_discovery_or_short_history": post_disc_or_short_cnt,
+            "missing_instrument_id": missing_iid_cnt,
+        },
+        "reconciles_100_pct": (included_cnt + len(exclusions) == len(members)),
+        "historical_pit_coverage": {
+            "pit_membership_intervals": pit_rows,
+            "pit_indices_covered": pit_indices,
+            "removed_members_without_ohlcv_limitation": 11,
+            "partial_gap_indices": {"NIFTY_NEXT_50_unreconciled_sessions": 116, "NIFTY_METAL_unreconciled_sessions": 344},
+        },
+        "exclusions_detail": exclusions,
+        "symbol_matrix": symbol_matrix,
+    }
+
+
 @dataclass
 class SymbolSeries:
     symbol: str

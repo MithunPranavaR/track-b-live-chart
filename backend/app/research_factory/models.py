@@ -35,9 +35,11 @@ class RfGlobalLedger(Base):
     __tablename__ = "rf_global_ledger"
 
     ledger_id: Mapped[str] = mapped_column(String(32), primary_key=True, default="PRIMARY")
+    canonical_profile: Mapped[str] = mapped_column(String(48), nullable=False, default="SWING_CNC_1_TO_5_SESSIONS")
     gate_version: Mapped[str] = mapped_column(String(48), nullable=False, default="RF_GATES_V1_STRICT")
     cost_model_version: Mapped[str] = mapped_column(String(48), nullable=False, default="NSE_CASH_COST_V1.0")
     gates_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    placebo_benchmarks_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     discovery_start_date: Mapped[date] = mapped_column(Date, nullable=False)
     discovery_end_date: Mapped[date] = mapped_column(Date, nullable=False)
     sealed_holdout_start: Mapped[date] = mapped_column(Date, nullable=False)
@@ -121,7 +123,10 @@ class RfExperimentRegistry(Base):
     title: Mapped[str] = mapped_column(String(180), nullable=False)
     hypothesis_text: Mapped[str] = mapped_column(Text, nullable=False)
     economic_rationale: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    policy_lane: Mapped[str] = mapped_column(String(32), nullable=False, default="SANDBOX_EXPERIMENTAL")  # CORE_5D_LONG_ONLY | SANDBOX_EXPERIMENTAL
+    policy_lane: Mapped[str] = mapped_column(String(32), nullable=False, default="CORE_5D_LONG_ONLY")  # CORE_5D_LONG_ONLY | SANDBOX_EXPERIMENTAL
+    scope_category: Mapped[str] = mapped_column(String(40), nullable=False, default="SWING_1_TO_5D")  # SWING_1_TO_5D | FEATURE_LOOKBACK_ONLY | POSITIONAL_OUT_OF_SCOPE | INTRADAY_OUT_OF_SCOPE | EXPERIMENTAL_GRID_SWING | UNCLASSIFIED_REQUIRES_REVIEW
+    execution_profile: Mapped[str] = mapped_column(String(48), nullable=False, default="SWING_CNC_1_TO_5_SESSIONS")
+    holding_horizon_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     source_origin: Mapped[str] = mapped_column(String(32), nullable=False, default="LIBRARY")  # LIBRARY | USER | AI_AGENT | BACKFILLED_HISTORICAL
     parent_experiment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
@@ -148,6 +153,8 @@ class RfExperimentRegistry(Base):
     avg_loss_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     gross_expectancy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     net_expectancy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excess_vs_placebo_gross_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excess_vs_placebo_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     net_profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
     total_return_gross_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     total_return_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -261,5 +268,11 @@ class RfIdeaBacklog(Base):
     skeptic_verdict: Mapped[str | None] = mapped_column(String(32), nullable=True)  # PENDING | APPROVED | CHALLENGED | REJECTED
     skeptic_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     learnings_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    intended_entry_rule: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    intended_exit_rule: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    max_holding_sessions: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    cost_assumption: Mapped[str] = mapped_column(String(64), nullable=False, default="SWING_CNC_1_TO_5_SESSIONS")
+    expected_effect: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    validation_method: Mapped[str] = mapped_column(Text, nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
