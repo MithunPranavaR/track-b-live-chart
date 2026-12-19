@@ -35,6 +35,9 @@ from app.services.nse_swing.config_loader import (
     ALLOWED_INDICES,
     INDEX_METADATA,
     SECTOR_INDEX_CODES,
+    get_catalog_sector_index_codes,
+    get_index_meta,
+    load_index_catalog,
 )
 from app.services.nse_swing.models import (
     NseSwingDataQualityEvent,
@@ -59,6 +62,14 @@ INDUSTRY_TO_SECTOR_INDEX: dict[str, str] = {
     "PHARMACEUTICALS": "NIFTY_PHARMA",
     "METALS & MINING": "NIFTY_METAL",
     "METALS": "NIFTY_METAL",
+    "FAST MOVING CONSUMER GOODS": "NIFTY_FMCG",
+    "FMCG": "NIFTY_FMCG",
+    "POWER": "NIFTY_ENERGY",
+    "OIL GAS & CONSUMABLE FUELS": "NIFTY_OIL_AND_GAS",
+    "REALTY": "NIFTY_REALTY",
+    "MEDIA ENTERTAINMENT & PUBLICATION": "NIFTY_MEDIA",
+    "CONSUMER DURABLES": "NIFTY_CONSUMER_DURABLES",
+    "CHEMICALS": "NIFTY_CHEMICALS",
 }
 
 
@@ -66,8 +77,17 @@ def _norm_key(val: str | None) -> str:
     return re.sub(r"[^A-Z0-9]", "", str(val or "").upper())
 
 
+def _sort_index_codes(codes: list[str] | tuple[str, ...]) -> list[str]:
+    core_order = {c: idx for idx, c in enumerate(ALLOWED_INDICES)}
+    return sorted(codes, key=lambda c: (0, core_order[c]) if c in core_order else (1, c))
+
+
 def ensure_index_definitions(session: Session) -> dict[str, NseSwingIndexDefinition]:
-    """Ensure exactly the 10 configured Nifty index definitions exist and are enabled."""
+    """Ensure the 10 core Nifty indices exist and return ALL currently enabled index definitions.
+
+    Preserves dynamically added indices (`is_enabled=True`) and respects user-disabled non-benchmark
+    indices (`is_enabled=False`) without mutating historical snapshots.
+    """
     existing = {
         row.code: row
         for row in session.scalars(select(NseSwingIndexDefinition)).all()
@@ -80,6 +100,8 @@ def ensure_index_definitions(session: Session) -> dict[str, NseSwingIndexDefinit
                 display_name=str(meta["display_name"]),
                 index_kind=str(meta["index_kind"]),
                 exchange="NSE",
+                csv_url=str(meta.get("csv_url") or ""),
+                is_core=True,
                 is_enabled=True,
             )
             session.add(rec)
@@ -89,13 +111,14 @@ def ensure_index_definitions(session: Session) -> dict[str, NseSwingIndexDefinit
             rec = existing[code]
             rec.display_name = str(meta["display_name"])
             rec.index_kind = str(meta["index_kind"])
-            rec.is_enabled = True
-    # Disable any stray unconfigured index if ever present
-    for code, rec in existing.items():
-        if code not in INDEX_METADATA:
-            rec.is_enabled = False
+            rec.is_core = True
+            if not rec.csv_url:
+                rec.csv_url = str(meta.get("csv_url") or "")
+            if code == "NIFTY_50":
+                rec.is_enabled = True
     session.flush()
-    return {k: existing[k] for k in ALLOWED_INDICES}
+    enabled_codes = _sort_index_codes([code for code, rec in existing.items() if rec.is_enabled])
+    return {k: existing[k] for k in enabled_codes}
 
 
 def import_index_snapshot(
@@ -429,15 +452,24 @@ def refresh_all_ten_indices(
     ingestion_run_id: str | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Fetch and import constituent snapshots for all 10 configured Nifty indices with fault isolation."""
+    """Fetch and import constituent snapshots for all enabled Nifty indices with fault isolation."""
     src = constituent_source or NiftyIndicesConstituentAdapter()
-    ensure_index_definitions(session)
+    idx_defs = ensure_index_definitions(session)
+    active_codes = list(idx_defs.keys())
     results: dict[str, Any] = {}
     failed_indices: list[str] = []
 
-    for code in ALLOWED_INDICES:
+    for code in active_codes:
+        idef = idx_defs[code]
         try:
-            fetched = src.fetch_constituents(code)
+            if isinstance(src, NiftyIndicesConstituentAdapter):
+                fetched = src.fetch_constituents(
+                    code,
+                    csv_url=idef.csv_url or None,
+                    allow_dynamic=not idef.is_core,
+                )
+            else:
+                fetched = src.fetch_constituents(code)
             results[code] = import_index_snapshot(
                 session,
                 fetched,
@@ -461,8 +493,8 @@ def refresh_all_ten_indices(
 
     session.flush()
     return {
-        "configured_index_count": len(ALLOWED_INDICES),
-        "succeeded_count": len(ALLOWED_INDICES) - len(failed_indices),
+        "configured_index_count": len(active_codes),
+        "succeeded_count": len(active_codes) - len(failed_indices),
         "failed_indices": failed_indices,
         "dry_run": dry_run,
         "results": results,
@@ -475,7 +507,7 @@ def resolve_provider_mappings(
     *,
     ingestion_run_id: str | None = None,
 ) -> dict[str, Any]:
-    """Dynamically map the 10 configured indices and canonical NSE_EQ universe to provider keys (ISIN-first)."""
+    """Dynamically map all enabled indices and canonical NSE_EQ universe to provider keys (ISIN-first)."""
     idx_defs = ensure_index_definitions(session)
     now_utc = datetime.now(timezone.utc)
 
@@ -486,7 +518,8 @@ def resolve_provider_mappings(
     ]
     indices_mapped = 0
     for code, idx_def in idx_defs.items():
-        targets = {_norm_key(n) for n in INDEX_METADATA[code]["master_match_names"]}
+        meta = get_index_meta(code, idx_def)
+        targets = {_norm_key(n) for n in (meta.get("master_match_names") or (idx_def.display_name, code))}
         matched_key = None
         for r in index_records:
             if _norm_key(r.get("name")) in targets or _norm_key(r.get("trading_symbol")) in targets:
@@ -637,7 +670,7 @@ def resolve_provider_mappings(
         "provider": master.provider,
         "master_checksum": master.checksum[:16],
         "indices_mapped": indices_mapped,
-        "indices_total": len(ALLOWED_INDICES),
+        "indices_total": len(idx_defs),
         "stocks_resolved": resolved_cnt,
         "stocks_ambiguous": ambiguous_cnt,
         "stocks_unresolved": unresolved_cnt,
@@ -726,7 +759,7 @@ def get_active_universe_members(session: Session) -> list[dict[str, Any]]:
 
     out = list(dedup.values())
     for item in out:
-        item["memberships"].sort(key=lambda c: ALLOWED_INDICES.index(c) if c in ALLOWED_INDICES else 99)
+        item["memberships"] = _sort_index_codes(item["memberships"])
     out.sort(key=lambda x: x["symbol"])
     return out
 
@@ -746,7 +779,8 @@ def resolve_primary_benchmark(
     industry = (member.get("industry") or "").strip()
     ind_upper = industry.upper()
 
-    sector_memberships = [m for m in memberships if m in SECTOR_INDEX_CODES]
+    all_sector_codes = SECTOR_INDEX_CODES | get_catalog_sector_index_codes()
+    sector_memberships = [m for m in memberships if m in all_sector_codes]
     if len(sector_memberships) == 1:
         return {
             "primary_benchmark_id": sector_memberships[0],
@@ -800,14 +834,13 @@ def resolve_primary_benchmark(
 
 
 def get_universe_summary(session: Session) -> dict[str, Any]:
-    """Return Phase 1 universe summary: configured 10 indices, snapshots, deduplicated total, unresolved count."""
+    """Return Phase 1 universe summary: all enabled indices, snapshots, deduplicated total, unresolved count."""
     idx_defs = ensure_index_definitions(session)
     members = get_active_universe_members(session)
     per_index: list[dict[str, Any]] = []
     raw_membership_rows = 0
 
-    for code in ALLOWED_INDICES:
-        idef = idx_defs[code]
+    for code, idef in idx_defs.items():
         snap = session.scalar(
             select(NseSwingIndexSnapshot)
             .where(NseSwingIndexSnapshot.index_id == idef.id, NseSwingIndexSnapshot.is_active.is_(True))
@@ -815,10 +848,16 @@ def get_universe_summary(session: Session) -> dict[str, Any]:
         )
         accepted = snap.row_count_accepted if snap else 0
         raw_membership_rows += accepted
+        meta = get_index_meta(code, idef)
         per_index.append({
             "index_code": code,
             "display_name": idef.display_name,
             "index_kind": idef.index_kind,
+            "is_core": bool(idef.is_core),
+            "is_benchmark_locked": code == "NIFTY_50",
+            "is_enabled": bool(idef.is_enabled),
+            "csv_url": idef.csv_url or meta.get("csv_url") or None,
+            "onboarded_date": idef.onboarded_date.isoformat() if idef.onboarded_date else None,
             "provider_instrument_key": idef.provider_instrument_key,
             "has_active_snapshot": snap is not None,
             "snapshot_id": snap.id if snap else None,
@@ -838,7 +877,7 @@ def get_universe_summary(session: Session) -> dict[str, Any]:
     multi_index_overlap = sum(1 for m in members if len(m.get("memberships") or []) > 1)
 
     return {
-        "configured_index_count": len(ALLOWED_INDICES),
+        "configured_index_count": len(idx_defs),
         "active_snapshots_count": sum(1 for i in per_index if i["has_active_snapshot"]),
         "raw_membership_rows": raw_membership_rows,
         "deduplicated_unique_count": len(members),
@@ -847,4 +886,218 @@ def get_universe_summary(session: Session) -> dict[str, Any]:
         "unsupported_asset_class_count": unsupported_asset_class_count,
         "multi_index_overlap_count": multi_index_overlap,
         "indices": per_index,
+    }
+
+
+def list_index_catalog_with_status(
+    session: Session,
+    *,
+    search: str | None = None,
+    index_kind: str | None = None,
+) -> list[dict[str, Any]]:
+    """Return searchable official Nifty Index catalog merged with current DB enabled/snapshot status."""
+    ensure_index_definitions(session)
+    db_defs = {
+        row.code: row
+        for row in session.scalars(select(NseSwingIndexDefinition)).all()
+    }
+    snap_counts: dict[str, int] = {}
+    for idef in db_defs.values():
+        snap = session.scalar(
+            select(NseSwingIndexSnapshot)
+            .where(NseSwingIndexSnapshot.index_id == idef.id, NseSwingIndexSnapshot.is_active.is_(True))
+            .order_by(NseSwingIndexSnapshot.observed_at.desc())
+        )
+        if snap is not None:
+            snap_counts[idef.code] = int(snap.row_count_accepted or 0)
+
+    catalog = load_index_catalog()
+    all_codes = _sort_index_codes(list(set(catalog.keys()) | set(db_defs.keys())))
+    q = (search or "").strip().lower()
+    kind_f = (index_kind or "").strip().upper()
+
+    out: list[dict[str, Any]] = []
+    for code in all_codes:
+        idef = db_defs.get(code)
+        meta = get_index_meta(code, idef)
+        kind_val = str(meta["index_kind"]).upper()
+        if kind_f and kind_f != "ALL" and kind_val != kind_f:
+            continue
+        haystack = f"{code} {meta['display_name']} {kind_val} {meta.get('description', '')}".lower()
+        if q and q not in haystack:
+            continue
+        out.append({
+            "index_code": code,
+            "display_name": meta["display_name"],
+            "index_kind": kind_val,
+            "description": meta.get("description") or "",
+            "csv_url": (idef.csv_url if idef and idef.csv_url else meta.get("csv_url")) or "",
+            "is_core": bool(meta.get("is_core", False)),
+            "is_benchmark_locked": code == "NIFTY_50",
+            "is_added": idef is not None,
+            "is_enabled": bool(idef.is_enabled) if idef is not None else False,
+            "constituent_count": snap_counts.get(code, 0),
+            "provider_instrument_key": idef.provider_instrument_key if idef else None,
+            "onboarded_date": idef.onboarded_date.isoformat() if idef and idef.onboarded_date else None,
+        })
+    return out
+
+
+def _try_resolve_master_from_local_cache(session: Session) -> dict[str, Any] | None:
+    """Resolve index & net-new stock provider keys from local Upstox NSE.json.gz cache without rate-limit hits."""
+    from pathlib import Path
+    import gzip
+    import hashlib
+
+    cache_path = Path(__file__).resolve().parents[3] / ".cache" / "NSE.json.gz"
+    if not cache_path.exists():
+        return None
+    raw = cache_path.read_bytes()
+    records = json.loads(gzip.decompress(raw).decode("utf-8"))
+    if not isinstance(records, list):
+        return None
+    snap = InstrumentMasterSnapshot(
+        provider="upstox",
+        source_uri=str(cache_path),
+        observed_at=datetime.now(timezone.utc),
+        checksum=hashlib.sha256(raw).hexdigest(),
+        records=records,
+    )
+    return resolve_provider_mappings(session, snap)
+
+
+def add_or_enable_index(
+    session: Session,
+    *,
+    index_code: str,
+    display_name: str | None = None,
+    index_kind: str | None = None,
+    csv_url: str | None = None,
+    fetch_constituents_now: bool = True,
+    constituent_source: IndexConstituentSource | None = None,
+) -> dict[str, Any]:
+    """Add or re-enable an official NSE Nifty index (from catalog or validated niftyindices.com CSV URL).
+
+    Performs live CSV dry-run validation BEFORE mutating the active universe so broken URLs never
+    corrupt the database, resolves Upstox instrument keys from cached master, and returns exact
+    overlap & net-new stock counts.
+    """
+    code = re.sub(r"[^A-Z0-9_]+", "_", str(index_code or "").strip().upper()).strip("_")
+    if not re.match(r"^[A-Z0-9_]{3,48}$", code):
+        raise ValueError("index_code must be 3–48 uppercase alphanumeric/underscore characters.")
+
+    catalog = load_index_catalog()
+    in_catalog = code in catalog
+    cat_meta = catalog.get(code) or {}
+
+    eff_display = (display_name or cat_meta.get("display_name") or code.replace("_", " ").title()).strip()
+    eff_kind = (index_kind or cat_meta.get("index_kind") or "BROAD_MARKET").strip().upper()
+    if eff_kind not in {"BROAD_MARKET", "SECTOR", "THEMATIC", "STRATEGY"}:
+        raise ValueError("index_kind must be one of BROAD_MARKET, SECTOR, THEMATIC, STRATEGY.")
+    eff_url = (csv_url or cat_meta.get("csv_url") or "").strip()
+
+    if not in_catalog and not eff_url:
+        raise ValueError(f"Index '{code}' is not in the built-in catalog; supply a valid official niftyindices.com CSV URL.")
+    if eff_url and not eff_url.lower().startswith("https://"):
+        raise ValueError("Custom csv_url must use https://")
+    if not in_catalog and "niftyindices.com" not in eff_url.lower():
+        raise ValueError("Custom index csv_url must point to official niftyindices.com constituent CSV.")
+
+    # Capture existing active universe ISINs before import to compute exact overlap & net-new count
+    before_members = get_active_universe_members(session)
+    before_isins = {m.get("isin") or m.get("symbol") for m in before_members}
+
+    # Live fetch & schema validation BEFORE inserting/enabling definition
+    fetched: ConstituentFetchResult | None = None
+    if fetch_constituents_now:
+        src = constituent_source or NiftyIndicesConstituentAdapter()
+        if isinstance(src, NiftyIndicesConstituentAdapter):
+            fetched = src.fetch_constituents(code, csv_url=eff_url or None, allow_dynamic=True)
+        else:
+            fetched = src.fetch_constituents(code)
+        if not fetched.rows:
+            raise ValueError(f"Official CSV for {code} returned zero valid constituent rows.")
+
+    ensure_index_definitions(session)
+    rec = session.scalar(select(NseSwingIndexDefinition).where(NseSwingIndexDefinition.code == code))
+    today_d = date.today()
+    if rec is None:
+        rec = NseSwingIndexDefinition(
+            code=code,
+            display_name=eff_display,
+            index_kind=eff_kind,
+            exchange="NSE",
+            csv_url=eff_url or None,
+            is_core=(code in ALLOWED_INDICES),
+            onboarded_date=today_d,
+            is_enabled=True,
+        )
+        session.add(rec)
+    else:
+        rec.display_name = eff_display
+        rec.index_kind = eff_kind
+        if eff_url:
+            rec.csv_url = eff_url
+        if rec.onboarded_date is None:
+            rec.onboarded_date = today_d
+        rec.is_enabled = True
+    session.flush()
+
+    import_res: dict[str, Any] | None = None
+    if fetched is not None:
+        import_res = import_index_snapshot(session, fetched)
+
+    master_res: dict[str, Any] | None = None
+    try:
+        master_res = _try_resolve_master_from_local_cache(session)
+    except Exception as exc:
+        logger.debug("Local master cache resolution note for %s: %s", code, exc)
+
+    after_members = get_active_universe_members(session)
+    after_isins = {m.get("isin") or m.get("symbol") for m in after_members}
+    net_new_count = len(after_isins - before_isins)
+    constituents_in_index = len(fetched.rows) if fetched is not None else int((import_res or {}).get("row_count_accepted") or 0)
+    overlap_count = max(0, constituents_in_index - net_new_count)
+    summary = get_universe_summary(session)
+
+    return {
+        "index_code": code,
+        "display_name": rec.display_name,
+        "index_kind": rec.index_kind,
+        "is_enabled": True,
+        "onboarded_date": rec.onboarded_date.isoformat() if rec.onboarded_date else None,
+        "provider_instrument_key": rec.provider_instrument_key,
+        "constituents_imported": constituents_in_index,
+        "overlap_with_existing_universe": overlap_count,
+        "net_new_instruments_added": net_new_count,
+        "import_result": import_res,
+        "master_mapping_result": master_res,
+        "configured_index_count": summary["configured_index_count"],
+        "deduplicated_unique_count": summary["deduplicated_unique_count"],
+        "pit_honesty_note": (
+            f"Onboarded {today_d.isoformat()}. Historical PIT backtests prior to verified snapshot history "
+            f"continue to enforce Track D PIT rules and never back-apply newly added constituents."
+        ),
+    }
+
+
+def disable_or_remove_index(session: Session, index_code: str) -> dict[str, Any]:
+    """Soft-disable/remove a non-benchmark index while preserving all historical snapshots and scans."""
+    code = str(index_code or "").strip().upper()
+    if code == "NIFTY_50":
+        raise ValueError("NIFTY_50 is the core market-regime benchmark and cannot be removed.")
+    ensure_index_definitions(session)
+    rec = session.scalar(select(NseSwingIndexDefinition).where(NseSwingIndexDefinition.code == code))
+    if rec is None:
+        raise ValueError(f"Index '{code}' not found in registry.")
+    rec.is_enabled = False
+    session.flush()
+    summary = get_universe_summary(session)
+    return {
+        "index_code": code,
+        "display_name": rec.display_name,
+        "is_enabled": False,
+        "historical_snapshots_preserved": True,
+        "configured_index_count": summary["configured_index_count"],
+        "deduplicated_unique_count": summary["deduplicated_unique_count"],
     }

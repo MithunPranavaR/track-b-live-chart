@@ -32,7 +32,7 @@ from app import config
 from app.providers.rate_limiter import RateLimitExceededError, UpstoxRateLimiter
 from app.providers.upstox import UpstoxClient, UpstoxProviderError
 from app.services.nse_swing.calendar_service import IST, default_calendar
-from app.services.nse_swing.config_loader import ALLOWED_INDICES, INDEX_METADATA
+from app.services.nse_swing.config_loader import ALLOWED_INDICES, INDEX_METADATA, get_index_meta, load_index_catalog
 
 logger = logging.getLogger("market_lab.nse_swing.adapters")
 
@@ -256,9 +256,12 @@ class NiftyIndicesConstituentAdapter:
         source_uri: str,
         source_name: str = "niftyindices_official_csv",
         as_of_date: date | None = None,
+        allow_dynamic: bool = False,
     ) -> ConstituentFetchResult:
-        if index_code not in INDEX_METADATA:
+        if not allow_dynamic and index_code not in INDEX_METADATA:
             raise ValueError(f"Unconfigured index code rejected by universe boundary: {index_code}")
+        if allow_dynamic and not re.match(r"^[A-Z0-9_]{3,48}$", str(index_code or "")):
+            raise ValueError(f"Invalid dynamic index code: {index_code}")
         checksum = sha256_bytes(raw_bytes)
         observed_at = datetime.now(timezone.utc)
         text = raw_bytes.decode("utf-8-sig", errors="replace").strip()
@@ -328,10 +331,25 @@ class NiftyIndicesConstituentAdapter:
             errors=errors,
         )
 
-    def fetch_constituents(self, index_code: str) -> ConstituentFetchResult:
-        if index_code not in INDEX_METADATA:
-            raise ValueError(f"Index {index_code} is outside the locked 10-index universe")
-        url = str(INDEX_METADATA[index_code]["csv_url"])
+    def fetch_constituents(
+        self,
+        index_code: str,
+        *,
+        csv_url: str | None = None,
+        allow_dynamic: bool = False,
+    ) -> ConstituentFetchResult:
+        catalog = load_index_catalog()
+        if csv_url:
+            url = str(csv_url).strip()
+            allow_dyn = True
+        elif index_code in INDEX_METADATA:
+            url = str(INDEX_METADATA[index_code]["csv_url"])
+            allow_dyn = allow_dynamic
+        elif allow_dynamic and index_code in catalog and catalog[index_code].get("csv_url"):
+            url = str(catalog[index_code]["csv_url"])
+            allow_dyn = True
+        else:
+            raise ValueError(f"Index {index_code} is outside the configured universe")
         with httpx.Client(timeout=self._timeout, headers=_DEFAULT_HEADERS, follow_redirects=True, transport=self._transport) as client:
             resp = client.get(url)
             if resp.status_code == 429:
@@ -339,7 +357,7 @@ class NiftyIndicesConstituentAdapter:
             if resp.status_code in (401, 403):
                 raise SourceAuthError(f"Access denied ({resp.status_code}) fetching {index_code} constituents")
             resp.raise_for_status()
-            return self.parse_csv_bytes(index_code, resp.content, source_uri=url)
+            return self.parse_csv_bytes(index_code, resp.content, source_uri=url, allow_dynamic=allow_dyn)
 
 
 # =============================================================================

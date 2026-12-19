@@ -31,21 +31,9 @@ import type {
 } from '../../types/phase45-research-trading';
 
 import type { NseSwingNotifyFn } from './NseSwingWorkspace';
+import { useActiveIndices } from '../../lib/useActiveIndices';
 
 type InnerTab = 'plans' | 'positions' | 'journal';
-
-const TEN_INDICES = [
-  'NIFTY_50',
-  'NIFTY_BANK',
-  'NIFTY_FINANCIAL_SERVICES',
-  'NIFTY_NEXT_50',
-  'NIFTY_MIDCAP_150',
-  'NIFTY_SMALLCAP_250',
-  'NIFTY_IT',
-  'NIFTY_AUTO',
-  'NIFTY_PHARMA',
-  'NIFTY_METAL',
-];
 
 const fmtInr = (v: number | null | undefined, dec = 2) =>
   v == null || Number.isNaN(v)
@@ -92,6 +80,7 @@ export const Phase5PaperTradingView: React.FC<{ headerControls?: React.ReactNode
   refreshTick = 0,
   onNotify,
 }) => {
+  const { codes: activeIndices, count: activeIndexCount, formatIndexLabel } = useActiveIndices();
   const [tab, setTab] = useState<InnerTab>('plans');
   const [, setLoading] = useState(false);
   const [banner, setBanner] = useState<{ type: 'info' | 'error' | 'success'; text: string } | null>(null);
@@ -443,9 +432,9 @@ export const Phase5PaperTradingView: React.FC<{ headerControls?: React.ReactNode
                           }}
                           className="w-full text-xs"
                         >
-                          <option value="">All 10 Indices</option>
-                          {TEN_INDICES.map((idx) => (
-                            <option key={idx} value={idx}>{idx.replace(/_/g, ' ')}</option>
+                          <option value="">All {activeIndexCount} Indices</option>
+                          {activeIndices.map((idx) => (
+                            <option key={idx} value={idx}>{formatIndexLabel(idx)}</option>
                           ))}
                         </select>
                       </div>

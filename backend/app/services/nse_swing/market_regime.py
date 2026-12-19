@@ -12,7 +12,13 @@ from __future__ import annotations
 import statistics
 from typing import Any
 
-from app.services.nse_swing.config_loader import ALLOWED_INDICES, INDEX_METADATA, SECTOR_INDEX_CODES
+from app.services.nse_swing.config_loader import (
+    ALLOWED_INDICES,
+    INDEX_METADATA,
+    SECTOR_INDEX_CODES,
+    get_catalog_sector_index_codes,
+    get_index_meta,
+)
 from app.services.nse_swing.feature_engine import _ema_series
 
 REGIME_BEHAVIOR: dict[str, str] = {
@@ -25,12 +31,13 @@ REGIME_BEHAVIOR: dict[str, str] = {
 
 
 def _index_metrics_from_bars(code: str, bars: list[dict[str, Any]]) -> dict[str, Any]:
+    meta = get_index_meta(code)
     ordered = sorted(bars, key=lambda b: b["trade_date"])
     if not ordered:
         return {
             "index_code": code,
-            "display_name": INDEX_METADATA[code]["display_name"],
-            "index_kind": INDEX_METADATA[code]["index_kind"],
+            "display_name": meta["display_name"],
+            "index_kind": meta["index_kind"],
             "available": False,
             "close": None,
             "returns": {"1d": None, "3d": None, "5d": None, "10d": None},
@@ -56,8 +63,8 @@ def _index_metrics_from_bars(code: str, bars: list[dict[str, Any]]) -> dict[str,
 
     return {
         "index_code": code,
-        "display_name": INDEX_METADATA[code]["display_name"],
-        "index_kind": INDEX_METADATA[code]["index_kind"],
+        "display_name": meta["display_name"],
+        "index_kind": meta["index_kind"],
         "available": True,
         "as_of_date": ordered[-1]["trade_date"].isoformat(),
         "close": round(closes[-1], 2),
@@ -84,10 +91,15 @@ def compute_market_regime_and_breadth(
     broad_positive_pct_above_ema20: float = 0.60,
     positive_ad_ratio: float = 1.50,
 ) -> dict[str, Any]:
-    """Compute complete Market Regime, 10-Index Leadership, Selected-Universe Breadth & Sector Benchmarks."""
-    # 1. Ten-Index Trend & Performance
+    """Compute complete Market Regime, Active-Index Leadership, Selected-Universe Breadth & Sector Benchmarks."""
+    # 1. Active Index Trend & Performance (defaults to 10 core indices; automatically includes any dynamically added indices)
+    active_codes = list(index_bars_by_code.keys()) if index_bars_by_code else list(ALLOWED_INDICES)
+    if "NIFTY_50" not in active_codes:
+        active_codes.insert(0, "NIFTY_50")
+    all_sector_codes = SECTOR_INDEX_CODES | get_catalog_sector_index_codes()
+
     idx_reports: dict[str, dict[str, Any]] = {}
-    for code in ALLOWED_INDICES:
+    for code in active_codes:
         idx_reports[code] = _index_metrics_from_bars(code, index_bars_by_code.get(code, []))
 
     nifty = idx_reports["NIFTY_50"]
@@ -146,7 +158,7 @@ def compute_market_regime_and_breadth(
     ad_ratio = round(advances / max(1, declines), 3) if valid_breadth_n else 0.0
 
     # 3. Per-Index Breadth & Broad vs Concentrated Participation Diagnostic
-    for code in ALLOWED_INDICES:
+    for code in active_codes:
         members_in_idx = [m for m in universe_members if code in (m.get("memberships") or [])]
         m_valid = 0
         m_abv20 = 0
@@ -200,9 +212,9 @@ def compute_market_regime_and_breadth(
             "participation_quality": participation,
         })
 
-    # Leadership ranking across the 10 indices by 5D return
+    # Leadership ranking across active indices by 5D return
     ranked_codes = sorted(
-        ALLOWED_INDICES,
+        active_codes,
         key=lambda c: idx_reports[c]["returns"]["5d"] if idx_reports[c]["returns"]["5d"] is not None else -999.0,
         reverse=True,
     )
@@ -221,17 +233,20 @@ def compute_market_regime_and_breadth(
     else:
         breadth_pts = 2
 
+    n_active_indices = max(1, len(active_codes))
     positive_indices_cnt = sum(
-        1 for c in ALLOWED_INDICES
+        1 for c in active_codes
         if idx_reports[c]["above_ema20"] and (idx_reports[c]["ema20_rising"] or (idx_reports[c]["returns"]["5d"] or 0.0) > 0)
     )
     weak_indices_cnt = sum(
-        1 for c in ALLOWED_INDICES
+        1 for c in active_codes
         if (not idx_reports[c]["above_ema20"]) and ((idx_reports[c]["returns"]["5d"] or 0.0) < -0.015)
     )
-    if positive_indices_cnt >= 6:
+    pos_ratio = positive_indices_cnt / n_active_indices
+    weak_ratio = weak_indices_cnt / n_active_indices
+    if pos_ratio >= 0.60:
         cross_idx_pts = 2
-    elif positive_indices_cnt <= 2:
+    elif pos_ratio <= 0.20:
         cross_idx_pts = 0
     else:
         cross_idx_pts = 1
@@ -240,11 +255,11 @@ def compute_market_regime_and_breadth(
 
     # 5. Market Regime Classification (NO India VIX, NO Volatility regime)
     nifty_5d_val = nifty_5d or 0.0
-    if (nifty_5d_val <= -0.025 and pct_above_ema20 < 0.30) or (weak_indices_cnt >= 7 and ad_ratio < 0.50):
+    if (nifty_5d_val <= -0.025 and pct_above_ema20 < 0.30) or (weak_ratio >= 0.70 and ad_ratio < 0.50):
         regime = "RISK_OFF"
     elif nifty_strong and pct_above_ema20 > broad_positive_pct_above_ema20 and ad_ratio >= 1.2:
         regime = "STRONG_UPTREND"
-    elif (nifty["above_ema20"] or nifty["ema20_rising"]) and ad_ratio >= 1.15 and positive_indices_cnt >= 5:
+    elif (nifty["above_ema20"] or nifty["ema20_rising"]) and ad_ratio >= 1.15 and pos_ratio >= 0.50:
         regime = "BROAD_RECOVERY"
     elif nifty_weak and pct_above_ema20 < 0.45:
         regime = "WEAK_MARKET"
@@ -253,12 +268,12 @@ def compute_market_regime_and_breadth(
 
     # 6. Sector & In-Universe Synthetic Peer Baskets Performance Map (for 15-pt Sector category!)
     benchmark_perf: dict[str, dict[str, Any]] = {}
-    for code in ALLOWED_INDICES:
+    for code in active_codes:
         ir = idx_reports[code]
         benchmark_perf[code] = {
             "benchmark_id": code,
             "display_name": ir["display_name"],
-            "benchmark_type": "SECTOR_INDEX" if code in SECTOR_INDEX_CODES else "BROAD_INDEX",
+            "benchmark_type": "SECTOR_INDEX" if code in all_sector_codes else "BROAD_INDEX",
             "return_1d": ir["returns"]["1d"],
             "return_3d": ir["returns"]["3d"],
             "return_5d": ir["returns"]["5d"],
@@ -335,7 +350,7 @@ def compute_market_regime_and_breadth(
             "cross_index_confirmation": {"earned": cross_idx_pts, "max": 2},
         },
         "selected_universe_breadth": {
-            "scope_disclaimer": "Breadth computed strictly across the deduplicated union of the 10 configured Nifty indices (NOT all NSE stocks).",
+            "scope_disclaimer": f"Breadth computed strictly across the deduplicated union of the {len(active_codes)} active Nifty indices (NOT all NSE stocks).",
             "valid_constituents": valid_breadth_n,
             "advances": advances,
             "declines": declines,
@@ -350,7 +365,7 @@ def compute_market_regime_and_breadth(
             "equal_weight_1d_return": round(statistics.mean(eq_wt_1d), 6) if eq_wt_1d else None,
             "equal_weight_5d_return": round(statistics.mean(eq_wt_5d), 6) if eq_wt_5d else None,
         },
-        "indices": [idx_reports[c] for c in ALLOWED_INDICES],
+        "indices": [idx_reports[c] for c in active_codes],
         "indices_by_code": idx_reports,
         "benchmark_performance": benchmark_perf,
         "sector_leadership": sector_leaders,

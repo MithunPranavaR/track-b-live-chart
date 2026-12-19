@@ -3,6 +3,10 @@ import type {
   DailyActionPlanResponse,
   NseSwingBacktestReport,
   NseSwingDataQualityEvent,
+  NseSwingIndexAddResult,
+  NseSwingIndexCatalogItem,
+  NseSwingIndexRemoveResult,
+  NseSwingIndexSnapshotRow,
   NseSwingIngestionHealth,
   NseSwingIngestionRunItem,
   NseSwingLedgerRow,
@@ -151,6 +155,42 @@ export const getNseSwingConfig = () => apiFetch<Record<string, any>>(`${BASE}/co
 
 export const getNseSwingUniverseSummary = () =>
   apiFetch<NseSwingUniverseSummary>(`${BASE}/universe/summary`);
+
+export const getNseSwingUniverseIndices = () =>
+  apiFetch<{ configured_index_count: number; indices: NseSwingIndexSnapshotRow[] }>(`${BASE}/universe/indices`);
+
+export const getNseSwingIndexCatalog = (search?: string, indexKind?: string) => {
+  const qs = new URLSearchParams();
+  if (search && search.trim()) qs.set('search', search.trim());
+  if (indexKind && indexKind !== 'ALL') qs.set('index_kind', indexKind);
+  const tail = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch<{ total: number; enabled_count: number; items: NseSwingIndexCatalogItem[] }>(
+    `${BASE}/universe/index-catalog${tail}`
+  );
+};
+
+export const addNseSwingUniverseIndex = (payload: {
+  index_code: string;
+  display_name?: string;
+  index_kind?: string;
+  csv_url?: string;
+  fetch_constituents_now?: boolean;
+}) =>
+  apiFetch<NseSwingIndexAddResult>(`${BASE}/universe/indices/add`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+export const enableNseSwingUniverseIndex = (indexCode: string, fetchNow = true) =>
+  apiFetch<NseSwingIndexAddResult>(
+    `${BASE}/universe/indices/${encodeURIComponent(indexCode)}/enable?fetch_constituents_now=${fetchNow ? 'true' : 'false'}`,
+    { method: 'POST' }
+  );
+
+export const removeNseSwingUniverseIndex = (indexCode: string) =>
+  apiFetch<NseSwingIndexRemoveResult>(`${BASE}/universe/indices/${encodeURIComponent(indexCode)}`, {
+    method: 'DELETE',
+  });
 
 export const getNseSwingIngestionHealth = () =>
   apiFetch<NseSwingIngestionHealth>(`${BASE}/ingestion/health`);

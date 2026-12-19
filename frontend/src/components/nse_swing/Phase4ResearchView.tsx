@@ -31,21 +31,9 @@ import type {
 } from '../../types/phase45-research-trading';
 
 import type { NseSwingNotifyFn } from './NseSwingWorkspace';
+import { useActiveIndices } from '../../lib/useActiveIndices';
 
 type InnerTab = 'dashboard' | 'universe' | 'sources' | 'event_audit';
-
-const TEN_INDICES = [
-  'NIFTY_50',
-  'NIFTY_BANK',
-  'NIFTY_FINANCIAL_SERVICES',
-  'NIFTY_NEXT_50',
-  'NIFTY_MIDCAP_150',
-  'NIFTY_SMALLCAP_250',
-  'NIFTY_IT',
-  'NIFTY_AUTO',
-  'NIFTY_PHARMA',
-  'NIFTY_METAL',
-];
 
 const CLEARANCE_STATES = [
   'CLEARED',
@@ -110,6 +98,7 @@ export const Phase4ResearchView: React.FC<{ headerControls?: React.ReactNode; re
   refreshTick = 0,
   onNotify,
 }) => {
+  const { codes: activeIndices, count: activeIndexCount, formatIndexLabel } = useActiveIndices();
   const [tab, setTab] = useState<InnerTab>('dashboard');
   const [, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -503,9 +492,9 @@ export const Phase4ResearchView: React.FC<{ headerControls?: React.ReactNode; re
               onChange={(e) => setFilterIndex(e.target.value)}
               className="px-2 py-1.5 rounded bg-[#070b12] border border-slate-700 text-slate-200 text-xs"
             >
-              <option value="">All 10 Indices</option>
-              {TEN_INDICES.map((idx) => (
-                <option key={idx} value={idx}>{idx}</option>
+              <option value="">All {activeIndexCount} Indices</option>
+              {activeIndices.map((idx) => (
+                <option key={idx} value={idx}>{formatIndexLabel(idx)}</option>
               ))}
             </select>
             <select

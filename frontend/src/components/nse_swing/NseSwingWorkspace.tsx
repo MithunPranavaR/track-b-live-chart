@@ -44,12 +44,14 @@ import {
   listNseSwingPlans,
   listNseSwingScans,
   listWorkspaceAlerts,
+  removeNseSwingUniverseIndex,
   runNseSwingBacktest,
   triggerNseSwingIngestion,
   triggerNseSwingScan,
   type MarketDataFreshnessSnapshot,
 } from '../../lib/nse-swing-api';
 import { nseSwingQueryCache, type ClientCacheStats } from '../../lib/nse-swing-query-cache';
+import { notifyActiveIndicesChanged, useActiveIndices } from '../../lib/useActiveIndices';
 import type {
   NseSwingBacktestReport,
   NseSwingDataQualityEvent,
@@ -62,6 +64,7 @@ import type {
   NseSwingTradePlan,
   NseSwingUniverseSummary,
 } from '../../types/nse-swing';
+import { DynamicIndexManagerPanel } from './DynamicIndexManagerPanel';
 import { MySwingWorkspaceView } from './MySwingWorkspaceView';
 import { NseSwingStockDetailModal } from './NseSwingStockDetailModal';
 import { NseSwingTabGuideModal, type NseSwingTabKey } from './NseSwingTabGuideModal';
@@ -85,19 +88,6 @@ type SubView =
   | 'ingestion'
   | 'backtest'
   | 'my_workspace';
-
-const TEN_INDICES = [
-  'NIFTY_50',
-  'NIFTY_BANK',
-  'NIFTY_FINANCIAL_SERVICES',
-  'NIFTY_NEXT_50',
-  'NIFTY_MIDCAP_150',
-  'NIFTY_SMALLCAP_250',
-  'NIFTY_IT',
-  'NIFTY_AUTO',
-  'NIFTY_PHARMA',
-  'NIFTY_METAL',
-];
 
 const fmtPct = (v: number | null | undefined, isDecimal = false) => {
   if (v == null) return '—';
@@ -172,6 +162,7 @@ export interface NseSwingNotification {
 export type NseSwingNotifyFn = (n: NseSwingNotification) => void;
 
 export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ onNotify }) => {
+  const { codes: activeIndices, count: activeIndexCount, formatIndexLabel } = useActiveIndices();
   const [subView, setSubView] = useState<SubView>('dashboard');
   const [loading, setLoading] = useState(false);
 
@@ -1217,10 +1208,10 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                   </div>
                 </div>
 
-                {/* 10-Index Leadership & Breadth Heatmap */}
+                {/* Active Index Leadership & Breadth Heatmap */}
                 <div className="nse-panel overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-sm font-semibold text-white">10-Index Leadership &amp; Breadth</h2>
+                    <h2 className="text-sm font-semibold text-white">{activeIndexCount}-Index Leadership &amp; Breadth</h2>
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                       <span className="nse-pill bg-slate-800/60 text-slate-300 border-slate-700">
                         20D Highs <strong className="text-white ml-1">{breadth?.new_20d_highs ?? 0}</strong>
@@ -1511,8 +1502,8 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                           <div>
                             <label className="text-[11px] text-slate-400 block mb-1">Index</label>
                             <select value={filterIndex} onChange={(e) => setFilterIndex(e.target.value)} className="w-full text-xs">
-                              <option value="">All 10 Indices</option>
-                              {TEN_INDICES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
+                              <option value="">All {activeIndexCount} Indices</option>
+                              {activeIndices.map((c) => <option key={c} value={c}>{formatIndexLabel(c)}</option>)}
                             </select>
                           </div>
 
@@ -2239,7 +2230,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                   Dry-Run
                 </label>
                 <button onClick={() => handleTriggerIngestion('MEMBERSHIP_REFRESH')} className="nse-ghost-btn">
-                  Refresh 10 Indices
+                  Refresh {activeIndexCount} Indices
                 </button>
                 <button onClick={() => handleTriggerIngestion('DAILY_INCREMENTAL')} className="nse-primary-btn" style={{ height: 30 }}>
                   Run Daily Incremental
@@ -2250,11 +2241,20 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
               </div>
             </div>
 
-            {/* 10 Configured Indices Snapshot Table */}
+            {/* Dynamic Search & Add NSE Index Manager */}
+            <DynamicIndexManagerPanel
+              onUniverseChanged={() => {
+                void loadIngestionTab();
+                setRefreshTick((t) => t + 1);
+              }}
+              onNotify={notify}
+            />
+
+            {/* Active Configured Indices Snapshot Table */}
             <div className="nse-panel overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-white">Canonical 10-Index Universe Registry</h3>
+                  <h3 className="text-sm font-semibold text-white">Canonical {universe?.configured_index_count ?? activeIndexCount}-Index Universe Registry</h3>
                   <span className="nse-count-pill">{universe?.deduplicated_unique_count ?? 0} unique</span>
                 </div>
                 <span className="font-mono text-[11px] text-slate-400">
@@ -2276,6 +2276,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                       <th className="py-2.5 px-3">Checksum</th>
                       <th className="py-2.5 px-3">Observed (UTC)</th>
                       <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2284,6 +2285,11 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                         <td className="py-2.5 px-3 font-semibold text-white">
                           {idx.display_name}{' '}
                           <span className="font-mono text-[10px] text-slate-500 font-normal">{idx.index_code}</span>
+                          {idx.is_core === false && (
+                            <span className="ml-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                              ADDED
+                            </span>
+                          )}
                         </td>
                         <td className="py-2.5 px-3 text-slate-400">{fmtEnumLabel(idx.index_kind)}</td>
                         <td className="py-2.5 px-3 font-mono text-sky-300 text-[11px]">{idx.provider_instrument_key || 'Unresolved'}</td>
@@ -2304,6 +2310,40 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                           <span className={`nse-pill ${idx.status === 'IMPORTED' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}`}>
                             {fmtEnumLabel(idx.status)}
                           </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          {idx.index_code === 'NIFTY_50' || idx.is_benchmark_locked ? (
+                            <span className="font-mono text-[10px] text-slate-500">Benchmark</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const res = await removeNseSwingUniverseIndex(idx.index_code);
+                                  nseSwingQueryCache.invalidateAllSummaries();
+                                  notifyActiveIndicesChanged();
+                                  void loadIngestionTab();
+                                  setRefreshTick((t) => t + 1);
+                                  notify({
+                                    type: 'info',
+                                    title: `Removed ${res.display_name}`,
+                                    message: `Soft-disabled (historical scans & snapshots preserved). Active: ${res.configured_index_count} indices · ${res.deduplicated_unique_count} unique stocks.`,
+                                    showToast: true,
+                                  });
+                                } catch (e: any) {
+                                  notify({
+                                    type: 'error',
+                                    title: 'Remove Index Failed',
+                                    message: e?.message || `Unable to remove ${idx.index_code}`,
+                                    showToast: true,
+                                  });
+                                }
+                              }}
+                              className="px-2 py-0.5 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-mono text-[10px]"
+                            >
+                              Remove
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}

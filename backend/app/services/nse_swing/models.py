@@ -49,9 +49,12 @@ class NseSwingIndexDefinition(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
     code: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
     display_name: Mapped[str] = mapped_column(String(128), nullable=False)
-    index_kind: Mapped[str] = mapped_column(String(24), nullable=False)  # BROAD_MARKET | SECTOR
+    index_kind: Mapped[str] = mapped_column(String(24), nullable=False)  # BROAD_MARKET | SECTOR | THEMATIC | STRATEGY
     exchange: Mapped[str] = mapped_column(String(16), default="NSE", nullable=False)
     provider_instrument_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    csv_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    is_core: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    onboarded_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)

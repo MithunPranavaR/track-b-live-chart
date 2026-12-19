@@ -670,6 +670,7 @@ class IngestionOrchestrator:
         # Stage 3: Build Deterministic Resumable Tasks (Indices + Deduplicated Universe)
         with self._session_factory() as s:
             idx_defs = ensure_index_definitions(s)
+            coverage["index_bars"]["expected"] = len(idx_defs)
             members = get_active_universe_members(s)
             if max_instruments is not None:
                 members = members[:max_instruments]
@@ -1019,11 +1020,12 @@ class IngestionOrchestrator:
             run.source_coverage_json = json.dumps(coverage)
 
             failed_indices = list((coverage.get("membership") or {}).get("failed_indices") or [])
+            expected_idx_n = max(1, int((coverage.get("index_bars") or {}).get("expected") or len(ALLOWED_INDICES)))
             if (
                 auth_aborted
                 or (run.expected_count == 0)
                 or (run.completed_count == 0 and run.failed_count > 0)
-                or (len(failed_indices) >= len(ALLOWED_INDICES))
+                or (len(failed_indices) >= expected_idx_n)
             ):
                 run.status = "FAILED"
                 run.error_summary = (
@@ -1549,6 +1551,8 @@ def get_history_completeness_summary(session: Session, min_sessions: int = 200) 
         if iid and int(deliv_counts.get(iid, 0)) > 0:
             with_delivery += 1
 
+    active_idx_defs = ensure_index_definitions(session)
+    active_idx_ids = {d.id for d in active_idx_defs.values()}
     total = len(members)
     return {
         "deduplicated_universe_count": total,
@@ -1559,8 +1563,8 @@ def get_history_completeness_summary(session: Session, min_sessions: int = 200) 
         "stocks_missing_history": missing,
         "stocks_with_delivery_data": with_delivery,
         "delivery_coverage_pct": round((with_delivery / total) * 100.0, 2) if total else 0.0,
-        "indices_with_history": len([k for k, v in idx_counts.items() if v > 0]),
-        "indices_configured": len(ALLOWED_INDICES),
+        "indices_with_history": len([k for k, v in idx_counts.items() if v > 0 and k in active_idx_ids]),
+        "indices_configured": len(active_idx_defs),
         "latest_stock_bar_date": latest_stock_date.isoformat() if latest_stock_date else None,
         "latest_index_bar_date": latest_index_date.isoformat() if latest_index_date else None,
         "latest_delivery_date": latest_delivery_date.isoformat() if latest_delivery_date else None,

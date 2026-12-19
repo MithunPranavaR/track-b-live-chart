@@ -72,7 +72,13 @@ from app.services.nse_swing.trade_plan_and_paper import (
     close_paper_trade,
     record_paper_entry,
 )
-from app.services.nse_swing.universe_service import get_active_universe_members, get_universe_summary
+from app.services.nse_swing.universe_service import (
+    add_or_enable_index,
+    disable_or_remove_index,
+    get_active_universe_members,
+    get_universe_summary,
+    list_index_catalog_with_status,
+)
 from app.services.nse_swing.workspace_service import (
     add_to_holding,
     add_to_watchlist,
@@ -140,6 +146,14 @@ class PaperEntryIn(BaseModel):
 class PaperExitIn(BaseModel):
     exit_price: float = Field(..., gt=0)
     exit_reason: str = Field(default="MANUAL_PAPER_EXIT")
+
+
+class UniverseIndexAddIn(BaseModel):
+    index_code: str = Field(..., min_length=3, max_length=48)
+    display_name: str | None = Field(default=None, max_length=128)
+    index_kind: str | None = Field(default=None, pattern="^(BROAD_MARKET|SECTOR|THEMATIC|STRATEGY)$")
+    csv_url: str | None = Field(default=None, max_length=512)
+    fetch_constituents_now: bool = True
 
 
 class BacktestRunIn(BaseModel):
@@ -305,6 +319,111 @@ def api_universe_indices(request: Request) -> Response:
     return nse_swing_cache.build_http_response(
         request, "reference_universe", {"ep": "universe_indices"}, _load, tags=["universe"]
     )
+
+
+@router.get("/universe/index-catalog")
+def api_universe_index_catalog(
+    request: Request,
+    search: str | None = Query(None),
+    index_kind: str | None = Query(None),
+) -> Response:
+    """Searchable catalog of 40+ official NSE Nifty indices with live added/enabled status."""
+    def _load() -> dict[str, Any]:
+        with SessionLocal() as s:
+            items = list_index_catalog_with_status(s, search=search, index_kind=index_kind)
+        return {
+            "total": len(items),
+            "enabled_count": sum(1 for i in items if i["is_enabled"]),
+            "items": items,
+        }
+
+    return nse_swing_cache.build_http_response(
+        request,
+        "reference_universe",
+        {"ep": "universe_index_catalog", "search": search, "index_kind": index_kind},
+        _load,
+        tags=["universe"],
+    )
+
+
+_UNIVERSE_MUTATION_CACHE_TAGS = [
+    "universe",
+    "freshness",
+    "ingestion",
+    "latest_scan",
+    "screening_latest",
+    "screening_results",
+    "research_latest",
+    "paper_trading",
+    "system_health",
+    "system_data_health",
+]
+
+
+@router.post("/universe/indices/add")
+def api_universe_index_add(
+    payload: UniverseIndexAddIn,
+    x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
+) -> dict[str, Any]:
+    """Add or re-enable an official NSE Nifty index, validate live CSV, resolve keys, and propagate across all tabs."""
+    _check_admin_auth(x_admin_token)
+    try:
+        with SessionLocal() as s:
+            res = add_or_enable_index(
+                s,
+                index_code=payload.index_code,
+                display_name=payload.display_name,
+                index_kind=payload.index_kind,
+                csv_url=payload.csv_url,
+                fetch_constituents_now=payload.fetch_constituents_now,
+            )
+            s.commit()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed validating or onboarding index {payload.index_code}: {exc}") from exc
+
+    nse_swing_cache.invalidate_tags(_UNIVERSE_MUTATION_CACHE_TAGS)
+    return res
+
+
+@router.post("/universe/indices/{index_code}/enable")
+def api_universe_index_enable(
+    index_code: str,
+    fetch_constituents_now: bool = Query(True),
+    x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
+) -> dict[str, Any]:
+    """Re-enable an existing or catalog NSE index."""
+    _check_admin_auth(x_admin_token)
+    try:
+        with SessionLocal() as s:
+            res = add_or_enable_index(s, index_code=index_code, fetch_constituents_now=fetch_constituents_now)
+            s.commit()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed enabling index {index_code}: {exc}") from exc
+
+    nse_swing_cache.invalidate_tags(_UNIVERSE_MUTATION_CACHE_TAGS)
+    return res
+
+
+@router.delete("/universe/indices/{index_code}")
+def api_universe_index_remove(
+    index_code: str,
+    x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
+) -> dict[str, Any]:
+    """Soft-disable/remove a non-benchmark NSE index while preserving all historical snapshots and scans."""
+    _check_admin_auth(x_admin_token)
+    try:
+        with SessionLocal() as s:
+            res = disable_or_remove_index(s, index_code)
+            s.commit()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    nse_swing_cache.invalidate_tags(_UNIVERSE_MUTATION_CACHE_TAGS)
+    return res
 
 
 @router.get("/universe/stocks")

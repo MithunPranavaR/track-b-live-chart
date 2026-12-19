@@ -136,8 +136,8 @@ class MarketDataFreshnessService:
             self._calendar.get_latest_completed_trading_day(ref_ist) if calendar_known else None
         )
 
-        # Resolve active 10-index universe eligible equity count (excluding REIT/InvIT RR/IV non-EQ series)
-        ensure_index_definitions(session)
+        # Resolve active dynamic index universe eligible equity count (excluding REIT/InvIT RR/IV non-EQ series)
+        idx_defs = ensure_index_definitions(session)
         members = get_active_universe_members(session)
         eligible_members = [
             m
@@ -149,7 +149,7 @@ class MarketDataFreshnessService:
         eligible_ids = {m["instrument_id"] for m in eligible_members}
         eligible_id_to_sym = {m["instrument_id"]: m["symbol"] for m in eligible_members}
         eligible_count = len(eligible_ids)
-        expected_index_count = len(ALLOWED_INDICES)
+        expected_index_count = max(1, len(idx_defs))
 
         # Raw latest session watermarks across datasets
         latest_index_date = session.scalar(

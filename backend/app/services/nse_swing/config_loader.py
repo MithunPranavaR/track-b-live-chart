@@ -10,6 +10,7 @@ from typing import Any
 import yaml
 
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "nse_swing_strategy_config.yaml"
+INDEX_CATALOG_PATH = Path(__file__).resolve().parents[3] / "config" / "nifty_index_catalog.yaml"
 
 ALLOWED_INDICES: tuple[str, ...] = (
     "NIFTY_50",
@@ -211,3 +212,84 @@ def load_swing_config(path: Path | None = None, *, force_reload: bool = False) -
     if path is None:
         _CACHED_CONFIG = loaded
     return loaded
+
+
+_CACHED_INDEX_CATALOG: dict[str, dict[str, Any]] | None = None
+
+
+def load_index_catalog(*, force_reload: bool = False) -> dict[str, dict[str, Any]]:
+    """Load the official 40+ NSE Nifty Index catalog (always guaranteed to include the 10 core indices)."""
+    global _CACHED_INDEX_CATALOG
+    if _CACHED_INDEX_CATALOG is not None and not force_reload:
+        return _CACHED_INDEX_CATALOG
+
+    merged: dict[str, dict[str, Any]] = {}
+    for code, meta in INDEX_METADATA.items():
+        merged[code] = {
+            **meta,
+            "code": code,
+            "is_core": True,
+            "is_benchmark_locked": code == "NIFTY_50",
+            "industry_aliases": (),
+            "description": meta["display_name"],
+        }
+
+    if INDEX_CATALOG_PATH.exists():
+        with INDEX_CATALOG_PATH.open("r", encoding="utf-8") as fh:
+            raw = yaml.safe_load(fh) or {}
+        entries = raw.get("indices") or {}
+        if isinstance(entries, dict):
+            for raw_code, item in entries.items():
+                code = str(raw_code).strip().upper()
+                if not code or not isinstance(item, dict):
+                    continue
+                merged[code] = {
+                    "code": code,
+                    "display_name": str(item.get("display_name") or code.replace("_", " ").title()),
+                    "index_kind": str(item.get("index_kind") or "BROAD_MARKET").upper(),
+                    "csv_url": str(item.get("csv_url") or ""),
+                    "master_match_names": tuple(item.get("master_match_names") or (str(item.get("display_name") or code),)),
+                    "industry_aliases": tuple(str(a).upper() for a in (item.get("industry_aliases") or ())),
+                    "is_core": bool(item.get("is_core", code in ALLOWED_INDICES)),
+                    "is_benchmark_locked": bool(item.get("is_benchmark_locked", code == "NIFTY_50")),
+                    "description": str(item.get("description") or ""),
+                }
+
+    _CACHED_INDEX_CATALOG = merged
+    return merged
+
+
+def get_index_meta(code: str, idef: Any | None = None) -> dict[str, Any]:
+    """Return metadata for any core, catalog, or custom NSE index code."""
+    c = str(code or "").strip().upper()
+    catalog = load_index_catalog()
+    if c in catalog:
+        base = dict(catalog[c])
+        if idef is not None:
+            if getattr(idef, "display_name", None):
+                base["display_name"] = str(idef.display_name)
+            if getattr(idef, "index_kind", None):
+                base["index_kind"] = str(idef.index_kind)
+            if getattr(idef, "csv_url", None):
+                base["csv_url"] = str(idef.csv_url)
+        return base
+    display = str(getattr(idef, "display_name", None) or c.replace("_", " ").title())
+    kind = str(getattr(idef, "index_kind", None) or "BROAD_MARKET").upper()
+    csv_url = str(getattr(idef, "csv_url", None) or "")
+    return {
+        "code": c,
+        "display_name": display,
+        "index_kind": kind,
+        "csv_url": csv_url,
+        "master_match_names": (display, c.replace("_", " ")),
+        "industry_aliases": (),
+        "is_core": c in ALLOWED_INDICES,
+        "is_benchmark_locked": c == "NIFTY_50",
+        "description": display,
+    }
+
+
+def get_catalog_sector_index_codes() -> frozenset[str]:
+    """Return all SECTOR index codes across the full official Nifty catalog."""
+    return frozenset(k for k, v in load_index_catalog().items() if str(v.get("index_kind")).upper() == "SECTOR")
+

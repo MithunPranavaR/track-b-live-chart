@@ -27,21 +27,9 @@ import type {
 } from '../../types/phase23-screening';
 
 import type { NseSwingNotifyFn } from './NseSwingWorkspace';
+import { useActiveIndices } from '../../lib/useActiveIndices';
 
 type InnerTab = 'dashboard' | 'ranked' | 'ledger';
-
-const TEN_INDICES = [
-  'NIFTY_50',
-  'NIFTY_BANK',
-  'NIFTY_FINANCIAL_SERVICES',
-  'NIFTY_NEXT_50',
-  'NIFTY_MIDCAP_150',
-  'NIFTY_SMALLCAP_250',
-  'NIFTY_IT',
-  'NIFTY_AUTO',
-  'NIFTY_PHARMA',
-  'NIFTY_METAL',
-];
 
 const OUTCOME_STATUSES = [
   'PROVISIONAL_CANDIDATE',
@@ -87,6 +75,7 @@ export const Phase23ScreeningView: React.FC<{ headerControls?: React.ReactNode; 
   refreshTick = 0,
   onNotify,
 }) => {
+  const { codes: activeIndices, count: activeIndexCount, formatIndexLabel } = useActiveIndices();
   const [tab, setTab] = useState<InnerTab>('dashboard');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -387,10 +376,10 @@ export const Phase23ScreeningView: React.FC<{ headerControls?: React.ReactNode; 
                   </div>
                 </div>
 
-                {/* 10-Index Coverage Table */}
+                {/* Active Index Coverage Table */}
                 <div className="p-3.5 rounded-lg bg-[#0b111e] border border-slate-800">
                   <div className="text-xs font-bold uppercase text-slate-200 mb-1">
-                    10-Index Constituent Coverage
+                    {activeIndexCount}-Index Constituent Coverage
                   </div>
                   <div className="text-[10px] font-mono text-slate-400 mb-2">
                     Note: Overlapping constituents appear in each member index row but are scored once in the deduplicated union ({run.expected_security_count}).
@@ -595,9 +584,9 @@ export const Phase23ScreeningView: React.FC<{ headerControls?: React.ReactNode; 
                   onChange={(e) => setFilterIndex(e.target.value)}
                   className="px-2.5 py-1.5 rounded bg-[#070b12] border border-slate-700 text-slate-200 text-xs font-mono"
                 >
-                  <option value="">All 10 Indices</option>
-                  {TEN_INDICES.map((ix) => (
-                    <option key={ix} value={ix}>{ix}</option>
+                  <option value="">All {activeIndexCount} Indices</option>
+                  {activeIndices.map((ix) => (
+                    <option key={ix} value={ix}>{formatIndexLabel(ix)}</option>
                   ))}
                 </select>
                 <select

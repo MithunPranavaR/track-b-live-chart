@@ -1,7 +1,12 @@
 export interface NseSwingIndexSnapshotRow {
   index_code: string;
   display_name: string;
-  index_kind: 'BROAD_MARKET' | 'SECTOR';
+  index_kind: 'BROAD_MARKET' | 'SECTOR' | 'THEMATIC' | 'STRATEGY' | string;
+  is_core?: boolean;
+  is_benchmark_locked?: boolean;
+  is_enabled?: boolean;
+  csv_url?: string | null;
+  onboarded_date?: string | null;
   provider_instrument_key: string | null;
   has_active_snapshot: boolean;
   snapshot_id: string | null;
@@ -11,6 +16,45 @@ export interface NseSwingIndexSnapshotRow {
   checksum: string | null;
   constituent_count: number;
   status: string;
+}
+
+export interface NseSwingIndexCatalogItem {
+  index_code: string;
+  display_name: string;
+  index_kind: 'BROAD_MARKET' | 'SECTOR' | 'THEMATIC' | 'STRATEGY' | string;
+  description: string;
+  csv_url: string;
+  is_core: boolean;
+  is_benchmark_locked: boolean;
+  is_added: boolean;
+  is_enabled: boolean;
+  constituent_count: number;
+  provider_instrument_key: string | null;
+  onboarded_date: string | null;
+}
+
+export interface NseSwingIndexAddResult {
+  index_code: string;
+  display_name: string;
+  index_kind: string;
+  is_enabled: boolean;
+  onboarded_date: string | null;
+  provider_instrument_key: string | null;
+  constituents_imported: number;
+  overlap_with_existing_universe: number;
+  net_new_instruments_added: number;
+  configured_index_count: number;
+  deduplicated_unique_count: number;
+  pit_honesty_note: string;
+}
+
+export interface NseSwingIndexRemoveResult {
+  index_code: string;
+  display_name: string;
+  is_enabled: boolean;
+  historical_snapshots_preserved: boolean;
+  configured_index_count: number;
+  deduplicated_unique_count: number;
 }
 
 export interface NseSwingSessionFreshness {

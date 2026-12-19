@@ -91,7 +91,7 @@ def _load_index_bars(session: Session, trade_date: date) -> dict[str, list[dict[
         )
         .order_by(NseSwingDailyIndexBar.trade_date.asc())
     ).all()
-    by_code: dict[str, list[dict[str, Any]]] = {c: [] for c in ALLOWED_INDICES}
+    by_code: dict[str, list[dict[str, Any]]] = {c: [] for c in idx_defs.keys()}
     seen: set[tuple[str, date]] = set()
     for r in rows:
         code = id_to_code.get(r.index_id)
@@ -926,11 +926,12 @@ class ScanOrchestrator:
             processed = persisted_count
             data_inc_cnt = state_counts.get("DATA_INCOMPLETE", 0)
             completion_pct = round((processed / len(members)) * 100.0, 2) if members else 0.0
+            expected_idx_cnt = max(1, len(market_report["indices"]))
             indices_ready = sum(1 for idx_r in market_report["indices"] if idx_r.get("available"))
             is_complete = (
                 (processed == len(members))
                 and (failed_symbols == 0)
-                and (indices_ready == len(ALLOWED_INDICES))
+                and (indices_ready == expected_idx_cnt)
                 and (data_inc_cnt < len(members))
                 and corporate_events_feed_verified
             )
@@ -1007,7 +1008,7 @@ class ScanOrchestrator:
 
             run.source_health_json = json.dumps({
                 "indices_available": indices_ready,
-                "indices_expected": len(ALLOWED_INDICES),
+                "indices_expected": expected_idx_cnt,
                 "persisted_stock_results": persisted_count,
                 "expected_constituents": len(members),
                 "reconciled_100_pct": persisted_count == len(members),

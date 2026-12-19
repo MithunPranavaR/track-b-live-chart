@@ -1233,6 +1233,42 @@ def _run_schema_migrations(active_engine) -> None:
                             logger.debug("v20 column note (%s.%s): %s", tname, cname, col_exc)
         _record_migration_version(active_engine, 20, "020_pattern_lifecycle_net_read_and_trade_outcomes")
 
+        # Migration 21: Dynamic NSE Index Registry metadata columns on nse_swing_index_definitions
+        v21_additions: dict[str, dict[str, str]] = {
+            "nse_swing_index_definitions": {
+                "csv_url": "VARCHAR(512)",
+                "is_core": "BOOLEAN DEFAULT FALSE NOT NULL",
+                "onboarded_date": "DATE",
+            },
+        }
+        insp21 = inspect(active_engine)
+        existing_tables21 = set(insp21.get_table_names())
+        with active_engine.connect() as conn:
+            for tname, col_map in v21_additions.items():
+                if tname not in existing_tables21:
+                    continue
+                cur_cols = {c["name"] for c in insp21.get_columns(tname)}
+                for cname, ctype in col_map.items():
+                    if cname not in cur_cols:
+                        try:
+                            conn.execute(text(f"ALTER TABLE {tname} ADD COLUMN {cname} {ctype}"))
+                            conn.commit()
+                        except Exception as col_exc:
+                            logger.debug("v21 column note (%s.%s): %s", tname, cname, col_exc)
+            if "nse_swing_index_definitions" in existing_tables21:
+                try:
+                    conn.execute(
+                        text(
+                            "UPDATE nse_swing_index_definitions SET is_core = TRUE "
+                            "WHERE code IN ('NIFTY_50','NIFTY_BANK','NIFTY_FINANCIAL_SERVICES','NIFTY_NEXT_50',"
+                            "'NIFTY_MIDCAP_150','NIFTY_SMALLCAP_250','NIFTY_IT','NIFTY_AUTO','NIFTY_PHARMA','NIFTY_METAL')"
+                        )
+                    )
+                    conn.commit()
+                except Exception as upd_exc:
+                    logger.debug("v21 core flag update note: %s", upd_exc)
+        _record_migration_version(active_engine, 21, "021_dynamic_nse_index_registry")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 
