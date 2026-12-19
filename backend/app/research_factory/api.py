@@ -309,6 +309,30 @@ def api_rf_e2_contract_note_audit() -> dict[str, Any]:
     }
 
 
+@router.get("/e26/integrity-audit")
+def api_rf_e26_integrity_audit() -> dict[str, Any]:
+    """Phase E2.6 Research Integrity, Risk Envelope V1 & 200-Seed Multi-Control Audit summary."""
+    from pathlib import Path
+
+    summary_path = (
+        Path(__file__).resolve().parents[3]
+        / "artifacts"
+        / "phase_e2_6_research_integrity"
+        / "E2_6_UI_SUMMARY.json"
+    )
+    if summary_path.exists():
+        try:
+            return json.loads(summary_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "research_integrity_verdict": "NOT_RUN",
+        "trading_edge_verdict": "NO_VALIDATED_SWING_TRADING_EDGE",
+        "checks": [],
+        "reconciled_shortlist_v1": {},
+    }
+
+
 @router.post("/audit")
 def api_rf_run_audit() -> dict[str, Any]:
     with SessionLocal() as s:

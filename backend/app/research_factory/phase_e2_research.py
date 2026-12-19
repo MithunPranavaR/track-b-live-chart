@@ -329,7 +329,7 @@ def _run_and_persist_e2_experiment(
         regime_breakdown=base["regime_breakdown"],
         gate_eval=gate_eval,
         skeptic_audit=skeptic,
-        trades=base["trades"][:300],
+        trades=base["trades"][:5000],
         equity_curve=base["equity_curve"],
     )
     return {

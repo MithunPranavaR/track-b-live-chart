@@ -1,0 +1,418 @@
+{
+  "generated_utc": "2026-12-19T13:39:23.785169+00:00",
+  "research_integrity_verdict": "RESEARCH_INTEGRITY_GO",
+  "trading_edge_verdict": "NO_VALIDATED_SWING_TRADING_EDGE",
+  "sealed_holdout_uses": 0,
+  "global_total_trials": 725,
+  "checks": [
+    {
+      "id": "W1_RISK_ENVELOPE_V1_COMPLIANCE",
+      "passed": true,
+      "detail": "4/4 shortlisted candidates passed ENFORCED_SWING_RISK_ENVELOPE_V1 with 0 unexplained breaches"
+    },
+    {
+      "id": "W2_STRICT_5D_HOLD_AND_DUST_FIX",
+      "passed": true,
+      "detail": "0 >5D holds under strict enforcement; 0 daily CA jumps >=35%; dust orders <Rs10k eliminated (Upstox 1D friction 0.8211%)"
+    },
+    {
+      "id": "W3_EXACT_TRADE_PARTITION_100PCT",
+      "passed": true,
+      "detail": "36/36 E2 experiments reconcile total = IS + purge_embargo + OOS"
+    },
+    {
+      "id": "W4_UNIFIED_PLACEBO_AND_200SEED_CONTROLS",
+      "passed": true,
+      "detail": "200-seed broad, same-entry-date EW, sector/liq matched, stop/target matched & 1,000-resample block bootstrap executed; E2.4 parent/child delta 100% reconciled"
+    },
+    {
+      "id": "W5_INTRADAY_15M_PARITY_DISCLOSED",
+      "passed": true,
+      "detail": "P50/P95/P99=0.0%, P99.9/Max=180.10% strictly on HEGAM/TMPV/VEDL (55 pairs); Variant B E2.6 worst trade=-15.119% (0 phantom -40%/-65% losses)"
+    },
+    {
+      "id": "W6_PIT_10_INDEX_DISCLOSURE",
+      "passed": true,
+      "detail": "All 10 canonical indices audited session-by-session; 11 missing removed constituents & 2 partial indices explicitly fenced"
+    },
+    {
+      "id": "W7_MUTUALLY_EXCLUSIVE_LOSS_ATTRIBUTION",
+      "passed": true,
+      "detail": "121 swing experiments rebuilt; 100% sum(primary_inr) == total_losing_pnl_inr; 10554 unique deduplicated losing trades"
+    },
+    {
+      "id": "W8_AI_CONSOLIDATION_AND_SEALED_GUARD",
+      "passed": true,
+      "detail": "Variant H permanently rejected; 15 duplicates marked CONSOLIDATED_DUPLICATE (0 deleted); 3 orthogonal E3 hypotheses pre-registered; sealed holdout uses=0"
+    }
+  ],
+  "reconciled_shortlist_v1": {
+    "VARIANT_B_15M_VWAP": {
+      "label": "Variant B \u2014 Confirmed 15m VWAP Acceptance (PARTIAL_INTRADAY_15M_SUBSET)",
+      "pit_qualification": "PARTIAL_INTRADAY_15M_SUBSET",
+      "total_trades": 425,
+      "net_expectancy_pct": 0.5602,
+      "cost_2x_net_pct": 0.0653,
+      "win_rate_pct": 55.06,
+      "max_drawdown_pct": 6.82,
+      "worst_trade_pct": -15.119,
+      "newey_west_t": 1.996,
+      "oos_to_is_ratio": 0.098,
+      "max_open_pos": 3,
+      "max_single_risk_pct": 0.35,
+      "max_agg_risk_pct": 1.0,
+      "max_entry_cb_deployed_pct": 28.62,
+      "max_hold_observed": 5,
+      "zero_breaches": true,
+      "controls_200seed": {
+        "broad_200_mean": -0.5714,
+        "broad_200_emp_p": 0.00498,
+        "same_date_ew_net": -0.7188,
+        "stock_selection_alpha": 1.279,
+        "market_timing_component": -0.1474,
+        "sec_liq_200_mean": -0.3887,
+        "sec_liq_200_emp_p": 0.00498,
+        "stop_target_200_mean": -0.6739,
+        "stop_target_200_emp_p": 0.00498,
+        "block_boot_ci95": [
+          0.1219,
+          0.9812
+        ],
+        "block_boot_p": 0.008
+      }
+    },
+    "WASHOUT_LARGE_MID": {
+      "label": "REGIME_BREADTH_WASHOUT_25 | Large & Mid-Cap Only",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "total_trades": 172,
+      "net_expectancy_pct": 0.1328,
+      "cost_2x_net_pct": -0.347,
+      "win_rate_pct": 45.93,
+      "max_drawdown_pct": 5.39,
+      "worst_trade_pct": -9.24,
+      "newey_west_t": -0.356,
+      "oos_to_is_ratio": -7.517,
+      "max_open_pos": 3,
+      "max_single_risk_pct": 0.35,
+      "max_agg_risk_pct": 0.9998,
+      "max_entry_cb_deployed_pct": 25.0,
+      "max_hold_observed": 5,
+      "zero_breaches": true,
+      "controls_200seed": {
+        "broad_200_mean": -0.5335,
+        "broad_200_emp_p": 0.00995,
+        "same_date_ew_net": -0.2507,
+        "stock_selection_alpha": 0.3836,
+        "market_timing_component": 0.2828,
+        "sec_liq_200_mean": -0.5122,
+        "sec_liq_200_emp_p": 0.02985,
+        "stop_target_200_mean": -0.5829,
+        "stop_target_200_emp_p": 0.02488,
+        "block_boot_ci95": [
+          -0.7264,
+          1.0618
+        ],
+        "block_boot_p": 0.3457
+      }
+    },
+    "RS20_LARGE_CAP": {
+      "label": "RS_NIFTY_20D_OUTPERF | 20D RS Large-Cap Only",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "total_trades": 722,
+      "net_expectancy_pct": -0.6442,
+      "cost_2x_net_pct": -0.9834,
+      "win_rate_pct": 37.81,
+      "max_drawdown_pct": 34.75,
+      "worst_trade_pct": -19.28,
+      "newey_west_t": -2.92,
+      "oos_to_is_ratio": -1.0,
+      "max_open_pos": 3,
+      "max_single_risk_pct": 0.35,
+      "max_agg_risk_pct": 1.0,
+      "max_entry_cb_deployed_pct": 25.0,
+      "max_hold_observed": 5,
+      "zero_breaches": true,
+      "controls_200seed": {
+        "broad_200_mean": -0.4786,
+        "broad_200_emp_p": 0.89552,
+        "same_date_ew_net": -0.5162,
+        "stock_selection_alpha": -0.1279,
+        "market_timing_component": -0.0376,
+        "sec_liq_200_mean": -0.3706,
+        "sec_liq_200_emp_p": 0.99005,
+        "stop_target_200_mean": -0.5668,
+        "stop_target_200_emp_p": 0.73632,
+        "block_boot_ci95": [
+          -1.0328,
+          -0.2542
+        ],
+        "block_boot_p": 1.0
+      }
+    },
+    "TOM_LARGE_CAP": {
+      "label": "CAL_TURN_OF_MONTH_SWING | Turn-of-Month Large-Cap Only",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "total_trades": 132,
+      "net_expectancy_pct": 0.0384,
+      "cost_2x_net_pct": -0.3508,
+      "win_rate_pct": 43.18,
+      "max_drawdown_pct": 3.75,
+      "worst_trade_pct": -6.02,
+      "newey_west_t": 0.561,
+      "oos_to_is_ratio": 0.0,
+      "max_open_pos": 3,
+      "max_single_risk_pct": 0.3499,
+      "max_agg_risk_pct": 1.0,
+      "max_entry_cb_deployed_pct": 25.0,
+      "max_hold_observed": 5,
+      "zero_breaches": true,
+      "controls_200seed": {
+        "broad_200_mean": -0.4998,
+        "broad_200_emp_p": 0.06468,
+        "same_date_ew_net": -0.2698,
+        "stock_selection_alpha": 0.3082,
+        "market_timing_component": 0.23,
+        "sec_liq_200_mean": -0.1,
+        "sec_liq_200_emp_p": 0.32836,
+        "stop_target_200_mean": -0.5862,
+        "stop_target_200_emp_p": 0.0398,
+        "block_boot_ci95": [
+          -0.9157,
+          1.0261
+        ],
+        "block_boot_p": 0.4535
+      }
+    }
+  },
+  "vix_rule_audit": {
+    "discovery_sessions": 652,
+    "india_vix_lt_5d_max_firing_pct": 75.31,
+    "india_vix_lt_98pct_5d_max_firing_pct": 62.88,
+    "strict_causal_vix_exhaustion_firing_pct": 9.05,
+    "exact_ist_causal_rule": "India VIX daily close observed strictly at 15:30 IST on session T (prior to next-session T+1 09:15 IST entry). Zero intraday same-day VIX peek.",
+    "conclusion": "Legacy rule 'VIX < 5D max' fires on 75.31% of sessions (practically always on). Replaced by strict exhaustion (5D peak >= 16, T-close <= 0.90x peak, falling; 9.05% firing rate)."
+  },
+  "intraday_15m_summary": {
+    "symbols_with_15m": 418,
+    "symbols_ge_120_sessions": 65,
+    "pct_of_493": 13.18,
+    "parity_p99": 0.0,
+    "parity_max": 180.0962,
+    "outlier_symbols": [
+      "HEGAM",
+      "TMPV",
+      "VEDL"
+    ]
+  },
+  "pit_10_index_table": [
+    {
+      "index_code": "NIFTY_50",
+      "total_sessions": 761,
+      "source_verified_sessions": 761,
+      "circular_reconstructed_sessions": 0,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_AUTO",
+      "total_sessions": 761,
+      "source_verified_sessions": 0,
+      "circular_reconstructed_sessions": 761,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_BANK",
+      "total_sessions": 761,
+      "source_verified_sessions": 761,
+      "circular_reconstructed_sessions": 0,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_FINANCIAL_SERVICES",
+      "total_sessions": 761,
+      "source_verified_sessions": 761,
+      "circular_reconstructed_sessions": 0,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_IT",
+      "total_sessions": 761,
+      "source_verified_sessions": 761,
+      "circular_reconstructed_sessions": 0,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_METAL",
+      "total_sessions": 761,
+      "source_verified_sessions": 0,
+      "circular_reconstructed_sessions": 417,
+      "unreconciled_sessions": 344,
+      "fully_pit_clean": false,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_MIDCAP_150",
+      "total_sessions": 761,
+      "source_verified_sessions": 0,
+      "circular_reconstructed_sessions": 761,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_NEXT_50",
+      "total_sessions": 761,
+      "source_verified_sessions": 645,
+      "circular_reconstructed_sessions": 0,
+      "unreconciled_sessions": 116,
+      "fully_pit_clean": false,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_PHARMA",
+      "total_sessions": 761,
+      "source_verified_sessions": 0,
+      "circular_reconstructed_sessions": 761,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    },
+    {
+      "index_code": "NIFTY_SMALLCAP_250",
+      "total_sessions": 761,
+      "source_verified_sessions": 0,
+      "circular_reconstructed_sessions": 761,
+      "unreconciled_sessions": 0,
+      "fully_pit_clean": true,
+      "date_span": [
+        "2023-11-10",
+        "2026-12-04"
+      ]
+    }
+  ],
+  "dedup_loss_attribution_summary": {
+    "raw_losing_rows": 17200,
+    "dedup_unique_losing_trades": 10554,
+    "all_reconcile_100_pct": true,
+    "top_primary_causes": [
+      {
+        "factor": "STRUCTURAL_STOP_HIT",
+        "affected_count": 3683,
+        "pct_of_losing_trades": 34.9,
+        "estimated_inr_impact": 6421700.93,
+        "primary_loss_inr": 6421700.93,
+        "share_of_losing_pnl_pct": 35.11
+      },
+      {
+        "factor": "FALSE_BREAKOUT",
+        "affected_count": 3367,
+        "pct_of_losing_trades": 31.9,
+        "estimated_inr_impact": 5314170.58,
+        "primary_loss_inr": 5314170.58,
+        "share_of_losing_pnl_pct": 29.05
+      },
+      {
+        "factor": "WRONG_MARKET_REGIME",
+        "affected_count": 653,
+        "pct_of_losing_trades": 6.19,
+        "estimated_inr_impact": 1648827.37,
+        "primary_loss_inr": 1648827.37,
+        "share_of_losing_pnl_pct": 9.01
+      },
+      {
+        "factor": "FAILED_VOLUME_CONFIRMATION",
+        "affected_count": 788,
+        "pct_of_losing_trades": 7.47,
+        "estimated_inr_impact": 1609262.57,
+        "primary_loss_inr": 1609262.57,
+        "share_of_losing_pnl_pct": 8.8
+      },
+      {
+        "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+        "affected_count": 467,
+        "pct_of_losing_trades": 4.42,
+        "estimated_inr_impact": 911505.3,
+        "primary_loss_inr": 911505.3,
+        "share_of_losing_pnl_pct": 4.98
+      },
+      {
+        "factor": "OVERNIGHT_GAP_LOSS",
+        "affected_count": 263,
+        "pct_of_losing_trades": 2.49,
+        "estimated_inr_impact": 697161.47,
+        "primary_loss_inr": 697161.47,
+        "share_of_losing_pnl_pct": 3.81
+      }
+    ]
+  },
+  "friction_upstox_1d_fix": {
+    "legacy_eq_wt_pct": 3.3659,
+    "remediated_eq_wt_pct": 0.8211,
+    "remediated_val_wt_pct": 0.7664
+  },
+  "ai_consolidation": {
+    "variant_h_permanently_rejected_count": 1,
+    "near_duplicates_marked_consolidated_count": 15,
+    "e3_preregistered_created_count": 3,
+    "e3_preregistered_hypotheses": [
+      {
+        "idea_id": "0c3328bc9ed944a1975deb5f9e0660ac",
+        "key": "E3_H1_VARIANT_B_FULL_15M_RISK_ENV_V1",
+        "title": "[E3-H1 Pre-Registered] Variant B (15m VWAP Acceptance) Full-Universe Replication under Risk Envelope V1",
+        "priority_score": 88.0,
+        "readiness": "REQUIRES_FULL_493_15M_SYNC"
+      },
+      {
+        "idea_id": "3033d560cef949ef919f59d8848e3af9",
+        "key": "E3_H2_WASHOUT_STRICT_CAUSAL_VIX_EXHAUSTION",
+        "title": "[E3-H2 Pre-Registered] Breadth Washout (<25%) + Strict Causal India VIX Exhaustion on Large/Mid-Cap",
+        "priority_score": 82.0,
+        "readiness": "REQUIRES_10Y_HISTORY_FOR_POWER"
+      },
+      {
+        "idea_id": "70a463d90891445a850d0d28773e2b31",
+        "key": "E3_H3_DELIVERY_COMPRESSION_LARGECAP_ANTICHAZE",
+        "title": "[E3-H3 Pre-Registered] Delivery Absorption (>=1.5x) + 5D/20D Range Compression on Large-Cap with Anti-Chase Cap",
+        "priority_score": 79.0,
+        "readiness": "READY_FOR_CONTROLLED_E3_TEST"
+      }
+    ],
+    "deleted_records_count": 0
+  }
+}

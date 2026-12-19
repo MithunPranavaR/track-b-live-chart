@@ -1,0 +1,1188 @@
+{
+  "generated_utc": "2026-12-19T13:39:23.785169+00:00",
+  "all_e2_experiments_reconcile_100_pct": true,
+  "historical_e2_partitions": [
+    {
+      "experiment_id": "d353102b478b4c9397cce7106e8c6260",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] REGIME_BREADTH_WASHOUT_25 | India VIX Falling From 5D Peak (Fear Peaking) (5D ZERODHA)",
+      "total_closed_trades": 125,
+      "trades_is": 85,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 20,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 25,
+      "unique_symbols_in_persisted_sample": 94,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 25,
+          "net_expectancy_pct": -0.065
+        },
+        "2025": {
+          "trades": 65,
+          "net_expectancy_pct": -0.418
+        },
+        "2026": {
+          "trades": 35,
+          "net_expectancy_pct": 1.782
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "71bbf847a06b4647a1769cf3a358f2ef",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] REGIME_BREADTH_WASHOUT_25 | Large & Mid-Cap Only (Low Slippage Tier) (5D ZERODHA)",
+      "total_closed_trades": 175,
+      "trades_is": 115,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 40,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 35,
+      "unique_symbols_in_persisted_sample": 129,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 50,
+          "net_expectancy_pct": 0.803
+        },
+        "2025": {
+          "trades": 80,
+          "net_expectancy_pct": 0.916
+        },
+        "2026": {
+          "trades": 45,
+          "net_expectancy_pct": 1.501
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "890725cf7f974b6d9c0a314ffac4ceee",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] REGIME_BREADTH_WASHOUT_25 | Top-3 Sector RS Leaders Inside Washout (5D ZERODHA)",
+      "total_closed_trades": 175,
+      "trades_is": 115,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 40,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 35,
+      "unique_symbols_in_persisted_sample": 126,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 50,
+          "net_expectancy_pct": 1.232
+        },
+        "2025": {
+          "trades": 80,
+          "net_expectancy_pct": 0.312
+        },
+        "2026": {
+          "trades": 45,
+          "net_expectancy_pct": 0.588
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "15fbd7a848ab478881ca615caa02b9da",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] REGIME_BREADTH_WASHOUT_25 | High Delivery Absorption (>= 1.3x 20D Median) (5D ZERODHA)",
+      "total_closed_trades": 175,
+      "trades_is": 115,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 40,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 35,
+      "unique_symbols_in_persisted_sample": 133,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 50,
+          "net_expectancy_pct": 0.469
+        },
+        "2025": {
+          "trades": 80,
+          "net_expectancy_pct": -0.145
+        },
+        "2026": {
+          "trades": 45,
+          "net_expectancy_pct": 0.186
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "b6e2e587f00b4bbd8f7c108b8f323168",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] CAL_TURN_OF_MONTH_SWING | Turn-of-Month Strictly in STRONG_UPTREND Regime (5D ZERODHA)",
+      "total_closed_trades": 60,
+      "trades_is": 60,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 0,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 12,
+      "unique_symbols_in_persisted_sample": 52,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 35,
+          "net_expectancy_pct": -1.97
+        },
+        "2025": {
+          "trades": 25,
+          "net_expectancy_pct": -1.186
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "ce8956f95cf94fb7a4dccbd8c48e98b7",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] CAL_TURN_OF_MONTH_SWING | Turn-of-Month Large-Cap Institutional Flow Only (5D ZERODHA)",
+      "total_closed_trades": 145,
+      "trades_is": 95,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 30,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 29,
+      "unique_symbols_in_persisted_sample": 99,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 60,
+          "net_expectancy_pct": 0.982
+        },
+        "2025": {
+          "trades": 60,
+          "net_expectancy_pct": -0.149
+        },
+        "2026": {
+          "trades": 25,
+          "net_expectancy_pct": 2.382
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "ce2f32cf80e04ca38a9f5bc820349197",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] CAL_TURN_OF_MONTH_SWING | Turn-of-Month + Negative Official Event Shield (5D ZERODHA)",
+      "total_closed_trades": 145,
+      "trades_is": 95,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 30,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 29,
+      "unique_symbols_in_persisted_sample": 102,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 60,
+          "net_expectancy_pct": 0.252
+        },
+        "2025": {
+          "trades": 60,
+          "net_expectancy_pct": 0.838
+        },
+        "2026": {
+          "trades": 25,
+          "net_expectancy_pct": 1.769
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "be2dfd8bd4e948c888a81e9fefc83d72",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] RS_NIFTY_20D_OUTPERF | 20D RS Leaders After Breadth Weakness (<45% Rebounding) (5D ZERODHA)",
+      "total_closed_trades": 299,
+      "trades_is": 199,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 80,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 63,
+      "unique_symbols_in_persisted_sample": 142,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 99,
+          "net_expectancy_pct": 0.076
+        },
+        "2025": {
+          "trades": 135,
+          "net_expectancy_pct": 0.29
+        },
+        "2026": {
+          "trades": 65,
+          "net_expectancy_pct": 0.31
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "a7e6668f6a68474a8c7cdd47176593c6",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] RS_NIFTY_20D_OUTPERF | 20D RS Leaders When India VIX < 16 (5D ZERODHA)",
+      "total_closed_trades": 508,
+      "trades_is": 298,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 190,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 122,
+      "unique_symbols_in_persisted_sample": 120,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 15,
+          "net_expectancy_pct": 0.804
+        },
+        "2024": {
+          "trades": 218,
+          "net_expectancy_pct": -0.745
+        },
+        "2025": {
+          "trades": 210,
+          "net_expectancy_pct": -0.725
+        },
+        "2026": {
+          "trades": 65,
+          "net_expectancy_pct": 0.38
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "fcde7336b05746c7b6cddd0f8d6c427d",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] RS_NIFTY_20D_OUTPERF | 20D RS + Top-3 Sector + Delivery >= 1.25x (5D ZERODHA)",
+      "total_closed_trades": 567,
+      "trades_is": 377,
+      "trades_purge_embargo_5_entry_dates": 5,
+      "trades_oos": 185,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 408,
+      "unique_symbols_in_persisted_sample": 171,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 14,
+          "net_expectancy_pct": 1.873
+        },
+        "2024": {
+          "trades": 233,
+          "net_expectancy_pct": 0.161
+        },
+        "2025": {
+          "trades": 214,
+          "net_expectancy_pct": -1.002
+        },
+        "2026": {
+          "trades": 106,
+          "net_expectancy_pct": -0.107
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "7a0fb79817a1465aadf9020787019ddb",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] RS_NIFTY_20D_OUTPERF | 20D RS Large-Cap Only (5 bps Slippage) (5D ZERODHA)",
+      "total_closed_trades": 627,
+      "trades_is": 415,
+      "trades_purge_embargo_5_entry_dates": 10,
+      "trades_oos": 202,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 241,
+      "unique_symbols_in_persisted_sample": 107,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 15,
+          "net_expectancy_pct": 1.238
+        },
+        "2024": {
+          "trades": 249,
+          "net_expectancy_pct": 0.572
+        },
+        "2025": {
+          "trades": 246,
+          "net_expectancy_pct": 0.092
+        },
+        "2026": {
+          "trades": 117,
+          "net_expectancy_pct": 1.5
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "7e500cdef46f47e5a46b97f0eb09d586",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] RS_NIFTY_20D_OUTPERF | 20D RS Backed by Verified Positive Official Event (5D ZERODHA)",
+      "total_closed_trades": 481,
+      "trades_is": 316,
+      "trades_purge_embargo_5_entry_dates": 4,
+      "trades_oos": 161,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 335,
+      "unique_symbols_in_persisted_sample": 180,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 208,
+          "net_expectancy_pct": -0.386
+        },
+        "2025": {
+          "trades": 178,
+          "net_expectancy_pct": -0.346
+        },
+        "2026": {
+          "trades": 95,
+          "net_expectancy_pct": -0.591
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "89a2bc9ab9b94a4a8e18859dd7b93763",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] MOM_RET_20D | 20D Momentum in Large/Mid-Cap + India VIX < 17 (5D ZERODHA)",
+      "total_closed_trades": 535,
+      "trades_is": 320,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 195,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 125,
+      "unique_symbols_in_persisted_sample": 127,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 15,
+          "net_expectancy_pct": 0.804
+        },
+        "2024": {
+          "trades": 225,
+          "net_expectancy_pct": -0.87
+        },
+        "2025": {
+          "trades": 230,
+          "net_expectancy_pct": -0.95
+        },
+        "2026": {
+          "trades": 65,
+          "net_expectancy_pct": -0.957
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "45129dd5b7f84737a34613ee7b7775a8",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] MOM_RET_20D | 20D Momentum + Delivery Expansion >= 1.3x (5D ZERODHA)",
+      "total_closed_trades": 595,
+      "trades_is": 420,
+      "trades_purge_embargo_5_entry_dates": 6,
+      "trades_oos": 169,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 318,
+      "unique_symbols_in_persisted_sample": 178,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 15,
+          "net_expectancy_pct": 1.414
+        },
+        "2024": {
+          "trades": 238,
+          "net_expectancy_pct": -0.043
+        },
+        "2025": {
+          "trades": 238,
+          "net_expectancy_pct": -0.612
+        },
+        "2026": {
+          "trades": 104,
+          "net_expectancy_pct": 0.713
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "1344d53a09bb444da2a081974014c592",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] COMP_5D_20D_RANGE | Range Compression in Strong Uptrend + Top-3 Sector (5D ZERODHA)",
+      "total_closed_trades": 299,
+      "trades_is": 190,
+      "trades_purge_embargo_5_entry_dates": 20,
+      "trades_oos": 89,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 71,
+      "unique_symbols_in_persisted_sample": 185,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 15,
+          "net_expectancy_pct": 1.329
+        },
+        "2024": {
+          "trades": 145,
+          "net_expectancy_pct": -0.141
+        },
+        "2025": {
+          "trades": 93,
+          "net_expectancy_pct": -0.38
+        },
+        "2026": {
+          "trades": 46,
+          "net_expectancy_pct": -2.946
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "7617e924800a4c9bab1a38c0de9441be",
+      "kind": "E2_CONDITIONAL_DISCOVERY",
+      "title": "[E2.4 Cond] COMP_5D_20D_RANGE | Range Compression + Delivery Expansion >= 1.3x (5D ZERODHA)",
+      "total_closed_trades": 612,
+      "trades_is": 404,
+      "trades_purge_embargo_5_entry_dates": 5,
+      "trades_oos": 203,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 360,
+      "unique_symbols_in_persisted_sample": 197,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 15,
+          "net_expectancy_pct": 1.836
+        },
+        "2024": {
+          "trades": 245,
+          "net_expectancy_pct": 0.403
+        },
+        "2025": {
+          "trades": 242,
+          "net_expectancy_pct": -0.17
+        },
+        "2026": {
+          "trades": 110,
+          "net_expectancy_pct": -0.563
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "61a82959c1ad416e8c7caa75b7c8bfe3",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Parent] Standalone 10D Breakout + RVol>=1.5x (5D ZERODHA)",
+      "total_closed_trades": 1169,
+      "trades_is": 770,
+      "trades_purge_embargo_5_entry_dates": 8,
+      "trades_oos": 391,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 554,
+      "unique_symbols_in_persisted_sample": 181,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 19,
+          "net_expectancy_pct": -1.389
+        },
+        "2024": {
+          "trades": 489,
+          "net_expectancy_pct": -0.651
+        },
+        "2025": {
+          "trades": 440,
+          "net_expectancy_pct": -0.65
+        },
+        "2026": {
+          "trades": 221,
+          "net_expectancy_pct": -1.29
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "25b40ba3681d43e59a940007c9115421",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Promoter Open-Market Buying Cluster (>=2 Buys in 15 Sessions) (5D ZERODHA)",
+      "total_closed_trades": 233,
+      "trades_is": 145,
+      "trades_purge_embargo_5_entry_dates": 7,
+      "trades_oos": 81,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 173,
+      "unique_symbols_in_persisted_sample": 81,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 64,
+          "net_expectancy_pct": -0.347
+        },
+        "2025": {
+          "trades": 117,
+          "net_expectancy_pct": 0.074
+        },
+        "2026": {
+          "trades": 52,
+          "net_expectancy_pct": -1.095
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "ff9501204ade47968edec864938a57a8",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Earnings Acceleration (Verified XBRL Positive Growth) (5D ZERODHA)",
+      "total_closed_trades": 190,
+      "trades_is": 126,
+      "trades_purge_embargo_5_entry_dates": 7,
+      "trades_oos": 57,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 101,
+      "unique_symbols_in_persisted_sample": 150,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 141,
+          "net_expectancy_pct": -0.29
+        },
+        "2025": {
+          "trades": 49,
+          "net_expectancy_pct": -2.551
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "8f436c3be6554b83b8f0a2819c428193",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Earnings-Day Market-Implied Surprise (+3%, RVol>=1.8x, Top 30% Close) (5D ZERODHA)",
+      "total_closed_trades": 379,
+      "trades_is": 239,
+      "trades_purge_embargo_5_entry_dates": 4,
+      "trades_oos": 136,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 218,
+      "unique_symbols_in_persisted_sample": 218,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 156,
+          "net_expectancy_pct": -0.197
+        },
+        "2025": {
+          "trades": 143,
+          "net_expectancy_pct": -0.669
+        },
+        "2026": {
+          "trades": 80,
+          "net_expectancy_pct": -0.227
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "a58154e4197c45d491721479dcadb617",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Official Major Order / Contract Award Win (5D ZERODHA)",
+      "total_closed_trades": 729,
+      "trades_is": 488,
+      "trades_purge_embargo_5_entry_dates": 5,
+      "trades_oos": 236,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 440,
+      "unique_symbols_in_persisted_sample": 112,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 259,
+          "net_expectancy_pct": -0.987
+        },
+        "2025": {
+          "trades": 325,
+          "net_expectancy_pct": -0.817
+        },
+        "2026": {
+          "trades": 145,
+          "net_expectancy_pct": -0.725
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "ad2f027376da4e6ca664534695960a19",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Corporate-Event-Conditioned Momentum (Pos Catalyst + 20D RS>=5%) (5D ZERODHA)",
+      "total_closed_trades": 655,
+      "trades_is": 446,
+      "trades_purge_embargo_5_entry_dates": 7,
+      "trades_oos": 202,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 389,
+      "unique_symbols_in_persisted_sample": 181,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 303,
+          "net_expectancy_pct": -0.228
+        },
+        "2025": {
+          "trades": 227,
+          "net_expectancy_pct": -0.808
+        },
+        "2026": {
+          "trades": 125,
+          "net_expectancy_pct": -0.632
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "61544546fdbf46daadc1b231916a7fb0",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Volume Surge Following Verified Official Filing (RVol>=2x, +1.5%) (5D ZERODHA)",
+      "total_closed_trades": 1031,
+      "trades_is": 679,
+      "trades_purge_embargo_5_entry_dates": 9,
+      "trades_oos": 343,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 526,
+      "unique_symbols_in_persisted_sample": 202,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 445,
+          "net_expectancy_pct": -0.668
+        },
+        "2025": {
+          "trades": 385,
+          "net_expectancy_pct": -0.734
+        },
+        "2026": {
+          "trades": 201,
+          "net_expectancy_pct": -1.262
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "5ac58d6a06a8416bbf8de88f41dec041",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Delivery Expansion (>=1.5x) Around Fresh 20D Breakout (5D ZERODHA)",
+      "total_closed_trades": 90,
+      "trades_is": 59,
+      "trades_purge_embargo_5_entry_dates": 6,
+      "trades_oos": 25,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 71,
+      "unique_symbols_in_persisted_sample": 72,
+      "calendar_years_breakdown": {
+        "2023": {
+          "trades": 1,
+          "net_expectancy_pct": -0.206
+        },
+        "2024": {
+          "trades": 24,
+          "net_expectancy_pct": -0.896
+        },
+        "2025": {
+          "trades": 42,
+          "net_expectancy_pct": -1.685
+        },
+        "2026": {
+          "trades": 23,
+          "net_expectancy_pct": 1.788
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "019274c11ccd4600b062d50ee6e0693a",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Relative-Strength Resilience During Broad Market Selling (5D ZERODHA)",
+      "total_closed_trades": 314,
+      "trades_is": 214,
+      "trades_purge_embargo_5_entry_dates": 13,
+      "trades_oos": 87,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 102,
+      "unique_symbols_in_persisted_sample": 165,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 126,
+          "net_expectancy_pct": -0.468
+        },
+        "2025": {
+          "trades": 95,
+          "net_expectancy_pct": -0.769
+        },
+        "2026": {
+          "trades": 93,
+          "net_expectancy_pct": -1.309
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "45a03f7d08ed4681a321ad6cbd66e07a",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Market Breadth Washout Recovery (<30% Turning Up, >200 EMA) (5D ZERODHA)",
+      "total_closed_trades": 276,
+      "trades_is": 182,
+      "trades_purge_embargo_5_entry_dates": 11,
+      "trades_oos": 83,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 93,
+      "unique_symbols_in_persisted_sample": 167,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 84,
+          "net_expectancy_pct": -0.131
+        },
+        "2025": {
+          "trades": 118,
+          "net_expectancy_pct": -0.621
+        },
+        "2026": {
+          "trades": 74,
+          "net_expectancy_pct": -1.493
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "bd1f7e65c32d4ff4b12fac2123ae4d32",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Top-3 Sector Leaders During Market Recovery (5D ZERODHA)",
+      "total_closed_trades": 324,
+      "trades_is": 207,
+      "trades_purge_embargo_5_entry_dates": 10,
+      "trades_oos": 107,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 98,
+      "unique_symbols_in_persisted_sample": 152,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 132,
+          "net_expectancy_pct": -0.404
+        },
+        "2025": {
+          "trades": 122,
+          "net_expectancy_pct": 0.284
+        },
+        "2026": {
+          "trades": 70,
+          "net_expectancy_pct": -0.232
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "acd88229b2ff4ba2a21d68126a9298d4",
+      "kind": "E2_HIGH_PAYOFF_CATALYST",
+      "title": "[E2.3 Catalyst] Positive Official Event + 10D High Breakout + RVol>=1.5x Combo (5D ZERODHA)",
+      "total_closed_trades": 292,
+      "trades_is": 197,
+      "trades_purge_embargo_5_entry_dates": 5,
+      "trades_oos": 90,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 207,
+      "unique_symbols_in_persisted_sample": 180,
+      "calendar_years_breakdown": {
+        "2024": {
+          "trades": 144,
+          "net_expectancy_pct": -0.26
+        },
+        "2025": {
+          "trades": 100,
+          "net_expectancy_pct": -1.079
+        },
+        "2026": {
+          "trades": 48,
+          "net_expectancy_pct": -0.843
+        }
+      },
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "e4707e2ee1de452bbf439f9ae523152e",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry A] T+1 Regular Opening Price (09:15 Open) (<=5D ZERODHA)",
+      "total_closed_trades": 643,
+      "trades_is": 450,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 193,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 168,
+      "unique_symbols_in_persisted_sample": 117,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "a1df16414a594c62888c4e290d447293",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry B] Confirmed 15m VWAP Acceptance (<=5D ZERODHA)",
+      "total_closed_trades": 598,
+      "trades_is": 418,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 180,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 176,
+      "unique_symbols_in_persisted_sample": 130,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "662e9027ca3a459bbb16f7da06baef33",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry C] Confirmed 15m Opening-Range High (ORH) Breakout (<=5D ZERODHA)",
+      "total_closed_trades": 562,
+      "trades_is": 393,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 169,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 175,
+      "unique_symbols_in_persisted_sample": 134,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "28efa04619344004b0cf8ffa1e60c0ec",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry D] First-Hour Breakout Confirmation (> 09:15-10:15 High) (<=5D ZERODHA)",
+      "total_closed_trades": 538,
+      "trades_is": 376,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 162,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 173,
+      "unique_symbols_in_persisted_sample": 146,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "9c51bfcd67a84085a4b7ff34f15dfa4a",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry E] Confirmed 1-Hour Close Breakout (> Prior High & VWAP) (<=5D ZERODHA)",
+      "total_closed_trades": 531,
+      "trades_is": 371,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 160,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 183,
+      "unique_symbols_in_persisted_sample": 145,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "c43abd85ec35433ebf353a853ca6e7c1",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry F] ORH Breakout + TOD-Adjusted Relative Volume (>= 1.5x) (<=5D ZERODHA)",
+      "total_closed_trades": 514,
+      "trades_is": 359,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 155,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 182,
+      "unique_symbols_in_persisted_sample": 152,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "91525bbe0d754142b6d0945e5ddd7a40",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry G] ORH Breakout + Top-3 Sector RS Confirmation (<=5D ZERODHA)",
+      "total_closed_trades": 436,
+      "trades_is": 305,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 131,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 186,
+      "unique_symbols_in_persisted_sample": 151,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    },
+    {
+      "experiment_id": "c0f044c759e3437882ef896db8ec6787",
+      "kind": "E2_SWING_ENTRY_EXECUTION",
+      "title": "[E2.2 Entry H] ORH Breakout + Market Breadth Confirmation (<=5D ZERODHA)",
+      "total_closed_trades": 425,
+      "trades_is": 297,
+      "trades_purge_embargo_5_entry_dates": 0,
+      "trades_oos": 128,
+      "trades_excluded_other": 0,
+      "reconciles_100_pct": true,
+      "unique_entry_dates": 154,
+      "unique_symbols_in_persisted_sample": 153,
+      "calendar_years_breakdown": {},
+      "statistical_inputs": {
+        "nw_hac": "All unique entry-date clusters (ordered_dates)",
+        "dsr": "Full daily equity return series penalized by cumulative trials",
+        "oos_to_is": "Strict IS (first 65% unique dates) vs OOS (after 5-date purge embargo)"
+      }
+    }
+  ],
+  "remediated_enforced_v1_partitions": {
+    "VARIANT_B_15M_VWAP": {
+      "total_closed_trades": 425,
+      "trades_is": 278,
+      "trades_purge_embargo": 7,
+      "trades_oos": 140,
+      "trades_open_censored_at_end": 3,
+      "trades_excluded_other": 0,
+      "partition_reconciles_100_pct": true,
+      "unique_entry_dates": 290,
+      "unique_symbols": 183
+    },
+    "WASHOUT_LARGE_MID": {
+      "total_closed_trades": 172,
+      "trades_is": 115,
+      "trades_purge_embargo": 10,
+      "trades_oos": 47,
+      "trades_open_censored_at_end": 0,
+      "trades_excluded_other": 0,
+      "partition_reconciles_100_pct": true,
+      "unique_entry_dates": 84,
+      "effective_non_overlapping_windows_est": 32.3,
+      "unique_symbols": 105,
+      "max_concurrent_entries_same_date": 3,
+      "is_date_range": [
+        "2024-05-10",
+        "2025-09-01"
+      ],
+      "purge_embargo_date_range": [
+        "2025-09-29",
+        "2025-12-18"
+      ],
+      "oos_date_range": [
+        "2025-12-19",
+        "2026-06-12"
+      ],
+      "statistical_inputs_spec": {
+        "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+        "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+        "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+        "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+      }
+    },
+    "RS20_LARGE_CAP": {
+      "total_closed_trades": 722,
+      "trades_is": 471,
+      "trades_purge_embargo": 7,
+      "trades_oos": 244,
+      "trades_open_censored_at_end": 3,
+      "trades_excluded_other": 0,
+      "partition_reconciles_100_pct": true,
+      "unique_entry_dates": 452,
+      "effective_non_overlapping_windows_est": 173.2,
+      "unique_symbols": 149,
+      "max_concurrent_entries_same_date": 3,
+      "is_date_range": [
+        "2023-12-13",
+        "2025-07-24"
+      ],
+      "purge_embargo_date_range": [
+        "2025-07-25",
+        "2025-08-04"
+      ],
+      "oos_date_range": [
+        "2025-08-06",
+        "2026-06-24"
+      ],
+      "statistical_inputs_spec": {
+        "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+        "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+        "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+        "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+      }
+    },
+    "TOM_LARGE_CAP": {
+      "total_closed_trades": 132,
+      "trades_is": 89,
+      "trades_purge_embargo": 8,
+      "trades_oos": 35,
+      "trades_open_censored_at_end": 3,
+      "trades_excluded_other": 0,
+      "partition_reconciles_100_pct": true,
+      "unique_entry_dates": 61,
+      "effective_non_overlapping_windows_est": 21.5,
+      "unique_symbols": 78,
+      "max_concurrent_entries_same_date": 3,
+      "is_date_range": [
+        "2024-01-30",
+        "2025-08-29"
+      ],
+      "purge_embargo_date_range": [
+        "2025-09-01",
+        "2025-10-29"
+      ],
+      "oos_date_range": [
+        "2025-10-30",
+        "2026-06-01"
+      ],
+      "statistical_inputs_spec": {
+        "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+        "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+        "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+        "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+      }
+    }
+  }
+}

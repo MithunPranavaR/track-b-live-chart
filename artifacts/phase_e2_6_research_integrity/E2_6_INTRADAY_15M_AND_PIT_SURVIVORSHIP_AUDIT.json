@@ -1,0 +1,552 @@
+{
+  "generated_utc": "2026-12-19T13:39:23.785169+00:00",
+  "intraday_15m_coverage_and_parity": {
+    "pit_qualification_tag": "PARTIAL_INTRADAY_15M_SUBSET",
+    "discovery_universe_symbols": 493,
+    "symbols_with_any_15m": 418,
+    "symbols_missing_15m": 75,
+    "symbols_with_ge_120_sessions": 65,
+    "symbols_with_ge_120_sessions_pct_of_493": 13.18,
+    "total_15m_discovery_bars": 495437,
+    "date_window": [
+      "2024-08-26",
+      "2026-06-30"
+    ],
+    "sessions_per_symbol_min_med_max": [
+      3,
+      27.0,
+      190
+    ],
+    "open_price_parity_pairs_checked": 19847,
+    "open_price_parity_percentiles_pct": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "p999": 180.0961,
+      "max": 180.0962
+    },
+    "outliers_gt_2pct_count": 55,
+    "outliers_by_symbol": {
+      "HEGAM": 33,
+      "TMPV": 11,
+      "VEDL": 11
+    },
+    "outliers_detail": [
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-10",
+        "daily_adj_open": 176.37,
+        "intraday_15m_open": 494.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-11",
+        "daily_adj_open": 179.12,
+        "intraday_15m_open": 501.7,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-14",
+        "daily_adj_open": 180.22,
+        "intraday_15m_open": 504.8,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-15",
+        "daily_adj_open": 191.26,
+        "intraday_15m_open": 535.7,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-16",
+        "daily_adj_open": 189.76,
+        "intraday_15m_open": 531.5,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-17",
+        "daily_adj_open": 190.65,
+        "intraday_15m_open": 534.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-18",
+        "daily_adj_open": 199.57,
+        "intraday_15m_open": 559.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-21",
+        "daily_adj_open": 194.93,
+        "intraday_15m_open": 546.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-22",
+        "daily_adj_open": 192.45,
+        "intraday_15m_open": 539.05,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-23",
+        "daily_adj_open": 193.38,
+        "intraday_15m_open": 541.65,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-07-24",
+        "daily_adj_open": 193.86,
+        "intraday_15m_open": 543.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-05",
+        "daily_adj_open": 178.08,
+        "intraday_15m_open": 498.8,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-08",
+        "daily_adj_open": 176.9,
+        "intraday_15m_open": 495.5,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-09",
+        "daily_adj_open": 176.19,
+        "intraday_15m_open": 493.5,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-10",
+        "daily_adj_open": 179.22,
+        "intraday_15m_open": 502.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-11",
+        "daily_adj_open": 183.12,
+        "intraday_15m_open": 512.9,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-12",
+        "daily_adj_open": 182.42,
+        "intraday_15m_open": 510.95,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-15",
+        "daily_adj_open": 185.35,
+        "intraday_15m_open": 519.15,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-16",
+        "daily_adj_open": 184.22,
+        "intraday_15m_open": 516.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-17",
+        "daily_adj_open": 183.12,
+        "intraday_15m_open": 512.9,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-18",
+        "daily_adj_open": 185.97,
+        "intraday_15m_open": 520.9,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-09-19",
+        "daily_adj_open": 185.29,
+        "intraday_15m_open": 519.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-23",
+        "daily_adj_open": 184.22,
+        "intraday_15m_open": 516.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-24",
+        "daily_adj_open": 184.44,
+        "intraday_15m_open": 516.6,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-27",
+        "daily_adj_open": 184.94,
+        "intraday_15m_open": 518.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-28",
+        "daily_adj_open": 187.15,
+        "intraday_15m_open": 524.2,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-29",
+        "daily_adj_open": 192.08,
+        "intraday_15m_open": 538.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-30",
+        "daily_adj_open": 206.36,
+        "intraday_15m_open": 578.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-10-31",
+        "daily_adj_open": 209.57,
+        "intraday_15m_open": 587.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-11-03",
+        "daily_adj_open": 211.0,
+        "intraday_15m_open": 591.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-11-04",
+        "daily_adj_open": 208.5,
+        "intraday_15m_open": 584.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-11-06",
+        "daily_adj_open": 207.89,
+        "intraday_15m_open": 582.3,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "HEGAM",
+        "date": "2025-11-07",
+        "daily_adj_open": 198.5,
+        "intraday_15m_open": 556.0,
+        "diff_pct": 180.1
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-18",
+        "daily_adj_open": 168.7,
+        "intraday_15m_open": 450.8,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-19",
+        "daily_adj_open": 168.78,
+        "intraday_15m_open": 451.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-20",
+        "daily_adj_open": 169.15,
+        "intraday_15m_open": 452.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-23",
+        "daily_adj_open": 169.52,
+        "intraday_15m_open": 453.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-24",
+        "daily_adj_open": 170.76,
+        "intraday_15m_open": 456.3,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-25",
+        "daily_adj_open": 178.88,
+        "intraday_15m_open": 478.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-26",
+        "daily_adj_open": 181.33,
+        "intraday_15m_open": 484.55,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-27",
+        "daily_adj_open": 189.36,
+        "intraday_15m_open": 506.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-09-30",
+        "daily_adj_open": 194.22,
+        "intraday_15m_open": 519.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-10-01",
+        "daily_adj_open": 190.97,
+        "intraday_15m_open": 510.3,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "VEDL",
+        "date": "2024-10-03",
+        "daily_adj_open": 191.98,
+        "intraday_15m_open": 513.0,
+        "diff_pct": 167.22
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-01",
+        "daily_adj_open": 406.39,
+        "intraday_15m_open": 671.3,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-02",
+        "daily_adj_open": 417.8,
+        "intraday_15m_open": 690.15,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-03",
+        "daily_adj_open": 416.5,
+        "intraday_15m_open": 688.0,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-04",
+        "daily_adj_open": 427.33,
+        "intraday_15m_open": 705.9,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-05",
+        "daily_adj_open": 418.25,
+        "intraday_15m_open": 690.9,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-08",
+        "daily_adj_open": 420.73,
+        "intraday_15m_open": 695.0,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-09",
+        "daily_adj_open": 436.56,
+        "intraday_15m_open": 721.15,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-10",
+        "daily_adj_open": 434.45,
+        "intraday_15m_open": 717.65,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-11",
+        "daily_adj_open": 429.94,
+        "intraday_15m_open": 710.2,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-12",
+        "daily_adj_open": 428.6,
+        "intraday_15m_open": 708.0,
+        "diff_pct": 65.19
+      },
+      {
+        "symbol": "TMPV",
+        "date": "2025-09-15",
+        "daily_adj_open": 433.02,
+        "intraday_15m_open": 715.3,
+        "diff_pct": 65.19
+      }
+    ],
+    "variant_b_e26_excluded_basis_mismatches": 30
+  },
+  "pit_and_survivorship_reconciliation": {
+    "total_pit_membership_intervals": 857,
+    "removed_historical_members_recovered": 109,
+    "removed_historical_members_total_identified": 120,
+    "removed_historical_members_missing_ohlcv": 11,
+    "index_by_index_table": [
+      {
+        "index_code": "NIFTY_50",
+        "total_sessions": 761,
+        "source_verified_sessions": 761,
+        "circular_reconstructed_sessions": 0,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_AUTO",
+        "total_sessions": 761,
+        "source_verified_sessions": 0,
+        "circular_reconstructed_sessions": 761,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_BANK",
+        "total_sessions": 761,
+        "source_verified_sessions": 761,
+        "circular_reconstructed_sessions": 0,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_FINANCIAL_SERVICES",
+        "total_sessions": 761,
+        "source_verified_sessions": 761,
+        "circular_reconstructed_sessions": 0,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_IT",
+        "total_sessions": 761,
+        "source_verified_sessions": 761,
+        "circular_reconstructed_sessions": 0,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_METAL",
+        "total_sessions": 761,
+        "source_verified_sessions": 0,
+        "circular_reconstructed_sessions": 417,
+        "unreconciled_sessions": 344,
+        "fully_pit_clean": false,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_MIDCAP_150",
+        "total_sessions": 761,
+        "source_verified_sessions": 0,
+        "circular_reconstructed_sessions": 761,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_NEXT_50",
+        "total_sessions": 761,
+        "source_verified_sessions": 645,
+        "circular_reconstructed_sessions": 0,
+        "unreconciled_sessions": 116,
+        "fully_pit_clean": false,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_PHARMA",
+        "total_sessions": 761,
+        "source_verified_sessions": 0,
+        "circular_reconstructed_sessions": 761,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      },
+      {
+        "index_code": "NIFTY_SMALLCAP_250",
+        "total_sessions": 761,
+        "source_verified_sessions": 0,
+        "circular_reconstructed_sessions": 761,
+        "unreconciled_sessions": 0,
+        "fully_pit_clean": true,
+        "date_span": [
+          "2023-11-10",
+          "2026-12-04"
+        ]
+      }
+    ],
+    "price_only_lane_separation_rule": "Any 10-20Y historical price-only run without full PIT membership MUST carry tag PRICE_ONLY_CURRENT_CONSTITUENT and can NEVER be merged into PIT_ENFORCED promotion lanes."
+  }
+}

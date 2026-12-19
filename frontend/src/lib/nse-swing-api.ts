@@ -799,3 +799,6 @@ export const postRfAiCycle = () =>
 
 export const getRfE2EntryStudies = () =>
   apiFetch<{ total: number; items: any[] }>(`${BASE}/research-factory/e2/entry-studies`, { forceRefresh: true });
+
+export const getRfE26IntegrityAudit = () =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/e26/integrity-audit`, { forceRefresh: true });

@@ -49,17 +49,25 @@ def compute_15_factor_loss_attribution(
     skipped_orders: dict[str, Any],
     panel: ResearchMarketPanel | None = None,
     matched_placebo_net_pct: float | None = None,
+    experiment_total_trades: int | None = None,
 ) -> dict[str, Any]:
-    """Decompose losses across all 15 diagnostic causes from trade-level fills, costs, regimes & panel context."""
-    counts = {k: 0 for k in LOSS_FACTOR_NAMES}
-    inr_impact = {k: 0.0 for k in LOSS_FACTOR_NAMES}
+    """Mutually exclusive primary-cause loss attribution (summing to 100% of losing trades & ₹)
+    plus explicitly separated non-additive secondary diagnostic tags (`is_additive: false`).
+    """
+    primary_counts = {k: 0 for k in LOSS_FACTOR_NAMES}
+    primary_inr = {k: 0.0 for k in LOSS_FACTOR_NAMES}
+    sec_counts = {k: 0 for k in LOSS_FACTOR_NAMES}
+    sec_inr = {k: 0.0 for k in LOSS_FACTOR_NAMES}
 
     n_trades = len(trades)
+    exp_tot = int(experiment_total_trades) if experiment_total_trades is not None else n_trades
+    sample_cov_pct = round((n_trades / max(1, exp_tot)) * 100.0, 2) if exp_tot > 0 else 100.0
+
     losing_trades = [t for t in trades if float(t.get("net_pnl_inr") or 0.0) <= 0.0]
     n_losing = len(losing_trades)
-    total_gross_loss_inr = abs(sum(float(t.get("net_pnl_inr") or 0.0) for t in losing_trades))
+    total_losing_pnl_inr = sum(abs(float(t.get("net_pnl_inr") or 0.0)) for t in losing_trades)
 
-    # Cost-level attribution (applies across full strategy P&L)
+    # Full-strategy itemized costs (reference totals across wins + losses)
     stt = float(cost_decomposition.get("stt") or 0.0)
     exch = float(cost_decomposition.get("exchange_txn") or 0.0)
     ipft = float(cost_decomposition.get("ipft") or 0.0)
@@ -72,17 +80,13 @@ def compute_15_factor_loss_attribution(
     stat_delivery = stt + exch + ipft + sebi + stamp + gst
     fixed_brok_dp = brok + dp
 
-    inr_impact["DELIVERY_COST_DRAG"] = round(stat_delivery, 2)
-    inr_impact["BROKERAGE_AND_DP_DRAG"] = round(fixed_brok_dp, 2)
-    inr_impact["SLIPPAGE_DRAG"] = round(slip, 2)
-
-    # Track same-day overlapping sector entries to detect POSITION_OVERLAP
+    # Track same-day overlapping sector entries to detect POSITION_OVERLAP secondary tag
     sector_day_losses: dict[tuple[str, str], int] = {}
     for t in losing_trades:
         k = (str(t.get("entry_date")), str(t.get("sector_bucket") or "UNCLASSIFIED"))
         sector_day_losses[k] = sector_day_losses.get(k, 0) + 1
 
-    # Inspect each trade
+    # Inspect every trade (secondary tags across all trades; EXACTLY ONE primary cause per losing trade!)
     for t in trades:
         gross_r = float(t.get("gross_ret_pct") or 0.0)
         net_r = float(t.get("net_ret_pct") or 0.0)
@@ -111,92 +115,66 @@ def compute_15_factor_loss_attribution(
 
         ser = panel.symbols.get(sym) if (panel is not None and sym in panel.symbols) else None
 
-        # Gross positive but turned net-negative -> cost-killed!
-        if gross_r > 0.0 and net_r <= 0.0:
-            counts["DELIVERY_COST_DRAG"] += 1
-            counts["INSUFFICIENT_GROSS_MOVEMENT"] += 1
-            inr_impact["INSUFFICIENT_GROSS_MOVEMENT"] += abs(net_pnl)
-
-        # Insufficient holding time (exited at time cap while barely moving, then continued up >= +2% over T+6..T+10)
         is_time_exit = ("TIME_EXIT" in exit_reason) or ("TIME_STOP" in exit_reason)
+        insuff_hold_flag = False
         if is_time_exit and ser is not None and ex_d is not None and ex_d in ser.date_to_idx:
             x_i = ser.date_to_idx[ex_d]
             if x_i + 5 < len(ser.close) and ser.close[x_i] > 0:
                 post_5d = ((ser.close[x_i + 5] / ser.close[x_i]) - 1.0) * 100.0
                 if post_5d >= 2.0 and net_r <= 0.5:
-                    counts["INSUFFICIENT_HOLDING_TIME"] += 1
-                    inr_impact["INSUFFICIENT_HOLDING_TIME"] += abs(net_pnl) if net_pnl < 0 else 0.0
+                    insuff_hold_flag = True
+                    sec_counts["INSUFFICIENT_HOLDING_TIME"] += 1
+                    if net_pnl < 0:
+                        sec_inr["INSUFFICIENT_HOLDING_TIME"] += abs(net_pnl)
 
         if net_pnl > 0.0:
             continue
 
         loss_abs = abs(net_pnl)
-        if gross_r > -0.50 and gross_r <= 0.40:
-            counts["INSUFFICIENT_GROSS_MOVEMENT"] += 1
-            inr_impact["INSUFFICIENT_GROSS_MOVEMENT"] += loss_abs
-
-        # Cost component counts on losing trades
         cb = t.get("cost_breakdown") or {}
-        if float(cb.get("brokerage") or 0.0) + float(cb.get("dp_charge") or 0.0) >= 15.0:
-            counts["BROKERAGE_AND_DP_DRAG"] += 1
-        if float(cb.get("slippage") or 0.0) > 0.0:
-            counts["SLIPPAGE_DRAG"] += 1
+        t_brok_dp = float(cb.get("brokerage") or 0.0) + float(cb.get("dp_charge") or 0.0)
+        t_slip = float(cb.get("slippage_cost") or cb.get("slippage") or 0.0)
+        t_stat = (
+            float(cb.get("stt") or 0.0)
+            + float(cb.get("stamp_duty") or 0.0)
+            + float(cb.get("exchange_txn") or 0.0)
+            + float(cb.get("ipft") or 0.0)
+            + float(cb.get("sebi_fee") or cb.get("sebi") or 0.0)
+            + float(cb.get("gst") or 0.0)
+        )
 
-        # Overnight gap stop or structural stop (strictly exclude TIME_STOP / TIME_EXIT!)
+        # Evaluate all diagnostic flags cleanly
+        is_gap_or_circuit = ("GAP_THROUGH" in exit_reason) or ("CIRCUIT_LOCKED" in exit_reason)
         is_price_stop = ("STOP_LOSS" in exit_reason) and ("TIME_STOP" not in exit_reason)
-        if "GAP_THROUGH" in exit_reason:
-            counts["OVERNIGHT_GAP_LOSS"] += 1
-            inr_impact["OVERNIGHT_GAP_LOSS"] += loss_abs
-        elif is_price_stop:
-            counts["STRUCTURAL_STOP_HIT"] += 1
-            inr_impact["STRUCTURAL_STOP_HIT"] += loss_abs
+        is_cost_killed = gross_r > 0.0 and net_r <= 0.0
+        is_wrong_regime = regime in ("WEAK_MARKET", "RISK_OFF")
+        is_overlap = sector_day_losses.get((str(t.get("entry_date")), str(t.get("sector_bucket") or "UNCLASSIFIED")), 0) >= 2
 
-        # Wrong market regime
-        if regime in ("WEAK_MARKET", "RISK_OFF"):
-            counts["WRONG_MARKET_REGIME"] += 1
-            inr_impact["WRONG_MARKET_REGIME"] += loss_abs
+        is_late_entry = False
+        is_failed_vol = False
+        is_false_breakout = False
+        is_premature_exit = False
+        is_weak_sector = False
 
-        # Position overlap (2+ simultaneous losing entries in same sector on same day)
-        ov_k = (str(t.get("entry_date")), str(t.get("sector_bucket") or "UNCLASSIFIED"))
-        if sector_day_losses.get(ov_k, 0) >= 2:
-            counts["POSITION_OVERLAP"] += 1
-            inr_impact["POSITION_OVERLAP"] += loss_abs
-
-        # Panel-enriched trade-level forensics (late entry, false breakout, failed volume, weak sector, premature exit)
         if ser is not None and ent_d is not None and ent_d in ser.date_to_idx:
             e_i = ser.date_to_idx[ent_d]
             entry_raw = float(t.get("entry_price_raw") or ser.open[e_i])
-            # Late entry: entry price >= +1.5% above prior session close
             if e_i >= 1 and ser.close[e_i - 1] > 0:
-                gap_up = ((entry_raw / ser.close[e_i - 1]) - 1.0) * 100.0
-                if gap_up >= 1.5:
-                    counts["LATE_ENTRY"] += 1
-                    inr_impact["LATE_ENTRY"] += loss_abs
-
-            # Failed volume confirmation on signal day
+                if ((entry_raw / ser.close[e_i - 1]) - 1.0) * 100.0 >= 1.5:
+                    is_late_entry = True
             s_i = ser.date_to_idx.get(sig_d) if sig_d is not None else max(0, e_i - 1)
             if s_i is not None and ser.adv20_vol[s_i] > 0 and (ser.volume[s_i] / ser.adv20_vol[s_i]) < 1.1:
-                counts["FAILED_VOLUME_CONFIRMATION"] += 1
-                inr_impact["FAILED_VOLUME_CONFIRMATION"] += loss_abs
-
-            # False breakout: trade reached MFE >= +1.5% before reversing into a loss
+                is_failed_vol = True
             mfe = t.get("mfe_pct")
             if mfe is None and ex_d is not None and ex_d in ser.date_to_idx:
                 x_i = ser.date_to_idx[ex_d]
                 hi_span = max(ser.high[e_i : x_i + 1]) if x_i >= e_i else ser.high[e_i]
                 mfe = ((hi_span / entry_raw) - 1.0) * 100.0 if entry_raw > 0 else 0.0
             if mfe is not None and float(mfe) >= 1.5:
-                counts["FALSE_BREAKOUT"] += 1
-                inr_impact["FALSE_BREAKOUT"] += loss_abs
-
-            # Premature exit: price-stopped out or exited before Day 5, yet price recovered >= +1.5% above entry by T+5
+                is_false_breakout = True
             if (is_price_stop or (not is_time_exit and int(t.get("holding_sessions") or 5) < 5)) and e_i + 5 < len(ser.close):
-                t5_ret = ((ser.close[e_i + 5] / entry_raw) - 1.0) * 100.0 if entry_raw > 0 else 0.0
-                if t5_ret >= 1.5:
-                    counts["PREMATURE_EXIT"] += 1
-                    inr_impact["PREMATURE_EXIT"] += loss_abs
-
-            # Weak sector context: stock's 20D return < Nifty 20D return at entry
+                if entry_raw > 0 and ((ser.close[e_i + 5] / entry_raw) - 1.0) * 100.0 >= 1.5:
+                    is_premature_exit = True
             if panel is not None and s_i is not None and s_i >= 20:
                 td_sig = ser.dates[s_i]
                 td_20 = ser.dates[s_i - 20]
@@ -204,39 +182,147 @@ def compute_15_factor_loss_attribution(
                 nc_20 = panel.nifty_close.get(td_20)
                 if nc_now and nc_20 and nc_20 > 0 and ser.close[s_i - 20] > 0:
                     if (ser.close[s_i] / ser.close[s_i - 20] - 1.0) < (nc_now / nc_20 - 1.0) - 0.02:
-                        counts["WEAK_SECTOR_CONTEXT"] += 1
-                        inr_impact["WEAK_SECTOR_CONTEXT"] += loss_abs
+                        is_weak_sector = True
 
-    # Capital competition from skipped orders
-    cap_skips = int(skipped_orders.get("max_positions") or 0) + int(skipped_orders.get("insufficient_cash") or 0) + int(skipped_orders.get("sector_cap") or 0)
-    counts["CAPITAL_COMPETITION"] = cap_skips
+        # A. Assign EXACTLY ONE mutually exclusive primary cause (strict priority decision tree!)
+        if is_gap_or_circuit:
+            prim = "OVERNIGHT_GAP_LOSS"
+        elif is_cost_killed:
+            # Gross winner turned net loser by trading friction -> attribute to largest rupee cost bucket!
+            if t_brok_dp >= t_slip and t_brok_dp >= t_stat and t_brok_dp > 0:
+                prim = "BROKERAGE_AND_DP_DRAG"
+            elif t_slip >= t_stat and t_slip > 0:
+                prim = "SLIPPAGE_DRAG"
+            else:
+                prim = "DELIVERY_COST_DRAG"
+        elif is_price_stop:
+            prim = "STRUCTURAL_STOP_HIT"
+        elif is_false_breakout:
+            prim = "FALSE_BREAKOUT"
+        elif is_late_entry:
+            prim = "LATE_ENTRY"
+        elif is_wrong_regime:
+            prim = "WRONG_MARKET_REGIME"
+        elif is_failed_vol:
+            prim = "FAILED_VOLUME_CONFIRMATION"
+        elif is_weak_sector:
+            prim = "WEAK_SECTOR_CONTEXT"
+        elif insuff_hold_flag:
+            prim = "INSUFFICIENT_HOLDING_TIME"
+        else:
+            prim = "INSUFFICIENT_GROSS_MOVEMENT"
 
-    # Build ranked breakdown
-    factors_detail: list[dict[str, Any]] = []
+        primary_counts[prim] += 1
+        primary_inr[prim] += loss_abs
+
+        # B. Record ALL applicable non-additive secondary diagnostic tags cleanly
+        if is_cost_killed:
+            sec_counts["DELIVERY_COST_DRAG"] += 1
+            sec_inr["DELIVERY_COST_DRAG"] += loss_abs
+        if t_brok_dp >= 15.0:
+            sec_counts["BROKERAGE_AND_DP_DRAG"] += 1
+            sec_inr["BROKERAGE_AND_DP_DRAG"] += t_brok_dp
+        if t_slip > 0.0:
+            sec_counts["SLIPPAGE_DRAG"] += 1
+            sec_inr["SLIPPAGE_DRAG"] += t_slip
+        if -0.50 < gross_r <= 0.40:
+            sec_counts["INSUFFICIENT_GROSS_MOVEMENT"] += 1
+            sec_inr["INSUFFICIENT_GROSS_MOVEMENT"] += loss_abs
+        if is_gap_or_circuit:
+            sec_counts["OVERNIGHT_GAP_LOSS"] += 1
+            sec_inr["OVERNIGHT_GAP_LOSS"] += loss_abs
+        if is_price_stop:
+            sec_counts["STRUCTURAL_STOP_HIT"] += 1
+            sec_inr["STRUCTURAL_STOP_HIT"] += loss_abs
+        if is_wrong_regime:
+            sec_counts["WRONG_MARKET_REGIME"] += 1
+            sec_inr["WRONG_MARKET_REGIME"] += loss_abs
+        if is_overlap:
+            sec_counts["POSITION_OVERLAP"] += 1
+            sec_inr["POSITION_OVERLAP"] += loss_abs
+        if is_late_entry:
+            sec_counts["LATE_ENTRY"] += 1
+            sec_inr["LATE_ENTRY"] += loss_abs
+        if is_failed_vol:
+            sec_counts["FAILED_VOLUME_CONFIRMATION"] += 1
+            sec_inr["FAILED_VOLUME_CONFIRMATION"] += loss_abs
+        if is_false_breakout:
+            sec_counts["FALSE_BREAKOUT"] += 1
+            sec_inr["FALSE_BREAKOUT"] += loss_abs
+        if is_premature_exit:
+            sec_counts["PREMATURE_EXIT"] += 1
+            sec_inr["PREMATURE_EXIT"] += loss_abs
+        if is_weak_sector:
+            sec_counts["WEAK_SECTOR_CONTEXT"] += 1
+            sec_inr["WEAK_SECTOR_CONTEXT"] += loss_abs
+
+    # Capital competition (opportunity-cost diagnostic tag — not a realized loss!)
+    cap_skips = (
+        int(skipped_orders.get("max_positions") or skipped_orders.get("max_positions_cap") or 0)
+        + int(skipped_orders.get("insufficient_cash") or skipped_orders.get("cash_or_reserve_cap") or 0)
+        + int(skipped_orders.get("sector_cap") or 0)
+    )
+    sec_counts["CAPITAL_COMPETITION"] = cap_skips
+
+    # Build mutually exclusive primary causes (guaranteed sum(counts) == n_losing & sum(inr) == total_losing_pnl_inr!)
+    all_15_primary: list[dict[str, Any]] = []
     for fk in LOSS_FACTOR_NAMES:
-        pct_of_losses = round((counts[fk] / n_losing * 100.0), 1) if (n_losing > 0 and fk != "CAPITAL_COMPETITION") else None
-        factors_detail.append({
+        cnt = primary_counts[fk]
+        val = round(primary_inr[fk], 2)
+        all_15_primary.append({
             "factor": fk,
-            "affected_count": counts[fk],
-            "pct_of_losing_trades": pct_of_losses,
-            "estimated_inr_impact": round(inr_impact[fk], 2),
+            "affected_count": cnt,
+            "pct_of_losing_trades": round((cnt / n_losing * 100.0), 2) if n_losing > 0 else 0.0,
+            "estimated_inr_impact": val,
+            "primary_loss_inr": val,
+            "share_of_losing_pnl_pct": round((val / total_losing_pnl_inr * 100.0), 2) if total_losing_pnl_inr > 0 else 0.0,
         })
+    all_15_primary.sort(key=lambda x: (x["primary_loss_inr"], x["affected_count"]), reverse=True)
+    exclusive_primary_causes = [x for x in all_15_primary if x["affected_count"] > 0 or x["primary_loss_inr"] > 0.0]
 
-    # Rank primary causes by estimated_inr_impact desc, then affected_count desc
-    ranked = sorted(factors_detail, key=lambda x: (x["estimated_inr_impact"], x["affected_count"]), reverse=True)
+    sum_prim_cnt = sum(x["affected_count"] for x in exclusive_primary_causes)
+    sum_prim_inr = round(sum(x["primary_loss_inr"] for x in exclusive_primary_causes), 2)
+    reconciles_ok = (sum_prim_cnt == n_losing) and (abs(sum_prim_inr - round(total_losing_pnl_inr, 2)) <= 0.15)
+
+    # Build explicitly non-additive secondary tags
+    secondary_tags: list[dict[str, Any]] = []
+    for fk in LOSS_FACTOR_NAMES:
+        if sec_counts[fk] == 0 and sec_inr[fk] == 0.0:
+            continue
+        secondary_tags.append({
+            "tag": fk,
+            "affected_count": sec_counts[fk],
+            "pct_of_losing_trades": round((sec_counts[fk] / n_losing * 100.0), 1) if (n_losing > 0 and fk != "CAPITAL_COMPETITION") else None,
+            "associated_inr_non_additive": round(sec_inr[fk], 2),
+        })
+    secondary_tags.sort(key=lambda x: (x["affected_count"], x["associated_inr_non_additive"]), reverse=True)
+
     net_exp = statistics.mean([float(t.get("net_ret_pct") or 0.0) for t in trades]) if trades else 0.0
     no_placebo_alpha = (matched_placebo_net_pct is not None) and (net_exp <= float(matched_placebo_net_pct))
 
     return {
+        "schema_version": "E2_6_MUTUALLY_EXCLUSIVE_V2",
         "total_trades_analyzed": n_trades,
+        "experiment_total_trades": exp_tot,
+        "sample_coverage_pct": sample_cov_pct,
         "losing_trades_count": n_losing,
-        "total_losing_pnl_inr": round(total_gross_loss_inr, 2),
+        "total_losing_pnl_inr": round(total_losing_pnl_inr, 2),
+        "primary_sum_count": sum_prim_cnt,
+        "primary_sum_inr": sum_prim_inr,
+        "primary_reconciles_100_pct": reconciles_ok,
         "total_costs_inr": round(stat_delivery + fixed_brok_dp + slip, 2),
-        "cost_share_of_gross_loss_pct": round(((stat_delivery + fixed_brok_dp + slip) / max(1.0, total_gross_loss_inr)) * 100.0, 1),
+        "cost_share_of_gross_loss_pct": round(((stat_delivery + fixed_brok_dp + slip) / max(1.0, total_losing_pnl_inr)) * 100.0, 1),
         "no_genuine_alpha_over_placebo": no_placebo_alpha,
-        "dominant_failure_cause": ranked[0]["factor"] if ranked else "UNKNOWN",
-        "top_3_causes": [r["factor"] for r in ranked[:3]],
-        "factors": ranked,
+        "dominant_failure_cause": exclusive_primary_causes[0]["factor"] if exclusive_primary_causes else "NONE",
+        "top_3_causes": [r["factor"] for r in exclusive_primary_causes[:3]],
+        "exclusive_primary_causes": exclusive_primary_causes,
+        "overlapping_secondary_tags": {
+            "is_additive": False,
+            "warning": "Multi-label overlapping diagnostic tags — DO NOT sum rupee impacts across tags.",
+            "tags": secondary_tags,
+        },
+        # All 15 canonical factors populated strictly with mutually exclusive primary values (100% additive!)
+        "factors": all_15_primary,
     }
 
 
@@ -297,7 +383,7 @@ def backfill_loss_attribution_for_swing_experiments(
     panel: ResearchMarketPanel,
     multi_seed_placebo: dict[str, Any],
 ) -> dict[str, Any]:
-    """Compute & persist 15-factor loss attribution on ALL in-scope SWING_1_TO_5D / EXPERIMENTAL_GRID_SWING runs."""
+    """Recompute & persist mutually exclusive loss attribution on ALL in-scope swing runs + deduplicated unique-trade summary."""
     exps = session.scalars(
         select(RfExperimentRegistry)
         .where(
@@ -313,6 +399,10 @@ def backfill_loss_attribution_for_swing_experiments(
     agg_factor_inr = {k: 0.0 for k in LOSS_FACTOR_NAMES}
     dominant_counts: dict[str, int] = {}
     diagnosed_exps: list[dict[str, Any]] = []
+    all_reconcile_100 = True
+    unique_trades_dedup: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    raw_trade_rows_total = 0
+    raw_losing_rows_total = 0
 
     by_h = (multi_seed_placebo or {}).get("by_horizon") or {}
 
@@ -345,6 +435,13 @@ def backfill_loss_attribution_for_swing_experiments(
             }
             for t in trades_rows
         ]
+        raw_trade_rows_total += len(trades_dicts)
+        raw_losing_rows_total += sum(1 for td in trades_dicts if float(td["net_pnl_inr"]) <= 0.0)
+        for td in trades_dicts:
+            ukey = (str(td["symbol"]), str(td["entry_date"]), str(td["exit_date"]), str(td["exit_reason"]))
+            if ukey not in unique_trades_dedup:
+                unique_trades_dedup[ukey] = td
+
         m = json.loads(exp.metrics_json or "{}")
         cd = json.loads(exp.cost_decomposition_json or "{}")
         rb = json.loads(exp.regime_breakdown_json or "{}")
@@ -361,20 +458,29 @@ def backfill_loss_attribution_for_swing_experiments(
             skipped_orders=sk,
             panel=panel,
             matched_placebo_net_pct=pl_net,
+            experiment_total_trades=int(exp.total_trades or len(trades_dicts)),
         )
+        if not attr.get("primary_reconciles_100_pct"):
+            all_reconcile_100 = False
         exp.loss_attribution_json = json.dumps(attr, sort_keys=True, default=str)
 
         dom = attr["dominant_failure_cause"]
         dominant_counts[dom] = dominant_counts.get(dom, 0) + 1
-        for f in attr["factors"]:
+        for f in attr["exclusive_primary_causes"]:
             agg_factor_counts[f["factor"]] += int(f["affected_count"])
-            agg_factor_inr[f["factor"]] += float(f["estimated_inr_impact"])
+            agg_factor_inr[f["factor"]] += float(f["primary_loss_inr"])
 
         diagnosed_exps.append({
             "experiment_id": exp.experiment_id,
             "title": exp.title,
             "experiment_kind": exp.experiment_kind,
             "total_trades": exp.total_trades,
+            "analyzed_trades_count": attr["total_trades_analyzed"],
+            "sample_coverage_pct": attr["sample_coverage_pct"],
+            "losing_trades_count": attr["losing_trades_count"],
+            "total_losing_pnl_inr": attr["total_losing_pnl_inr"],
+            "primary_sum_inr": attr["primary_sum_inr"],
+            "primary_reconciles_100_pct": attr["primary_reconciles_100_pct"],
             "net_expectancy_pct": exp.net_expectancy_pct,
             "excess_vs_placebo_net_pct": exp.excess_vs_placebo_net_pct,
             "dominant_failure_cause": dom,
@@ -383,20 +489,174 @@ def backfill_loss_attribution_for_swing_experiments(
             "total_costs_inr": attr["total_costs_inr"],
         })
 
+    # Compute DEDUPLICATED unique-trade aggregate attribution so cross-run duplicates are NEVER double-counted!
+    dedup_list = list(unique_trades_dedup.values())
+    dedup_cost_decomp = {"brokerage": 0.0, "stt": 0.0, "exchange_txn": 0.0, "ipft": 0.0, "sebi_fee": 0.0, "stamp_duty": 0.0, "gst": 0.0, "dp_charge": 0.0, "slippage_cost": 0.0}
+    for td in dedup_list:
+        cb = td.get("cost_breakdown") or {}
+        for ck in dedup_cost_decomp:
+            dedup_cost_decomp[ck] += float(cb.get(ck) or cb.get("slippage" if ck == "slippage_cost" else "sebi" if ck == "sebi_fee" else ck) or 0.0)
+    dedup_attr = compute_15_factor_loss_attribution(
+        trades=dedup_list,
+        cost_decomposition=dedup_cost_decomp,
+        regime_breakdown={},
+        skipped_orders={},
+        panel=panel,
+        experiment_total_trades=len(dedup_list),
+    )
+
     session.flush()
     aggregate_ranked = sorted(
         [
-            {"factor": k, "total_affected_count": agg_factor_counts[k], "total_inr_impact": round(agg_factor_inr[k], 2)}
+            {"factor": k, "total_affected_count": agg_factor_counts[k], "total_primary_inr_impact": round(agg_factor_inr[k], 2)}
             for k in LOSS_FACTOR_NAMES
+            if agg_factor_counts[k] > 0
         ],
-        key=lambda x: (x["total_inr_impact"], x["total_affected_count"]),
+        key=lambda x: (x["total_primary_inr_impact"], x["total_affected_count"]),
         reverse=True,
     )
     return {
+        "schema_version": "E2_6_MUTUALLY_EXCLUSIVE_V2",
         "experiments_diagnosed": len(diagnosed_exps),
+        "all_experiments_reconcile_100_pct": all_reconcile_100,
+        "raw_persisted_trade_rows": raw_trade_rows_total,
+        "raw_persisted_losing_rows": raw_losing_rows_total,
+        "deduplicated_unique_trades": len(dedup_list),
+        "deduplicated_unique_losing_trades": dedup_attr["losing_trades_count"],
+        "deduplicated_unique_attribution": dedup_attr,
         "dominant_cause_distribution": dominant_counts,
-        "aggregate_factor_ranking": aggregate_ranked,
+        "unweighted_cross_run_primary_ranking": aggregate_ranked,
         "experiments": diagnosed_exps,
+    }
+
+
+def consolidate_e26_ai_backlog_and_skeptic_controls(session: Session) -> dict[str, Any]:
+    """Phase E2.6 Workstream 8: Consolidate near-duplicate E2.5 AI proposals without deleting historical records.
+
+    - Permanently rejects Variant H derivations (`OOS/IS = 0.128 < 0.60` stability collapse).
+    - Marks near-duplicate `Large/Mid-Cap + VIX < 5D max` rows as `CONSOLIDATED_DUPLICATE` (audit trail preserved).
+    - Persists 3 distinct, non-duplicate, pre-registered E3 hypotheses with strict causal IST VIX rules & rejection criteria.
+    """
+    all_ideas = session.scalars(select(RfIdeaBacklog).order_by(desc(RfIdeaBacklog.priority_score))).all()
+    rejected_variant_h: list[str] = []
+    consolidated_dupes: list[str] = []
+
+    for idea in all_ideas:
+        title_u = str(idea.title or "").upper()
+        if "E2.2 ENTRY H" in title_u or "VARIANT H" in title_u:
+            idea.status = "REJECTED_STABILITY_FAILURE"
+            idea.skeptic_verdict = "PERMANENTLY_REJECTED"
+            idea.skeptic_notes = (
+                "PERMANENTLY REJECTED (Phase E2.6 Skeptic Control): Parent Variant H collapsed OOS/IS to 0.128 "
+                "(< 0.60 locked gate). High raw priority score reflected unpenalized net excess and is NOT evidence of robustness."
+            )
+            idea.priority_score = 0.0
+            rejected_variant_h.append(idea.idea_id)
+        elif idea.strategy_family == "E2_PRIORITIZED_LEAD" and "VIX STABILIZATION FILTER" in title_u:
+            idea.status = "CONSOLIDATED_DUPLICATE"
+            idea.skeptic_verdict = "CONSOLIDATED"
+            idea.skeptic_notes = (
+                "CONSOLIDATED (Phase E2.6 Workstream 8): Near-duplicate Large/Mid-Cap + weak 'VIX < 5D max' "
+                "(empirically fires on 75.31% of sessions, too loose to isolate fear exhaustion). Preserved immutably; "
+                "replaced by 3 orthogonal pre-registered E3 hypotheses."
+            )
+            idea.priority_score = min(float(idea.priority_score or 0.0), 40.0)
+            consolidated_dupes.append(idea.idea_id)
+
+    # Register exactly 3 distinct, orthogonal, independently justified pre-registered E3 hypotheses
+    e3_specs = [
+        {
+            "key": "E3_H1_VARIANT_B_FULL_15M_RISK_ENV_V1",
+            "title": "[E3-H1 Pre-Registered] Variant B (15m VWAP Acceptance) Full-Universe Replication under Risk Envelope V1",
+            "hypothesis_text": (
+                "On identical daily swing candidates, confirmed 15m VWAP acceptance (completed bar k closes > running VWAP & green, "
+                "fill strictly at bar k+1 open) outperforms T+1 09:15 open after CNC costs and beats an identical -3.5%/+5.5%/5D stop/target 200-seed placebo "
+                "under ENFORCED_SWING_RISK_ENVELOPE_V1 (max 3 pos, 0.35% risk/trade, 1.00% agg risk, >=Rs10k notional)."
+            ),
+            "economic_rationale": "Avoids morning open-auction exhaustion and adverse selection by waiting for institutional intraday VWAP acceptance before taking a 1-5D delivery swing.",
+            "strategy_family": "E3_PRE_REGISTERED_EXECUTION",
+            "intended_entry_rule": "Daily RS/Compression/Delivery/Washout pool at T 15:30 IST -> T+1 completed 15m bar k closes > running VWAP & close > open (cutoff 14:30 IST), fill bar k+1 open.",
+            "intended_exit_rule": "ENFORCED_SWING_RISK_ENVELOPE_V1: -3.5% stop, +5.5% target, hard max 5 NSE sessions (strict forced exit on Day 5).",
+            "expected_effect": "Verify whether Variant B's +0.646% exploratory expectancy survives Risk Envelope V1, full 493-symbol 15m depth, and OOS/IS >= 0.60.",
+            "validation_method": "REJECT IF: OOS/IS < 0.60, OR excess vs identical-stop/target 200-seed placebo <= 0%, OR date-clustered block-bootstrap 95% CI includes 0, OR Cost x2 net <= 0%.",
+            "priority_score": 88.0,
+            "data_readiness_status": "REQUIRES_FULL_493_15M_SYNC",
+        },
+        {
+            "key": "E3_H2_WASHOUT_STRICT_CAUSAL_VIX_EXHAUSTION",
+            "title": "[E3-H2 Pre-Registered] Breadth Washout (<25%) + Strict Causal India VIX Exhaustion on Large/Mid-Cap",
+            "hypothesis_text": (
+                "Replaces weak 'VIX < 5D max' (75.31% firing rate) with strict causal VIX exhaustion (5D VIX peak >= 16.0 AND "
+                "T-close VIX <= 0.90 x 5D peak AND VIX[T] < VIX[T-1], firing on 9.05% of sessions, computed strictly at 15:30 IST on session T). "
+                "Tests whether Large/Mid-Cap stocks add genuine selection alpha BEYOND same-entry-dates equal-weight washout timing."
+            ),
+            "economic_rationale": "Forced institutional deleveraging during breadth washouts + peaking volatility creates temporary liquidity discounts in liquid Large/Mid-Cap leaders.",
+            "strategy_family": "E3_PRE_REGISTERED_REGIME",
+            "intended_entry_rule": "At T 15:30 IST: breadth < 25% + India VIX[T] strict exhaustion (5D peak >= 16, <= 0.90x peak, falling) + Large/Mid-Cap (ADV >= Rs25 Cr); fill T+1 09:15 open.",
+            "intended_exit_rule": "ENFORCED_SWING_RISK_ENVELOPE_V1: -4.0% stop, +6.5% target, hard max 5 NSE sessions.",
+            "expected_effect": "Isolate true stock-selection alpha vs pure market-timing beta on extended 10Y history (>=100 washout entry dates).",
+            "validation_method": "REJECT IF: excess vs same-entry-dates EW <= 0%, OR NW HAC t < 3.0, OR < 100 unique entry dates on 10Y PIT history, OR Cost x2 <= 0%.",
+            "priority_score": 82.0,
+            "data_readiness_status": "REQUIRES_10Y_HISTORY_FOR_POWER",
+        },
+        {
+            "key": "E3_H3_DELIVERY_COMPRESSION_LARGECAP_ANTICHAZE",
+            "title": "[E3-H3 Pre-Registered] Delivery Absorption (>=1.5x) + 5D/20D Range Compression on Large-Cap with Anti-Chase Cap",
+            "hypothesis_text": (
+                "Combines the two strongest raw empirical signals from Tracks A–B (Delivery Absorption t=+6.48 gross; 5D/20D Range Compression +0.288% gross) "
+                "strictly inside Large-Cap (5 bps slippage) with an anti-chase T+1 opening gap cap (-1.5% to +1.0%) to stop giving back gross alpha to slippage & gap-chasing."
+            ),
+            "economic_rationale": "Quiet institutional delivery accumulation inside tight volatility contraction precedes multi-session breakouts; capping opening gaps prevents chasing exhausted prints.",
+            "strategy_family": "E3_PRE_REGISTERED_MICROSTRUCTURE",
+            "intended_entry_rule": "At T 15:30 IST: Large-Cap + Delivery Ratio >= 1.5x 20D median + 5D/20D ATR-free Range Compression <= 0.65 + T+1 open gap in [-1.5%, +1.0%].",
+            "intended_exit_rule": "ENFORCED_SWING_RISK_ENVELOPE_V1: -3.5% stop, +6.0% target, hard max 5 NSE sessions.",
+            "expected_effect": "Preserve Track B gross delivery edge while cutting friction from ~0.60% to ~0.36% (Zerodha Large-Cap).",
+            "validation_method": "REJECT IF: net expectancy < +0.30%, OR excess vs sector/liq-matched 200-seed placebo <= 0%, OR Cost x2 <= 0%, OR DSR < 0.95.",
+            "priority_score": 79.0,
+            "data_readiness_status": "READY_FOR_CONTROLLED_E3_TEST",
+        },
+    ]
+
+    existing_hashes = {h for h in session.scalars(select(RfIdeaBacklog.spec_hash)).all()}
+    created_e3: list[dict[str, Any]] = []
+    for sp in e3_specs:
+        shash = compute_experiment_config_hash({"e3_preregistered_key": sp["key"], "envelope": "ENFORCED_SWING_RISK_ENVELOPE_V1"})
+        if shash in existing_hashes:
+            continue
+        existing_hashes.add(shash)
+        rec = RfIdeaBacklog(
+            title=sp["title"][:180],
+            hypothesis_text=sp["hypothesis_text"],
+            economic_rationale=sp["economic_rationale"],
+            strategy_family=sp["strategy_family"],
+            policy_lane="CORE_5D_LONG_ONLY",
+            source_origin="AI_AGENT",
+            spec_hash=shash,
+            spec_json=json.dumps({"e3_key": sp["key"], "risk_envelope": "ENFORCED_SWING_RISK_ENVELOPE_V1"}, sort_keys=True),
+            status="PRE_REGISTERED_E3",
+            skeptic_verdict="APPROVED_FOR_E3_TEST",
+            skeptic_notes="Pre-registered in Phase E2.6 with explicit causal IST timing, non-duplicate rationale, and hard rejection criteria.",
+            intended_entry_rule=sp["intended_entry_rule"],
+            intended_exit_rule=sp["intended_exit_rule"],
+            max_holding_sessions=5,
+            cost_assumption=f"{SWING_CANONICAL_PROFILE} (ENFORCED_SWING_RISK_ENVELOPE_V1)",
+            expected_effect=sp["expected_effect"],
+            validation_method=sp["validation_method"],
+            priority_score=float(sp["priority_score"]),
+            data_readiness_status=sp["data_readiness_status"],
+            learnings_summary=f"Consolidated non-duplicate E3 hypothesis ({sp['data_readiness_status']}).",
+        )
+        session.add(rec)
+        session.flush()
+        created_e3.append({"idea_id": rec.idea_id, "key": sp["key"], "title": rec.title, "priority_score": rec.priority_score, "readiness": rec.data_readiness_status})
+
+    session.flush()
+    return {
+        "variant_h_permanently_rejected_count": len(rejected_variant_h),
+        "near_duplicates_marked_consolidated_count": len(consolidated_dupes),
+        "e3_preregistered_created_count": len(created_e3),
+        "e3_preregistered_hypotheses": created_e3,
+        "deleted_records_count": 0,
     }
 
 

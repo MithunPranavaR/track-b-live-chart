@@ -518,3 +518,78 @@ def test_phase_e2_multi_seed_placebo_intraday_entry_and_loss_diagnostics(rf_db):
     )
     assert len(la["factors"]) == len(LOSS_FACTOR_NAMES) == 15
     assert "dominant_failure_cause" in la
+
+
+def test_phase_e26_risk_envelope_strict_5d_partition_loss_and_200seed_controls():
+    from app.research_factory.backtest_engine import enforced_swing_risk_envelope_config
+    from app.research_factory.loss_diagnostics import compute_15_factor_loss_attribution
+    from app.research_factory.placebo_engine import (
+        compute_date_clustered_block_bootstrap,
+        run_200_seed_candidate_controls,
+    )
+
+    panel = _make_synthetic_panel(80, 10)
+    # Inject a consecutive circuit lock on SYNTH0 on days 24..28 to verify strict <=5D forced exit!
+    s0 = panel.symbols["SYNTH0"]
+    for idx in range(24, 29):
+        s0.is_circuit_day[idx] = True
+
+    sigs = {
+        panel.trading_dates[i]: [(f"SYNTH{k}", 10.0 - k) for k in range(6)]
+        for i in range(18, 65, 2)
+    }
+    cfg = enforced_swing_risk_envelope_config(
+        broker_profile="ZERODHA",
+        max_hold_sessions=5,
+        stop_pct=4.0,
+        target_pct=6.5,
+        start_date=panel.trading_dates[15],
+        end_date=panel.trading_dates[-1],
+    )
+    res = run_event_driven_portfolio_backtest(panel, sigs, cfg)
+    m = res["metrics"]
+    ra = m["risk_envelope_audit"]
+    ha = m["holding_period_audit"]
+    pa = m["partition_audit"]
+
+    # 1. ENFORCED_SWING_RISK_ENVELOPE_V1 invariants (zero breaches!)
+    assert ra["risk_profile_name"] == "ENFORCED_SWING_RISK_ENVELOPE_V1"
+    assert ra["zero_unexplained_breaches"] is True
+    assert ra["observed_max_concurrent_positions"] <= 3
+    assert ra["observed_max_single_trade_stop_risk_pct"] <= 0.50 + 1e-4
+    assert ra["observed_max_aggregate_open_risk_pct"] <= 1.00 + 1e-4
+    assert ra["observed_max_entry_cost_basis_deployed_pct"] <= 75.05
+
+    # 2. Strict <= 5D holding guarantee (even across consecutive circuit days!)
+    assert ha["max"] <= 5
+    assert ha["gt_5_sessions_count"] == 0
+    assert all(1 <= t["holding_sessions"] <= 5 for t in res["trades"])
+    assert all((t["entry_price_raw"] * t["quantity"]) >= 10_000.0 for t in res["trades"])
+
+    # 3. Exact 100% IS + Purge Embargo + OOS partition reconciliation
+    assert pa["partition_reconciles_100_pct"] is True
+    assert pa["trades_is"] + pa["trades_purge_embargo"] + pa["trades_oos"] == m["total_trades"]
+
+    # 4. Mutually exclusive primary loss attribution sums to 100% of losing trades & losing ₹
+    la = compute_15_factor_loss_attribution(
+        trades=res["trades"],
+        cost_decomposition=res["cost_decomposition"],
+        regime_breakdown=res["regime_breakdown"],
+        skipped_orders=m["skipped_orders"],
+        panel=panel,
+    )
+    assert la["primary_reconciles_100_pct"] is True
+    assert la["overlapping_secondary_tags"]["is_additive"] is False
+    assert sum(x["affected_count"] for x in la["exclusive_primary_causes"]) == la["losing_trades_count"]
+    assert abs(sum(x["primary_loss_inr"] for x in la["exclusive_primary_causes"]) - la["total_losing_pnl_inr"]) <= 0.15
+
+    # 5. Date-clustered block bootstrap & multi-control randomization
+    boot = compute_date_clustered_block_bootstrap(res["trades"], n_boot=200, seed=42)
+    assert boot["n_trades"] == m["total_trades"]
+    assert boot["ci95_lo_pct"] is not None
+    ctrl = run_200_seed_candidate_controls(
+        panel, res["trades"], broker_profile="ZERODHA", stop_pct=4.0, target_pct=6.5, max_hold_sessions=5, n_seeds=20
+    )
+    assert ctrl["control_a_broad_200seed_hold_matched"]["n_seeds"] == 20
+    assert "stock_selection_alpha_vs_same_dates_pct" in ctrl["control_b_same_entry_dates_equal_weight"]
+    assert ctrl["control_d_identical_stop_target_200seed"]["n_seeds"] == 20

@@ -14,7 +14,7 @@ import json
 import math
 import statistics
 from dataclasses import dataclass
-from datetime import date, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -88,6 +88,8 @@ def load_genuine_15m_discovery_store(
     if not inst_map:
         return Intraday15mStore({}, {}, {}, 0, 0, 0, None, None)
 
+    sql_lo = datetime(start_date.year, start_date.month, start_date.day, tzinfo=IST) - timedelta(days=1)
+    sql_hi = datetime(end_date.year, end_date.month, end_date.day, 23, 59, 59, tzinfo=IST) + timedelta(days=1)
     rows = session.execute(
         select(
             NseSwingIntradayBar.instrument_id,
@@ -102,6 +104,8 @@ def load_genuine_15m_discovery_store(
         .where(
             NseSwingIntradayBar.interval == "15m",
             NseSwingIntradayBar.instrument_id.in_(list(inst_map.keys())),
+            NseSwingIntradayBar.bar_start >= sql_lo,
+            NseSwingIntradayBar.bar_start <= sql_hi,
         )
         .order_by(NseSwingIntradayBar.instrument_id.asc(), NseSwingIntradayBar.bar_start.asc())
     ).all()
@@ -274,6 +278,7 @@ def simulate_intraday_entry_variant(
     cost_multiplier: float = 1.0,
     slippage_multiplier: float = 1.0,
     total_trials_for_dsr: int = 1,
+    enforce_risk_envelope_v1: bool = False,
 ) -> dict[str, Any]:
     """Run a realistic portfolio + per-fill 1D..5D execution simulation for one intraday entry variant (A..H)."""
     enforce_swing_scope_lock(max_hold_sessions=max_hold_sessions, settlement_mode="CNC_DELIVERY")
@@ -298,6 +303,7 @@ def simulate_intraday_entry_variant(
     total_candidates = 0
     cand_filled = 0
     cand_unfilled = 0
+    open_basis_mismatch_excluded: list[dict[str, Any]] = []
     delay_list: list[float] = []
     price_diff_bps_list: list[float] = []
     fwd_net_by_h: dict[int, list[float]] = {h: [] for h in (1, 2, 3, 4, 5)}
@@ -326,6 +332,14 @@ def simulate_intraday_entry_variant(
             # Defensive corporate-action price-basis parity guard: skip >2% split/demerger basis drift vs daily bar
             d_open_ref = ser.open[e_idx]
             if d_open_ref > 0 and abs(day_bars[0].open - d_open_ref) / d_open_ref > 0.02:
+                open_basis_mismatch_excluded.append({
+                    "symbol": sym,
+                    "entry_date": ent_d.isoformat(),
+                    "daily_adj_open": round(d_open_ref, 2),
+                    "intraday_15m_open": round(day_bars[0].open, 2),
+                    "diff_pct": round(abs(day_bars[0].open - d_open_ref) / d_open_ref * 100.0, 2),
+                    "reason": "CORPORATE_ACTION_15M_DAILY_BASIS_DRIFT_GT_2PCT",
+                })
                 continue
 
             total_candidates += 1
@@ -375,16 +389,41 @@ def simulate_intraday_entry_variant(
                 "open_price_ref": fill["open_price_ref"],
             })
 
-    # 2. Portfolio-Level CNC Swing Simulation (₹300k capital, 25% reserve, 5 max pos, 15% pos cap, 40% sector cap, T+1 settlement)
+    # 2. Portfolio-Level CNC Swing Simulation (Exploratory 5pos/15% OR Enforced Risk Envelope V1)
     initial_capital = 300_000.0
+    max_pos_limit = 3 if enforce_risk_envelope_v1 else 5
+    max_pos_wt = 0.25 if enforce_risk_envelope_v1 else 0.15
+    min_notional_floor = 10_000.0 if enforce_risk_envelope_v1 else 5_000.0
+    target_risk_pct = 0.35 if enforce_risk_envelope_v1 else None
+    hard_risk_pct = 0.50 if enforce_risk_envelope_v1 else None
+    agg_risk_pct = 1.00 if enforce_risk_envelope_v1 else None
+    eff_stop_pct = float(stop_pct) if stop_pct else 3.5
+
     cash = initial_capital
     unsettled_cash: dict[date, float] = {}
     open_positions: list[dict[str, Any]] = []
     closed_trades: list[dict[str, Any]] = []
     equity_curve: list[dict[str, Any]] = []
     partial_fills_count = 0
-    skipped = {"max_positions": 0, "sector_cap": 0, "insufficient_cash": 0, "duplicate_symbol": 0}
+    skipped = {
+        "max_positions": 0,
+        "sector_cap": 0,
+        "insufficient_cash": 0,
+        "duplicate_symbol": 0,
+        "max_aggregate_open_risk_cap": 0,
+        "below_min_order_notional": 0,
+    }
     cost_totals = {k: 0.0 for k in ("brokerage", "stt", "exchange_txn", "ipft", "sebi_fee", "stamp_duty", "gst", "dp_charge", "slippage_cost", "total_cost_inr")}
+
+    obs_max_concurrent_pos = 0
+    obs_max_single_stop_risk_pct = 0.0
+    obs_max_agg_stop_risk_pct = 0.0
+    obs_max_entry_cb_deployed_pct = 0.0
+    obs_max_eod_mtm_deployed_pct = 0.0
+    obs_min_cash_plus_unsettled_pct = 100.0
+    gap_risk_exceedances_count = 0
+    worst_realized_eq_loss_pct = 0.0
+    circuit_forced_exits_count = 0
 
     peak_eq = initial_capital
     max_dd = 0.0
@@ -396,34 +435,44 @@ def simulate_intraday_entry_variant(
         if td in unsettled_cash:
             cash += unsettled_cash.pop(td)
 
-        # Mark-to-market & exit open positions (strictly overnight >= 1 session, max 5 sessions)
+        # Mark-to-market & exit open positions (strictly overnight >= 1 session, hard-capped <= max_hold_sessions)
         still_open: list[dict[str, Any]] = []
         for pos in open_positions:
             ser = panel.symbols[pos["symbol"]]
             idx = ser.date_to_idx.get(td)
+            exch_held = d_idx - int(pos["entry_d_idx"])  # 1 on T+2, ..., 5 on T+6 (overnight sessions held)
             if idx is None:
-                still_open.append(pos)
-                continue
-            pos["held"] += 1
-            op, hi, lo, cl = ser.open[idx], ser.high[idx], ser.low[idx], ser.close[idx]
-            pos["max_high"] = max(pos["max_high"], hi)
-            pos["min_low"] = min(pos["min_low"], lo)
+                if exch_held >= max_hold_sessions or d_idx == len(sim_dates) - 1:
+                    circuit_forced_exits_count += 1
+                    exit_price, exit_reason = pos["entry_price_raw"], "MISSING_BAR_FORCED_EXIT_D5"
+                else:
+                    still_open.append(pos)
+                    continue
+            else:
+                pos["held"] = exch_held
+                op, hi, lo, cl = ser.open[idx], ser.high[idx], ser.low[idx], ser.close[idx]
+                pos["max_high"] = max(pos["max_high"], hi)
+                pos["min_low"] = min(pos["min_low"], lo)
 
-            exit_price: float | None = None
-            exit_reason: str | None = None
-            stop_p = pos["entry_price_raw"] * (1.0 - stop_pct / 100.0) if stop_pct else None
-            targ_p = pos["entry_price_raw"] * (1.0 + target_pct / 100.0) if target_pct else None
+                exit_price = None
+                exit_reason = None
+                stop_p = pos["entry_price_raw"] * (1.0 - eff_stop_pct / 100.0) if stop_pct else None
+                targ_p = pos["entry_price_raw"] * (1.0 + target_pct / 100.0) if target_pct else None
 
-            if stop_p is not None and op <= stop_p:
-                exit_price, exit_reason = op, "GAP_THROUGH_STOP"
-            elif stop_p is not None and lo <= stop_p:
-                exit_price, exit_reason = stop_p, "STOP_LOSS_AMBIGUOUS_CONSERVATIVE" if (targ_p and hi >= targ_p) else "STOP_LOSS"
-            elif targ_p is not None and hi >= targ_p:
-                exit_price, exit_reason = targ_p, "TARGET_HIT"
-            elif pos["held"] >= max_hold_sessions or d_idx == len(sim_dates) - 1:
-                exit_price, exit_reason = cl, "TIME_EXIT_MAX_HOLD"
+                if ser.is_circuit_day[idx]:
+                    if exch_held >= max_hold_sessions or d_idx == len(sim_dates) - 1:
+                        circuit_forced_exits_count += 1
+                        exit_price, exit_reason = cl * 0.98, "CIRCUIT_LOCKED_FORCED_EXIT_D5"
+                elif stop_p is not None and op <= stop_p:
+                    exit_price, exit_reason = op, "GAP_THROUGH_STOP"
+                elif stop_p is not None and lo <= stop_p:
+                    exit_price, exit_reason = stop_p, "STOP_LOSS_AMBIGUOUS_CONSERVATIVE" if (targ_p and hi >= targ_p) else "STOP_LOSS"
+                elif targ_p is not None and hi >= targ_p:
+                    exit_price, exit_reason = targ_p, "TARGET_HIT"
+                elif exch_held >= max_hold_sessions or d_idx == len(sim_dates) - 1:
+                    exit_price, exit_reason = cl, "TIME_EXIT_MAX_HOLD"
 
-            if exit_price is not None and not ser.is_circuit_day[idx]:
+            if exit_price is not None:
                 cb = cost_engine.compute_round_trip(
                     quantity=pos["qty"],
                     entry_price_raw=pos["entry_price_raw"],
@@ -440,6 +489,13 @@ def simulate_intraday_entry_variant(
                 for ck in cost_totals:
                     cost_totals[ck] += float(getattr(cb, ck))
 
+                eq_loss_pct = (abs(cb.net_pnl_inr) / max(1.0, float(pos["equity_at_entry_inr"]))) * 100.0 if cb.net_pnl_inr < 0 else 0.0
+                if eq_loss_pct > worst_realized_eq_loss_pct:
+                    worst_realized_eq_loss_pct = eq_loss_pct
+                gap_ex = bool(cb.net_pnl_inr < 0 and pos["nom_stop_risk_inr"] > 0 and abs(cb.net_pnl_inr) > pos["nom_stop_risk_inr"] * 1.05 and ("GAP" in str(exit_reason) or "CIRCUIT" in str(exit_reason)))
+                if gap_ex:
+                    gap_risk_exceedances_count += 1
+
                 mfe_pct = ((pos["max_high"] / pos["entry_price_raw"]) - 1.0) * 100.0
                 mae_pct = ((pos["min_low"] / pos["entry_price_raw"]) - 1.0) * 100.0
                 closed_trades.append({
@@ -454,13 +510,17 @@ def simulate_intraday_entry_variant(
                     "exit_price_raw": exit_price,
                     "exit_price_fill": cb.exit_price_fill,
                     "quantity": pos["qty"],
-                    "holding_sessions": pos["held"],
+                    "holding_sessions": min(max_hold_sessions, max(1, int(exch_held))),
                     "exit_reason": exit_reason,
                     "gross_pnl_inr": cb.gross_pnl_inr,
                     "total_cost_inr": cb.total_cost_inr,
                     "net_pnl_inr": cb.net_pnl_inr,
                     "gross_ret_pct": cb.gross_ret_pct,
                     "net_ret_pct": cb.net_ret_pct,
+                    "nominal_stop_risk_inr": round(pos["nom_stop_risk_inr"], 2),
+                    "nominal_stop_risk_pct": round(pos["nom_stop_risk_pct"], 4),
+                    "realized_equity_loss_pct": round(eq_loss_pct, 4),
+                    "gap_risk_exceeded_stop": gap_ex,
                     "mfe_pct": round(mfe_pct, 3),
                     "mae_pct": round(mae_pct, 3),
                     "delay_minutes": pos["delay_minutes"],
@@ -479,7 +539,7 @@ def simulate_intraday_entry_variant(
         # Open new confirmed entries for today (sorted by score desc, respecting risk limits + 2% bar volume partial fill cap)
         todays_fills = sorted(resolved_by_entry_date.get(td) or [], key=lambda x: x["score"], reverse=True)
         for cand in todays_fills:
-            if len(open_positions) >= 5:
+            if len(open_positions) >= max_pos_limit:
                 skipped["max_positions"] += 1
                 continue
             sym = cand["symbol"]
@@ -496,6 +556,8 @@ def simulate_intraday_entry_variant(
                 for p in open_positions
                 if td in panel.symbols[p["symbol"]].date_to_idx
             )
+            deployed_cb = sum(p["cost_basis_inr"] for p in open_positions)
+            open_stop_risk = sum(p["nom_stop_risk_inr"] for p in open_positions)
             sec_val = sum(
                 p["qty"] * p["entry_price_raw"]
                 for p in open_positions
@@ -506,17 +568,31 @@ def simulate_intraday_entry_variant(
                 continue
 
             avail_cash = max(0.0, cash - cur_eq * 0.25)
-            target_notional = min(cur_eq * 0.15, avail_cash)
-            if target_notional < 5_000.0:
-                skipped["insufficient_cash"] += 1
+            deploy_room = max(0.0, cur_eq * 0.75 - deployed_cb)
+            target_notional = min(cur_eq * max_pos_wt, avail_cash, deploy_room)
+
+            if enforce_risk_envelope_v1 and target_risk_pct and agg_risk_pct:
+                agg_room_inr = (cur_eq * (agg_risk_pct / 100.0)) - open_stop_risk
+                if agg_room_inr <= 0.0:
+                    skipped["max_aggregate_open_risk_cap"] += 1
+                    continue
+                trade_risk_budget = min(cur_eq * (target_risk_pct / 100.0), agg_room_inr)
+                risk_notional_cap = trade_risk_budget / (eff_stop_pct / 100.0)
+                target_notional = min(target_notional, risk_notional_cap)
+
+            if target_notional < min_notional_floor:
+                skipped["below_min_order_notional" if enforce_risk_envelope_v1 else "insufficient_cash"] += 1
                 continue
 
             # Partial-fill liquidity cap: max 2% of entry 15m bar traded value
             bar_cap_inr = cand["bar_traded_value_inr"] * 0.02
-            if bar_cap_inr < target_notional and bar_cap_inr >= 2_500.0:
+            if bar_cap_inr < target_notional and bar_cap_inr >= min_notional_floor:
                 eff_notional = bar_cap_inr
                 partial_fills_count += 1
-            elif bar_cap_inr < 2_500.0:
+            elif bar_cap_inr < min_notional_floor:
+                if enforce_risk_envelope_v1:
+                    skipped["below_min_order_notional"] += 1
+                    continue
                 eff_notional = min(target_notional, max(2_500.0, bar_cap_inr))
                 partial_fills_count += 1
             else:
@@ -524,20 +600,27 @@ def simulate_intraday_entry_variant(
 
             entry_raw = cand["fill_price_raw"]
             qty = int(eff_notional // entry_raw)
-            if qty <= 0:
-                skipped["insufficient_cash"] += 1
+            if qty <= 0 or (qty * entry_raw) < min_notional_floor:
+                skipped["below_min_order_notional" if enforce_risk_envelope_v1 else "insufficient_cash"] += 1
                 continue
 
             # Deduct realistic entry outlay (with slippage estimate)
             liq = ser.liquidity_bucket[idx]
             entry_fill_est = entry_raw * (1.0 + cost_engine.slippage_rate(liq))
             outlay = entry_fill_est * qty
-            if outlay > cash:
-                qty = int((cash * 0.98) // entry_fill_est)
-                if qty <= 0:
+            if outlay > cash or (deployed_cb + outlay) > cur_eq * 0.7501:
+                qty = int(min(cash * 0.98, max(0.0, cur_eq * 0.75 - deployed_cb)) // entry_fill_est)
+                if qty <= 0 or (qty * entry_raw) < min_notional_floor:
                     skipped["insufficient_cash"] += 1
                     continue
                 outlay = entry_fill_est * qty
+
+            nom_stop_risk_inr = (entry_raw * (eff_stop_pct / 100.0)) * qty
+            nom_stop_risk_pct = (nom_stop_risk_inr / max(1.0, cur_eq)) * 100.0
+            if enforce_risk_envelope_v1 and hard_risk_pct and agg_risk_pct:
+                if nom_stop_risk_pct > hard_risk_pct + 1e-6 or ((open_stop_risk + nom_stop_risk_inr) / max(1.0, cur_eq)) * 100.0 > agg_risk_pct + 1e-6:
+                    skipped["max_aggregate_open_risk_cap"] += 1
+                    continue
 
             cash -= outlay
             open_positions.append({
@@ -546,8 +629,13 @@ def simulate_intraday_entry_variant(
                 "liquidity_bucket": liq,
                 "signal_date": cand["signal_date"],
                 "entry_date": td,
+                "entry_d_idx": d_idx,
                 "entry_price_raw": entry_raw,
                 "qty": qty,
+                "cost_basis_inr": outlay,
+                "nom_stop_risk_inr": nom_stop_risk_inr,
+                "nom_stop_risk_pct": nom_stop_risk_pct,
+                "equity_at_entry_inr": cur_eq,
                 "held": 0,
                 "max_high": max(entry_raw, ser.high[idx]),
                 "min_low": min(entry_raw, ser.low[idx]),
@@ -555,6 +643,10 @@ def simulate_intraday_entry_variant(
                 "open_price_ref": cand["open_price_ref"],
                 "regime_at_entry": panel.nifty_regime.get(cand["signal_date"], "UNKNOWN"),
             })
+            obs_max_concurrent_pos = max(obs_max_concurrent_pos, len(open_positions))
+            obs_max_single_stop_risk_pct = max(obs_max_single_stop_risk_pct, nom_stop_risk_pct)
+            obs_max_agg_stop_risk_pct = max(obs_max_agg_stop_risk_pct, ((open_stop_risk + nom_stop_risk_inr) / max(1.0, cur_eq)) * 100.0)
+            obs_max_entry_cb_deployed_pct = max(obs_max_entry_cb_deployed_pct, ((deployed_cb + outlay) / max(1.0, cur_eq)) * 100.0)
 
         # Daily equity point
         deployed = sum(
@@ -567,6 +659,9 @@ def simulate_intraday_entry_variant(
         peak_eq = max(peak_eq, eq)
         dd = ((peak_eq - eq) / peak_eq * 100.0) if peak_eq > 0 else 0.0
         max_dd = max(max_dd, dd)
+        if eq > 0:
+            obs_max_eod_mtm_deployed_pct = max(obs_max_eod_mtm_deployed_pct, (deployed / eq) * 100.0)
+            obs_min_cash_plus_unsettled_pct = min(obs_min_cash_plus_unsettled_pct, ((cash + unsettled_tot) / eq) * 100.0)
         nc = panel.nifty_close.get(td) or n0
         equity_curve.append({
             "trade_date": td,
@@ -579,7 +674,7 @@ def simulate_intraday_entry_variant(
             "benchmark_equity_inr": round(initial_capital * (nc / n0), 2),
         })
 
-    # Compute full summary metrics
+    # Compute full summary metrics (including exact date-clustered NW HAC, IS/Purge/OOS partition, hold histogram & risk audit)
     n_tr = len(closed_trades)
     net_rets = [t["net_ret_pct"] for t in closed_trades]
     gross_rets = [t["gross_ret_pct"] for t in closed_trades]
@@ -598,15 +693,86 @@ def simulate_intraday_entry_variant(
     tot_gross_pnl = sum(t["gross_pnl_inr"] for t in closed_trades)
     tot_gross_ret = round((tot_gross_pnl / initial_capital) * 100.0, 3)
 
-    # IS / OOS chronological 70/30 split
-    split_i = int(n_tr * 0.70)
-    is_rets = net_rets[:split_i]
-    oos_rets = net_rets[split_i:]
-    is_mean = statistics.mean(is_rets) if is_rets else 0.0
-    oos_mean = statistics.mean(oos_rets) if oos_rets else 0.0
-    oos_ratio = round(oos_mean / is_mean, 3) if abs(is_mean) > 1e-6 else None
+    # Exact date-clustered IS / Purge Embargo (5 dates) / OOS split (aligned with backtest_engine.py!)
+    by_ed: dict[date, list[float]] = {}
+    for t in closed_trades:
+        by_ed.setdefault(t["entry_date"], []).append(float(t["net_ret_pct"]))
+    ordered_ed = sorted(by_ed.keys())
+    daily_means = [statistics.mean(by_ed[d]) for d in ordered_ed]
+    nw = newey_west_mean_tstat(daily_means, max_lag=5) if len(daily_means) >= 5 else {"t_stat": 0.0, "p_value": 1.0}
 
-    nw = newey_west_mean_tstat(net_rets, max_lag=5) if n_tr >= 5 else {"t_stat": 0.0, "p_value": 1.0}
+    trades_is = n_tr
+    trades_purge = 0
+    trades_oos = 0
+    oos_ratio = None
+    if len(ordered_ed) >= 20:
+        sp_i = int(len(ordered_ed) * 0.65)
+        pe_i = min(len(ordered_ed) - 1, sp_i + 5)
+        is_cut = ordered_ed[sp_i]
+        oos_start = ordered_ed[pe_i]
+        is_rets = [float(t["net_ret_pct"]) for t in closed_trades if t["entry_date"] <= is_cut]
+        purge_rets = [float(t["net_ret_pct"]) for t in closed_trades if is_cut < t["entry_date"] < oos_start]
+        oos_rets = [float(t["net_ret_pct"]) for t in closed_trades if t["entry_date"] >= oos_start]
+        trades_is, trades_purge, trades_oos = len(is_rets), len(purge_rets), len(oos_rets)
+        if is_rets and oos_rets:
+            is_mean = statistics.mean(is_rets)
+            oos_mean = statistics.mean(oos_rets)
+            oos_ratio = round(oos_mean / is_mean, 3) if abs(is_mean) > 1e-6 else None
+
+    hs_vals = sorted([int(t["holding_sessions"]) for t in closed_trades])
+    hs_hist = {f"{k}D": sum(1 for h in hs_vals if h == k) for k in range(1, 6)}
+    holding_period_audit = {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5",
+        "min": hs_vals[0] if hs_vals else 0,
+        "avg": round(statistics.mean(hs_vals), 2) if hs_vals else 0.0,
+        "median": round(statistics.median(hs_vals), 2) if hs_vals else 0.0,
+        "p95": hs_vals[min(len(hs_vals) - 1, int(len(hs_vals) * 0.95))] if hs_vals else 0,
+        "max": hs_vals[-1] if hs_vals else 0,
+        "histogram": hs_hist,
+        "gt_5_sessions_count": sum(1 for h in hs_vals if h > 5),
+        "circuit_locked_forced_exits_count": circuit_forced_exits_count,
+    }
+    breaches: list[str] = []
+    if obs_max_concurrent_pos > max_pos_limit:
+        breaches.append(f"max_positions:{obs_max_concurrent_pos}>{max_pos_limit}")
+    if enforce_risk_envelope_v1 and hard_risk_pct and obs_max_single_stop_risk_pct > hard_risk_pct + 1e-4:
+        breaches.append(f"single_stop_risk:{obs_max_single_stop_risk_pct:.3f}%>{hard_risk_pct}%")
+    if enforce_risk_envelope_v1 and agg_risk_pct and obs_max_agg_stop_risk_pct > agg_risk_pct + 1e-4:
+        breaches.append(f"agg_stop_risk:{obs_max_agg_stop_risk_pct:.3f}%>{agg_risk_pct}%")
+    if obs_max_entry_cb_deployed_pct > 75.05:
+        breaches.append(f"entry_cost_basis_deployed:{obs_max_entry_cb_deployed_pct:.2f}%>75.0%")
+
+    risk_envelope_audit = {
+        "risk_profile_name": "ENFORCED_SWING_RISK_ENVELOPE_V1" if enforce_risk_envelope_v1 else "RISK_PROFILE_EXPLORATORY_5POS_15PCT",
+        "max_concurrent_positions_limit": max_pos_limit,
+        "observed_max_concurrent_positions": obs_max_concurrent_pos,
+        "target_risk_per_trade_pct": target_risk_pct,
+        "hard_max_risk_per_trade_pct": hard_risk_pct,
+        "observed_max_single_trade_stop_risk_pct": round(obs_max_single_stop_risk_pct, 4),
+        "max_aggregate_open_risk_pct": agg_risk_pct,
+        "observed_max_aggregate_open_risk_pct": round(obs_max_agg_stop_risk_pct, 4),
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": round(obs_max_entry_cb_deployed_pct, 2),
+        "observed_max_eod_mtm_deployed_pct": round(obs_max_eod_mtm_deployed_pct, 2),
+        "observed_min_cash_plus_unsettled_pct": round(obs_min_cash_plus_unsettled_pct, 2),
+        "min_order_notional_inr": min_notional_floor,
+        "gap_risk_exceedances_count": gap_risk_exceedances_count,
+        "worst_realized_single_trade_equity_loss_pct": round(worst_realized_eq_loss_pct, 4),
+        "breaches": breaches,
+        "zero_unexplained_breaches": len(breaches) == 0,
+    }
+    partition_audit = {
+        "total_closed_trades": n_tr,
+        "trades_is": trades_is,
+        "trades_purge_embargo": trades_purge,
+        "trades_oos": trades_oos,
+        "trades_open_censored_at_end": len(open_positions),
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": (trades_is + trades_purge + trades_oos) == n_tr,
+        "unique_entry_dates": len(ordered_ed),
+        "unique_symbols": len({t["symbol"] for t in closed_trades}),
+    }
+
     daily_eq_rets = [
         (equity_curve[i]["equity_inr"] / equity_curve[i - 1]["equity_inr"]) - 1.0
         for i in range(1, len(equity_curve))
@@ -648,6 +814,8 @@ def simulate_intraday_entry_variant(
         "total_candidates": total_candidates,
         "candidates_filled": cand_filled,
         "candidates_unfilled": cand_unfilled,
+        "open_basis_mismatch_excluded_count": len(open_basis_mismatch_excluded),
+        "open_basis_mismatch_excluded": open_basis_mismatch_excluded[:50],
         "fill_probability_pct": round((cand_filled / total_candidates * 100.0), 2) if total_candidates else 0.0,
         "partial_fills_count": partial_fills_count,
         "avg_entry_delay_minutes": round(statistics.mean(delay_list), 1) if delay_list else 0.0,
@@ -660,8 +828,10 @@ def simulate_intraday_entry_variant(
         "avg_mfe_pct": round(statistics.mean([t["mfe_pct"] for t in closed_trades]), 3) if closed_trades else 0.0,
         "avg_mae_pct": round(statistics.mean([t["mae_pct"] for t in closed_trades]), 3) if closed_trades else 0.0,
         "total_trades": n_tr,
-        "trades_is": len(is_rets),
-        "trades_oos": len(oos_rets),
+        "trades_is": trades_is,
+        "trades_purge_embargo": trades_purge,
+        "trades_oos": trades_oos,
+        "unique_entry_dates": len(ordered_ed),
         "win_rate_pct": round((len(wins) / n_tr * 100.0), 2) if n_tr else 0.0,
         "avg_win_pct": avg_win,
         "avg_loss_pct": avg_loss,
@@ -680,6 +850,10 @@ def simulate_intraday_entry_variant(
         "newey_west_p": nw["p_value"],
         "dsr_prob": dsr,
         "oos_to_is_ratio": oos_ratio,
+        "avg_holding_sessions": holding_period_audit["avg"],
+        "holding_period_audit": holding_period_audit,
+        "partition_audit": partition_audit,
+        "risk_envelope_audit": risk_envelope_audit,
         "skipped_orders": skipped,
     }
     return {
@@ -882,7 +1056,7 @@ def run_e2_swing_entry_discovery_suite(
                 regime_breakdown=base["regime_breakdown"],
                 gate_eval=gate_eval,
                 skeptic_audit=skeptic,
-                trades=base["trades"][:300],
+                trades=base["trades"][:5000],
                 equity_curve=base["equity_curve"],
             )
 

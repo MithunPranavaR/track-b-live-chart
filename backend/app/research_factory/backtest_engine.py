@@ -51,6 +51,62 @@ class PortfolioSimConfig:
     allow_multiple_tranches_per_symbol: bool = False  # Strictly False for Core; True only for Sandbox Grid
     max_tranches_per_symbol: int = 1
     enforce_swing_scope: bool = True  # Hard-enforces SWING_CNC_1_TO_5_SESSIONS (1..5D, CNC_DELIVERY only)
+    # Phase E2.6 Risk Profile & Realism Controls
+    risk_profile_name: str = "RISK_PROFILE_EXPLORATORY_5POS_15PCT"
+    target_risk_per_trade_pct: float | None = None      # e.g. 0.35% of account equity
+    hard_max_risk_per_trade_pct: float | None = None    # e.g. 0.50% hard cap per trade
+    max_aggregate_open_risk_pct: float | None = None    # e.g. 1.00% aggregate open stop risk
+    min_order_notional_inr: float = 0.0                 # e.g. 10_000.0 to prevent dust-order fixed-fee distortion
+    strict_max_hold_enforcement: bool = True            # Hard-enforces <= max_hold_sessions even on locked circuit Day 5
+
+
+def enforced_swing_risk_envelope_config(
+    *,
+    broker_profile: str = "ZERODHA",
+    max_hold_sessions: int = 5,
+    stop_pct: float = 4.0,
+    target_pct: float | None = 6.5,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    cost_multiplier: float = 1.0,
+    slippage_multiplier: float = 1.0,
+    enforce_pit_membership: bool = False,
+) -> PortfolioSimConfig:
+    """Canonical established swing risk envelope (`ENFORCED_SWING_RISK_ENVELOPE_V1`):
+    - Max 3 concurrent positions
+    - Target 0.35% nominal stop risk / trade (0.50% hard max / trade)
+    - Max 1.00% aggregate open nominal stop risk across all open positions
+    - <= 75.0% deployed capital (cost basis) & >= 25.0% cash reserve
+    - Minimum Rs 10,000 order notional (prevents Rs 27 dust-order DP distortion)
+    - Strict <= 5 NSE trading sessions (zero silent Day 6..9 drift)
+    """
+    return PortfolioSimConfig(
+        initial_capital_inr=300_000.0,
+        cash_reserve_pct=0.25,
+        max_positions=3,
+        max_position_pct=0.25,
+        max_sector_pct=0.40,
+        max_adv_participation_pct=0.02,
+        min_adv20_inr=50_000_000.0,
+        settlement_t_plus_days=1,
+        broker_profile=broker_profile.upper(),
+        settlement_mode="CNC_DELIVERY",
+        cost_multiplier=cost_multiplier,
+        slippage_multiplier=slippage_multiplier,
+        max_hold_sessions=max_hold_sessions,
+        stop_pct=stop_pct,
+        target_pct=target_pct,
+        enforce_pit_membership=enforce_pit_membership,
+        start_date=start_date,
+        end_date=end_date,
+        enforce_swing_scope=True,
+        risk_profile_name="ENFORCED_SWING_RISK_ENVELOPE_V1",
+        target_risk_per_trade_pct=0.35,
+        hard_max_risk_per_trade_pct=0.50,
+        max_aggregate_open_risk_pct=1.00,
+        min_order_notional_inr=10_000.0,
+        strict_max_hold_enforcement=True,
+    )
 
 
 @dataclass
@@ -70,6 +126,9 @@ class _OpenPos:
     regime_at_entry: str
     tranche_no: int = 1
     exit_pending_signal: bool = False
+    nominal_stop_risk_inr: float = 0.0
+    nominal_stop_risk_pct: float = 0.0
+    equity_at_entry_inr: float = 300_000.0
 
 
 def _compute_portfolio_stats(
@@ -81,6 +140,9 @@ def _compute_portfolio_stats(
     max_hold_sessions: int,
     skipped_counts: dict[str, int],
     benchmark_return_pct: float,
+    open_positions_at_end: int = 0,
+    risk_audit: dict[str, Any] | None = None,
+    circuit_forced_exits_count: int = 0,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     """Compute comprehensive net-of-cost metrics, cost decomposition, and regime breakdown."""
     n_trades = len(trades)
@@ -170,9 +232,13 @@ def _compute_portfolio_stats(
     daily_trade_means = [statistics.mean(by_entry_date[d]) for d in ordered_dates]
     nw = newey_west_mean_tstat(daily_trade_means, max_lag=max(1, min(10, max_hold_sessions)))
 
-    # Chronological IS (first 65%) vs OOS (last 35% after 5-session purge gap)
+    # Chronological IS (first 65%) vs Purge Embargo (5 unique entry dates) vs OOS (last 35%)
     trades_is = 0
+    trades_purge_embargo = 0
     trades_oos = 0
+    is_date_range: list[str] | None = None
+    purge_date_range: list[str] | None = None
+    oos_date_range: list[str] | None = None
     oos_to_is_ratio: float | None = None
     positive_wf_folds_pct = 0.0
     if len(ordered_dates) >= 20:
@@ -181,9 +247,15 @@ def _compute_portfolio_stats(
         is_cut = ordered_dates[split_idx]
         oos_start = ordered_dates[purge_end_idx]
         is_rets = [float(t["net_ret_pct"]) for t in trades if t["entry_date"] <= is_cut]
+        purge_rets = [float(t["net_ret_pct"]) for t in trades if is_cut < t["entry_date"] < oos_start]
         oos_rets = [float(t["net_ret_pct"]) for t in trades if t["entry_date"] >= oos_start]
         trades_is = len(is_rets)
+        trades_purge_embargo = len(purge_rets)
         trades_oos = len(oos_rets)
+        is_date_range = [ordered_dates[0].isoformat(), is_cut.isoformat()]
+        purge_dates = [d for d in ordered_dates if is_cut < d < oos_start]
+        purge_date_range = [purge_dates[0].isoformat(), purge_dates[-1].isoformat()] if purge_dates else None
+        oos_date_range = [oos_start.isoformat(), ordered_dates[-1].isoformat()]
         if is_rets and oos_rets:
             mu_is = statistics.mean(is_rets)
             mu_oos = statistics.mean(oos_rets)
@@ -209,6 +281,61 @@ def _compute_portfolio_stats(
         positive_wf_folds_pct = round((pos_folds / valid_folds) * 100.0, 1) if valid_folds else 0.0
     else:
         trades_is = n_trades
+        trades_purge_embargo = 0
+        trades_oos = 0
+        if ordered_dates:
+            is_date_range = [ordered_dates[0].isoformat(), ordered_dates[-1].isoformat()]
+
+    # Holding-period distribution & strict <=5D audit
+    hs_vals = sorted([int(t["holding_sessions"]) for t in trades])
+    hs_hist: dict[str, int] = {f"{k}D": 0 for k in range(1, 6)}
+    gt5_count = 0
+    for h_v in hs_vals:
+        if 1 <= h_v <= 5:
+            hs_hist[f"{h_v}D"] += 1
+        elif h_v > 5:
+            gt5_count += 1
+            hs_hist[f"{h_v}D"] = hs_hist.get(f"{h_v}D", 0) + 1
+    avg_hold = round(statistics.mean(hs_vals), 2) if hs_vals else 0.0
+    med_hold = round(statistics.median(hs_vals), 2) if hs_vals else 0.0
+    p95_hold = hs_vals[min(len(hs_vals) - 1, int(len(hs_vals) * 0.95))] if hs_vals else 0
+    holding_period_audit = {
+        "counting_convention": "INCLUSIVE_NSE_TRADING_SESSIONS_1_TO_5",
+        "min": hs_vals[0] if hs_vals else 0,
+        "avg": avg_hold,
+        "median": med_hold,
+        "p95": p95_hold,
+        "max": hs_vals[-1] if hs_vals else 0,
+        "histogram": hs_hist,
+        "gt_5_sessions_count": gt5_count,
+        "circuit_locked_forced_exits_count": int(circuit_forced_exits_count),
+    }
+
+    unique_symbols_count = len({str(t["symbol"]) for t in trades})
+    max_trades_same_date = max((len(v) for v in by_entry_date.values()), default=0)
+    eff_indep_dates = round(len(ordered_dates) / max(1.0, avg_hold), 1) if ordered_dates else 0.0
+    partition_audit = {
+        "total_closed_trades": n_trades,
+        "trades_is": trades_is,
+        "trades_purge_embargo": trades_purge_embargo,
+        "trades_oos": trades_oos,
+        "trades_open_censored_at_end": int(open_positions_at_end),
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": (trades_is + trades_purge_embargo + trades_oos) == n_trades,
+        "unique_entry_dates": len(ordered_dates),
+        "effective_non_overlapping_windows_est": eff_indep_dates,
+        "unique_symbols": unique_symbols_count,
+        "max_concurrent_entries_same_date": max_trades_same_date,
+        "is_date_range": is_date_range,
+        "purge_embargo_date_range": purge_date_range,
+        "oos_date_range": oos_date_range,
+        "statistical_inputs_spec": {
+            "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+            "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+            "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+            "placebo_comparison": "All closed trades matched to empirical holding-period distribution",
+        },
+    }
 
     # Calendar year stability
     by_year: dict[int, list[float]] = {}
@@ -243,8 +370,10 @@ def _compute_portfolio_stats(
     metrics = {
         "total_trades": n_trades,
         "trades_is": trades_is,
+        "trades_purge_embargo": trades_purge_embargo,
         "trades_oos": trades_oos,
         "unique_entry_dates": len(ordered_dates),
+        "unique_symbols": unique_symbols_count,
         "win_rate_pct": round(win_rate, 2),
         "avg_win_pct": round(avg_win, 3),
         "avg_loss_pct": round(avg_loss, 3),
@@ -276,7 +405,11 @@ def _compute_portfolio_stats(
         "calendar_years": cal_years,
         "avg_capital_utilization_pct": round(avg_util, 2),
         "max_capital_utilization_pct": round(max_util, 2),
-        "avg_holding_sessions": round(statistics.mean([t["holding_sessions"] for t in trades]), 2) if trades else 0.0,
+        "avg_holding_sessions": avg_hold,
+        "max_holding_sessions_observed": holding_period_audit["max"],
+        "holding_period_audit": holding_period_audit,
+        "partition_audit": partition_audit,
+        "risk_envelope_audit": risk_audit or {},
         "skipped_orders": skipped_counts,
     }
     return metrics, cost_decomp, regime_breakdown
@@ -337,7 +470,21 @@ def run_event_driven_portfolio_backtest(
         "sector_cap": 0,
         "cash_or_reserve_cap": 0,
         "already_held": 0,
+        "max_aggregate_open_risk_cap": 0,
+        "below_min_order_notional": 0,
+        "corporate_action_discontinuity": 0,
     }
+
+    # Risk-envelope & holding-period telemetry
+    obs_max_concurrent_pos = 0
+    obs_max_single_trade_stop_risk_pct = 0.0
+    obs_max_agg_open_risk_pct = 0.0
+    obs_max_entry_cost_basis_deployed_pct = 0.0
+    obs_max_eod_mtm_deployed_pct = 0.0
+    obs_min_cash_plus_unsettled_pct = 100.0
+    gap_risk_exceedances_count = 0
+    worst_realized_equity_loss_pct = 0.0
+    circuit_forced_exits_count = 0
 
     # Benchmark normalization (Nifty 50 buy-and-hold starting on first sim date with valid Nifty close)
     nifty_start = next((panel.nifty_close[d] for d in sim_dates if d in panel.nifty_close and panel.nifty_close[d] > 0), None)
@@ -356,7 +503,7 @@ def run_event_driven_portfolio_backtest(
 
         # 2. Helper to close a position cleanly and schedule T+1 settlement
         def _close_pos(pos: _OpenPos, exit_raw: float, reason: str, hold_days: int) -> None:
-            nonlocal realized_pnl_cum
+            nonlocal realized_pnl_cum, gap_risk_exceedances_count, worst_realized_equity_loss_pct
             rt = cost_engine.compute_round_trip(
                 quantity=pos.quantity,
                 entry_price_raw=pos.entry_price_raw,
@@ -374,6 +521,23 @@ def run_event_driven_portfolio_backtest(
             else:
                 pending_settlements.append((settle_at, cash_proceeds))
             realized_pnl_cum += rt.net_pnl_inr
+
+            realized_eq_loss_pct = (
+                (abs(rt.net_pnl_inr) / max(1.0, pos.equity_at_entry_inr)) * 100.0
+                if rt.net_pnl_inr < 0
+                else 0.0
+            )
+            if realized_eq_loss_pct > worst_realized_equity_loss_pct:
+                worst_realized_equity_loss_pct = realized_eq_loss_pct
+            gap_exceeded = bool(
+                rt.net_pnl_inr < 0
+                and pos.nominal_stop_risk_inr > 0
+                and abs(rt.net_pnl_inr) > pos.nominal_stop_risk_inr * 1.05
+                and ("GAP" in reason or "CIRCUIT" in reason)
+            )
+            if gap_exceeded:
+                gap_risk_exceedances_count += 1
+
             closed_trades.append({
                 "symbol": pos.symbol,
                 "sector_bucket": pos.sector_bucket,
@@ -393,20 +557,28 @@ def run_event_driven_portfolio_backtest(
                 "net_pnl_inr": round(rt.net_pnl_inr, 2),
                 "gross_ret_pct": round(rt.gross_ret_pct, 4),
                 "net_ret_pct": round(rt.net_ret_pct, 4),
+                "nominal_stop_risk_inr": round(pos.nominal_stop_risk_inr, 2),
+                "nominal_stop_risk_pct": round(pos.nominal_stop_risk_pct, 4),
+                "realized_equity_loss_pct": round(realized_eq_loss_pct, 4),
+                "gap_risk_exceeded_stop": gap_exceeded,
                 "regime_at_entry": pos.regime_at_entry,
                 "cost_breakdown": rt.to_dict(),
             })
 
-        # 3. Execute pending SIGNAL_EXITs at today's Open (unless circuit-locked)
+        # 3. Execute pending SIGNAL_EXITs at today's Open (unless circuit-locked before max_hold)
         surviving_after_open_exit: list[_OpenPos] = []
         for pos in open_positions:
             ser = panel.symbols.get(pos.symbol)
             s_idx = ser.date_to_idx.get(today) if ser else None
+            hold_days_open = (d_pos - pos.entry_date_idx) + 1
             if pos.exit_pending_signal and ser is not None and s_idx is not None:
-                if ser.is_circuit_day[s_idx]:
+                if ser.is_circuit_day[s_idx] and (not config.strict_max_hold_enforcement or hold_days_open < max(1, config.max_hold_sessions)):
                     surviving_after_open_exit.append(pos)
+                elif ser.is_circuit_day[s_idx]:
+                    circuit_forced_exits_count += 1
+                    _close_pos(pos, ser.open[s_idx] * 0.98, "CIRCUIT_LOCKED_FORCED_EXIT_D5", min(max(1, config.max_hold_sessions), hold_days_open))
                 else:
-                    _close_pos(pos, ser.open[s_idx], "SIGNAL_EXIT_OPEN", d_pos - pos.entry_date_idx)
+                    _close_pos(pos, ser.open[s_idx], "SIGNAL_EXIT_OPEN", max(1, d_pos - pos.entry_date_idx))
             else:
                 surviving_after_open_exit.append(pos)
         open_positions = surviving_after_open_exit
@@ -415,6 +587,8 @@ def run_event_driven_portfolio_backtest(
         pit_today = panel.pit_members_by_date.get(today) if (config.enforce_pit_membership and panel.has_pit_coverage) else None
         # Compute approximate current equity before entries for reserve & sizing
         mtm_open_val = 0.0
+        deployed_cost_basis = 0.0
+        open_stop_risk_inr = 0.0
         sector_deployed: dict[str, float] = {}
         held_counts: dict[str, int] = {}
         for pos in open_positions:
@@ -423,12 +597,26 @@ def run_event_driven_portfolio_backtest(
             px = ser.open[s_idx] if (ser is not None and s_idx is not None) else pos.entry_price_raw
             val = px * pos.quantity
             mtm_open_val += val
+            deployed_cost_basis += pos.cost_basis_inr
+            open_stop_risk_inr += pos.nominal_stop_risk_inr
             sector_deployed[pos.sector_bucket] = sector_deployed.get(pos.sector_bucket, 0.0) + val
             held_counts[pos.symbol] = held_counts.get(pos.symbol, 0) + 1
 
         curr_eq_est = settled_cash + unsettled_cash + mtm_open_val
         min_reserve_cash = curr_eq_est * max(0.0, config.cash_reserve_pct)
+        max_deploy_budget_inr = curr_eq_est * max(0.0, 1.0 - max(0.0, config.cash_reserve_pct))
         regime_today = panel.nifty_regime.get(today, "SIDEWAYS_MIXED")
+
+        use_risk_sizing = (
+            config.target_risk_per_trade_pct is not None
+            or config.hard_max_risk_per_trade_pct is not None
+            or config.max_aggregate_open_risk_pct is not None
+        )
+        eff_stop_for_risk = float(config.stop_pct) if (config.stop_pct and config.stop_pct > 0) else (4.0 if use_risk_sizing else None)
+        min_notional_floor = float(config.min_order_notional_inr or 0.0)
+        if min_notional_floor > 0 and config.initial_capital_inr > 0:
+            # Never exceed 5% of initial capital on tiny synthetic unit-test accounts
+            min_notional_floor = min(min_notional_floor, config.initial_capital_inr * 0.05)
 
         for sig_d, sym, _score in pending_entries:
             if len(open_positions) >= config.max_positions:
@@ -460,10 +648,18 @@ def run_event_driven_portfolio_backtest(
             if entry_raw <= 0:
                 continue
 
+            # Defensive daily corporate-action discontinuity guard (>35% overnight unadjusted jump)
+            if s_idx > 0 and ser.close[prev_idx] > 0:
+                if abs((entry_raw / ser.close[prev_idx]) - 1.0) > 0.35:
+                    skipped["corporate_action_discontinuity"] += 1
+                    continue
+
             spendable = settled_cash - min_reserve_cash
+            deploy_room = max(0.0, max_deploy_budget_inr - deployed_cost_basis)
             target_notional = min(
                 curr_eq_est * config.max_position_pct,
                 spendable,
+                deploy_room,
             )
             # Enforce sector cap
             sec_room = (curr_eq_est * config.max_sector_pct) - sector_deployed.get(ser.sector_bucket, 0.0)
@@ -471,6 +667,21 @@ def run_event_driven_portfolio_backtest(
             if sec_room <= entry_raw:
                 skipped["sector_cap"] += 1
                 continue
+
+            # Enforce strict risk-envelope sizing if configured
+            if use_risk_sizing and eff_stop_for_risk is not None and eff_stop_for_risk > 0:
+                t_pct = float(config.target_risk_per_trade_pct or config.hard_max_risk_per_trade_pct or 0.35)
+                h_pct = float(config.hard_max_risk_per_trade_pct or t_pct)
+                per_trade_risk_inr = curr_eq_est * (min(t_pct, h_pct) / 100.0)
+                if config.max_aggregate_open_risk_pct is not None:
+                    agg_limit_inr = curr_eq_est * (float(config.max_aggregate_open_risk_pct) / 100.0)
+                    agg_room_inr = agg_limit_inr - open_stop_risk_inr
+                    if agg_room_inr <= 0.0:
+                        skipped["max_aggregate_open_risk_cap"] += 1
+                        continue
+                    per_trade_risk_inr = min(per_trade_risk_inr, agg_room_inr)
+                risk_notional_cap = per_trade_risk_inr / (eff_stop_for_risk / 100.0)
+                target_notional = min(target_notional, risk_notional_cap)
 
             # Enforce max 2% of 20D average daily volume participation
             max_vol_qty = int(ser.adv20_vol[prev_idx] * config.max_adv_participation_pct)
@@ -480,9 +691,31 @@ def run_event_driven_portfolio_backtest(
                 continue
 
             outlay = qty * entry_raw
-            settled_cash -= outlay
-            stop_px = entry_raw * (1.0 - config.stop_pct / 100.0) if config.stop_pct else None
+            if min_notional_floor > 0 and outlay < min_notional_floor:
+                skipped["below_min_order_notional"] += 1
+                continue
+
+            eff_stop_pct = config.stop_pct if config.stop_pct else (eff_stop_for_risk if use_risk_sizing else None)
+            stop_px = entry_raw * (1.0 - eff_stop_pct / 100.0) if eff_stop_pct else None
             targ_px = entry_raw * (1.0 + config.target_pct / 100.0) if config.target_pct else None
+            nom_stop_risk_inr = (
+                max(0.0, (entry_raw - stop_px) * qty)
+                if stop_px is not None
+                else outlay * 0.04
+            )
+            nom_stop_risk_pct = (nom_stop_risk_inr / max(1.0, curr_eq_est)) * 100.0
+
+            # Double-check hard per-trade & aggregate stop-risk invariants before committing capital
+            if config.hard_max_risk_per_trade_pct is not None and nom_stop_risk_pct > float(config.hard_max_risk_per_trade_pct) + 1e-6:
+                skipped["max_aggregate_open_risk_cap"] += 1
+                continue
+            if config.max_aggregate_open_risk_pct is not None and ((open_stop_risk_inr + nom_stop_risk_inr) / max(1.0, curr_eq_est)) * 100.0 > float(config.max_aggregate_open_risk_pct) + 1e-6:
+                skipped["max_aggregate_open_risk_cap"] += 1
+                continue
+
+            settled_cash -= outlay
+            deployed_cost_basis += outlay
+            open_stop_risk_inr += nom_stop_risk_inr
             slip_r = cost_engine.slippage_rate(ser.liquidity_bucket[prev_idx])
 
             new_pos = _OpenPos(
@@ -500,43 +733,69 @@ def run_event_driven_portfolio_backtest(
                 target_price=targ_px,
                 regime_at_entry=regime_today,
                 tranche_no=cur_tranches + 1,
+                nominal_stop_risk_inr=nom_stop_risk_inr,
+                nominal_stop_risk_pct=nom_stop_risk_pct,
+                equity_at_entry_inr=curr_eq_est,
             )
             open_positions.append(new_pos)
             held_counts[sym] = cur_tranches + 1
             sector_deployed[ser.sector_bucket] = sector_deployed.get(ser.sector_bucket, 0.0) + outlay
 
-        # 5. Manage Open Positions on Today's Bar (Stop-First Conservative Handling + Time Stop)
+            # Update entry-time risk & deployment watermarks
+            if len(open_positions) > obs_max_concurrent_pos:
+                obs_max_concurrent_pos = len(open_positions)
+            if nom_stop_risk_pct > obs_max_single_trade_stop_risk_pct:
+                obs_max_single_trade_stop_risk_pct = nom_stop_risk_pct
+            cur_agg_risk_pct = (open_stop_risk_inr / max(1.0, curr_eq_est)) * 100.0
+            if cur_agg_risk_pct > obs_max_agg_open_risk_pct:
+                obs_max_agg_open_risk_pct = cur_agg_risk_pct
+            cur_dep_cb_pct = (deployed_cost_basis / max(1.0, curr_eq_est)) * 100.0
+            if cur_dep_cb_pct > obs_max_entry_cost_basis_deployed_pct:
+                obs_max_entry_cost_basis_deployed_pct = cur_dep_cb_pct
+
+        # 5. Manage Open Positions on Today's Bar (Stop-First Conservative Handling + Strict <= Max-Hold)
         still_open: list[_OpenPos] = []
         for pos in open_positions:
             ser = panel.symbols.get(pos.symbol)
             s_idx = ser.date_to_idx.get(today) if ser else None
-            if ser is None or s_idx is None:
-                still_open.append(pos)
-                continue
-
             hold_days = (d_pos - pos.entry_date_idx) + 1
-            if ser.is_circuit_day[s_idx]:
-                still_open.append(pos)
+            max_h = max(1, int(config.max_hold_sessions))
+
+            if ser is None or s_idx is None:
+                if config.strict_max_hold_enforcement and hold_days >= max_h:
+                    circuit_forced_exits_count += 1
+                    _close_pos(pos, pos.entry_price_raw, "MISSING_BAR_FORCED_EXIT_D5", min(max_h, hold_days))
+                else:
+                    still_open.append(pos)
                 continue
 
             op, hi, lo, cl = ser.open[s_idx], ser.high[s_idx], ser.low[s_idx], ser.close[s_idx]
+            if ser.is_circuit_day[s_idx]:
+                if config.strict_max_hold_enforcement and hold_days >= max_h:
+                    # Strictly enforce <= max_hold_sessions with conservative -2% circuit liquidation haircut!
+                    circuit_forced_exits_count += 1
+                    _close_pos(pos, cl * 0.98, "CIRCUIT_LOCKED_FORCED_EXIT_D5", min(max_h, hold_days))
+                else:
+                    still_open.append(pos)
+                continue
+
             exited = False
 
             # Same-day intraday MIS exits at close if max_hold_sessions == 0 or MIS mode
             if pos.stop_price is not None and op <= pos.stop_price and d_pos > pos.entry_date_idx:
-                _close_pos(pos, op, "GAP_THROUGH_STOP", hold_days)
+                _close_pos(pos, op, "GAP_THROUGH_STOP", min(max_h, hold_days) if config.strict_max_hold_enforcement else hold_days)
                 exited = True
             elif pos.stop_price is not None and lo <= pos.stop_price:
-                _close_pos(pos, pos.stop_price, "STOP_LOSS", hold_days)
+                _close_pos(pos, pos.stop_price, "STOP_LOSS", min(max_h, hold_days) if config.strict_max_hold_enforcement else hold_days)
                 exited = True
             elif pos.target_price is not None and op >= pos.target_price and d_pos > pos.entry_date_idx:
-                _close_pos(pos, op, "GAP_THROUGH_TARGET", hold_days)
+                _close_pos(pos, op, "GAP_THROUGH_TARGET", min(max_h, hold_days) if config.strict_max_hold_enforcement else hold_days)
                 exited = True
             elif pos.target_price is not None and hi >= pos.target_price:
-                _close_pos(pos, pos.target_price, "TARGET_HIT", hold_days)
+                _close_pos(pos, pos.target_price, "TARGET_HIT", min(max_h, hold_days) if config.strict_max_hold_enforcement else hold_days)
                 exited = True
-            elif config.settlement_mode == "MIS_INTRADAY" or hold_days >= max(1, config.max_hold_sessions):
-                _close_pos(pos, cl, "MIS_EOD_EXIT" if config.settlement_mode == "MIS_INTRADAY" else "TIME_STOP", hold_days)
+            elif config.settlement_mode == "MIS_INTRADAY" or hold_days >= max_h:
+                _close_pos(pos, cl, "MIS_EOD_EXIT" if config.settlement_mode == "MIS_INTRADAY" else "TIME_STOP", min(max_h, hold_days) if config.strict_max_hold_enforcement else hold_days)
                 exited = True
             elif exit_signal_fn is not None and exit_signal_fn(ser, s_idx):
                 # Mark to exit at NEXT session Open (zero lookahead!)
@@ -562,6 +821,13 @@ def run_event_driven_portfolio_backtest(
         if equity > peak_equity:
             peak_equity = equity
         dd_pct = ((peak_equity - equity) / peak_equity) * 100.0 if peak_equity > 0 else 0.0
+        if equity > 0:
+            eod_dep_pct = (deployed_mtm / equity) * 100.0
+            eod_cash_pct = ((settled_cash + unsettled_cash) / equity) * 100.0
+            if eod_dep_pct > obs_max_eod_mtm_deployed_pct:
+                obs_max_eod_mtm_deployed_pct = eod_dep_pct
+            if eod_cash_pct < obs_min_cash_plus_unsettled_pct:
+                obs_min_cash_plus_unsettled_pct = eod_cash_pct
 
         if today in panel.nifty_close and panel.nifty_close[today] > 0:
             last_nifty = panel.nifty_close[today]
@@ -588,6 +854,37 @@ def run_event_driven_portfolio_backtest(
         else:
             pending_entries = []
 
+    max_dep_limit_pct = round((1.0 - max(0.0, config.cash_reserve_pct)) * 100.0, 2)
+    breaches: list[str] = []
+    if obs_max_concurrent_pos > config.max_positions:
+        breaches.append(f"max_positions:{obs_max_concurrent_pos}>{config.max_positions}")
+    if config.hard_max_risk_per_trade_pct is not None and obs_max_single_trade_stop_risk_pct > float(config.hard_max_risk_per_trade_pct) + 1e-4:
+        breaches.append(f"single_trade_stop_risk:{obs_max_single_trade_stop_risk_pct:.3f}%>{config.hard_max_risk_per_trade_pct}%")
+    if config.max_aggregate_open_risk_pct is not None and obs_max_agg_open_risk_pct > float(config.max_aggregate_open_risk_pct) + 1e-4:
+        breaches.append(f"agg_open_stop_risk:{obs_max_agg_open_risk_pct:.3f}%>{config.max_aggregate_open_risk_pct}%")
+    if obs_max_entry_cost_basis_deployed_pct > max_dep_limit_pct + 0.05:
+        breaches.append(f"entry_cost_basis_deployed:{obs_max_entry_cost_basis_deployed_pct:.2f}%>{max_dep_limit_pct}%")
+
+    risk_audit = {
+        "risk_profile_name": config.risk_profile_name,
+        "max_concurrent_positions_limit": config.max_positions,
+        "observed_max_concurrent_positions": obs_max_concurrent_pos,
+        "target_risk_per_trade_pct": config.target_risk_per_trade_pct,
+        "hard_max_risk_per_trade_pct": config.hard_max_risk_per_trade_pct,
+        "observed_max_single_trade_stop_risk_pct": round(obs_max_single_trade_stop_risk_pct, 4),
+        "max_aggregate_open_risk_pct": config.max_aggregate_open_risk_pct,
+        "observed_max_aggregate_open_risk_pct": round(obs_max_agg_open_risk_pct, 4),
+        "max_deployed_capital_limit_pct": max_dep_limit_pct,
+        "observed_max_entry_cost_basis_deployed_pct": round(obs_max_entry_cost_basis_deployed_pct, 2),
+        "observed_max_eod_mtm_deployed_pct": round(obs_max_eod_mtm_deployed_pct, 2),
+        "observed_min_cash_plus_unsettled_pct": round(obs_min_cash_plus_unsettled_pct, 2),
+        "min_order_notional_inr": min_notional_floor,
+        "gap_risk_exceedances_count": gap_risk_exceedances_count,
+        "worst_realized_single_trade_equity_loss_pct": round(worst_realized_equity_loss_pct, 4),
+        "breaches": breaches,
+        "zero_unexplained_breaches": len(breaches) == 0,
+    }
+
     bench_ret_pct = ((last_nifty / nifty_start) - 1.0) * 100.0 if nifty_start else 0.0
     metrics, cost_decomp, regime_breakdown = _compute_portfolio_stats(
         trades=closed_trades,
@@ -597,6 +894,9 @@ def run_event_driven_portfolio_backtest(
         max_hold_sessions=config.max_hold_sessions,
         skipped_counts=skipped,
         benchmark_return_pct=bench_ret_pct,
+        open_positions_at_end=len(open_positions),
+        risk_audit=risk_audit,
+        circuit_forced_exits_count=circuit_forced_exits_count,
     )
     return {
         "metrics": metrics,

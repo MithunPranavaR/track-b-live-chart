@@ -2458,43 +2458,43 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
         {/* ================================================================= */}
         {subView === 'backtest' && (
           <div className="space-y-4">
-            <div className="nse-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <div className="rounded-xl bg-[#070b14]/95 border border-slate-800/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#04070d] border border-slate-800/90 text-xs font-mono">
                 <button
                   type="button"
                   onClick={() => setBtSubTab('research_factory')}
-                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-all ${
                     btSubTab === 'research_factory'
-                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
-                      : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+                      ? 'bg-sky-500/20 text-sky-200 border-sky-500/45 font-semibold shadow-sm'
+                      : 'bg-transparent text-slate-400 border-transparent hover:text-slate-200'
                   }`}
                 >
                   <Activity size={13} aria-hidden="true" focusable="false" />
-                  <span>Strategy Research Factory (Zoo, ±X% Grid &amp; AI Lab)</span>
+                  <span>Quant Research Factory</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBtSubTab('quant_lab')}
-                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-all ${
                     btSubTab === 'quant_lab'
-                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
-                      : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+                      ? 'bg-sky-500/20 text-sky-200 border-sky-500/45 font-semibold shadow-sm'
+                      : 'bg-transparent text-slate-400 border-transparent hover:text-slate-200'
                   }`}
                 >
                   <BarChart3 size={13} aria-hidden="true" focusable="false" />
-                  <span>Quant Research Lab (Tracks A–E)</span>
+                  <span>Factor Deciles (Tracks A–E)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBtSubTab('parity_backtest')}
-                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-md border flex items-center gap-1.5 transition-all ${
                     btSubTab === 'parity_backtest'
-                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/45 font-semibold'
-                      : 'bg-[#070b12] text-slate-400 border-slate-800 hover:text-slate-200'
+                      ? 'bg-sky-500/20 text-sky-200 border-sky-500/45 font-semibold shadow-sm'
+                      : 'bg-transparent text-slate-400 border-transparent hover:text-slate-200'
                   }`}
                 >
                   <TrendingUp size={13} aria-hidden="true" focusable="false" />
-                  <span>Historical Parity Backtest ({savedBacktests.length})</span>
+                  <span>Parity Backtest ({savedBacktests.length})</span>
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
