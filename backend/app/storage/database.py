@@ -1324,6 +1324,48 @@ def _run_schema_migrations(active_engine) -> None:
                             logger.debug("v23 column note (%s.%s): %s", tname, cname, col_exc)
         _record_migration_version(active_engine, 23, "023_swing_scope_lock_and_trial_classification")
 
+        # Migration 24: Phase E2 — Multi-Seed Placebo Distributions, Isolated Macro Series (India VIX),
+        # Intraday-Confirmed Swing Entry Studies (A..H), and 15-Factor Loss Attribution Diagnostics
+        for rf_e2_tbl in (
+            rf_models.RfMacroSeriesDaily.__table__,
+            rf_models.RfSwingEntryStudy.__table__,
+        ):
+            rf_e2_tbl.create(active_engine, checkfirst=True)
+
+        v24_additions: dict[str, dict[str, str]] = {
+            "rf_global_ledger": {
+                "multi_seed_placebo_json": "TEXT DEFAULT '{}' NOT NULL",
+            },
+            "rf_experiment_registry": {
+                "pit_qualification": "VARCHAR(48) DEFAULT 'SURVIVORSHIP_UPPER_BOUND' NOT NULL",
+                "random_seed": "INTEGER",
+                "placebo_matched_net_pct": "DOUBLE PRECISION",
+                "placebo_z_score": "DOUBLE PRECISION",
+                "entry_spec_json": "TEXT DEFAULT '{}' NOT NULL",
+                "exit_spec_json": "TEXT DEFAULT '{}' NOT NULL",
+                "loss_attribution_json": "TEXT DEFAULT '{}' NOT NULL",
+            },
+            "rf_idea_backlog": {
+                "priority_score": "DOUBLE PRECISION DEFAULT 0.0 NOT NULL",
+                "data_readiness_status": "VARCHAR(32) DEFAULT 'READY' NOT NULL",
+            },
+        }
+        insp24 = inspect(active_engine)
+        existing_tables24 = set(insp24.get_table_names())
+        with active_engine.connect() as conn:
+            for tname, col_map in v24_additions.items():
+                if tname not in existing_tables24:
+                    continue
+                cur_cols = {c["name"] for c in insp24.get_columns(tname)}
+                for cname, ctype in col_map.items():
+                    if cname not in cur_cols:
+                        try:
+                            conn.execute(text(f"ALTER TABLE {tname} ADD COLUMN {cname} {ctype}"))
+                            conn.commit()
+                        except Exception as col_exc:
+                            logger.debug("v24 column note (%s.%s): %s", tname, cname, col_exc)
+        _record_migration_version(active_engine, 24, "024_phase_e2_execution_and_loss_diagnostics")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

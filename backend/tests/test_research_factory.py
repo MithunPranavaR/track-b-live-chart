@@ -418,3 +418,103 @@ def test_phase_e1_swing_scope_lock_reclassification_placebo_and_50_features(rf_d
     assert recon["canonical_10_indices_locked"] is True
     assert recon["active_index_count"] == 10
     assert recon["reconciles_100_pct"] is True
+
+
+def test_phase_e2_multi_seed_placebo_intraday_entry_and_loss_diagnostics(rf_db):
+    from datetime import time as dt_time
+
+    from app.research_factory.loss_diagnostics import (
+        LOSS_FACTOR_NAMES,
+        compute_15_factor_loss_attribution,
+        verify_indian_broker_contract_notes,
+    )
+    from app.research_factory.placebo_engine import (
+        compute_multi_seed_placebo_distribution,
+        score_strategy_against_placebo,
+    )
+    from app.research_factory.signal_library import PrecomputedIndicators
+    from app.research_factory.swing_entry_engine import (
+        Intraday15mStore,
+        IntradayBar15m,
+        simulate_intraday_entry_variant,
+    )
+
+    panel = _make_synthetic_panel(60, 6)
+    # 1. Multi-seed placebo distribution & holding-period-matched scoring
+    ms_pl = compute_multi_seed_placebo_distribution(
+        rf_db, panel, broker_profile="ZERODHA", seeds=(101, 202, 303, 404), force_recompute=True
+    )
+    assert ms_pl["n_seeds"] == 4
+    for hk in ("1D", "2D", "3D", "4D", "5D"):
+        assert hk in ms_pl["by_horizon"]
+        assert "net_mean_pct" in ms_pl["by_horizon"][hk]
+        assert "net_p95_pct" in ms_pl["by_horizon"][hk]
+    scored = score_strategy_against_placebo(
+        gross_expectancy_pct=0.5,
+        net_expectancy_pct=0.1,
+        trades=[{"holding_sessions": 2}, {"holding_sessions": 5}],
+        multi_seed_dist=ms_pl,
+    )
+    assert scored["avg_holding_sessions"] == 3.5
+    assert "placebo_z_score" in scored
+
+    # 2. Zero-lookahead 15m intraday swing entry engine (Variants A, B, C, F)
+    bars_map: dict[tuple[str, date], list[IntradayBar15m]] = {}
+    tod_med: dict[tuple[str, date, dt_time], float] = {}
+    for sym, ser in panel.symbols.items():
+        for i, td in enumerate(ser.dates):
+            op = ser.open[i]
+            day_bars = []
+            for k in range(10):
+                t_m = 15 + k * 15
+                hh, mm = 9 + (t_m // 60), t_m % 60
+                bt = dt_time(hh, mm)
+                # Make bar 2 break above bar 0 high so Variant C confirms on k=2 -> MUST fill at bar k=3 open!
+                bo = op * (1.0 + 0.002 * k)
+                bc = op * (1.0 + 0.003 * (k + 1))
+                bh = max(bo, bc) * 1.002
+                bl = min(bo, bc) * 0.998
+                vol = 500_000 if k == 2 else 100_000
+                day_bars.append(IntradayBar15m(bt, k * 15, bo, bh, bl, bc, vol, (bo + bc) / 2.0))
+                tod_med[(sym, td, bt)] = 100_000.0
+            bars_map[(sym, td)] = day_bars
+
+    store = Intraday15mStore(
+        bars_by_sym_date=bars_map,
+        dates_by_sym={s: list(ser.dates) for s, ser in panel.symbols.items()},
+        tod_median_vol=tod_med,
+        total_bars=60 * 6 * 10,
+        symbols_count=6,
+        sessions_count=60,
+        min_date=panel.trading_dates[0],
+        max_date=panel.trading_dates[-1],
+    )
+    ind = PrecomputedIndicators(panel)
+    cands = {panel.trading_dates[25]: [("SYNTH0", 10.0), ("SYNTH2", 9.0)], panel.trading_dates[35]: [("SYNTH0", 10.0)]}
+
+    # Must reject >5D holds
+    with pytest.raises(SwingScopeViolationError):
+        simulate_intraday_entry_variant(panel, ind, store, cands, variant_code="C", max_hold_sessions=10)
+
+    res_a = simulate_intraday_entry_variant(panel, ind, store, cands, variant_code="A", max_hold_sessions=5)
+    res_c = simulate_intraday_entry_variant(panel, ind, store, cands, variant_code="C", max_hold_sessions=5)
+    assert res_a["metrics"]["avg_entry_delay_minutes"] == 0.0
+    assert res_c["metrics"]["avg_entry_delay_minutes"] > 0.0  # Confirmed on k>=1, filled strictly at k+1 open!
+    assert res_c["metrics"]["total_trades"] >= 1
+    assert all(1 <= t["holding_sessions"] <= 5 for t in res_c["trades"])
+
+    # 3. 15-Factor Loss Attribution & Indian Broker Contract-Note Verification (6/6 exact match)
+    cn = verify_indian_broker_contract_notes()
+    assert len(cn) == 6
+    assert all(r["contract_note_verified"] for r in cn)
+
+    la = compute_15_factor_loss_attribution(
+        trades=res_a["trades"],
+        cost_decomposition=res_a["cost_decomposition"],
+        regime_breakdown=res_a["regime_breakdown"],
+        skipped_orders=res_a["metrics"]["skipped_orders"],
+        panel=panel,
+        matched_placebo_net_pct=-0.10,
+    )
+    assert len(la["factors"]) == len(LOSS_FACTOR_NAMES) == 15
+    assert "dominant_failure_cause" in la

@@ -29,6 +29,10 @@ from app.research_factory.data_layer import (
     load_research_market_panel,
     run_data_layer_audit,
 )
+from app.research_factory.loss_diagnostics import (
+    run_prioritized_swing_ai_researcher,
+    verify_indian_broker_contract_notes,
+)
 from app.research_factory.models import (
     RfDataAuditSnapshot,
     RfExperimentEquity,
@@ -36,6 +40,8 @@ from app.research_factory.models import (
     RfExperimentTrade,
     RfFeatureRegistry,
     RfIdeaBacklog,
+    RfMacroSeriesDaily,
+    RfSwingEntryStudy,
 )
 from app.research_factory.registry_service import (
     SealedHoldoutViolationError,
@@ -145,6 +151,10 @@ def api_rf_overview() -> dict[str, Any]:
         )
         feat_count = int(s.scalar(select(func.count(RfFeatureRegistry.feature_id))) or 0)
         idea_count = int(s.scalar(select(func.count(RfIdeaBacklog.idea_id))) or 0)
+        entry_study_count = int(s.scalar(select(func.count(RfSwingEntryStudy.study_id))) or 0)
+        vix_sessions = int(
+            s.scalar(select(func.count(RfMacroSeriesDaily.id)).where(RfMacroSeriesDaily.series_code == "INDIA_VIX")) or 0
+        )
         recon_summary = build_canonical_10_index_reconciliation(
             s, discovery_start=ledger.discovery_start_date, discovery_end=ledger.discovery_end_date
         )
@@ -172,6 +182,7 @@ def api_rf_overview() -> dict[str, Any]:
             "gate_version": ledger.gate_version,
             "locked_gates": json.loads(ledger.gates_json or "{}"),
             "placebo_benchmarks": json.loads(ledger.placebo_benchmarks_json or "{}"),
+            "multi_seed_placebo": json.loads(ledger.multi_seed_placebo_json or "{}"),
             "sealed_holdout": {
                 "discovery_start": ledger.discovery_start_date.isoformat(),
                 "discovery_end": ledger.discovery_end_date.isoformat(),
@@ -196,6 +207,8 @@ def api_rf_overview() -> dict[str, Any]:
                 "passed_all_gates_swing": swing_passed,
                 "passed_all_gates": swing_passed,
                 "idea_backlog_total": idea_count,
+                "e2_entry_studies_total": entry_study_count,
+                "india_vix_sessions": vix_sessions,
                 "by_verdict": {str(k): int(v) for k, v in verdict_counts.items()},
             },
             "trading_edge_verdict": (
@@ -228,6 +241,72 @@ def api_rf_trial_classification() -> dict[str, Any]:
         res = reclassify_all_existing_trials(s)
         s.commit()
     return res
+
+
+@router.get("/e2/entry-studies")
+def api_rf_e2_entry_studies() -> dict[str, Any]:
+    """Phase E2.2 Intraday-Confirmed Swing Entry study comparison (Variants A..H, max 5D CNC)."""
+    with SessionLocal() as s:
+        rows = s.scalars(
+            select(RfSwingEntryStudy).order_by(
+                RfSwingEntryStudy.candidate_pool_name.asc(),
+                RfSwingEntryStudy.entry_variant_code.asc(),
+            )
+        ).all()
+        return {
+            "canonical_profile": SWING_CANONICAL_PROFILE,
+            "total": len(rows),
+            "items": [
+                {
+                    "study_id": r.study_id,
+                    "experiment_id": r.linked_experiment_id,
+                    "candidate_pool_name": r.candidate_pool_name,
+                    "entry_variant_code": r.entry_variant_code,
+                    "entry_variant_name": r.entry_variant_name,
+                    "broker_profile": r.broker_profile,
+                    "pit_qualification": r.pit_qualification,
+                    "date_start": r.date_start.isoformat() if r.date_start else None,
+                    "date_end": r.date_end.isoformat() if r.date_end else None,
+                    "total_candidates": r.total_candidates,
+                    "filled_trades": r.filled_trades,
+                    "partial_fills_count": r.partial_fills_count,
+                    "unfilled_candidates": r.unfilled_candidates,
+                    "fill_probability_pct": r.fill_probability_pct,
+                    "avg_entry_delay_minutes": r.avg_entry_delay_minutes,
+                    "entry_price_diff_bps": r.entry_price_diff_bps,
+                    "total_slippage_inr": r.total_slippage_inr,
+                    "total_cnc_charges_inr": r.total_cnc_charges_inr,
+                    "ret_1d_net_pct": r.ret_1d_net_pct,
+                    "ret_2d_net_pct": r.ret_2d_net_pct,
+                    "ret_3d_net_pct": r.ret_3d_net_pct,
+                    "ret_4d_net_pct": r.ret_4d_net_pct,
+                    "ret_5d_net_pct": r.ret_5d_net_pct,
+                    "avg_mfe_pct": r.avg_mfe_pct,
+                    "avg_mae_pct": r.avg_mae_pct,
+                    "net_expectancy_pct": r.net_expectancy_pct,
+                    "excess_vs_matched_placebo_pct": r.excess_vs_matched_placebo_pct,
+                    "cost_2x_net_pct": r.cost_2x_net_pct,
+                    "net_profit_factor": r.net_profit_factor,
+                    "win_rate_pct": r.win_rate_pct,
+                    "payoff_ratio": r.payoff_ratio,
+                    "portfolio_return_net_pct": r.portfolio_return_net_pct,
+                    "max_drawdown_pct": r.max_drawdown_pct,
+                    "skeptic_audit": json.loads(r.skeptic_audit_json or "{}"),
+                }
+                for r in rows
+            ],
+        }
+
+
+@router.get("/e2/contract-note-audit")
+def api_rf_e2_contract_note_audit() -> dict[str, Any]:
+    """Verify exact Zerodha & Upstox CNC statutory charge schedules on representative trade sizes."""
+    rows = verify_indian_broker_contract_notes()
+    return {
+        "canonical_profile": SWING_CANONICAL_PROFILE,
+        "all_verified": all(r["contract_note_verified"] for r in rows),
+        "cases": rows,
+    }
 
 
 @router.post("/audit")
@@ -513,8 +592,8 @@ def api_rf_list_experiments(
         total = int(s.scalar(select(func.count()).select_from(q.subquery())) or 0)
         rows = s.scalars(
             q.order_by(
-                desc(RfExperimentRegistry.excess_vs_placebo_net_pct),
-                desc(RfExperimentRegistry.net_expectancy_pct),
+                desc(RfExperimentRegistry.excess_vs_placebo_net_pct).nullslast(),
+                desc(RfExperimentRegistry.net_expectancy_pct).nullslast(),
                 desc(RfExperimentRegistry.created_at),
             )
             .offset((page - 1) * page_size)
@@ -544,6 +623,8 @@ def api_rf_list_experiments(
                     "broker_profile": r.broker_profile,
                     "settlement_mode": r.settlement_mode,
                     "survivorship_flag": r.survivorship_flag,
+                    "pit_qualification": r.pit_qualification,
+                    "parent_experiment_id": r.parent_experiment_id,
                     "gate_verdict": r.gate_verdict,
                     "total_trades": r.total_trades,
                     "win_rate_pct": r.win_rate_pct,
@@ -551,8 +632,10 @@ def api_rf_list_experiments(
                     "avg_loss_pct": r.avg_loss_pct,
                     "gross_expectancy_pct": r.gross_expectancy_pct,
                     "net_expectancy_pct": r.net_expectancy_pct,
+                    "placebo_matched_net_pct": r.placebo_matched_net_pct,
                     "excess_vs_placebo_gross_pct": r.excess_vs_placebo_gross_pct,
                     "excess_vs_placebo_net_pct": r.excess_vs_placebo_net_pct,
+                    "placebo_z_score": r.placebo_z_score,
                     "cost_2x_expectancy_pct": r.cost_2x_expectancy_pct,
                     "net_profit_factor": r.net_profit_factor,
                     "total_return_net_pct": r.total_return_net_pct,
@@ -607,6 +690,11 @@ def api_rf_experiment_detail(experiment_id: str) -> dict[str, Any]:
             "broker_profile": r.broker_profile,
             "settlement_mode": r.settlement_mode,
             "survivorship_flag": r.survivorship_flag,
+            "pit_qualification": r.pit_qualification,
+            "parent_experiment_id": r.parent_experiment_id,
+            "random_seed": r.random_seed,
+            "placebo_matched_net_pct": r.placebo_matched_net_pct,
+            "placebo_z_score": r.placebo_z_score,
             "excess_vs_placebo_gross_pct": r.excess_vs_placebo_gross_pct,
             "excess_vs_placebo_net_pct": r.excess_vs_placebo_net_pct,
             "start_date": r.start_date.isoformat() if r.start_date else None,
@@ -618,6 +706,9 @@ def api_rf_experiment_detail(experiment_id: str) -> dict[str, Any]:
             "regime_breakdown": json.loads(r.regime_breakdown_json or "{}"),
             "gate_checks": json.loads(r.gate_checks_json or "[]"),
             "skeptic_audit": json.loads(r.skeptic_audit_json or "{}"),
+            "entry_spec": json.loads(r.entry_spec_json or "{}"),
+            "exit_spec": json.loads(r.exit_spec_json or "{}"),
+            "loss_attribution": json.loads(r.loss_attribution_json or "{}"),
             "trades_sample": [
                 {
                     "symbol": t.symbol,
@@ -659,7 +750,11 @@ def api_rf_experiment_detail(experiment_id: str) -> dict[str, Any]:
 @router.get("/ideas")
 def api_rf_list_ideas() -> dict[str, Any]:
     with SessionLocal() as s:
-        rows = s.scalars(select(RfIdeaBacklog).order_by(desc(RfIdeaBacklog.created_at)).limit(100)).all()
+        rows = s.scalars(
+            select(RfIdeaBacklog)
+            .order_by(desc(RfIdeaBacklog.priority_score), desc(RfIdeaBacklog.created_at))
+            .limit(100)
+        ).all()
         return {
             "total": len(rows),
             "items": [
@@ -684,6 +779,8 @@ def api_rf_list_ideas() -> dict[str, Any]:
                     "cost_assumption": r.cost_assumption,
                     "expected_effect": r.expected_effect,
                     "validation_method": r.validation_method,
+                    "priority_score": r.priority_score,
+                    "data_readiness_status": r.data_readiness_status,
                     "created_at": r.created_at.isoformat(),
                 }
                 for r in rows
@@ -727,6 +824,9 @@ def api_rf_submit_idea(payload: SubmitIdeaIn) -> dict[str, Any]:
 @router.post("/ai/research-cycle")
 def api_rf_run_ai_cycle() -> dict[str, Any]:
     with SessionLocal() as s:
-        res = run_ai_researcher_idea_generator(s)
+        res = run_prioritized_swing_ai_researcher(s, max_new_ideas=8)
+        if res["ideas_proposed"] == 0:
+            fb = run_ai_researcher_idea_generator(s)
+            res["fallback_ideas_proposed"] = fb["ideas_proposed"]
         s.commit()
     return res

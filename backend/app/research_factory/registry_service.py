@@ -391,6 +391,13 @@ def persist_experiment_run(
     holding_horizon_days: int | None = None,
     excess_vs_placebo_gross_pct: float | None = None,
     excess_vs_placebo_net_pct: float | None = None,
+    pit_qualification: str | None = None,
+    random_seed: int | None = None,
+    placebo_matched_net_pct: float | None = None,
+    placebo_z_score: float | None = None,
+    entry_spec: dict[str, Any] | None = None,
+    exit_spec: dict[str, Any] | None = None,
+    loss_attribution: dict[str, Any] | None = None,
 ) -> RfExperimentRegistry:
     """Append-only insert of an experiment, incrementing the global trial counter atomically."""
     existing = session.scalar(select(RfExperimentRegistry).where(RfExperimentRegistry.config_hash == config_hash))
@@ -430,6 +437,10 @@ def persist_experiment_run(
         settlement_mode=settlement_mode,
         universe_mode=universe_mode,
         survivorship_flag=survivorship_flag,
+        pit_qualification=pit_qualification or survivorship_flag,
+        random_seed=random_seed,
+        placebo_matched_net_pct=placebo_matched_net_pct,
+        placebo_z_score=placebo_z_score,
         start_date=start_date,
         end_date=end_date,
         uses_sealed_holdout=uses_sealed_holdout,
@@ -466,6 +477,9 @@ def persist_experiment_run(
         regime_breakdown_json=json.dumps(regime_breakdown, default=str),
         gate_checks_json=json.dumps(gate_eval.get("checks") or [], default=str),
         skeptic_audit_json=json.dumps(skeptic_audit, default=str),
+        entry_spec_json=json.dumps(entry_spec or {}, sort_keys=True, default=str),
+        exit_spec_json=json.dumps(exit_spec or {}, sort_keys=True, default=str),
+        loss_attribution_json=json.dumps(loss_attribution or {}, sort_keys=True, default=str),
         result_hash=result_hash,
     )
     session.add(rec)

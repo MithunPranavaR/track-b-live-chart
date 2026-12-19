@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  getRfE2EntryStudies,
   getRfExperimentDetail,
   getRfFeatures,
   getRfIdeas,
@@ -91,6 +92,7 @@ export const ResearchFactoryPanel: React.FC = () => {
   const [expScopeFilter, setExpScopeFilter] = useState<string>('ALL');
   const [includeOutOfScope, setIncludeOutOfScope] = useState<boolean>(false);
   const [ideas, setIdeas] = useState<any[]>([]);
+  const [entryStudies, setEntryStudies] = useState<any[]>([]);
   const [selectedExp, setSelectedExp] = useState<any>(null);
   const [featFamilyFilter, setFeatFamilyFilter] = useState<string>('ALL');
 
@@ -118,7 +120,7 @@ export const ResearchFactoryPanel: React.FC = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, ft, ex, id] = await Promise.all([
+      const [ov, ft, ex, id, es] = await Promise.all([
         getRfOverview(),
         getRfFeatures(),
         listRfExperiments({
@@ -127,15 +129,17 @@ export const ResearchFactoryPanel: React.FC = () => {
           scope_category: expScopeFilter,
           include_out_of_scope: includeOutOfScope,
           page: 1,
-          page_size: 100,
+          page_size: 120,
         }),
         getRfIdeas(),
+        getRfE2EntryStudies().catch(() => ({ total: 0, items: [] })),
       ]);
       setOverview(ov);
       setFeatures(ft.items || []);
       setExperiments(ex.items || []);
       setExpTotal(ex.total || 0);
       setIdeas(id.items || []);
+      setEntryStudies(es.items || []);
     } catch (e: any) {
       setBanner({ kind: 'error', text: e?.message || 'Failed loading Research Factory' });
     } finally {
@@ -347,23 +351,27 @@ export const ResearchFactoryPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Matched-Horizon 1D–5D Random-Entry Placebo Benchmark Strip */}
-        {Object.keys(placeboForBroker).length > 0 && (
+        {/* Matched-Horizon 1D–5D Random-Entry Placebo Benchmark Strip (Multi-Seed Distribution) */}
+        {(Object.keys(overview?.multi_seed_placebo?.[broker]?.by_horizon || {}).length > 0 || Object.keys(placeboForBroker).length > 0) && (
           <div className="p-2.5 rounded-lg bg-[#070b12] border border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <span className="text-slate-300 font-semibold">
-              Matched-Horizon Random-Entry Placebo ({broker} CNC):
+              Multi-Seed Random Placebo ({broker} CNC{overview?.multi_seed_placebo?.[broker]?.n_seeds ? ` · ${overview.multi_seed_placebo[broker].n_seeds} seeds` : ''}):
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {['1D', '2D', '3D', '4D', '5D'].map((hk) => {
+                const ms = overview?.multi_seed_placebo?.[broker]?.by_horizon?.[hk];
                 const pl = placeboForBroker[hk];
-                if (!pl) return null;
+                if (!ms && !pl) return null;
+                const netVal = ms ? ms.net_mean_pct : pl.net_expectancy_pct;
+                const grossVal = ms ? ms.gross_mean_pct : pl.gross_expectancy_pct;
                 return (
                   <span key={hk} className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">
                     <strong className="text-sky-300">{hk}</strong>{' '}
-                    Gross {fmtPct(pl.gross_expectancy_pct, 2)} · Net{' '}
-                    <span className={(pl.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                      {fmtPct(pl.net_expectancy_pct, 2)}
+                    G {fmtPct(grossVal, 2)} · N{' '}
+                    <span className={(netVal ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                      {fmtPct(netVal, 2)}
                     </span>
+                    {ms ? <span className="text-slate-500"> (±{Number(ms.net_std_pct || 0).toFixed(2)})</span> : null}
                   </span>
                 );
               })}
@@ -930,6 +938,80 @@ export const ResearchFactoryPanel: React.FC = () => {
               </table>
             </div>
           </div>
+
+          {/* Phase E2.2 Intraday-Confirmed Swing Entry Comparison (A..H, Genuine 15m Bars, <= 5D CNC) */}
+          {entryStudies.length > 0 && (
+            <div className="nse-panel overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Phase E2.2 — Intraday-Confirmed Swing Entry Execution (Variants A–H · Genuine 15m Bars · ≤5D CNC)</h3>
+                  <div className="text-[11px] font-mono text-slate-400">
+                    Zero-lookahead next-bar-open fills · Partial-fill 2% bar volume cap · Overnight CNC delivery holds (1–5 sessions)
+                  </div>
+                </div>
+                <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/35 font-mono text-[10px]">
+                  {entryStudies.length} Variants Persisted
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-[#0a101d] text-[10px] uppercase tracking-wider text-left font-mono">
+                      <th className="py-2 px-3">Variant</th>
+                      <th className="py-2 px-3 text-right">Fill %</th>
+                      <th className="py-2 px-3 text-right">Delay</th>
+                      <th className="py-2 px-3 text-right">vs Open</th>
+                      <th className="py-2 px-3 text-right">1D / 3D / 5D Net</th>
+                      <th className="py-2 px-3 text-right">MFE / MAE</th>
+                      <th className="py-2 px-3 text-right">Trades</th>
+                      <th className="py-2 px-3 text-right">Net Exp</th>
+                      <th className="py-2 px-3 text-right">Exc vs PL</th>
+                      <th className="py-2 px-3 text-right">Cost×2</th>
+                      <th className="py-2 px-3 text-right">Max DD</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {entryStudies.map((st) => (
+                      <tr
+                        key={st.study_id}
+                        onClick={() => st.experiment_id && inspectExperiment(st.experiment_id)}
+                        className="border-t border-slate-800/60 hover:bg-slate-800/40 cursor-pointer"
+                      >
+                        <td className="py-2 px-3 font-sans">
+                          <div className="font-semibold text-white">[{st.entry_variant_code}] {st.entry_variant_name}</div>
+                          <div className="text-[10px] font-mono text-slate-500">
+                            {st.total_candidates} cands · {st.unfilled_candidates} unfilled · {st.partial_fills_count} partial · {st.pit_qualification}
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 text-right text-slate-200">{Number(st.fill_probability_pct || 0).toFixed(1)}%</td>
+                        <td className="py-2 px-3 text-right text-slate-300">{Number(st.avg_entry_delay_minutes || 0).toFixed(0)}m</td>
+                        <td className={`py-2 px-3 text-right ${(st.entry_price_diff_bps ?? 0) <= 0 ? 'text-emerald-300' : 'text-amber-300'}`}>
+                          {(st.entry_price_diff_bps ?? 0) >= 0 ? '+' : ''}{Number(st.entry_price_diff_bps || 0).toFixed(1)}bp
+                        </td>
+                        <td className="py-2 px-3 text-right text-slate-300">
+                          {fmtPct(st.ret_1d_net_pct, 2)} / {fmtPct(st.ret_3d_net_pct, 2)} / {fmtPct(st.ret_5d_net_pct, 2)}
+                        </td>
+                        <td className="py-2 px-3 text-right text-slate-300">
+                          {fmtPct(st.avg_mfe_pct, 1)} / {fmtPct(st.avg_mae_pct, 1)}
+                        </td>
+                        <td className="py-2 px-3 text-right text-slate-200">{st.filled_trades}</td>
+                        <td className={`py-2 px-3 text-right font-bold ${(st.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {fmtPct(st.net_expectancy_pct)}
+                        </td>
+                        <td className={`py-2 px-3 text-right font-bold ${(st.excess_vs_matched_placebo_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-400'}`}>
+                          {fmtPct(st.excess_vs_matched_placebo_pct)}
+                        </td>
+                        <td className={`py-2 px-3 text-right ${(st.cost_2x_net_pct ?? 0) > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {fmtPct(st.cost_2x_net_pct)}
+                        </td>
+                        <td className="py-2 px-3 text-right text-rose-300">{st.max_drawdown_pct != null ? `${Number(st.max_drawdown_pct).toFixed(1)}%` : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -965,6 +1047,9 @@ export const ResearchFactoryPanel: React.FC = () => {
                 <option value="STAGE1_SINGLE_SIGNAL">Stage 1 Singles</option>
                 <option value="STAGE2_STRATEGY_ZOO">Stage 2 Zoo / Grid</option>
                 <option value="STAGE3_COMBINATION">Stage 3 Combos</option>
+                <option value="E2_SWING_ENTRY_EXECUTION">E2.2 Intraday Swing Entry</option>
+                <option value="E2_HIGH_PAYOFF_CATALYST">E2.3 High-Payoff Catalysts</option>
+                <option value="E2_CONDITIONAL_DISCOVERY">E2.4 Conditional Discovery</option>
                 <option value="BACKFILLED_HISTORICAL">Backfilled Historical</option>
               </select>
               <select value={expVerdictFilter} onChange={(e) => setExpVerdictFilter(e.target.value)} className="px-2 py-1 rounded bg-[#070b12] border border-slate-700 text-slate-200">
@@ -1110,9 +1195,16 @@ export const ResearchFactoryPanel: React.FC = () => {
               <div key={id.idea_id} className="nse-panel p-3.5 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-xs font-bold text-white">{id.title}</div>
-                  <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/35 font-mono text-[9px] shrink-0">
-                    {id.source_origin} · ≤{id.max_holding_sessions ?? 5}D · {id.status}
-                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {Number(id.priority_score || 0) > 0 && (
+                      <span className="nse-pill bg-emerald-500/15 text-emerald-300 border-emerald-500/35 font-mono text-[9px]">
+                        P:{Number(id.priority_score).toFixed(0)}
+                      </span>
+                    )}
+                    <span className="nse-pill bg-sky-500/15 text-sky-300 border-sky-500/35 font-mono text-[9px]">
+                      {id.source_origin} · ≤{id.max_holding_sessions ?? 5}D · {id.status}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] text-slate-300">{id.hypothesis_text}</p>
                 <div className="text-[10px] font-mono text-slate-400">
@@ -1213,6 +1305,28 @@ export const ResearchFactoryPanel: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            {/* 15-Factor Loss Attribution Breakdown (Phase E2.5) */}
+            {selectedExp.loss_attribution?.factors?.length > 0 && (
+              <div className="p-3 rounded-lg bg-[#070b12] border border-slate-800 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                  <span className="font-bold text-white">15-Factor Loss Attribution Diagnosis</span>
+                  <span className="text-amber-300">
+                    Dominant: <strong>{selectedExp.loss_attribution.dominant_failure_cause}</strong> · Cost Share of Gross Loss: {selectedExp.loss_attribution.cost_share_of_gross_loss_pct}%
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px] font-mono">
+                  {selectedExp.loss_attribution.factors.slice(0, 9).map((f: any) => (
+                    <div key={f.factor} className="p-1.5 rounded bg-[#0b111e] border border-slate-800 flex items-center justify-between gap-2">
+                      <span className="text-slate-300 truncate">{f.factor.replace(/_/g, ' ')}</span>
+                      <span className="text-rose-300 shrink-0">
+                        {f.affected_count} · ₹{Math.round(Number(f.estimated_inr_impact || 0)).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Regime Breakdown */}
             {Object.keys(selectedExp.regime_breakdown || {}).length > 0 && (

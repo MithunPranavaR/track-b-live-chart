@@ -40,6 +40,7 @@ class RfGlobalLedger(Base):
     cost_model_version: Mapped[str] = mapped_column(String(48), nullable=False, default="NSE_CASH_COST_V1.0")
     gates_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     placebo_benchmarks_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    multi_seed_placebo_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     discovery_start_date: Mapped[date] = mapped_column(Date, nullable=False)
     discovery_end_date: Mapped[date] = mapped_column(Date, nullable=False)
     sealed_holdout_start: Mapped[date] = mapped_column(Date, nullable=False)
@@ -140,6 +141,10 @@ class RfExperimentRegistry(Base):
     settlement_mode: Mapped[str] = mapped_column(String(24), nullable=False, default="CNC_DELIVERY")
     universe_mode: Mapped[str] = mapped_column(String(48), nullable=False, default="ACTIVE_UNION")
     survivorship_flag: Mapped[str] = mapped_column(String(48), nullable=False, default="SURVIVORSHIP_UPPER_BOUND")
+    pit_qualification: Mapped[str] = mapped_column(String(48), nullable=False, default="SURVIVORSHIP_UPPER_BOUND")
+    random_seed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    placebo_matched_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    placebo_z_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     uses_sealed_holdout: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -180,6 +185,9 @@ class RfExperimentRegistry(Base):
     regime_breakdown_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     gate_checks_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     skeptic_audit_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    entry_spec_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    exit_spec_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    loss_attribution_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     result_hash: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
@@ -274,5 +282,76 @@ class RfIdeaBacklog(Base):
     cost_assumption: Mapped[str] = mapped_column(String(64), nullable=False, default="SWING_CNC_1_TO_5_SESSIONS")
     expected_effect: Mapped[str] = mapped_column(Text, nullable=False, default="")
     validation_method: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    priority_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    data_readiness_status: Mapped[str] = mapped_column(String(32), nullable=False, default="READY")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class RfMacroSeriesDaily(Base):
+    """Isolated research macro daily series (e.g., official India VIX) — never modifies frozen v3.0 tables."""
+
+    __tablename__ = "rf_macro_series_daily"
+    __table_args__ = (
+        UniqueConstraint("series_code", "trade_date", name="uq_rf_macro_series_date"),
+        Index("ix_rf_macro_lookup", "series_code", "trade_date"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    series_code: Mapped[str] = mapped_column(String(48), nullable=False)
+    trade_date: Mapped[date] = mapped_column(Date, nullable=False)
+    open: Mapped[float] = mapped_column(Float, nullable=False)
+    high: Mapped[float] = mapped_column(Float, nullable=False)
+    low: Mapped[float] = mapped_column(Float, nullable=False)
+    close: Mapped[float] = mapped_column(Float, nullable=False)
+    source_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    raw_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class RfSwingEntryStudy(Base):
+    """Immutable Phase E2.2 Intraday-Confirmed Swing Entry study (Variants A..H, max 5D CNC delivery)."""
+
+    __tablename__ = "rf_swing_entry_studies"
+    __table_args__ = (
+        UniqueConstraint("config_hash", name="uq_rf_entry_study_hash"),
+        Index("ix_rf_entry_pool_var", "candidate_pool_name", "entry_variant_code"),
+    )
+
+    study_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    config_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    linked_experiment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    candidate_pool_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    entry_variant_code: Mapped[str] = mapped_column(String(16), nullable=False)  # A..H
+    entry_variant_name: Mapped[str] = mapped_column(String(140), nullable=False)
+    broker_profile: Mapped[str] = mapped_column(String(24), nullable=False, default="ZERODHA")
+    pit_qualification: Mapped[str] = mapped_column(String(48), nullable=False, default="PARTIAL_INTRADAY_15M_SUBSET")
+    date_start: Mapped[date | None] = mapped_column(Date, nullable=True)
+    date_end: Mapped[date | None] = mapped_column(Date, nullable=True)
+    total_candidates: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    filled_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    partial_fills_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    unfilled_candidates: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    fill_probability_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    avg_entry_delay_minutes: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    entry_price_diff_bps: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_slippage_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    total_cnc_charges_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    ret_1d_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_2d_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_3d_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_4d_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_5d_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    avg_mfe_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    avg_mae_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_expectancy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excess_vs_matched_placebo_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cost_2x_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    win_rate_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    payoff_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    portfolio_return_net_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    skeptic_audit_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    metrics_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

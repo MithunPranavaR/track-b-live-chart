@@ -796,3 +796,6 @@ export const postRfSubmitIdea = (payload: {
 
 export const postRfAiCycle = () =>
   apiFetch<Record<string, any>>(`${BASE}/research-factory/ai/research-cycle`, { method: 'POST' });
+
+export const getRfE2EntryStudies = () =>
+  apiFetch<{ total: number; items: any[] }>(`${BASE}/research-factory/e2/entry-studies`, { forceRefresh: true });

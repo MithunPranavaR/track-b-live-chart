@@ -1,0 +1,2826 @@
+{
+  "generated_at_utc": "2026-12-19T10:45:28.141636+00:00",
+  "canonical_profile": "SWING_CNC_1_TO_5_SESSIONS",
+  "broker_profile": "ZERODHA",
+  "pit_event_provenance": {
+    "total_discovery_events_scanned": 89939,
+    "exact_ist_timestamp_pct": 96.74,
+    "promoter_clusters_found": 428,
+    "xbrl_positive_growth_events": 921,
+    "verified_order_win_events": 1324,
+    "positive_official_events": 4200
+  },
+  "standalone_price_vol_parent": {
+    "experiment_id": "61a82959c1ad416e8c7caa75b7c8bfe3",
+    "code_key": "CAT_PARENT_PRICE_VOL_10D",
+    "title": "[E2.3 Parent] Standalone 10D Breakout + RVol>=1.5x (5D ZERODHA)",
+    "deduplicated_cached": true,
+    "gate_verdict": "REJECTED_NO_EDGE",
+    "total_trades": 1169,
+    "win_rate_pct": 37.9,
+    "gross_expectancy_pct": -0.1601,
+    "net_expectancy_pct": -0.7833,
+    "placebo_matched_net_pct": -0.6237,
+    "excess_vs_placebo_net_pct": -0.1596,
+    "placebo_z_score": -2.4,
+    "cost_2x_expectancy_pct": -1.5585,
+    "net_profit_factor": 0.71,
+    "max_drawdown_pct": 74.08,
+    "newey_west_t": -6.124,
+    "dsr_prob": 0.0,
+    "loss_attribution": {
+      "cost_share_of_gross_loss_pct": 60.0,
+      "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+      "factors": [
+        {
+          "affected_count": 182,
+          "estimated_inr_impact": 282867.62,
+          "factor": "STRUCTURAL_STOP_HIT",
+          "pct_of_losing_trades": 98.9
+        },
+        {
+          "affected_count": 104,
+          "estimated_inr_impact": 164567.72,
+          "factor": "FALSE_BREAKOUT",
+          "pct_of_losing_trades": 56.5
+        },
+        {
+          "affected_count": 0,
+          "estimated_inr_impact": 93501.46,
+          "factor": "SLIPPAGE_DRAG",
+          "pct_of_losing_trades": 0.0
+        },
+        {
+          "affected_count": 49,
+          "estimated_inr_impact": 89105.74,
+          "factor": "LATE_ENTRY",
+          "pct_of_losing_trades": 26.6
+        },
+        {
+          "affected_count": 42,
+          "estimated_inr_impact": 69341.14,
+          "factor": "PREMATURE_EXIT",
+          "pct_of_losing_trades": 22.8
+        },
+        {
+          "affected_count": 4,
+          "estimated_inr_impact": 64642.5,
+          "factor": "DELIVERY_COST_DRAG",
+          "pct_of_losing_trades": 2.2
+        },
+        {
+          "affected_count": 28,
+          "estimated_inr_impact": 41043.04,
+          "factor": "POSITION_OVERLAP",
+          "pct_of_losing_trades": 15.2
+        },
+        {
+          "affected_count": 184,
+          "estimated_inr_impact": 17932.46,
+          "factor": "BROKERAGE_AND_DP_DRAG",
+          "pct_of_losing_trades": 100.0
+        },
+        {
+          "affected_count": 2,
+          "estimated_inr_impact": 10629.1,
+          "factor": "OVERNIGHT_GAP_LOSS",
+          "pct_of_losing_trades": 1.1
+        },
+        {
+          "affected_count": 5,
+          "estimated_inr_impact": 6732.07,
+          "factor": "WEAK_SECTOR_CONTEXT",
+          "pct_of_losing_trades": 2.7
+        },
+        {
+          "affected_count": 4,
+          "estimated_inr_impact": 4710.5,
+          "factor": "WRONG_MARKET_REGIME",
+          "pct_of_losing_trades": 2.2
+        },
+        {
+          "affected_count": 10,
+          "estimated_inr_impact": 1948.61,
+          "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+          "pct_of_losing_trades": 5.4
+        },
+        {
+          "affected_count": 8,
+          "estimated_inr_impact": 0.0,
+          "factor": "CAPITAL_COMPETITION",
+          "pct_of_losing_trades": null
+        },
+        {
+          "affected_count": 0,
+          "estimated_inr_impact": 0.0,
+          "factor": "FAILED_VOLUME_CONFIRMATION",
+          "pct_of_losing_trades": 0.0
+        },
+        {
+          "affected_count": 0,
+          "estimated_inr_impact": 0.0,
+          "factor": "INSUFFICIENT_HOLDING_TIME",
+          "pct_of_losing_trades": 0.0
+        }
+      ],
+      "losing_trades_count": 184,
+      "no_genuine_alpha_over_placebo": true,
+      "top_3_causes": [
+        "STRUCTURAL_STOP_HIT",
+        "FALSE_BREAKOUT",
+        "SLIPPAGE_DRAG"
+      ],
+      "total_costs_inr": 176076.42,
+      "total_losing_pnl_inr": 293496.72,
+      "total_trades_analyzed": 300
+    },
+    "skeptic_audit": {
+      "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+      "verdict": "REJECTED",
+      "scope_compliance": "PASS",
+      "global_trials_considered": 698,
+      "failed_gates": [
+        "NET_EXPECTANCY",
+        "NET_PROFIT_FACTOR",
+        "OOS_TO_IS_STABILITY",
+        "CALENDAR_AND_WF_CONSISTENCY",
+        "COST_AND_SLIPPAGE_2X_STRESS",
+        "PARAMETER_PLATEAU",
+        "MAX_DRAWDOWN",
+        "MULTIPLE_TESTING_T_AND_FDR",
+        "DEFLATED_SHARPE_RATIO",
+        "PBO_LIMIT"
+      ],
+      "challenges": [
+        "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.160% (no real skill above universe drift).",
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+        "EXCESSIVE_DRAWDOWN: Max drawdown 74.08% breaches locked 18.0% ceiling."
+      ]
+    },
+    "metrics": {
+      "total_trades": 1169,
+      "trades_is": 770,
+      "trades_oos": 391,
+      "unique_entry_dates": 554,
+      "win_rate_pct": 37.9,
+      "avg_win_pct": 4.891,
+      "avg_loss_pct": -4.246,
+      "payoff_ratio": 1.152,
+      "gross_expectancy_pct": -0.1601,
+      "net_expectancy_pct": -0.7833,
+      "avg_cost_per_trade_pct": 0.6232,
+      "net_profit_factor": 0.71,
+      "total_return_gross_pct": -15.39,
+      "total_return_net_pct": -74.08,
+      "return_on_committed_capital_pct": -74.08,
+      "return_on_deployed_capital_pct": -177.31,
+      "benchmark_nifty_return_pct": 22.86,
+      "excess_vs_nifty_pct": -96.94,
+      "total_cost_drag_pct": 58.69,
+      "realized_pnl_inr": -222540.14,
+      "ending_unrealized_pnl_inr": 286.67,
+      "ending_equity_inr": 77746.55,
+      "max_drawdown_pct": 74.08,
+      "worst_trade_pct": -24.46,
+      "sharpe_ratio": -3.151,
+      "sortino_ratio": -2.781,
+      "newey_west_t": -6.124,
+      "newey_west_p": 0.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "calendar_years": {
+        "2023": {
+          "trades": 19,
+          "net_expectancy_pct": -1.389
+        },
+        "2024": {
+          "trades": 489,
+          "net_expectancy_pct": -0.651
+        },
+        "2025": {
+          "trades": 440,
+          "net_expectancy_pct": -0.65
+        },
+        "2026": {
+          "trades": 221,
+          "net_expectancy_pct": -1.29
+        }
+      },
+      "avg_capital_utilization_pct": 41.78,
+      "max_capital_utilization_pct": 75.0,
+      "avg_holding_sessions": 2.61,
+      "skipped_orders": {
+        "pit_ineligible": 0,
+        "circuit_day": 0,
+        "illiquid_adv20": 42,
+        "max_positions_cap": 13001,
+        "sector_cap": 8,
+        "cash_or_reserve_cap": 6,
+        "already_held": 20
+      },
+      "cost_2x_expectancy_pct": -1.5585,
+      "placebo_matched": {
+        "weights": {
+          "1D": 0.3764,
+          "2D": 0.2002,
+          "3D": 0.1069,
+          "4D": 0.0719,
+          "5D": 0.2447
+        },
+        "avg_holding_sessions": 2.61,
+        "matched_gross_mean_pct": -0.0105,
+        "matched_net_mean_pct": -0.6237,
+        "matched_net_std_pct": 0.0665,
+        "matched_net_p05_pct": -0.7356,
+        "matched_net_p95_pct": -0.5482,
+        "excess_vs_placebo_gross_pct": -0.1496,
+        "excess_vs_placebo_net_pct": -0.1596,
+        "placebo_z_score": -2.4,
+        "beats_placebo_p95": false
+      },
+      "excess_vs_placebo_gross_pct": -0.1496,
+      "excess_vs_placebo_net_pct": -0.1596,
+      "placebo_z_score": -2.4
+    }
+  },
+  "catalysts_tested": 11,
+  "rows": [
+    {
+      "experiment_id": "bd1f7e65c32d4ff4b12fac2123ae4d32",
+      "code_key": "CAT10_SECTOR_LEADER_MKT_RECOVERY",
+      "title": "[E2.3 Catalyst] Top-3 Sector Leaders During Market Recovery (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_KILLED_BY_COSTS",
+      "total_trades": 324,
+      "win_rate_pct": 45.06,
+      "gross_expectancy_pct": 0.3997,
+      "net_expectancy_pct": -0.1079,
+      "placebo_matched_net_pct": -0.5791,
+      "excess_vs_placebo_net_pct": 0.4712,
+      "placebo_z_score": 6.59,
+      "cost_2x_expectancy_pct": -0.6756,
+      "net_profit_factor": 0.94,
+      "max_drawdown_pct": 9.62,
+      "newey_west_t": 0.123,
+      "dsr_prob": 0.0002,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 22.8,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 158,
+            "estimated_inr_impact": 258639.92,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 96.9
+          },
+          {
+            "affected_count": 86,
+            "estimated_inr_impact": 132661.85,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 52.8
+          },
+          {
+            "affected_count": 77,
+            "estimated_inr_impact": 125481.75,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 47.2
+          },
+          {
+            "affected_count": 60,
+            "estimated_inr_impact": 97292.2,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 36.8
+          },
+          {
+            "affected_count": 33,
+            "estimated_inr_impact": 57034.59,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 20.2
+          },
+          {
+            "affected_count": 25,
+            "estimated_inr_impact": 36243.91,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 15.3
+          },
+          {
+            "affected_count": 6,
+            "estimated_inr_impact": 28886.11,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 3.7
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 28136.98,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 14,
+            "estimated_inr_impact": 19649.13,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 8.6
+          },
+          {
+            "affected_count": 5,
+            "estimated_inr_impact": 12943.24,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 3.1
+          },
+          {
+            "affected_count": 163,
+            "estimated_inr_impact": 4970.16,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 12,
+            "estimated_inr_impact": 1906.13,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 7.4
+          },
+          {
+            "affected_count": 45,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 163,
+        "no_genuine_alpha_over_placebo": false,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "POSITION_OVERLAP"
+        ],
+        "total_costs_inr": 61993.25,
+        "total_losing_pnl_inr": 271583.16,
+        "total_trades_analyzed": 300
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 708,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "COST_ELIMINATED_GROSS_EDGE: Gross expectancy +0.400% turned -0.108% net after NSE CNC charges & slippage.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data."
+        ]
+      },
+      "metrics": {
+        "total_trades": 324,
+        "trades_is": 207,
+        "trades_oos": 107,
+        "unique_entry_dates": 98,
+        "win_rate_pct": 45.06,
+        "avg_win_pct": 4.864,
+        "avg_loss_pct": -4.186,
+        "payoff_ratio": 1.162,
+        "gross_expectancy_pct": 0.3997,
+        "net_expectancy_pct": -0.1079,
+        "avg_cost_per_trade_pct": 0.5077,
+        "net_profit_factor": 0.94,
+        "total_return_gross_pct": 14.65,
+        "total_return_net_pct": -6.01,
+        "return_on_committed_capital_pct": -6.01,
+        "return_on_deployed_capital_pct": -44.12,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -28.87,
+        "total_cost_drag_pct": 20.66,
+        "realized_pnl_inr": -18043.44,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 281956.5,
+        "max_drawdown_pct": 9.62,
+        "worst_trade_pct": -8.42,
+        "sharpe_ratio": -0.222,
+        "sortino_ratio": -0.135,
+        "newey_west_t": 0.123,
+        "newey_west_p": 0.901765,
+        "dsr_prob": 0.0002,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 33.3,
+        "positive_wf_folds_pct": 50.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 132,
+            "net_expectancy_pct": -0.404
+          },
+          "2025": {
+            "trades": 122,
+            "net_expectancy_pct": 0.284
+          },
+          "2026": {
+            "trades": 70,
+            "net_expectancy_pct": -0.232
+          }
+        },
+        "avg_capital_utilization_pct": 13.63,
+        "max_capital_utilization_pct": 75.01,
+        "avg_holding_sessions": 2.97,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 5,
+          "illiquid_adv20": 2,
+          "max_positions_cap": 2747,
+          "sector_cap": 45,
+          "cash_or_reserve_cap": 0,
+          "already_held": 45
+        },
+        "cost_2x_expectancy_pct": -0.6756,
+        "raw_signal_days": 117,
+        "raw_signal_events": 3168,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.2407,
+            "2D": 0.2253,
+            "3D": 0.1512,
+            "4D": 0.0895,
+            "5D": 0.2932
+          },
+          "avg_holding_sessions": 2.97,
+          "matched_gross_mean_pct": 0.0068,
+          "matched_net_mean_pct": -0.5791,
+          "matched_net_std_pct": 0.0715,
+          "matched_net_p05_pct": -0.6971,
+          "matched_net_p95_pct": -0.4899,
+          "excess_vs_placebo_gross_pct": 0.3929,
+          "excess_vs_placebo_net_pct": 0.4712,
+          "placebo_z_score": 6.59,
+          "beats_placebo_p95": true
+        },
+        "excess_vs_placebo_gross_pct": 0.3929,
+        "excess_vs_placebo_net_pct": 0.4712,
+        "placebo_z_score": 6.59
+      }
+    },
+    {
+      "experiment_id": "25b40ba3681d43e59a940007c9115421",
+      "code_key": "CAT01_PROMOTER_BUY_CLUSTER",
+      "title": "[E2.3 Catalyst] Promoter Open-Market Buying Cluster (>=2 Buys in 15 Sessions) (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_KILLED_BY_COSTS",
+      "total_trades": 233,
+      "win_rate_pct": 42.06,
+      "gross_expectancy_pct": 0.2312,
+      "net_expectancy_pct": -0.3025,
+      "placebo_matched_net_pct": -0.4872,
+      "excess_vs_placebo_net_pct": 0.1847,
+      "placebo_z_score": 1.892,
+      "cost_2x_expectancy_pct": -0.8433,
+      "net_profit_factor": 0.842,
+      "max_drawdown_pct": 17.08,
+      "newey_west_t": -0.679,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 25.9,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 126,
+            "estimated_inr_impact": 181339.1,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 93.3
+          },
+          {
+            "affected_count": 74,
+            "estimated_inr_impact": 109991.77,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 54.8
+          },
+          {
+            "affected_count": 68,
+            "estimated_inr_impact": 92680.37,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 50.4
+          },
+          {
+            "affected_count": 61,
+            "estimated_inr_impact": 91859.29,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 45.2
+          },
+          {
+            "affected_count": 47,
+            "estimated_inr_impact": 77378.97,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 34.8
+          },
+          {
+            "affected_count": 24,
+            "estimated_inr_impact": 36499.16,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 17.8
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 27154.37,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 9,
+            "estimated_inr_impact": 22554.23,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 6.7
+          },
+          {
+            "affected_count": 9,
+            "estimated_inr_impact": 22004.03,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 6.7
+          },
+          {
+            "affected_count": 6,
+            "estimated_inr_impact": 11026.78,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 4.4
+          },
+          {
+            "affected_count": 6,
+            "estimated_inr_impact": 6226.13,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 4.4
+          },
+          {
+            "affected_count": 27,
+            "estimated_inr_impact": 5145.18,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 20.0
+          },
+          {
+            "affected_count": 135,
+            "estimated_inr_impact": 3574.22,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 135,
+        "no_genuine_alpha_over_placebo": false,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FAILED_VOLUME_CONFIRMATION",
+          "FALSE_BREAKOUT"
+        ],
+        "total_costs_inr": 52732.62,
+        "total_losing_pnl_inr": 203893.33,
+        "total_trades_analyzed": 233
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 699,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "COST_ELIMINATED_GROSS_EDGE: Gross expectancy +0.231% turned -0.302% net after NSE CNC charges & slippage.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data."
+        ]
+      },
+      "metrics": {
+        "total_trades": 233,
+        "trades_is": 145,
+        "trades_oos": 81,
+        "unique_entry_dates": 173,
+        "win_rate_pct": 42.06,
+        "avg_win_pct": 4.172,
+        "avg_loss_pct": -3.551,
+        "payoff_ratio": 1.175,
+        "gross_expectancy_pct": 0.2312,
+        "net_expectancy_pct": -0.3025,
+        "avg_cost_per_trade_pct": 0.5337,
+        "net_profit_factor": 0.842,
+        "total_return_gross_pct": 6.84,
+        "total_return_net_pct": -10.74,
+        "return_on_committed_capital_pct": -10.74,
+        "return_on_deployed_capital_pct": -74.85,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -33.6,
+        "total_cost_drag_pct": 17.58,
+        "realized_pnl_inr": -32215.46,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 267784.57,
+        "max_drawdown_pct": 17.08,
+        "worst_trade_pct": -10.03,
+        "sharpe_ratio": -0.562,
+        "sortino_ratio": -0.411,
+        "newey_west_t": -0.679,
+        "newey_west_p": 0.497379,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 33.3,
+        "positive_wf_folds_pct": 50.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 64,
+            "net_expectancy_pct": -0.347
+          },
+          "2025": {
+            "trades": 117,
+            "net_expectancy_pct": 0.074
+          },
+          "2026": {
+            "trades": 52,
+            "net_expectancy_pct": -1.095
+          }
+        },
+        "avg_capital_utilization_pct": 14.35,
+        "max_capital_utilization_pct": 75.02,
+        "avg_holding_sessions": 3.71,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 0,
+          "illiquid_adv20": 21,
+          "max_positions_cap": 53,
+          "sector_cap": 0,
+          "cash_or_reserve_cap": 0,
+          "already_held": 115
+        },
+        "cost_2x_expectancy_pct": -0.8433,
+        "raw_signal_days": 238,
+        "raw_signal_events": 422,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.0773,
+            "2D": 0.1845,
+            "3D": 0.1545,
+            "4D": 0.1202,
+            "5D": 0.4635
+          },
+          "avg_holding_sessions": 3.71,
+          "matched_gross_mean_pct": 0.0621,
+          "matched_net_mean_pct": -0.4872,
+          "matched_net_std_pct": 0.0976,
+          "matched_net_p05_pct": -0.623,
+          "matched_net_p95_pct": -0.3496,
+          "excess_vs_placebo_gross_pct": 0.1691,
+          "excess_vs_placebo_net_pct": 0.1847,
+          "placebo_z_score": 1.892,
+          "beats_placebo_p95": true
+        },
+        "excess_vs_placebo_gross_pct": 0.1691,
+        "excess_vs_placebo_net_pct": 0.1847,
+        "placebo_z_score": 1.892
+      }
+    },
+    {
+      "experiment_id": "8f436c3be6554b83b8f0a2819c428193",
+      "code_key": "CAT03_EARNINGS_SURPRISE_MKT",
+      "title": "[E2.3 Catalyst] Earnings-Day Market-Implied Surprise (+3%, RVol>=1.8x, Top 30% Close) (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 379,
+      "win_rate_pct": 42.74,
+      "gross_expectancy_pct": 0.1411,
+      "net_expectancy_pct": -0.3811,
+      "placebo_matched_net_pct": -0.5582,
+      "excess_vs_placebo_net_pct": 0.1771,
+      "placebo_z_score": 2.091,
+      "cost_2x_expectancy_pct": -0.9301,
+      "net_profit_factor": 0.824,
+      "max_drawdown_pct": 24.96,
+      "newey_west_t": -1.321,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 27.6,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 164,
+            "estimated_inr_impact": 264261.71,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 95.9
+          },
+          {
+            "affected_count": 88,
+            "estimated_inr_impact": 134057.44,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 51.5
+          },
+          {
+            "affected_count": 54,
+            "estimated_inr_impact": 91010.53,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 31.6
+          },
+          {
+            "affected_count": 29,
+            "estimated_inr_impact": 49155.54,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 17.0
+          },
+          {
+            "affected_count": 24,
+            "estimated_inr_impact": 42254.47,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 14.0
+          },
+          {
+            "affected_count": 25,
+            "estimated_inr_impact": 41168.02,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 14.6
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 38958.16,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 5,
+            "estimated_inr_impact": 33382.1,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 2.9
+          },
+          {
+            "affected_count": 16,
+            "estimated_inr_impact": 23449.64,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 9.4
+          },
+          {
+            "affected_count": 7,
+            "estimated_inr_impact": 18965.39,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 4.1
+          },
+          {
+            "affected_count": 171,
+            "estimated_inr_impact": 5813.86,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 14,
+            "estimated_inr_impact": 2687.57,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 8.2
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 171,
+        "no_genuine_alpha_over_placebo": false,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "WRONG_MARKET_REGIME"
+        ],
+        "total_costs_inr": 78154.12,
+        "total_losing_pnl_inr": 283227.1,
+        "total_trades_analyzed": 300
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 701,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 24.96% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 379,
+        "trades_is": 239,
+        "trades_oos": 136,
+        "unique_entry_dates": 218,
+        "win_rate_pct": 42.74,
+        "avg_win_pct": 4.326,
+        "avg_loss_pct": -3.895,
+        "payoff_ratio": 1.111,
+        "gross_expectancy_pct": 0.1411,
+        "net_expectancy_pct": -0.3811,
+        "avg_cost_per_trade_pct": 0.5222,
+        "net_profit_factor": 0.824,
+        "total_return_gross_pct": 6.26,
+        "total_return_net_pct": -19.79,
+        "return_on_committed_capital_pct": -19.79,
+        "return_on_deployed_capital_pct": -109.49,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -42.65,
+        "total_cost_drag_pct": 26.05,
+        "realized_pnl_inr": -59359.5,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 240640.56,
+        "max_drawdown_pct": 24.96,
+        "worst_trade_pct": -10.45,
+        "sharpe_ratio": -0.918,
+        "sortino_ratio": -0.644,
+        "newey_west_t": -1.321,
+        "newey_west_p": 0.186629,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 25.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 156,
+            "net_expectancy_pct": -0.197
+          },
+          "2025": {
+            "trades": 143,
+            "net_expectancy_pct": -0.669
+          },
+          "2026": {
+            "trades": 80,
+            "net_expectancy_pct": -0.227
+          }
+        },
+        "avg_capital_utilization_pct": 18.07,
+        "max_capital_utilization_pct": 75.01,
+        "avg_holding_sessions": 3.14,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 0,
+          "illiquid_adv20": 7,
+          "max_positions_cap": 307,
+          "sector_cap": 4,
+          "cash_or_reserve_cap": 0,
+          "already_held": 0
+        },
+        "cost_2x_expectancy_pct": -0.9301,
+        "raw_signal_days": 247,
+        "raw_signal_events": 697,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.277,
+            "2D": 0.1478,
+            "3D": 0.1108,
+            "4D": 0.0871,
+            "5D": 0.3773
+          },
+          "avg_holding_sessions": 3.14,
+          "matched_gross_mean_pct": 0.0316,
+          "matched_net_mean_pct": -0.5582,
+          "matched_net_std_pct": 0.0847,
+          "matched_net_p05_pct": -0.6824,
+          "matched_net_p95_pct": -0.4621,
+          "excess_vs_placebo_gross_pct": 0.1095,
+          "excess_vs_placebo_net_pct": 0.1771,
+          "placebo_z_score": 2.091,
+          "beats_placebo_p95": true
+        },
+        "excess_vs_placebo_gross_pct": 0.1095,
+        "excess_vs_placebo_net_pct": 0.1771,
+        "placebo_z_score": 2.091
+      }
+    },
+    {
+      "experiment_id": "ad2f027376da4e6ca664534695960a19",
+      "code_key": "CAT05_EVENT_COND_MOMENTUM",
+      "title": "[E2.3 Catalyst] Corporate-Event-Conditioned Momentum (Pos Catalyst + 20D RS>=5%) (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 655,
+      "win_rate_pct": 40.31,
+      "gross_expectancy_pct": 0.0202,
+      "net_expectancy_pct": -0.5065,
+      "placebo_matched_net_pct": -0.5504,
+      "excess_vs_placebo_net_pct": 0.0439,
+      "placebo_z_score": 0.525,
+      "cost_2x_expectancy_pct": -1.0502,
+      "net_profit_factor": 0.781,
+      "max_drawdown_pct": 45.12,
+      "newey_west_t": -2.414,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 42.1,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 168,
+            "estimated_inr_impact": 276620.85,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 97.7
+          },
+          {
+            "affected_count": 77,
+            "estimated_inr_impact": 113326.64,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 44.8
+          },
+          {
+            "affected_count": 53,
+            "estimated_inr_impact": 83119.3,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 30.8
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 57797.68,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 35,
+            "estimated_inr_impact": 56893.09,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 20.3
+          },
+          {
+            "affected_count": 5,
+            "estimated_inr_impact": 52303.18,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 2.9
+          },
+          {
+            "affected_count": 19,
+            "estimated_inr_impact": 36600.74,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 11.0
+          },
+          {
+            "affected_count": 23,
+            "estimated_inr_impact": 36240.89,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 13.4
+          },
+          {
+            "affected_count": 14,
+            "estimated_inr_impact": 26209.56,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 8.1
+          },
+          {
+            "affected_count": 172,
+            "estimated_inr_impact": 10047.7,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 8516.62,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 2.3
+          },
+          {
+            "affected_count": 16,
+            "estimated_inr_impact": 3250.83,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 9.3
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 172,
+        "no_genuine_alpha_over_placebo": false,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "FAILED_VOLUME_CONFIRMATION"
+        ],
+        "total_costs_inr": 120148.56,
+        "total_losing_pnl_inr": 285137.47,
+        "total_trades_analyzed": 300
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 703,
+        "failed_gates": [
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 45.12% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 655,
+        "trades_is": 446,
+        "trades_oos": 202,
+        "unique_entry_dates": 389,
+        "win_rate_pct": 40.31,
+        "avg_win_pct": 4.424,
+        "avg_loss_pct": -3.836,
+        "payoff_ratio": 1.153,
+        "gross_expectancy_pct": 0.0202,
+        "net_expectancy_pct": -0.5065,
+        "avg_cost_per_trade_pct": 0.5267,
+        "net_profit_factor": 0.781,
+        "total_return_gross_pct": 1.02,
+        "total_return_net_pct": -39.03,
+        "return_on_committed_capital_pct": -39.03,
+        "return_on_deployed_capital_pct": -121.97,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -61.89,
+        "total_cost_drag_pct": 40.05,
+        "realized_pnl_inr": -118111.52,
+        "ending_unrealized_pnl_inr": 1022.9,
+        "ending_equity_inr": 182911.36,
+        "max_drawdown_pct": 45.12,
+        "worst_trade_pct": -10.91,
+        "sharpe_ratio": -1.473,
+        "sortino_ratio": -1.226,
+        "newey_west_t": -2.414,
+        "newey_west_p": 0.015776,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 25.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 303,
+            "net_expectancy_pct": -0.228
+          },
+          "2025": {
+            "trades": 227,
+            "net_expectancy_pct": -0.808
+          },
+          "2026": {
+            "trades": 125,
+            "net_expectancy_pct": -0.632
+          }
+        },
+        "avg_capital_utilization_pct": 32.0,
+        "max_capital_utilization_pct": 74.75,
+        "avg_holding_sessions": 3.19,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 5,
+          "illiquid_adv20": 10,
+          "max_positions_cap": 399,
+          "sector_cap": 4,
+          "cash_or_reserve_cap": 0,
+          "already_held": 51
+        },
+        "cost_2x_expectancy_pct": -1.0502,
+        "raw_signal_days": 444,
+        "raw_signal_events": 1129,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.2321,
+            "2D": 0.1893,
+            "3D": 0.1084,
+            "4D": 0.0947,
+            "5D": 0.3756
+          },
+          "avg_holding_sessions": 3.19,
+          "matched_gross_mean_pct": 0.0314,
+          "matched_net_mean_pct": -0.5504,
+          "matched_net_std_pct": 0.0836,
+          "matched_net_p05_pct": -0.6751,
+          "matched_net_p95_pct": -0.4539,
+          "excess_vs_placebo_gross_pct": -0.0112,
+          "excess_vs_placebo_net_pct": 0.0439,
+          "placebo_z_score": 0.525,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.0112,
+        "excess_vs_placebo_net_pct": 0.0439,
+        "placebo_z_score": 0.525
+      }
+    },
+    {
+      "experiment_id": "5ac58d6a06a8416bbf8de88f41dec041",
+      "code_key": "CAT07_DELIV_EXP_FRESH_BREAKOUT",
+      "title": "[E2.3 Catalyst] Delivery Expansion (>=1.5x) Around Fresh 20D Breakout (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 90,
+      "win_rate_pct": 41.11,
+      "gross_expectancy_pct": -0.0454,
+      "net_expectancy_pct": -0.5708,
+      "placebo_matched_net_pct": -0.4959,
+      "excess_vs_placebo_net_pct": -0.0749,
+      "placebo_z_score": -0.783,
+      "cost_2x_expectancy_pct": -1.0987,
+      "net_profit_factor": 0.709,
+      "max_drawdown_pct": 14.37,
+      "newey_west_t": -0.718,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 24.8,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 51,
+            "estimated_inr_impact": 73745.46,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 96.2
+          },
+          {
+            "affected_count": 23,
+            "estimated_inr_impact": 29223.06,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 43.4
+          },
+          {
+            "affected_count": 6,
+            "estimated_inr_impact": 10638.93,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 11.3
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 9731.25,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 5,
+            "estimated_inr_impact": 9538.75,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 9.4
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 8137.72,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 7.5
+          },
+          {
+            "affected_count": 6,
+            "estimated_inr_impact": 7665.92,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 11.3
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 4020.06,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 3.8
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 3829.23,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 3.8
+          },
+          {
+            "affected_count": 11,
+            "estimated_inr_impact": 2745.03,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 20.8
+          },
+          {
+            "affected_count": 53,
+            "estimated_inr_impact": 1380.6,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 53,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "WRONG_MARKET_REGIME"
+        ],
+        "total_costs_inr": 19249.57,
+        "total_losing_pnl_inr": 77765.52,
+        "total_trades_analyzed": 90
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 705,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.075% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "LOW_SAMPLE_SIZE: Only 90 closed trades (minimum 300 IS + 100 OOS required)."
+        ]
+      },
+      "metrics": {
+        "total_trades": 90,
+        "trades_is": 59,
+        "trades_oos": 25,
+        "unique_entry_dates": 71,
+        "win_rate_pct": 41.11,
+        "avg_win_pct": 3.752,
+        "avg_loss_pct": -3.589,
+        "payoff_ratio": 1.046,
+        "gross_expectancy_pct": -0.0454,
+        "net_expectancy_pct": -0.5708,
+        "avg_cost_per_trade_pct": 0.5254,
+        "net_profit_factor": 0.709,
+        "total_return_gross_pct": -0.94,
+        "total_return_net_pct": -7.36,
+        "return_on_committed_capital_pct": -7.36,
+        "return_on_deployed_capital_pct": -137.36,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -30.22,
+        "total_cost_drag_pct": 6.42,
+        "realized_pnl_inr": -22645.56,
+        "ending_unrealized_pnl_inr": 570.0,
+        "ending_equity_inr": 277924.43,
+        "max_drawdown_pct": 14.37,
+        "worst_trade_pct": -4.97,
+        "sharpe_ratio": -0.764,
+        "sortino_ratio": -0.403,
+        "newey_west_t": -0.718,
+        "newey_west_p": 0.47267,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": 0.0,
+        "positive_years_pct": 25.0,
+        "positive_wf_folds_pct": 25.0,
+        "calendar_years": {
+          "2023": {
+            "trades": 1,
+            "net_expectancy_pct": -0.206
+          },
+          "2024": {
+            "trades": 24,
+            "net_expectancy_pct": -0.896
+          },
+          "2025": {
+            "trades": 42,
+            "net_expectancy_pct": -1.685
+          },
+          "2026": {
+            "trades": 23,
+            "net_expectancy_pct": 1.788
+          }
+        },
+        "avg_capital_utilization_pct": 5.36,
+        "max_capital_utilization_pct": 74.42,
+        "avg_holding_sessions": 3.63,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 0,
+          "illiquid_adv20": 1,
+          "max_positions_cap": 7,
+          "sector_cap": 0,
+          "cash_or_reserve_cap": 0,
+          "already_held": 5
+        },
+        "cost_2x_expectancy_pct": -1.0987,
+        "raw_signal_days": 79,
+        "raw_signal_events": 104,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.1222,
+            "2D": 0.1667,
+            "3D": 0.1111,
+            "4D": 0.1556,
+            "5D": 0.4444
+          },
+          "avg_holding_sessions": 3.63,
+          "matched_gross_mean_pct": 0.0617,
+          "matched_net_mean_pct": -0.4959,
+          "matched_net_std_pct": 0.0956,
+          "matched_net_p05_pct": -0.6392,
+          "matched_net_p95_pct": -0.3731,
+          "excess_vs_placebo_gross_pct": -0.1071,
+          "excess_vs_placebo_net_pct": -0.0749,
+          "placebo_z_score": -0.783,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.1071,
+        "excess_vs_placebo_net_pct": -0.0749,
+        "placebo_z_score": -0.783
+      }
+    },
+    {
+      "experiment_id": "acd88229b2ff4ba2a21d68126a9298d4",
+      "code_key": "CAT11_POS_EVENT_PRICE_VOL_COMBO",
+      "title": "[E2.3 Catalyst] Positive Official Event + 10D High Breakout + RVol>=1.5x Combo (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 292,
+      "win_rate_pct": 40.75,
+      "gross_expectancy_pct": -0.1049,
+      "net_expectancy_pct": -0.6363,
+      "placebo_matched_net_pct": -0.5544,
+      "excess_vs_placebo_net_pct": -0.0819,
+      "placebo_z_score": -0.981,
+      "cost_2x_expectancy_pct": -1.1784,
+      "net_profit_factor": 0.745,
+      "max_drawdown_pct": 29.76,
+      "newey_west_t": -2.973,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 22.3,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 169,
+            "estimated_inr_impact": 269161.4,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 97.7
+          },
+          {
+            "affected_count": 84,
+            "estimated_inr_impact": 127363.09,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 48.6
+          },
+          {
+            "affected_count": 38,
+            "estimated_inr_impact": 64509.67,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 22.0
+          },
+          {
+            "affected_count": 19,
+            "estimated_inr_impact": 34265.87,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 11.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 31889.6,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 17,
+            "estimated_inr_impact": 28818.18,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 9.8
+          },
+          {
+            "affected_count": 15,
+            "estimated_inr_impact": 27034.59,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 8.7
+          },
+          {
+            "affected_count": 5,
+            "estimated_inr_impact": 26310.94,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 2.9
+          },
+          {
+            "affected_count": 8,
+            "estimated_inr_impact": 15309.34,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 4.6
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 12206.23,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 2.3
+          },
+          {
+            "affected_count": 173,
+            "estimated_inr_impact": 4479.28,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 15,
+            "estimated_inr_impact": 3524.32,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 8.7
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 173,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "WRONG_MARKET_REGIME"
+        ],
+        "total_costs_inr": 62679.82,
+        "total_losing_pnl_inr": 281367.63,
+        "total_trades_analyzed": 292
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 709,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.082% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 29.76% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 292,
+        "trades_is": 197,
+        "trades_oos": 90,
+        "unique_entry_dates": 207,
+        "win_rate_pct": 40.75,
+        "avg_win_pct": 4.304,
+        "avg_loss_pct": -4.035,
+        "payoff_ratio": 1.067,
+        "gross_expectancy_pct": -0.1049,
+        "net_expectancy_pct": -0.6363,
+        "avg_cost_per_trade_pct": 0.5314,
+        "net_profit_factor": 0.745,
+        "total_return_gross_pct": -3.06,
+        "total_return_net_pct": -23.95,
+        "return_on_committed_capital_pct": -23.95,
+        "return_on_deployed_capital_pct": -167.89,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -46.81,
+        "total_cost_drag_pct": 20.89,
+        "realized_pnl_inr": -71856.55,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 228143.44,
+        "max_drawdown_pct": 29.76,
+        "worst_trade_pct": -15.0,
+        "sharpe_ratio": -1.38,
+        "sortino_ratio": -1.045,
+        "newey_west_t": -2.973,
+        "newey_west_p": 0.002952,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 25.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 144,
+            "net_expectancy_pct": -0.26
+          },
+          "2025": {
+            "trades": 100,
+            "net_expectancy_pct": -1.079
+          },
+          "2026": {
+            "trades": 48,
+            "net_expectancy_pct": -0.843
+          }
+        },
+        "avg_capital_utilization_pct": 14.27,
+        "max_capital_utilization_pct": 74.68,
+        "avg_holding_sessions": 3.17,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 1,
+          "illiquid_adv20": 6,
+          "max_positions_cap": 52,
+          "sector_cap": 4,
+          "cash_or_reserve_cap": 0,
+          "already_held": 16
+        },
+        "cost_2x_expectancy_pct": -1.1784,
+        "raw_signal_days": 227,
+        "raw_signal_events": 371,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.2603,
+            "2D": 0.1575,
+            "3D": 0.1027,
+            "4D": 0.113,
+            "5D": 0.3664
+          },
+          "avg_holding_sessions": 3.17,
+          "matched_gross_mean_pct": 0.0322,
+          "matched_net_mean_pct": -0.5544,
+          "matched_net_std_pct": 0.0835,
+          "matched_net_p05_pct": -0.6837,
+          "matched_net_p95_pct": -0.4601,
+          "excess_vs_placebo_gross_pct": -0.1371,
+          "excess_vs_placebo_net_pct": -0.0819,
+          "placebo_z_score": -0.981,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.1371,
+        "excess_vs_placebo_net_pct": -0.0819,
+        "placebo_z_score": -0.981
+      },
+      "incremental_net_vs_price_vol_parent_pct": 0.147
+    },
+    {
+      "experiment_id": "45a03f7d08ed4681a321ad6cbd66e07a",
+      "code_key": "CAT09_BREADTH_WASHOUT_RECOVERY",
+      "title": "[E2.3 Catalyst] Market Breadth Washout Recovery (<30% Turning Up, >200 EMA) (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 276,
+      "win_rate_pct": 39.13,
+      "gross_expectancy_pct": -0.0783,
+      "net_expectancy_pct": -0.7058,
+      "placebo_matched_net_pct": -0.6004,
+      "excess_vs_placebo_net_pct": -0.1054,
+      "placebo_z_score": -1.472,
+      "cost_2x_expectancy_pct": -1.343,
+      "net_profit_factor": 0.775,
+      "max_drawdown_pct": 27.93,
+      "newey_west_t": -1.064,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 21.8,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 161,
+            "estimated_inr_impact": 258579.97,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 95.8
+          },
+          {
+            "affected_count": 122,
+            "estimated_inr_impact": 200800.17,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 72.6
+          },
+          {
+            "affected_count": 91,
+            "estimated_inr_impact": 138000.76,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 54.2
+          },
+          {
+            "affected_count": 44,
+            "estimated_inr_impact": 74809.92,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 26.2
+          },
+          {
+            "affected_count": 32,
+            "estimated_inr_impact": 48766.37,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 19.0
+          },
+          {
+            "affected_count": 23,
+            "estimated_inr_impact": 41208.91,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 13.7
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 30481.65,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 24789.87,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 2.4
+          },
+          {
+            "affected_count": 7,
+            "estimated_inr_impact": 13838.91,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 4.2
+          },
+          {
+            "affected_count": 7,
+            "estimated_inr_impact": 13584.94,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 4.2
+          },
+          {
+            "affected_count": 168,
+            "estimated_inr_impact": 4233.84,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 3214.55,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 1.2
+          },
+          {
+            "affected_count": 12,
+            "estimated_inr_impact": 2515.04,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 7.1
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 168,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "WRONG_MARKET_REGIME",
+          "FALSE_BREAKOUT"
+        ],
+        "total_costs_inr": 59505.36,
+        "total_losing_pnl_inr": 272418.88,
+        "total_trades_analyzed": 276
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 707,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.105% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 27.93% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 276,
+        "trades_is": 182,
+        "trades_oos": 83,
+        "unique_entry_dates": 93,
+        "win_rate_pct": 39.13,
+        "avg_win_pct": 4.751,
+        "avg_loss_pct": -4.214,
+        "payoff_ratio": 1.128,
+        "gross_expectancy_pct": -0.0783,
+        "net_expectancy_pct": -0.7058,
+        "avg_cost_per_trade_pct": 0.6276,
+        "net_profit_factor": 0.775,
+        "total_return_gross_pct": -0.62,
+        "total_return_net_pct": -20.45,
+        "return_on_committed_capital_pct": -20.45,
+        "return_on_deployed_capital_pct": -184.83,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -43.31,
+        "total_cost_drag_pct": 19.84,
+        "realized_pnl_inr": -61356.85,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 238643.18,
+        "max_drawdown_pct": 27.93,
+        "worst_trade_pct": -30.5,
+        "sharpe_ratio": -1.071,
+        "sortino_ratio": -0.539,
+        "newey_west_t": -1.064,
+        "newey_west_p": 0.28724,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 25.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 84,
+            "net_expectancy_pct": -0.131
+          },
+          "2025": {
+            "trades": 118,
+            "net_expectancy_pct": -0.621
+          },
+          "2026": {
+            "trades": 74,
+            "net_expectancy_pct": -1.493
+          }
+        },
+        "avg_capital_utilization_pct": 11.07,
+        "max_capital_utilization_pct": 75.07,
+        "avg_holding_sessions": 2.8,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 0,
+          "illiquid_adv20": 4,
+          "max_positions_cap": 22152,
+          "sector_cap": 4,
+          "cash_or_reserve_cap": 0,
+          "already_held": 26
+        },
+        "cost_2x_expectancy_pct": -1.343,
+        "raw_signal_days": 107,
+        "raw_signal_events": 22462,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.3333,
+            "2D": 0.1884,
+            "3D": 0.1123,
+            "4D": 0.0797,
+            "5D": 0.2862
+          },
+          "avg_holding_sessions": 2.8,
+          "matched_gross_mean_pct": 0.0032,
+          "matched_net_mean_pct": -0.6004,
+          "matched_net_std_pct": 0.0716,
+          "matched_net_p05_pct": -0.7168,
+          "matched_net_p95_pct": -0.5239,
+          "excess_vs_placebo_gross_pct": -0.0815,
+          "excess_vs_placebo_net_pct": -0.1054,
+          "placebo_z_score": -1.472,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.0815,
+        "excess_vs_placebo_net_pct": -0.1054,
+        "placebo_z_score": -1.472
+      }
+    },
+    {
+      "experiment_id": "019274c11ccd4600b062d50ee6e0693a",
+      "code_key": "CAT08_RS_RECOVERY_AFTER_MKT_SELL",
+      "title": "[E2.3 Catalyst] Relative-Strength Resilience During Broad Market Selling (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 314,
+      "win_rate_pct": 37.26,
+      "gross_expectancy_pct": -0.2653,
+      "net_expectancy_pct": -0.8083,
+      "placebo_matched_net_pct": -0.6431,
+      "excess_vs_placebo_net_pct": -0.1652,
+      "placebo_z_score": -2.635,
+      "cost_2x_expectancy_pct": -1.3637,
+      "net_profit_factor": 0.695,
+      "max_drawdown_pct": 32.35,
+      "newey_west_t": -3.569,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 20.5,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 182,
+            "estimated_inr_impact": 285131.39,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 96.8
+          },
+          {
+            "affected_count": 130,
+            "estimated_inr_impact": 210688.82,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 69.1
+          },
+          {
+            "affected_count": 113,
+            "estimated_inr_impact": 181589.73,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 60.1
+          },
+          {
+            "affected_count": 45,
+            "estimated_inr_impact": 77548.63,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 23.9
+          },
+          {
+            "affected_count": 41,
+            "estimated_inr_impact": 70576.07,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 21.8
+          },
+          {
+            "affected_count": 25,
+            "estimated_inr_impact": 50102.56,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 13.3
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 31967.06,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 3,
+            "estimated_inr_impact": 25650.67,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 1.6
+          },
+          {
+            "affected_count": 6,
+            "estimated_inr_impact": 20095.83,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 3.2
+          },
+          {
+            "affected_count": 10,
+            "estimated_inr_impact": 16243.41,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 5.3
+          },
+          {
+            "affected_count": 188,
+            "estimated_inr_impact": 4816.76,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 3679.3,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 1.1
+          },
+          {
+            "affected_count": 9,
+            "estimated_inr_impact": 1782.7,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 4.8
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 188,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "WRONG_MARKET_REGIME",
+          "FALSE_BREAKOUT"
+        ],
+        "total_costs_inr": 62434.49,
+        "total_losing_pnl_inr": 305227.22,
+        "total_trades_analyzed": 300
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 706,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.165% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 32.35% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 314,
+        "trades_is": 214,
+        "trades_oos": 87,
+        "unique_entry_dates": 102,
+        "win_rate_pct": 37.26,
+        "avg_win_pct": 5.165,
+        "avg_loss_pct": -4.356,
+        "payoff_ratio": 1.186,
+        "gross_expectancy_pct": -0.2653,
+        "net_expectancy_pct": -0.8083,
+        "avg_cost_per_trade_pct": 0.5429,
+        "net_profit_factor": 0.695,
+        "total_return_gross_pct": -11.35,
+        "total_return_net_pct": -32.17,
+        "return_on_committed_capital_pct": -32.17,
+        "return_on_deployed_capital_pct": -312.66,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -55.02,
+        "total_cost_drag_pct": 20.81,
+        "realized_pnl_inr": -96495.42,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 203504.63,
+        "max_drawdown_pct": 32.35,
+        "worst_trade_pct": -16.0,
+        "sharpe_ratio": -1.54,
+        "sortino_ratio": -0.85,
+        "newey_west_t": -3.569,
+        "newey_west_p": 0.000358,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 0.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 126,
+            "net_expectancy_pct": -0.468
+          },
+          "2025": {
+            "trades": 95,
+            "net_expectancy_pct": -0.769
+          },
+          "2026": {
+            "trades": 93,
+            "net_expectancy_pct": -1.309
+          }
+        },
+        "avg_capital_utilization_pct": 10.29,
+        "max_capital_utilization_pct": 74.66,
+        "avg_holding_sessions": 2.47,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 1,
+          "illiquid_adv20": 11,
+          "max_positions_cap": 6996,
+          "sector_cap": 0,
+          "cash_or_reserve_cap": 0,
+          "already_held": 42
+        },
+        "cost_2x_expectancy_pct": -1.3637,
+        "raw_signal_days": 108,
+        "raw_signal_events": 7364,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.4204,
+            "2D": 0.1783,
+            "3D": 0.1242,
+            "4D": 0.0701,
+            "5D": 0.207
+          },
+          "avg_holding_sessions": 2.46,
+          "matched_gross_mean_pct": -0.021,
+          "matched_net_mean_pct": -0.6431,
+          "matched_net_std_pct": 0.0627,
+          "matched_net_p05_pct": -0.753,
+          "matched_net_p95_pct": -0.5709,
+          "excess_vs_placebo_gross_pct": -0.2443,
+          "excess_vs_placebo_net_pct": -0.1652,
+          "placebo_z_score": -2.635,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.2443,
+        "excess_vs_placebo_net_pct": -0.1652,
+        "placebo_z_score": -2.635
+      }
+    },
+    {
+      "experiment_id": "61544546fdbf46daadc1b231916a7fb0",
+      "code_key": "CAT06_VOL_SURGE_AFTER_FILING",
+      "title": "[E2.3 Catalyst] Volume Surge Following Verified Official Filing (RVol>=2x, +1.5%) (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 1031,
+      "win_rate_pct": 38.6,
+      "gross_expectancy_pct": -0.2041,
+      "net_expectancy_pct": -0.8083,
+      "placebo_matched_net_pct": -0.5858,
+      "excess_vs_placebo_net_pct": -0.2225,
+      "placebo_z_score": -2.975,
+      "cost_2x_expectancy_pct": -1.574,
+      "net_profit_factor": 0.687,
+      "max_drawdown_pct": 71.86,
+      "newey_west_t": -4.44,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 55.6,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 175,
+            "estimated_inr_impact": 272318.53,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 97.8
+          },
+          {
+            "affected_count": 84,
+            "estimated_inr_impact": 126428.93,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 46.9
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 79734.99,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 43,
+            "estimated_inr_impact": 70691.58,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 24.0
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 59595.84,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 1.1
+          },
+          {
+            "affected_count": 33,
+            "estimated_inr_impact": 50198.84,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 18.4
+          },
+          {
+            "affected_count": 26,
+            "estimated_inr_impact": 40269.42,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 14.5
+          },
+          {
+            "affected_count": 20,
+            "estimated_inr_impact": 26521.06,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 11.2
+          },
+          {
+            "affected_count": 179,
+            "estimated_inr_impact": 15815.54,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 7,
+            "estimated_inr_impact": 11151.05,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 3.9
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 6645.56,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 2.2
+          },
+          {
+            "affected_count": 7,
+            "estimated_inr_impact": 1598.47,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 3.9
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 179,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "SLIPPAGE_DRAG"
+        ],
+        "total_costs_inr": 155146.37,
+        "total_losing_pnl_inr": 278964.09,
+        "total_trades_analyzed": 300
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 704,
+        "failed_gates": [
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.223% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 71.86% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 1031,
+        "trades_is": 679,
+        "trades_oos": 343,
+        "unique_entry_dates": 526,
+        "win_rate_pct": 38.6,
+        "avg_win_pct": 4.472,
+        "avg_loss_pct": -4.128,
+        "payoff_ratio": 1.083,
+        "gross_expectancy_pct": -0.2041,
+        "net_expectancy_pct": -0.8083,
+        "avg_cost_per_trade_pct": 0.6042,
+        "net_profit_factor": 0.687,
+        "total_return_gross_pct": -19.11,
+        "total_return_net_pct": -70.82,
+        "return_on_committed_capital_pct": -70.82,
+        "return_on_deployed_capital_pct": -162.14,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -93.68,
+        "total_cost_drag_pct": 51.72,
+        "realized_pnl_inr": -212771.75,
+        "ending_unrealized_pnl_inr": 298.89,
+        "ending_equity_inr": 87527.01,
+        "max_drawdown_pct": 71.86,
+        "worst_trade_pct": -15.03,
+        "sharpe_ratio": -2.899,
+        "sortino_ratio": -2.607,
+        "newey_west_t": -4.44,
+        "newey_west_p": 9e-06,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 0.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 445,
+            "net_expectancy_pct": -0.668
+          },
+          "2025": {
+            "trades": 385,
+            "net_expectancy_pct": -0.734
+          },
+          "2026": {
+            "trades": 201,
+            "net_expectancy_pct": -1.262
+          }
+        },
+        "avg_capital_utilization_pct": 43.68,
+        "max_capital_utilization_pct": 75.02,
+        "avg_holding_sessions": 2.91,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 1,
+          "illiquid_adv20": 25,
+          "max_positions_cap": 4620,
+          "sector_cap": 4,
+          "cash_or_reserve_cap": 2,
+          "already_held": 11
+        },
+        "cost_2x_expectancy_pct": -1.574,
+        "raw_signal_days": 606,
+        "raw_signal_events": 5708,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.2997,
+            "2D": 0.194,
+            "3D": 0.1145,
+            "4D": 0.0786,
+            "5D": 0.3133
+          },
+          "avg_holding_sessions": 2.91,
+          "matched_gross_mean_pct": 0.0108,
+          "matched_net_mean_pct": -0.5858,
+          "matched_net_std_pct": 0.0748,
+          "matched_net_p05_pct": -0.7033,
+          "matched_net_p95_pct": -0.5066,
+          "excess_vs_placebo_gross_pct": -0.2149,
+          "excess_vs_placebo_net_pct": -0.2225,
+          "placebo_z_score": -2.975,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.2149,
+        "excess_vs_placebo_net_pct": -0.2225,
+        "placebo_z_score": -2.975
+      }
+    },
+    {
+      "experiment_id": "ff9501204ade47968edec864938a57a8",
+      "code_key": "CAT02_EARNINGS_ACCEL_XBRL",
+      "title": "[E2.3 Catalyst] Earnings Acceleration (Verified XBRL Positive Growth) (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 190,
+      "win_rate_pct": 42.11,
+      "gross_expectancy_pct": 0.1232,
+      "net_expectancy_pct": -0.8733,
+      "placebo_matched_net_pct": -0.5842,
+      "excess_vs_placebo_net_pct": -0.2891,
+      "placebo_z_score": -3.85,
+      "cost_2x_expectancy_pct": -1.5921,
+      "net_profit_factor": 0.833,
+      "max_drawdown_pct": 16.28,
+      "newey_west_t": -0.841,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 23.2,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 109,
+            "estimated_inr_impact": 185711.51,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 99.1
+          },
+          {
+            "affected_count": 52,
+            "estimated_inr_impact": 88853.49,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 47.3
+          },
+          {
+            "affected_count": 50,
+            "estimated_inr_impact": 79734.76,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 45.5
+          },
+          {
+            "affected_count": 33,
+            "estimated_inr_impact": 58287.83,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 30.0
+          },
+          {
+            "affected_count": 21,
+            "estimated_inr_impact": 32776.6,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 19.1
+          },
+          {
+            "affected_count": 17,
+            "estimated_inr_impact": 30219.61,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 15.5
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 22723.22,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 3,
+            "estimated_inr_impact": 17950.93,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 2.7
+          },
+          {
+            "affected_count": 8,
+            "estimated_inr_impact": 14708.62,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 7.3
+          },
+          {
+            "affected_count": 5,
+            "estimated_inr_impact": 9943.73,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 4.5
+          },
+          {
+            "affected_count": 110,
+            "estimated_inr_impact": 2914.6,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 1,
+            "estimated_inr_impact": 2311.28,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 0.9
+          },
+          {
+            "affected_count": 8,
+            "estimated_inr_impact": 1883.55,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 7.3
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 110,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "WRONG_MARKET_REGIME",
+          "FALSE_BREAKOUT"
+        ],
+        "total_costs_inr": 43588.75,
+        "total_losing_pnl_inr": 188022.79,
+        "total_trades_analyzed": 190
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 700,
+        "failed_gates": [
+          "MIN_TRADE_COUNT",
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.289% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data."
+        ]
+      },
+      "metrics": {
+        "total_trades": 190,
+        "trades_is": 126,
+        "trades_oos": 57,
+        "unique_entry_dates": 101,
+        "win_rate_pct": 42.11,
+        "avg_win_pct": 4.595,
+        "avg_loss_pct": -4.85,
+        "payoff_ratio": 0.947,
+        "gross_expectancy_pct": 0.1232,
+        "net_expectancy_pct": -0.8733,
+        "avg_cost_per_trade_pct": 0.9965,
+        "net_profit_factor": 0.833,
+        "total_return_gross_pct": 4.06,
+        "total_return_net_pct": -10.47,
+        "return_on_committed_capital_pct": -10.47,
+        "return_on_deployed_capital_pct": -129.6,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -33.33,
+        "total_cost_drag_pct": 14.53,
+        "realized_pnl_inr": -31403.63,
+        "ending_unrealized_pnl_inr": 0.0,
+        "ending_equity_inr": 268596.42,
+        "max_drawdown_pct": 16.28,
+        "worst_trade_pct": -60.61,
+        "sharpe_ratio": -0.611,
+        "sortino_ratio": -0.278,
+        "newey_west_t": -0.841,
+        "newey_west_p": 0.400219,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 25.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 141,
+            "net_expectancy_pct": -0.29
+          },
+          "2025": {
+            "trades": 49,
+            "net_expectancy_pct": -2.551
+          }
+        },
+        "avg_capital_utilization_pct": 8.08,
+        "max_capital_utilization_pct": 75.15,
+        "avg_holding_sessions": 2.94,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 4,
+          "illiquid_adv20": 9,
+          "max_positions_cap": 708,
+          "sector_cap": 2,
+          "cash_or_reserve_cap": 1,
+          "already_held": 7
+        },
+        "cost_2x_expectancy_pct": -1.5921,
+        "raw_signal_days": 119,
+        "raw_signal_events": 921,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.3053,
+            "2D": 0.1632,
+            "3D": 0.1316,
+            "4D": 0.0895,
+            "5D": 0.3105
+          },
+          "avg_holding_sessions": 2.94,
+          "matched_gross_mean_pct": 0.0127,
+          "matched_net_mean_pct": -0.5842,
+          "matched_net_std_pct": 0.0751,
+          "matched_net_p05_pct": -0.7048,
+          "matched_net_p95_pct": -0.5023,
+          "excess_vs_placebo_gross_pct": 0.1105,
+          "excess_vs_placebo_net_pct": -0.2891,
+          "placebo_z_score": -3.85,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": 0.1105,
+        "excess_vs_placebo_net_pct": -0.2891,
+        "placebo_z_score": -3.85
+      }
+    },
+    {
+      "experiment_id": "a58154e4197c45d491721479dcadb617",
+      "code_key": "CAT04_MAJOR_ORDER_WIN",
+      "title": "[E2.3 Catalyst] Official Major Order / Contract Award Win (5D ZERODHA)",
+      "deduplicated_cached": true,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "total_trades": 729,
+      "win_rate_pct": 36.76,
+      "gross_expectancy_pct": -0.3322,
+      "net_expectancy_pct": -0.8591,
+      "placebo_matched_net_pct": -0.5325,
+      "excess_vs_placebo_net_pct": -0.3266,
+      "placebo_z_score": -3.815,
+      "cost_2x_expectancy_pct": -1.4294,
+      "net_profit_factor": 0.641,
+      "max_drawdown_pct": 62.93,
+      "newey_west_t": -3.31,
+      "dsr_prob": 0.0,
+      "loss_attribution": {
+        "cost_share_of_gross_loss_pct": 36.8,
+        "dominant_failure_cause": "STRUCTURAL_STOP_HIT",
+        "factors": [
+          {
+            "affected_count": 192,
+            "estimated_inr_impact": 267615.21,
+            "factor": "STRUCTURAL_STOP_HIT",
+            "pct_of_losing_trades": 95.0
+          },
+          {
+            "affected_count": 92,
+            "estimated_inr_impact": 117460.77,
+            "factor": "FALSE_BREAKOUT",
+            "pct_of_losing_trades": 45.5
+          },
+          {
+            "affected_count": 75,
+            "estimated_inr_impact": 101815.51,
+            "factor": "WEAK_SECTOR_CONTEXT",
+            "pct_of_losing_trades": 37.1
+          },
+          {
+            "affected_count": 64,
+            "estimated_inr_impact": 81966.77,
+            "factor": "WRONG_MARKET_REGIME",
+            "pct_of_losing_trades": 31.7
+          },
+          {
+            "affected_count": 59,
+            "estimated_inr_impact": 75925.1,
+            "factor": "FAILED_VOLUME_CONFIRMATION",
+            "pct_of_losing_trades": 29.2
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 49084.28,
+            "factor": "SLIPPAGE_DRAG",
+            "pct_of_losing_trades": 0.0
+          },
+          {
+            "affected_count": 4,
+            "estimated_inr_impact": 45569.68,
+            "factor": "DELIVERY_COST_DRAG",
+            "pct_of_losing_trades": 2.0
+          },
+          {
+            "affected_count": 28,
+            "estimated_inr_impact": 44955.14,
+            "factor": "PREMATURE_EXIT",
+            "pct_of_losing_trades": 13.9
+          },
+          {
+            "affected_count": 26,
+            "estimated_inr_impact": 35451.12,
+            "factor": "POSITION_OVERLAP",
+            "pct_of_losing_trades": 12.9
+          },
+          {
+            "affected_count": 10,
+            "estimated_inr_impact": 19861.37,
+            "factor": "OVERNIGHT_GAP_LOSS",
+            "pct_of_losing_trades": 5.0
+          },
+          {
+            "affected_count": 12,
+            "estimated_inr_impact": 17966.95,
+            "factor": "LATE_ENTRY",
+            "pct_of_losing_trades": 5.9
+          },
+          {
+            "affected_count": 202,
+            "estimated_inr_impact": 11182.86,
+            "factor": "BROKERAGE_AND_DP_DRAG",
+            "pct_of_losing_trades": 100.0
+          },
+          {
+            "affected_count": 15,
+            "estimated_inr_impact": 3207.62,
+            "factor": "INSUFFICIENT_GROSS_MOVEMENT",
+            "pct_of_losing_trades": 7.4
+          },
+          {
+            "affected_count": 2,
+            "estimated_inr_impact": 0.0,
+            "factor": "CAPITAL_COMPETITION",
+            "pct_of_losing_trades": null
+          },
+          {
+            "affected_count": 0,
+            "estimated_inr_impact": 0.0,
+            "factor": "INSUFFICIENT_HOLDING_TIME",
+            "pct_of_losing_trades": 0.0
+          }
+        ],
+        "losing_trades_count": 202,
+        "no_genuine_alpha_over_placebo": true,
+        "top_3_causes": [
+          "STRUCTURAL_STOP_HIT",
+          "FALSE_BREAKOUT",
+          "WEAK_SECTOR_CONTEXT"
+        ],
+        "total_costs_inr": 105836.82,
+        "total_losing_pnl_inr": 287476.58,
+        "total_trades_analyzed": 300
+      },
+      "skeptic_audit": {
+        "auditor": "RF_INDEPENDENT_SKEPTIC_V2_SWING_LOCKED",
+        "verdict": "REJECTED",
+        "scope_compliance": "PASS",
+        "global_trials_considered": 702,
+        "failed_gates": [
+          "NET_EXPECTANCY",
+          "NET_PROFIT_FACTOR",
+          "OOS_TO_IS_STABILITY",
+          "CALENDAR_AND_WF_CONSISTENCY",
+          "COST_AND_SLIPPAGE_2X_STRESS",
+          "PARAMETER_PLATEAU",
+          "MAX_DRAWDOWN",
+          "MULTIPLE_TESTING_T_AND_FDR",
+          "DEFLATED_SHARPE_RATIO",
+          "PBO_LIMIT"
+        ],
+        "challenges": [
+          "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.327% (no real skill above universe drift).",
+          "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+          "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+          "EXCESSIVE_DRAWDOWN: Max drawdown 62.93% breaches locked 18.0% ceiling."
+        ]
+      },
+      "metrics": {
+        "total_trades": 729,
+        "trades_is": 488,
+        "trades_oos": 236,
+        "unique_entry_dates": 440,
+        "win_rate_pct": 36.76,
+        "avg_win_pct": 4.361,
+        "avg_loss_pct": -3.894,
+        "payoff_ratio": 1.12,
+        "gross_expectancy_pct": -0.3322,
+        "net_expectancy_pct": -0.8591,
+        "avg_cost_per_trade_pct": 0.5269,
+        "net_profit_factor": 0.641,
+        "total_return_gross_pct": -25.73,
+        "total_return_net_pct": -61.01,
+        "return_on_committed_capital_pct": -61.01,
+        "return_on_deployed_capital_pct": -160.65,
+        "benchmark_nifty_return_pct": 22.86,
+        "excess_vs_nifty_pct": -83.87,
+        "total_cost_drag_pct": 35.28,
+        "realized_pnl_inr": -182918.2,
+        "ending_unrealized_pnl_inr": -119.1,
+        "ending_equity_inr": 116962.61,
+        "max_drawdown_pct": 62.93,
+        "worst_trade_pct": -15.02,
+        "sharpe_ratio": -2.402,
+        "sortino_ratio": -2.158,
+        "newey_west_t": -3.31,
+        "newey_west_p": 0.000934,
+        "dsr_prob": 0.0,
+        "oos_to_is_ratio": -1.0,
+        "positive_years_pct": 0.0,
+        "positive_wf_folds_pct": 0.0,
+        "calendar_years": {
+          "2024": {
+            "trades": 259,
+            "net_expectancy_pct": -0.987
+          },
+          "2025": {
+            "trades": 325,
+            "net_expectancy_pct": -0.817
+          },
+          "2026": {
+            "trades": 145,
+            "net_expectancy_pct": -0.725
+          }
+        },
+        "avg_capital_utilization_pct": 37.98,
+        "max_capital_utilization_pct": 75.01,
+        "avg_holding_sessions": 3.35,
+        "skipped_orders": {
+          "pit_ineligible": 0,
+          "circuit_day": 3,
+          "illiquid_adv20": 6,
+          "max_positions_cap": 510,
+          "sector_cap": 2,
+          "cash_or_reserve_cap": 1,
+          "already_held": 40
+        },
+        "cost_2x_expectancy_pct": -1.4294,
+        "raw_signal_days": 510,
+        "raw_signal_events": 1303,
+        "placebo_matched": {
+          "weights": {
+            "1D": 0.1674,
+            "2D": 0.1948,
+            "3D": 0.1523,
+            "4D": 0.096,
+            "5D": 0.3896
+          },
+          "avg_holding_sessions": 3.35,
+          "matched_gross_mean_pct": 0.0365,
+          "matched_net_mean_pct": -0.5325,
+          "matched_net_std_pct": 0.0856,
+          "matched_net_p05_pct": -0.6581,
+          "matched_net_p95_pct": -0.4184,
+          "excess_vs_placebo_gross_pct": -0.3687,
+          "excess_vs_placebo_net_pct": -0.3266,
+          "placebo_z_score": -3.815,
+          "beats_placebo_p95": false
+        },
+        "excess_vs_placebo_gross_pct": -0.3687,
+        "excess_vs_placebo_net_pct": -0.3266,
+        "placebo_z_score": -3.815
+      }
+    }
+  ]
+}
