@@ -1,0 +1,141 @@
+{
+  "generated_utc": "2026-12-19T16:07:32.769335+00:00",
+  "canonical_profile": "SWING_CNC_1_TO_5_SESSIONS",
+  "trials_before_e30": 725,
+  "trials_after_e30": 738,
+  "new_trials_logged": 13,
+  "sealed_holdout_uses": 0,
+  "intraday_15m_selection_bias_provenance": {
+    "root_finding": "SELECTION_BIAS_CONFIRMED_IN_NON_CORE_353_SYMBOLS",
+    "tier_a_signal_triggered": {
+      "source_code": "backend/app/services/nse_swing/intraday_backfill.py:L1-L10",
+      "rule": "Fetched genuine Upstox V3 15m candles covering [t-5, t+5] sessions ONLY around qualifying historical v3.0 daily signals.",
+      "symbols_affected": 353,
+      "median_contiguity_ratio_all_418": 0.3105
+    },
+    "tier_b_unselected_contiguous_core": {
+      "source_code": "backend/app/quant_research/intraday_data.py:L181-L245",
+      "rule": "Fetched contiguous 15m bars [2025-12-01..2026-12-04] for NIFTY_50 + NIFTY_BANK + NIFTY_IT regardless of signals (discovery slice 2025-12-01..2026-06-30).",
+      "symbols_count": 65,
+      "pct_of_493": 13.18,
+      "median_contiguity_ratio_core65": 1.0
+    },
+    "symbols_with_zero_15m_in_discovery": 75,
+    "clean_15m_pairs_all418": 19792,
+    "clean_15m_pairs_core65": 9230,
+    "corporate_action_outliers_excluded": [
+      "HEGAM (33 sessions)",
+      "TMPV (11 sessions)",
+      "VEDL (11 sessions)"
+    ]
+  },
+  "h2_washout_episode_readiness": {
+    "required_years_source_verified_pit": 10,
+    "available_years_daily_db": 2.64,
+    "source_verified_indices_count": 4,
+    "circular_reconstructed_indices_excluded_from_source_verified": 4,
+    "partial_unreconciled_indices": [
+      "NIFTY_NEXT_50 (116d)",
+      "NIFTY_METAL (344d)"
+    ],
+    "required_independent_episodes": 30,
+    "available_independent_episodes": 13,
+    "required_unique_washout_dates": 100,
+    "available_washout_dates_lt25": 78,
+    "available_joint_washout_and_strict_vix_dates": 1,
+    "joint_dates": [
+      "2026-03-17"
+    ],
+    "episodes": [
+      {
+        "start": "2024-03-13",
+        "end": "2024-03-20",
+        "dates": 6
+      },
+      {
+        "start": "2024-06-04",
+        "end": "2024-06-04",
+        "dates": 1
+      },
+      {
+        "start": "2024-08-05",
+        "end": "2024-08-05",
+        "dates": 1
+      },
+      {
+        "start": "2024-10-07",
+        "end": "2024-10-07",
+        "dates": 1
+      },
+      {
+        "start": "2024-10-21",
+        "end": "2024-10-29",
+        "dates": 7
+      },
+      {
+        "start": "2024-11-12",
+        "end": "2024-11-21",
+        "dates": 6
+      },
+      {
+        "start": "2025-01-10",
+        "end": "2025-03-04",
+        "dates": 29
+      },
+      {
+        "start": "2025-04-07",
+        "end": "2025-04-07",
+        "dates": 1
+      },
+      {
+        "start": "2025-07-28",
+        "end": "2025-08-08",
+        "dates": 3
+      },
+      {
+        "start": "2025-09-26",
+        "end": "2025-09-29",
+        "dates": 2
+      },
+      {
+        "start": "2025-12-08",
+        "end": "2025-12-10",
+        "dates": 3
+      },
+      {
+        "start": "2026-01-20",
+        "end": "2026-02-01",
+        "dates": 6
+      },
+      {
+        "start": "2026-03-04",
+        "end": "2026-03-30",
+        "dates": 12
+      }
+    ]
+  },
+  "twenty_year_price_only_positional_lane_status": {
+    "status": "PENDING_USER_SCOPE_AUTHORIZATION",
+    "db_daily_span": "2023-11-10..2026-12-18 (771 sessions, 3.1y \u2014 20Y not yet bulk-ingested)",
+    "reason": "Active scope lock `SWING_CNC_1_TO_5_SESSIONS` & Phase E3.0 spec strictly forbid >5D positional runs and unapproved multi-decade bulk ingestion until the user explicitly authorizes a separate quarantined `PRICE_ONLY_CURRENT_CONSTITUENT` 10-40D positional lane."
+  },
+  "hypothesis_statuses": {
+    "E3-H1": {
+      "name": "Variant B (15m VWAP Acceptance) Full-Universe Replication",
+      "status": "DATA_BLOCKED",
+      "restricted_subset_result": "REJECTED_ON_LOCKED_GATES",
+      "reason": "Full 493-symbol 15m replication is DATA_BLOCKED: only 65/493 (13.2%) symbols have >=120 contiguous sessions (NIFTY_50/BANK/IT from 2025-12-01), while 353/418 non-core symbols have sparse 31.1%-contiguity 15m bars downloaded strictly +-5 sessions around historical qualifying v3.0 signals (`intraday_backfill.py` selection bias!). Even on restricted 15m subsets, Variant B fails OOS/IS, NW t>=3.0, BH-FDR, and DSR gates."
+    },
+    "E3-H2": {
+      "name": "Breadth Washout (<25%) + Strict Causal 15:30 IST India VIX Exhaustion",
+      "status": "DATA_BLOCKED",
+      "reason": "Strictly DATA_BLOCKED without relaxing prerequisites: requires 10Y source-verified PIT (circular recon excluded), >=30 independent washout episodes (gap >=10 sessions), and >=100 unique washout entry dates. Current 3.1Y PostgreSQL warehouse contains only 13 independent washout episodes and 1 joint washout + strict-VIX date (['2026-03-17'])."
+    },
+    "E3-H3": {
+      "name": "Delivery Absorption (>=1.5x) + 5D/20D Range Compression (<=0.65) + Large-Cap + Anti-Chase Gap Cap",
+      "status": "REJECTED",
+      "policy_lane": "EXPERIMENTAL_QUARANTINED",
+      "reason": "Executed across 3.1Y (493 discovery universe, Large-Cap 5 bps) under ENFORCED_SWING_RISK_ENVELOPE_V1. Zerodha CNC: n=460, Net=-0.460%, Costx2=-0.857%, NW t=-2.13, Gates=1/11 (REJECTED_NO_EDGE). Upstox CNC: n=459, Net=-0.691%, Costx2=-1.389%, NW t=-3.097, Gates=1/11 (REJECTED_NO_EDGE)."
+    }
+  }
+}

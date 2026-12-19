@@ -1,0 +1,1418 @@
+{
+  "generated_utc": "2026-12-19T16:07:32.769335+00:00",
+  "risk_envelope": "ENFORCED_SWING_RISK_ENVELOPE_V1",
+  "circuit_exit_policy": "NEVER fabricate synthetic Day-5 fills; log unfilled circuit exits, exit at first actual executable Open, or mark unresolved at actual last price.",
+  "risk_separation_disclosure": "Planned stop-distance risk (<=0.35% target / <=0.50% hard / <=1.00% aggregate) does NOT cap realized overnight gap-through-stop equity losses.",
+  "candidates": [
+    {
+      "hypothesis_code": "E26_ENV_WASHOUT",
+      "experiment_id": "d351619ad7b24de9a2d543b3694721c9",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 0.9998,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 25.0,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 4,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 2,
+        "p95_realized_equity_loss_pct": 0.3944,
+        "p99_realized_equity_loss_pct": 0.6829,
+        "worst_realized_single_trade_equity_loss_pct": 0.6829,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "INCLUSIVE_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 172,
+        "min": 1,
+        "avg": 2.6,
+        "median": 2.0,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 64,
+          "2D": 29,
+          "3D": 27,
+          "4D": 16,
+          "5D": 36
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 172,
+        "trades_is": 115,
+        "trades_purge_embargo": 10,
+        "trades_oos": 47,
+        "trades_open_censored_at_end": 0,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 84,
+        "effective_non_overlapping_windows_est": 32.3,
+        "unique_symbols": 105,
+        "max_concurrent_entries_same_date": 3,
+        "is_date_range": [
+          "2024-05-10",
+          "2025-09-01"
+        ],
+        "purge_embargo_date_range": [
+          "2025-09-29",
+          "2025-12-18"
+        ],
+        "oos_date_range": [
+          "2025-12-19",
+          "2026-06-12"
+        ],
+        "statistical_inputs_spec": {
+          "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+          "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+          "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+          "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+        }
+      }
+    },
+    {
+      "hypothesis_code": "E26_ENV_RS20",
+      "experiment_id": "bcad41b3feb1419f8ab68c94888eda47",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 25.0,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 22,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 8,
+        "p95_realized_equity_loss_pct": 0.3847,
+        "p99_realized_equity_loss_pct": 0.7548,
+        "worst_realized_single_trade_equity_loss_pct": 1.676,
+        "unfilled_circuit_exit_attempts_count": 5,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "INCLUSIVE_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 721,
+        "min": 1,
+        "avg": 2.6,
+        "median": 2,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 257,
+          "2D": 157,
+          "3D": 82,
+          "4D": 65,
+          "5D": 160
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 1,
+        "circuit_delayed_trades_detail": [
+          {
+            "symbol": "IREDA",
+            "entry_date": "2024-02-08",
+            "exit_date": "2024-02-14",
+            "actual_exposure_sessions": 5,
+            "unfilled_exit_days": 5,
+            "net_ret_pct": -19.2771,
+            "exit_reason": "CIRCUIT_DELAYED_ACTUAL_OPEN_EXIT",
+            "excluded_from_pass_fail_hold_metric": true
+          }
+        ],
+        "unfilled_exit_attempts_count": 5,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "CARTRADE",
+            "entry_date": "2026-06-24",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 2655.0,
+            "mark_price_actual": 2693.0,
+            "quantity": 6,
+            "unrealized_pnl_inr": 228.0,
+            "actual_exposure_sessions": 4,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "CUPID",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 179.91,
+            "mark_price_actual": 189.93,
+            "quantity": 98,
+            "unrealized_pnl_inr": 981.96,
+            "actual_exposure_sessions": 3,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "AEGISLOG",
+            "entry_date": "2026-06-29",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1130.0,
+            "mark_price_actual": 1173.95,
+            "quantity": 15,
+            "unrealized_pnl_inr": 659.25,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 722,
+        "trades_is": 472,
+        "trades_purge_embargo": 5,
+        "trades_oos": 245,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 451,
+        "effective_non_overlapping_windows_est": 173.5,
+        "unique_symbols": 149,
+        "max_concurrent_entries_same_date": 3,
+        "is_date_range": [
+          "2023-12-13",
+          "2025-07-25"
+        ],
+        "purge_embargo_date_range": [
+          "2025-07-28",
+          "2025-08-04"
+        ],
+        "oos_date_range": [
+          "2025-08-07",
+          "2026-06-24"
+        ],
+        "statistical_inputs_spec": {
+          "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+          "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+          "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+          "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+        }
+      }
+    },
+    {
+      "hypothesis_code": "E26_ENV_TOM",
+      "experiment_id": "5739a532e09d41579e68c804d6a81fc5",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.3499,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 25.0,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 3,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 1,
+        "p95_realized_equity_loss_pct": 0.3825,
+        "p99_realized_equity_loss_pct": 0.5233,
+        "worst_realized_single_trade_equity_loss_pct": 0.5233,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "INCLUSIVE_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 132,
+        "min": 1,
+        "avg": 2.84,
+        "median": 2.5,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 38,
+          "2D": 28,
+          "3D": 17,
+          "4D": 15,
+          "5D": 34
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "AEGISLOG",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1166.1,
+            "mark_price_actual": 1173.95,
+            "quantity": 22,
+            "unrealized_pnl_inr": 172.7,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "CARTRADE",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 2665.0,
+            "mark_price_actual": 2693.0,
+            "quantity": 9,
+            "unrealized_pnl_inr": 252.0,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "CUPID",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 189.75,
+            "mark_price_actual": 189.93,
+            "quantity": 137,
+            "unrealized_pnl_inr": 24.66,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 132,
+        "trades_is": 89,
+        "trades_purge_embargo": 8,
+        "trades_oos": 35,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 61,
+        "effective_non_overlapping_windows_est": 21.5,
+        "unique_symbols": 78,
+        "max_concurrent_entries_same_date": 3,
+        "is_date_range": [
+          "2024-01-30",
+          "2025-08-29"
+        ],
+        "purge_embargo_date_range": [
+          "2025-09-01",
+          "2025-10-29"
+        ],
+        "oos_date_range": [
+          "2025-10-30",
+          "2026-06-01"
+        ],
+        "statistical_inputs_spec": {
+          "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+          "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+          "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+          "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+        }
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_A_ZERODHA",
+      "experiment_id": "6e1a5b4f0311458183d7ac7b5d2f5bd6",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.62,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 45,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 23,
+        "p95_realized_equity_loss_pct": 0.6174,
+        "p99_realized_equity_loss_pct": 0.9841,
+        "worst_realized_single_trade_equity_loss_pct": 1.3382,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 463,
+        "min": 1,
+        "avg": 2.71,
+        "median": 2,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 179,
+          "2D": 70,
+          "3D": 49,
+          "4D": 35,
+          "5D": 130
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-23",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 323.4,
+            "mark_price_actual": 330.05,
+            "quantity": 110,
+            "unrealized_pnl_inr": 731.5,
+            "actual_exposure_sessions": 4,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3270.0,
+            "mark_price_actual": 3282.6,
+            "quantity": 10,
+            "unrealized_pnl_inr": 126.0,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "CAPLIPOINT",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 2578.7,
+            "mark_price_actual": 2578.7,
+            "quantity": 13,
+            "unrealized_pnl_inr": 0.0,
+            "actual_exposure_sessions": 0,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 463,
+        "trades_is": 311,
+        "trades_purge_embargo": 4,
+        "trades_oos": 148,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 318,
+        "unique_symbols": 183
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_B_ZERODHA",
+      "experiment_id": "e48fee6bb46547fe831be64f8c0a8dc7",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.62,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 28,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 12,
+        "p95_realized_equity_loss_pct": 0.5479,
+        "p99_realized_equity_loss_pct": 1.3829,
+        "worst_realized_single_trade_equity_loss_pct": 1.4991,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 422,
+        "min": 1,
+        "avg": 2.98,
+        "median": 3.0,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 125,
+          "2D": 73,
+          "3D": 54,
+          "4D": 25,
+          "5D": 145
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 324.3,
+            "mark_price_actual": 330.05,
+            "quantity": 115,
+            "unrealized_pnl_inr": 661.25,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3277.9,
+            "mark_price_actual": 3282.6,
+            "quantity": 11,
+            "unrealized_pnl_inr": 51.7,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "ABDL",
+            "entry_date": "2026-06-29",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 643.4,
+            "mark_price_actual": 667.9,
+            "quantity": 51,
+            "unrealized_pnl_inr": 1249.5,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 422,
+        "trades_is": 276,
+        "trades_purge_embargo": 8,
+        "trades_oos": 138,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 289,
+        "unique_symbols": 183
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_A_UPSTOX",
+      "experiment_id": "3474197f4b1246e692fe8745b71e3fe3",
+      "broker_profile": "UPSTOX",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.61,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 45,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 24,
+        "p95_realized_equity_loss_pct": 0.6156,
+        "p99_realized_equity_loss_pct": 1.0005,
+        "worst_realized_single_trade_equity_loss_pct": 1.3812,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 463,
+        "min": 1,
+        "avg": 2.71,
+        "median": 2,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 179,
+          "2D": 70,
+          "3D": 49,
+          "4D": 35,
+          "5D": 130
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-23",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 323.4,
+            "mark_price_actual": 330.05,
+            "quantity": 102,
+            "unrealized_pnl_inr": 678.3,
+            "actual_exposure_sessions": 4,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3270.0,
+            "mark_price_actual": 3282.6,
+            "quantity": 9,
+            "unrealized_pnl_inr": 113.4,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "CAPLIPOINT",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 2578.7,
+            "mark_price_actual": 2578.7,
+            "quantity": 12,
+            "unrealized_pnl_inr": 0.0,
+            "actual_exposure_sessions": 0,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 463,
+        "trades_is": 311,
+        "trades_purge_embargo": 4,
+        "trades_oos": 148,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 318,
+        "unique_symbols": 183
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_B_UPSTOX",
+      "experiment_id": "1cbef7c998d646ddad996300b8d5a8aa",
+      "broker_profile": "UPSTOX",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.63,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 28,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 12,
+        "p95_realized_equity_loss_pct": 0.5633,
+        "p99_realized_equity_loss_pct": 1.4072,
+        "worst_realized_single_trade_equity_loss_pct": 1.5191,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 422,
+        "min": 1,
+        "avg": 2.98,
+        "median": 3.0,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 125,
+          "2D": 73,
+          "3D": 54,
+          "4D": 25,
+          "5D": 145
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 324.3,
+            "mark_price_actual": 330.05,
+            "quantity": 107,
+            "unrealized_pnl_inr": 615.25,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3277.9,
+            "mark_price_actual": 3282.6,
+            "quantity": 10,
+            "unrealized_pnl_inr": 47.0,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "ABDL",
+            "entry_date": "2026-06-29",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 643.4,
+            "mark_price_actual": 667.9,
+            "quantity": 48,
+            "unrealized_pnl_inr": 1176.0,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 422,
+        "trades_is": 276,
+        "trades_purge_embargo": 8,
+        "trades_oos": 138,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 289,
+        "unique_symbols": 183
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_A_ZERODHA",
+      "experiment_id": "4e80dfa6a58541248ba67a37375fb35f",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.3499,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.59,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 12,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 6,
+        "p95_realized_equity_loss_pct": 0.5223,
+        "p99_realized_equity_loss_pct": 0.9501,
+        "worst_realized_single_trade_equity_loss_pct": 0.9501,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 122,
+        "min": 1,
+        "avg": 3.39,
+        "median": 4.0,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 25,
+          "2D": 19,
+          "3D": 15,
+          "4D": 10,
+          "5D": 53
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "IDFCFIRSTB",
+            "entry_date": "2026-06-24",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 78.42,
+            "mark_price_actual": 79.49,
+            "quantity": 351,
+            "unrealized_pnl_inr": 375.57,
+            "actual_exposure_sessions": 3,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 326.7,
+            "mark_price_actual": 330.05,
+            "quantity": 85,
+            "unrealized_pnl_inr": 284.75,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3270.0,
+            "mark_price_actual": 3282.6,
+            "quantity": 7,
+            "unrealized_pnl_inr": 88.2,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 122,
+        "trades_is": 78,
+        "trades_purge_embargo": 6,
+        "trades_oos": 38,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 85,
+        "unique_symbols": 38
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_B_ZERODHA",
+      "experiment_id": "ab2060242783452884d44a35163a6de7",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.3499,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.58,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 9,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 3,
+        "p95_realized_equity_loss_pct": 0.4503,
+        "p99_realized_equity_loss_pct": 0.6835,
+        "worst_realized_single_trade_equity_loss_pct": 0.6835,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 115,
+        "min": 1,
+        "avg": 3.61,
+        "median": 4,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 20,
+          "2D": 15,
+          "3D": 12,
+          "4D": 11,
+          "5D": 57
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 324.3,
+            "mark_price_actual": 330.05,
+            "quantity": 87,
+            "unrealized_pnl_inr": 500.25,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3277.9,
+            "mark_price_actual": 3282.6,
+            "quantity": 7,
+            "unrealized_pnl_inr": 32.9,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "MAXHEALTH",
+            "entry_date": "2026-06-29",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1141.15,
+            "mark_price_actual": 1129.25,
+            "quantity": 24,
+            "unrealized_pnl_inr": -285.6,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 115,
+        "trades_is": 76,
+        "trades_purge_embargo": 4,
+        "trades_oos": 35,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 80,
+        "unique_symbols": 41
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_A_UPSTOX",
+      "experiment_id": "daa20faff3a3413c9d8280caf5e08e28",
+      "broker_profile": "UPSTOX",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.3497,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 0.9998,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.58,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 12,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 7,
+        "p95_realized_equity_loss_pct": 0.54,
+        "p99_realized_equity_loss_pct": 0.9761,
+        "worst_realized_single_trade_equity_loss_pct": 0.9761,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 122,
+        "min": 1,
+        "avg": 3.39,
+        "median": 4.0,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 25,
+          "2D": 19,
+          "3D": 15,
+          "4D": 10,
+          "5D": 53
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "IDFCFIRSTB",
+            "entry_date": "2026-06-24",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 78.42,
+            "mark_price_actual": 79.49,
+            "quantity": 326,
+            "unrealized_pnl_inr": 348.82,
+            "actual_exposure_sessions": 3,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 326.7,
+            "mark_price_actual": 330.05,
+            "quantity": 82,
+            "unrealized_pnl_inr": 274.7,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3270.0,
+            "mark_price_actual": 3282.6,
+            "quantity": 7,
+            "unrealized_pnl_inr": 88.2,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 122,
+        "trades_is": 78,
+        "trades_purge_embargo": 6,
+        "trades_oos": 38,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 85,
+        "unique_symbols": 38
+      }
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_B_UPSTOX",
+      "experiment_id": "03205f28314f475d965181f47820cbe7",
+      "broker_profile": "UPSTOX",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.3498,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 0.9997,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.58,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 9,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 3,
+        "p95_realized_equity_loss_pct": 0.4712,
+        "p99_realized_equity_loss_pct": 0.7182,
+        "worst_realized_single_trade_equity_loss_pct": 0.7182,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 115,
+        "min": 1,
+        "avg": 3.61,
+        "median": 4,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 20,
+          "2D": 15,
+          "3D": 12,
+          "4D": 11,
+          "5D": 57
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "FEDERALBNK",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 324.3,
+            "mark_price_actual": 330.05,
+            "quantity": 85,
+            "unrealized_pnl_inr": 488.75,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "TRENT",
+            "entry_date": "2026-06-25",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 3277.9,
+            "mark_price_actual": 3282.6,
+            "quantity": 7,
+            "unrealized_pnl_inr": 32.9,
+            "actual_exposure_sessions": 2,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "MAXHEALTH",
+            "entry_date": "2026-06-29",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1141.15,
+            "mark_price_actual": 1129.25,
+            "quantity": 24,
+            "unrealized_pnl_inr": -285.6,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 115,
+        "trades_is": 76,
+        "trades_purge_embargo": 4,
+        "trades_oos": 35,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 80,
+        "unique_symbols": 41
+      }
+    },
+    {
+      "hypothesis_code": "E3_H3_QUARANTINED_ZERODHA",
+      "experiment_id": "43c5c31895ee4386aba65bc3e75a2704",
+      "broker_profile": "ZERODHA",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.57,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 13,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 6,
+        "p95_realized_equity_loss_pct": 0.3874,
+        "p99_realized_equity_loss_pct": 0.6251,
+        "worst_realized_single_trade_equity_loss_pct": 0.7135,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "INCLUSIVE_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 460,
+        "min": 1,
+        "avg": 3.14,
+        "median": 3.0,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 86,
+          "2D": 105,
+          "3D": 71,
+          "4D": 53,
+          "5D": 145
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "ADANIPOWER",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 228.0,
+            "mark_price_actual": 223.77,
+            "quantity": 107,
+            "unrealized_pnl_inr": -452.61,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "WOCKPHARMA",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1959.1,
+            "mark_price_actual": 1941.4,
+            "quantity": 12,
+            "unrealized_pnl_inr": -212.4,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "ADANIENSOL",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1494.0,
+            "mark_price_actual": 1491.4,
+            "quantity": 14,
+            "unrealized_pnl_inr": -36.4,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 460,
+        "trades_is": 304,
+        "trades_purge_embargo": 4,
+        "trades_oos": 152,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 330,
+        "effective_non_overlapping_windows_est": 105.1,
+        "unique_symbols": 145,
+        "max_concurrent_entries_same_date": 3,
+        "is_date_range": [
+          "2023-12-19",
+          "2025-07-21"
+        ],
+        "purge_embargo_date_range": [
+          "2025-07-22",
+          "2025-08-01"
+        ],
+        "oos_date_range": [
+          "2025-08-05",
+          "2026-06-29"
+        ],
+        "statistical_inputs_spec": {
+          "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+          "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+          "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+          "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+        }
+      }
+    },
+    {
+      "hypothesis_code": "E3_H3_QUARANTINED_UPSTOX",
+      "experiment_id": "138b898a5e784585a7c747e3424a9285",
+      "broker_profile": "UPSTOX",
+      "planned_stop_distance_risk": {
+        "disclosure": "Controls planned position size x stop distance at entry ONLY \u2014 NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+        "max_concurrent_positions_limit": 3,
+        "observed_max_concurrent_positions": 3,
+        "target_risk_per_trade_pct": 0.35,
+        "hard_max_nominal_stop_risk_per_trade_pct": 0.5,
+        "observed_max_single_trade_nominal_stop_risk_pct": 0.35,
+        "max_aggregate_nominal_open_risk_pct": 1.0,
+        "observed_max_aggregate_nominal_open_risk_pct": 1.0,
+        "max_deployed_capital_limit_pct": 75.0,
+        "observed_max_entry_cost_basis_deployed_pct": 28.57,
+        "planned_envelope_zero_breaches": true
+      },
+      "realized_tail_and_gap_risk": {
+        "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+        "gap_risk_exceedances_count": 13,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": 6,
+        "p95_realized_equity_loss_pct": 0.4114,
+        "p99_realized_equity_loss_pct": 0.6426,
+        "worst_realized_single_trade_equity_loss_pct": 0.7261,
+        "unfilled_circuit_exit_attempts_count": 0,
+        "unresolved_circuit_locked_positions_count": 0
+      },
+      "holding_period_audit": {
+        "counting_convention": "INCLUSIVE_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": 459,
+        "min": 1,
+        "avg": 3.15,
+        "median": 3,
+        "p95": 5,
+        "max": 5,
+        "max_actual_exposure_incl_circuits": 5,
+        "histogram": {
+          "1D": 85,
+          "2D": 105,
+          "3D": 71,
+          "4D": 52,
+          "5D": 146
+        },
+        "gt_5_sessions_count": 0,
+        "circuit_delayed_trades_count": 0,
+        "circuit_delayed_trades_detail": [],
+        "unfilled_exit_attempts_count": 0,
+        "unresolved_circuit_locked_count": 0,
+        "unresolved_positions_detail": [
+          {
+            "symbol": "ADANIPOWER",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 228.0,
+            "mark_price_actual": 223.77,
+            "quantity": 97,
+            "unrealized_pnl_inr": -410.31,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "WOCKPHARMA",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1959.1,
+            "mark_price_actual": 1941.4,
+            "quantity": 11,
+            "unrealized_pnl_inr": -194.7,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          },
+          {
+            "symbol": "ADANIENSOL",
+            "entry_date": "2026-06-30",
+            "last_observed_date": "2026-06-30",
+            "entry_price_raw": 1494.0,
+            "mark_price_actual": 1491.4,
+            "quantity": 13,
+            "unrealized_pnl_inr": -33.8,
+            "actual_exposure_sessions": 1,
+            "unfilled_exit_days": 0,
+            "circuit_locked_unresolved": false,
+            "status": "OPEN_CENSORED_AT_WINDOW_END"
+          }
+        ],
+        "synthetic_day5_circuit_fills_count": 0
+      },
+      "partition_audit": {
+        "total_closed_trades": 459,
+        "trades_is": 303,
+        "trades_purge_embargo": 4,
+        "trades_oos": 152,
+        "trades_open_censored_at_end": 3,
+        "trades_excluded_other": 0,
+        "partition_reconciles_100_pct": true,
+        "unique_entry_dates": 329,
+        "effective_non_overlapping_windows_est": 104.4,
+        "unique_symbols": 146,
+        "max_concurrent_entries_same_date": 3,
+        "is_date_range": [
+          "2023-12-19",
+          "2025-07-18"
+        ],
+        "purge_embargo_date_range": [
+          "2025-07-21",
+          "2025-07-28"
+        ],
+        "oos_date_range": [
+          "2025-08-01",
+          "2026-06-29"
+        ],
+        "statistical_inputs_spec": {
+          "newey_west_hac": "All date-clustered closed trades (len(ordered_dates))",
+          "dsr_prob": "Full daily MTM equity return series penalized by cumulative global trials",
+          "oos_to_is_ratio": "Strict IS (<= is_cut) vs OOS (>= oos_start), excluding 5-entry-date purge embargo",
+          "placebo_comparison": "All closed trades matched to empirical holding-period distribution"
+        }
+      }
+    }
+  ]
+}

@@ -802,3 +802,6 @@ export const getRfE2EntryStudies = () =>
 
 export const getRfE26IntegrityAudit = () =>
   apiFetch<Record<string, any>>(`${BASE}/research-factory/e26/integrity-audit`, { forceRefresh: true });
+
+export const getRfE30Readiness = () =>
+  apiFetch<Record<string, any>>(`${BASE}/research-factory/e30/readiness`, { forceRefresh: true });

@@ -1,0 +1,1348 @@
+{
+  "generated_utc": "2026-12-19T16:07:32.769335+00:00",
+  "gate_version": "RF_GATES_V1_STRICT",
+  "cumulative_trials_at_close": 738,
+  "sealed_holdout_uses": 0,
+  "trading_edge_verdict": "NO_VALIDATED_SWING_TRADING_EDGE",
+  "candidates": [
+    {
+      "hypothesis_code": "E26_ENV_WASHOUT",
+      "experiment_id": "d351619ad7b24de9a2d543b3694721c9",
+      "trial_number": 726,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "newey_west_t": -0.356,
+      "newey_west_p": 0.721704,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0025,
+      "oos_to_is_ratio": -7.517,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 50.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.5332,
+        "broad_200_emp_p": 0.00995,
+        "same_date_ew_net_pct": -0.2505,
+        "stock_selection_alpha_pct": 0.3833,
+        "market_timing_component_pct": 0.2827,
+        "sec_liq_200_mean_pct": -0.5128,
+        "sec_liq_200_emp_p": 0.02985,
+        "stop_target_200_mean_pct": -0.5816,
+        "stop_target_200_emp_p": 0.02488,
+        "block_boot_ci95_pct": [
+          -0.7264,
+          1.0618
+        ],
+        "block_boot_p": 0.3457,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=115, OOS=47",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "+0.133%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "1.07",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-7.52",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=67%, WF=50%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.347%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "5.39%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=726)",
+          "observed": "t=-0.36, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=726)",
+          "observed": "0.003",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E26_ENV_RS20",
+      "experiment_id": "bcad41b3feb1419f8ab68c94888eda47",
+      "trial_number": 727,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -2.861,
+      "newey_west_p": 0.004228,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.4767,
+        "broad_200_emp_p": 0.87065,
+        "same_date_ew_net_pct": -0.51,
+        "stock_selection_alpha_pct": -0.1141,
+        "market_timing_component_pct": -0.0333,
+        "sec_liq_200_mean_pct": -0.3672,
+        "sec_liq_200_emp_p": 0.9801,
+        "stop_target_200_mean_pct": -0.5665,
+        "stop_target_200_emp_p": 0.69154,
+        "block_boot_ci95_pct": [
+          -1.0242,
+          -0.2105
+        ],
+        "block_boot_p": 0.998,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=472, OOS=245",
+          "passed": true
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.624%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.75",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-1.00",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=0%, WF=0%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.965%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "34.17%",
+          "passed": false
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=727)",
+          "observed": "t=-2.86, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=727)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E26_ENV_TOM",
+      "experiment_id": "5739a532e09d41579e68c804d6a81fc5",
+      "trial_number": 728,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "newey_west_t": 0.561,
+      "newey_west_p": 0.574961,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0017,
+      "oos_to_is_ratio": 0.0,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 50.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.5005,
+        "broad_200_emp_p": 0.06468,
+        "same_date_ew_net_pct": -0.2698,
+        "stock_selection_alpha_pct": 0.3082,
+        "market_timing_component_pct": 0.2307,
+        "sec_liq_200_mean_pct": -0.1001,
+        "sec_liq_200_emp_p": 0.32836,
+        "stop_target_200_mean_pct": -0.5861,
+        "stop_target_200_emp_p": 0.0398,
+        "block_boot_ci95_pct": [
+          -0.9157,
+          1.0261
+        ],
+        "block_boot_p": 0.4535,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=89, OOS=35",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "+0.038%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "1.04",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "0.00",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=67%, WF=50%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.351%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "3.75%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=728)",
+          "observed": "t=0.56, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=728)",
+          "observed": "0.002",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_A_ZERODHA",
+      "experiment_id": "6e1a5b4f0311458183d7ac7b5d2f5bd6",
+      "trial_number": 729,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 4,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "newey_west_t": 1.336,
+      "newey_west_p": 0.181526,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0561,
+      "oos_to_is_ratio": -0.23,
+      "positive_years_pct": 100.0,
+      "positive_wf_folds_pct": 75.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19216,
+        "broad_200_mean_pct": 0.3368,
+        "broad_200_emp_p": 0.36318,
+        "same_date_ew_net_pct": 0.6771,
+        "stock_selection_alpha_pct": -0.2794,
+        "market_timing_component_pct": 0.3403,
+        "sec_liq_200_mean_pct": 0.4999,
+        "sec_liq_200_emp_p": 0.801,
+        "stop_target_200_mean_pct": 0.4887,
+        "stop_target_200_emp_p": 0.70149,
+        "block_boot_ci95_pct": [
+          -0.0363,
+          0.859
+        ],
+        "block_boot_p": 0.038,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=311, OOS=148",
+          "passed": true
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "+0.398%",
+          "passed": true
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "1.23",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-0.23",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=100%, WF=75%",
+          "passed": true
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.103%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "7.26%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=729)",
+          "observed": "t=1.34, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=729)",
+          "observed": "0.056",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_B_ZERODHA",
+      "experiment_id": "e48fee6bb46547fe831be64f8c0a8dc7",
+      "trial_number": 730,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 4,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "newey_west_t": 1.934,
+      "newey_west_p": 0.053172,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.1424,
+      "oos_to_is_ratio": 0.031,
+      "positive_years_pct": 100.0,
+      "positive_wf_folds_pct": 100.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19574,
+        "broad_200_mean_pct": 0.4189,
+        "broad_200_emp_p": 0.25373,
+        "same_date_ew_net_pct": 0.6233,
+        "stock_selection_alpha_pct": -0.0691,
+        "market_timing_component_pct": 0.2044,
+        "sec_liq_200_mean_pct": 0.5584,
+        "sec_liq_200_emp_p": 0.53234,
+        "stop_target_200_mean_pct": 0.4732,
+        "stop_target_200_emp_p": 0.30846,
+        "block_boot_ci95_pct": [
+          0.1175,
+          0.9852
+        ],
+        "block_boot_p": 0.011,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=276, OOS=138",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "+0.554%",
+          "passed": true
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "1.32",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "0.03",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=100%, WF=100%",
+          "passed": true
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "+0.060%",
+          "passed": true
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "6.82%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=730)",
+          "observed": "t=1.93, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=730)",
+          "observed": "0.142",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_A_UPSTOX",
+      "experiment_id": "3474197f4b1246e692fe8745b71e3fe3",
+      "trial_number": 731,
+      "broker_profile": "UPSTOX",
+      "gates_passed": 2,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "newey_west_t": 0.715,
+      "newey_west_p": 0.474802,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.012,
+      "oos_to_is_ratio": -0.69,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 75.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19216,
+        "broad_200_mean_pct": 0.1453,
+        "broad_200_emp_p": 0.35323,
+        "same_date_ew_net_pct": 0.4861,
+        "stock_selection_alpha_pct": -0.2766,
+        "market_timing_component_pct": 0.3408,
+        "sec_liq_200_mean_pct": 0.3086,
+        "sec_liq_200_emp_p": 0.79104,
+        "stop_target_200_mean_pct": 0.2973,
+        "stop_target_200_emp_p": 0.69652,
+        "block_boot_ci95_pct": [
+          -0.2258,
+          0.6725
+        ],
+        "block_boot_p": 0.1928,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=311, OOS=148",
+          "passed": true
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "+0.209%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "1.12",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-0.69",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=67%, WF=75%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.565%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "8.77%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=731)",
+          "observed": "t=0.71, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=731)",
+          "observed": "0.012",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_B_UPSTOX",
+      "experiment_id": "1cbef7c998d646ddad996300b8d5a8aa",
+      "trial_number": 732,
+      "broker_profile": "UPSTOX",
+      "gates_passed": 2,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "newey_west_t": 1.309,
+      "newey_west_p": 0.190414,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0418,
+      "oos_to_is_ratio": -0.203,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 75.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19574,
+        "broad_200_mean_pct": 0.2275,
+        "broad_200_emp_p": 0.22886,
+        "same_date_ew_net_pct": 0.4323,
+        "stock_selection_alpha_pct": -0.0595,
+        "market_timing_component_pct": 0.2048,
+        "sec_liq_200_mean_pct": 0.3671,
+        "sec_liq_200_emp_p": 0.50746,
+        "stop_target_200_mean_pct": 0.2817,
+        "stop_target_200_emp_p": 0.28358,
+        "block_boot_ci95_pct": [
+          -0.0654,
+          0.8044
+        ],
+        "block_boot_p": 0.047,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=276, OOS=138",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "+0.373%",
+          "passed": true
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "1.20",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-0.20",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=67%, WF=75%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.372%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "8.39%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=732)",
+          "observed": "t=1.31, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=732)",
+          "observed": "0.042",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_A_ZERODHA",
+      "experiment_id": "4e80dfa6a58541248ba67a37375fb35f",
+      "trial_number": 733,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -2.093,
+      "newey_west_p": 0.036346,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.123,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.4399,
+        "broad_200_emp_p": 0.76617,
+        "same_date_ew_net_pct": -0.5126,
+        "stock_selection_alpha_pct": -0.1676,
+        "market_timing_component_pct": -0.0727,
+        "sec_liq_200_mean_pct": -0.5715,
+        "sec_liq_200_emp_p": 0.68657,
+        "stop_target_200_mean_pct": -0.5828,
+        "stop_target_200_emp_p": 0.65174,
+        "block_boot_ci95_pct": [
+          -1.311,
+          -0.0892
+        ],
+        "block_boot_p": 0.982,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=78, OOS=38",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.680%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.66",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "0.12",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=0%, WF=0%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-1.069%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "8.99%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=733)",
+          "observed": "t=-2.09, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=733)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_B_ZERODHA",
+      "experiment_id": "ab2060242783452884d44a35163a6de7",
+      "trial_number": 734,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -1.298,
+      "newey_west_p": 0.194168,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.189,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.4459,
+        "broad_200_emp_p": 0.60199,
+        "same_date_ew_net_pct": -0.5677,
+        "stock_selection_alpha_pct": 0.0354,
+        "market_timing_component_pct": -0.1218,
+        "sec_liq_200_mean_pct": -0.6669,
+        "sec_liq_200_emp_p": 0.29851,
+        "stop_target_200_mean_pct": -0.5785,
+        "stop_target_200_emp_p": 0.44279,
+        "block_boot_ci95_pct": [
+          -1.2055,
+          0.2144
+        ],
+        "block_boot_p": 0.9381,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=76, OOS=35",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.532%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.70",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "0.19",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=0%, WF=0%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.924%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "7.00%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=734)",
+          "observed": "t=-1.30, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=734)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_A_UPSTOX",
+      "experiment_id": "daa20faff3a3413c9d8280caf5e08e28",
+      "trial_number": 735,
+      "broker_profile": "UPSTOX",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -2.684,
+      "newey_west_p": 0.007281,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.287,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.6327,
+        "broad_200_emp_p": 0.801,
+        "same_date_ew_net_pct": -0.7054,
+        "stock_selection_alpha_pct": -0.1876,
+        "market_timing_component_pct": -0.0727,
+        "sec_liq_200_mean_pct": -0.764,
+        "sec_liq_200_emp_p": 0.70647,
+        "stop_target_200_mean_pct": -0.7758,
+        "stop_target_200_emp_p": 0.67164,
+        "block_boot_ci95_pct": [
+          -1.5226,
+          -0.3019
+        ],
+        "block_boot_p": 0.994,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=78, OOS=38",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.893%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.58",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "0.29",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=0%, WF=0%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-1.512%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "10.97%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=735)",
+          "observed": "t=-2.68, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=735)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_B_UPSTOX",
+      "experiment_id": "03205f28314f475d965181f47820cbe7",
+      "trial_number": 736,
+      "broker_profile": "UPSTOX",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -1.897,
+      "newey_west_p": 0.057874,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.38,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.6387,
+        "broad_200_emp_p": 0.61692,
+        "same_date_ew_net_pct": -0.7605,
+        "stock_selection_alpha_pct": 0.0185,
+        "market_timing_component_pct": -0.1218,
+        "sec_liq_200_mean_pct": -0.8595,
+        "sec_liq_200_emp_p": 0.32836,
+        "stop_target_200_mean_pct": -0.7714,
+        "stop_target_200_emp_p": 0.46766,
+        "block_boot_ci95_pct": [
+          -1.4169,
+          0.0057
+        ],
+        "block_boot_p": 0.974,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=76, OOS=35",
+          "passed": false
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.742%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.61",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "0.38",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=0%, WF=0%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-1.357%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "8.69%",
+          "passed": true
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=736)",
+          "observed": "t=-1.90, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=736)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H3_QUARANTINED_ZERODHA",
+      "experiment_id": "43c5c31895ee4386aba65bc3e75a2704",
+      "trial_number": 737,
+      "broker_profile": "ZERODHA",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -2.13,
+      "newey_west_p": 0.033163,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 25.0,
+      "positive_wf_folds_pct": 25.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.4264,
+        "broad_200_emp_p": 0.57214,
+        "same_date_ew_net_pct": -0.5853,
+        "stock_selection_alpha_pct": 0.1249,
+        "market_timing_component_pct": -0.1589,
+        "sec_liq_200_mean_pct": -0.4544,
+        "sec_liq_200_emp_p": 0.54229,
+        "stop_target_200_mean_pct": -0.5832,
+        "stop_target_200_emp_p": 0.27861,
+        "block_boot_ci95_pct": [
+          -0.8263,
+          -0.0517
+        ],
+        "block_boot_p": 0.985,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=304, OOS=152",
+          "passed": true
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.460%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.79",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-1.00",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=25%, WF=25%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-0.857%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "21.33%",
+          "passed": false
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=737)",
+          "observed": "t=-2.13, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=737)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H3_QUARANTINED_UPSTOX",
+      "experiment_id": "138b898a5e784585a7c747e3424a9285",
+      "trial_number": 738,
+      "broker_profile": "UPSTOX",
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "newey_west_t": -3.097,
+      "newey_west_p": 0.001953,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 25.0,
+      "positive_wf_folds_pct": 25.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.62,
+        "broad_200_emp_p": 0.61692,
+        "same_date_ew_net_pct": -0.7713,
+        "stock_selection_alpha_pct": 0.0807,
+        "market_timing_component_pct": -0.1513,
+        "sec_liq_200_mean_pct": -0.65,
+        "sec_liq_200_emp_p": 0.62687,
+        "stop_target_200_mean_pct": -0.7733,
+        "stop_target_200_emp_p": 0.36816,
+        "block_boot_ci95_pct": [
+          -1.0899,
+          -0.2602
+        ],
+        "block_boot_p": 0.999,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gate_checks": [
+        {
+          "gate": "MIN_TRADE_COUNT",
+          "requirement": "IS >= 300 & OOS >= 100",
+          "observed": "IS=303, OOS=152",
+          "passed": true
+        },
+        {
+          "gate": "NET_EXPECTANCY",
+          "requirement": ">= +0.30% / trade after costs",
+          "observed": "-0.691%",
+          "passed": false
+        },
+        {
+          "gate": "NET_PROFIT_FACTOR",
+          "requirement": ">= 1.35",
+          "observed": "0.70",
+          "passed": false
+        },
+        {
+          "gate": "OOS_TO_IS_STABILITY",
+          "requirement": "OOS/IS >= 0.60 (no sign flip)",
+          "observed": "-1.00",
+          "passed": false
+        },
+        {
+          "gate": "CALENDAR_AND_WF_CONSISTENCY",
+          "requirement": ">= 70% years & >= 70% WF folds",
+          "observed": "Years=25%, WF=25%",
+          "passed": false
+        },
+        {
+          "gate": "COST_AND_SLIPPAGE_2X_STRESS",
+          "requirement": "Net expectancy > 0% at 2x costs & 2x slippage",
+          "observed": "-1.389%",
+          "passed": false
+        },
+        {
+          "gate": "PARAMETER_PLATEAU",
+          "requirement": "Neighbours +/-20% retain >= 65% peak Sharpe",
+          "observed": "NOT_RUN",
+          "passed": false
+        },
+        {
+          "gate": "MAX_DRAWDOWN",
+          "requirement": "<= 18.0%",
+          "observed": "27.63%",
+          "passed": false
+        },
+        {
+          "gate": "MULTIPLE_TESTING_T_AND_FDR",
+          "requirement": "NW t >= 3.0 & BH-FDR q <= 0.10 (N_trials=738)",
+          "observed": "t=-3.10, q=1.0",
+          "passed": false
+        },
+        {
+          "gate": "DEFLATED_SHARPE_RATIO",
+          "requirement": "DSR >= 0.95 (N_trials=738)",
+          "observed": "0.000",
+          "passed": false
+        },
+        {
+          "gate": "PBO_LIMIT",
+          "requirement": "PBO <= 0.10 (note: noisy when < 5y)",
+          "observed": "LOW_POWER_3Y",
+          "passed": false
+        }
+      ]
+    }
+  ]
+}

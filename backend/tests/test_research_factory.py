@@ -552,19 +552,23 @@ def test_phase_e26_risk_envelope_strict_5d_partition_loss_and_200seed_controls()
     ha = m["holding_period_audit"]
     pa = m["partition_audit"]
 
-    # 1. ENFORCED_SWING_RISK_ENVELOPE_V1 invariants (zero breaches!)
+    # 1. ENFORCED_SWING_RISK_ENVELOPE_V1 invariants (planned vs realized tail risk strictly separated!)
     assert ra["risk_profile_name"] == "ENFORCED_SWING_RISK_ENVELOPE_V1"
     assert ra["zero_unexplained_breaches"] is True
+    assert ra["planned_stop_distance_risk"]["planned_envelope_zero_breaches"] is True
+    assert "realized_tail_and_gap_risk" in ra
     assert ra["observed_max_concurrent_positions"] <= 3
     assert ra["observed_max_single_trade_stop_risk_pct"] <= 0.50 + 1e-4
     assert ra["observed_max_aggregate_open_risk_pct"] <= 1.00 + 1e-4
     assert ra["observed_max_entry_cost_basis_deployed_pct"] <= 75.05
 
-    # 2. Strict <= 5D holding guarantee (even across consecutive circuit days!)
+    # 2. Honest circuit handling: zero synthetic Day-5 fills; all executable trades <=5D, circuit-delayed trades flagged!
+    assert ha["synthetic_day5_circuit_fills_count"] == 0
     assert ha["max"] <= 5
     assert ha["gt_5_sessions_count"] == 0
-    assert all(1 <= t["holding_sessions"] <= 5 for t in res["trades"])
+    assert all(1 <= t["holding_sessions"] <= 5 for t in res["trades"] if not t.get("circuit_exit_delayed"))
     assert all((t["entry_price_raw"] * t["quantity"]) >= 10_000.0 for t in res["trades"])
+    assert all(t["exit_reason"] != "CIRCUIT_LOCKED_FORCED_EXIT_D5" for t in res["trades"])
 
     # 3. Exact 100% IS + Purge Embargo + OOS partition reconciliation
     assert pa["partition_reconciles_100_pct"] is True
@@ -583,13 +587,16 @@ def test_phase_e26_risk_envelope_strict_5d_partition_loss_and_200seed_controls()
     assert sum(x["affected_count"] for x in la["exclusive_primary_causes"]) == la["losing_trades_count"]
     assert abs(sum(x["primary_loss_inr"] for x in la["exclusive_primary_causes"]) - la["total_losing_pnl_inr"]) <= 0.15
 
-    # 5. Date-clustered block bootstrap & multi-control randomization
+    # 5. Date-clustered block bootstrap & 15m-restricted multi-control randomization
     boot = compute_date_clustered_block_bootstrap(res["trades"], n_boot=200, seed=42)
     assert boot["n_trades"] == m["total_trades"]
     assert boot["ci95_lo_pct"] is not None
+    allowed_pairs = {(sym, td) for sym, ser in panel.symbols.items() for td in ser.dates if sym in ("SYNTH0", "SYNTH1", "SYNTH2", "SYNTH3")}
     ctrl = run_200_seed_candidate_controls(
-        panel, res["trades"], broker_profile="ZERODHA", stop_pct=4.0, target_pct=6.5, max_hold_sessions=5, n_seeds=20
+        panel, res["trades"], broker_profile="ZERODHA", stop_pct=4.0, target_pct=6.5, max_hold_sessions=5, n_seeds=20,
+        allowed_sym_dates=allowed_pairs,
     )
+    assert ctrl["restricted_to_15m_symbol_days"] is True
     assert ctrl["control_a_broad_200seed_hold_matched"]["n_seeds"] == 20
     assert "stock_selection_alpha_vs_same_dates_pct" in ctrl["control_b_same_entry_dates_equal_weight"]
     assert ctrl["control_d_identical_stop_target_200seed"]["n_seeds"] == 20

@@ -303,6 +303,7 @@ def _simulate_single_stock_trade_net_pct(
     exit_raw = ser.close[exit_idx]
     held = (exit_idx - entry_idx) + 1
 
+    exit_attempted_unfilled = False
     for offset in range(max_h):
         cur = entry_idx + offset
         if cur >= n:
@@ -310,10 +311,13 @@ def _simulate_single_stock_trade_net_pct(
         op, hi, lo, cl = ser.open[cur], ser.high[cur], ser.low[cur], ser.close[cur]
         is_last = (offset == max_h - 1) or (cur == n - 1)
         if ser.is_circuit_day[cur]:
-            if is_last:
-                exit_idx, exit_raw, held = cur, cl * 0.98, offset + 1
-                break
+            if is_last or (stop_px is not None and lo <= stop_px):
+                exit_attempted_unfilled = True
             continue
+        if exit_attempted_unfilled:
+            exit_idx, exit_raw, held = cur, op, offset + 1
+            exit_attempted_unfilled = False
+            break
         if stop_px is not None and op <= stop_px and offset > 0:
             exit_idx, exit_raw, held = cur, op, offset + 1
             break
@@ -329,6 +333,12 @@ def _simulate_single_stock_trade_net_pct(
         if is_last:
             exit_idx, exit_raw, held = cur, cl, offset + 1
             break
+    if exit_attempted_unfilled:
+        # Advance to first subsequent non-circuit executable Open (never fabricate synthetic circuit fill!)
+        cur_f = min(n - 1, entry_idx + max_h)
+        while cur_f < n - 1 and ser.is_circuit_day[cur_f]:
+            cur_f += 1
+        exit_idx, exit_raw, held = cur_f, ser.open[cur_f], (cur_f - entry_idx) + 1
 
     rt = cost_engine.compute_round_trip(
         quantity=qty,
@@ -414,6 +424,7 @@ def run_200_seed_candidate_controls(
     base_seed: int = 20261219,
     seed_step: int = 7919,
     notional_inr: float = 30_000.0,
+    allowed_sym_dates: set[tuple[str, date]] | None = None,
 ) -> dict[str, Any]:
     """Phase E2.6 Workstream 4: 5 distinct controls for a shortlisted candidate.
 
@@ -458,6 +469,8 @@ def run_200_seed_candidate_controls(
     for ed in unique_cand_dates:
         pool_rows: list[tuple[str, float, float, str, str]] = []
         for sym, ser in panel.symbols.items():
+            if allowed_sym_dates is not None and (sym, ed) not in allowed_sym_dates:
+                continue
             e_idx = ser.date_to_idx.get(ed)
             if e_idx is None or e_idx < 1 or ser.is_circuit_day[e_idx]:
                 continue
@@ -520,13 +533,20 @@ def run_200_seed_candidate_controls(
         if s_cnt > 0:
             sec_liq_seed_means.append(s_acc / s_cnt)
 
-    # Controls A & D: Precompute broad-universe eligible (date, sym) pools across the candidate's date span!
+    # Controls A & D: Precompute broad-universe (or strictly 15m-restricted!) eligible (sym, date) pool
     span_lo = min(unique_cand_dates)
     span_hi = max(unique_cand_dates)
     span_dates = [d for d in panel.trading_dates if span_lo <= d <= span_hi]
     if len(span_dates) < 20:
         span_dates = panel.trading_dates[25:]
     all_syms = sorted(panel.symbols.keys())
+    restricted_pairs_list: list[tuple[str, date]] | None = None
+    if allowed_sym_dates is not None:
+        restricted_pairs_list = sorted(
+            (sym, td)
+            for sym, td in allowed_sym_dates
+            if span_lo <= td <= span_hi and sym in panel.symbols
+        )
 
     # Cache individual simulated trade outcomes by (sym, date, mode) to make 200 seeds blazing fast!
     broad_cache_unstopped: dict[tuple[str, date, int], float | None] = {}
@@ -546,9 +566,12 @@ def run_200_seed_candidate_controls(
         for ti in range(n_tr):
             hd = cand_hold_by_trade[ti]
             # Control A (unstopped holding-distribution matched)
-            for _attempt in range(8):
-                rd = span_dates[rng_a.randrange(len(span_dates))]
-                rs = all_syms[rng_a.randrange(len(all_syms))]
+            for _attempt in range(12):
+                if restricted_pairs_list:
+                    rs, rd = restricted_pairs_list[rng_a.randrange(len(restricted_pairs_list))]
+                else:
+                    rd = span_dates[rng_a.randrange(len(span_dates))]
+                    rs = all_syms[rng_a.randrange(len(all_syms))]
                 ck = (rs, rd, hd)
                 if ck not in broad_cache_unstopped:
                     ser = panel.symbols[rs]
@@ -567,9 +590,12 @@ def run_200_seed_candidate_controls(
                     break
 
             # Control D (identical stop/target/max_hold broad placebo)
-            for _attempt in range(8):
-                rd = span_dates[rng_d.randrange(len(span_dates))]
-                rs = all_syms[rng_d.randrange(len(all_syms))]
+            for _attempt in range(12):
+                if restricted_pairs_list:
+                    rs, rd = restricted_pairs_list[rng_d.randrange(len(restricted_pairs_list))]
+                else:
+                    rd = span_dates[rng_d.randrange(len(span_dates))]
+                    rs = all_syms[rng_d.randrange(len(all_syms))]
                 ck2 = (rs, rd)
                 if ck2 not in broad_cache_stopped:
                     ser = panel.symbols[rs]
@@ -634,6 +660,8 @@ def run_200_seed_candidate_controls(
         "candidate_gross_mean_pct": round(cand_gross_mean, 4),
         "candidate_net_mean_pct": round(cand_net_mean, 4),
         "broker_profile": broker_profile.upper(),
+        "restricted_to_15m_symbol_days": allowed_sym_dates is not None,
+        "restricted_pool_size": len(restricted_pairs_list) if restricted_pairs_list is not None else None,
         "seed_rule": f"seed_k = {base_seed} + k * {seed_step}, k = 0..{n_seeds - 1}",
         "control_a_broad_200seed_hold_matched": ctrl_a,
         "control_b_same_entry_dates_equal_weight": {

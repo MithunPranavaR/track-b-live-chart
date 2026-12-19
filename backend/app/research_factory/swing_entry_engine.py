@@ -279,6 +279,9 @@ def simulate_intraday_entry_variant(
     slippage_multiplier: float = 1.0,
     total_trials_for_dsr: int = 1,
     enforce_risk_envelope_v1: bool = False,
+    allowed_symbols: set[str] | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
 ) -> dict[str, Any]:
     """Run a realistic portfolio + per-fill 1D..5D execution simulation for one intraday entry variant (A..H)."""
     enforce_swing_scope_lock(max_hold_sessions=max_hold_sessions, settlement_mode="CNC_DELIVERY")
@@ -289,7 +292,9 @@ def simulate_intraday_entry_variant(
         slippage_multiplier=slippage_multiplier,
     )
 
-    sim_dates = [d for d in panel.trading_dates if store.min_date and store.max_date and store.min_date <= d <= store.max_date]
+    lo_d = max(store.min_date, start_date) if (store.min_date and start_date) else (start_date or store.min_date)
+    hi_d = min(store.max_date, end_date) if (store.max_date and end_date) else (end_date or store.max_date)
+    sim_dates = [d for d in panel.trading_dates if lo_d and hi_d and lo_d <= d <= hi_d]
     if len(sim_dates) < 10:
         return {"trades": [], "metrics": {"total_trades": 0}, "cost_decomposition": {}, "regime_breakdown": {}, "equity_curve": []}
 
@@ -321,6 +326,8 @@ def simulate_intraday_entry_variant(
         breadth_ok = (br_today >= 0.55) or (br_prev < 0.35 and br_today > br_prev)
 
         for sym, score in candidates_by_signal_date[sig_d]:
+            if allowed_symbols is not None and sym not in allowed_symbols:
+                continue
             day_bars = store.bars_by_sym_date.get((sym, ent_d))
             ser = panel.symbols.get(sym)
             if not day_bars or ser is None:
@@ -422,8 +429,10 @@ def simulate_intraday_entry_variant(
     obs_max_eod_mtm_deployed_pct = 0.0
     obs_min_cash_plus_unsettled_pct = 100.0
     gap_risk_exceedances_count = 0
+    trades_exceeding_hard_cap_count = 0
+    realized_eq_losses_pct: list[float] = []
     worst_realized_eq_loss_pct = 0.0
-    circuit_forced_exits_count = 0
+    unfilled_exit_events: list[dict[str, Any]] = []
 
     peak_eq = initial_capital
     max_dd = 0.0
@@ -435,42 +444,59 @@ def simulate_intraday_entry_variant(
         if td in unsettled_cash:
             cash += unsettled_cash.pop(td)
 
-        # Mark-to-market & exit open positions (strictly overnight >= 1 session, hard-capped <= max_hold_sessions)
+        # Mark-to-market & exit open positions (NEVER fabricate synthetic circuit fills!)
         still_open: list[dict[str, Any]] = []
         for pos in open_positions:
             ser = panel.symbols[pos["symbol"]]
             idx = ser.date_to_idx.get(td)
-            exch_held = d_idx - int(pos["entry_d_idx"])  # 1 on T+2, ..., 5 on T+6 (overnight sessions held)
+            exch_held = d_idx - int(pos["entry_d_idx"])  # 1 on T+2, ..., 5 on T+6
             if idx is None:
-                if exch_held >= max_hold_sessions or d_idx == len(sim_dates) - 1:
-                    circuit_forced_exits_count += 1
-                    exit_price, exit_reason = pos["entry_price_raw"], "MISSING_BAR_FORCED_EXIT_D5"
-                else:
-                    still_open.append(pos)
-                    continue
-            else:
-                pos["held"] = exch_held
-                op, hi, lo, cl = ser.open[idx], ser.high[idx], ser.low[idx], ser.close[idx]
-                pos["max_high"] = max(pos["max_high"], hi)
-                pos["min_low"] = min(pos["min_low"], lo)
+                if exch_held >= max_hold_sessions:
+                    pos["exit_attempted_unfilled"] = True
+                    pos["unfilled_exit_days"] = int(pos.get("unfilled_exit_days") or 0) + 1
+                    unfilled_exit_events.append({
+                        "symbol": pos["symbol"],
+                        "trade_date": td.isoformat(),
+                        "hold_days": exch_held,
+                        "mark_price_actual": round(float(pos.get("last_observed_price") or pos["entry_price_raw"]), 2),
+                        "reason": "MISSING_BAR_EXIT_UNFILLED",
+                    })
+                still_open.append(pos)
+                continue
 
-                exit_price = None
-                exit_reason = None
-                stop_p = pos["entry_price_raw"] * (1.0 - eff_stop_pct / 100.0) if stop_pct else None
-                targ_p = pos["entry_price_raw"] * (1.0 + target_pct / 100.0) if target_pct else None
+            pos["held"] = exch_held
+            op, hi, lo, cl = ser.open[idx], ser.high[idx], ser.low[idx], ser.close[idx]
+            pos["last_observed_price"] = cl
+            pos["last_observed_date"] = td
+            pos["max_high"] = max(pos["max_high"], hi)
+            pos["min_low"] = min(pos["min_low"], lo)
 
-                if ser.is_circuit_day[idx]:
-                    if exch_held >= max_hold_sessions or d_idx == len(sim_dates) - 1:
-                        circuit_forced_exits_count += 1
-                        exit_price, exit_reason = cl * 0.98, "CIRCUIT_LOCKED_FORCED_EXIT_D5"
-                elif stop_p is not None and op <= stop_p:
-                    exit_price, exit_reason = op, "GAP_THROUGH_STOP"
-                elif stop_p is not None and lo <= stop_p:
-                    exit_price, exit_reason = stop_p, "STOP_LOSS_AMBIGUOUS_CONSERVATIVE" if (targ_p and hi >= targ_p) else "STOP_LOSS"
-                elif targ_p is not None and hi >= targ_p:
-                    exit_price, exit_reason = targ_p, "TARGET_HIT"
-                elif exch_held >= max_hold_sessions or d_idx == len(sim_dates) - 1:
-                    exit_price, exit_reason = cl, "TIME_EXIT_MAX_HOLD"
+            exit_price = None
+            exit_reason = None
+            stop_p = pos["entry_price_raw"] * (1.0 - eff_stop_pct / 100.0) if stop_pct else None
+            targ_p = pos["entry_price_raw"] * (1.0 + target_pct / 100.0) if target_pct else None
+
+            if ser.is_circuit_day[idx]:
+                if exch_held >= max_hold_sessions or (stop_p is not None and lo <= stop_p):
+                    pos["exit_attempted_unfilled"] = True
+                    pos["unfilled_exit_days"] = int(pos.get("unfilled_exit_days") or 0) + 1
+                    unfilled_exit_events.append({
+                        "symbol": pos["symbol"],
+                        "trade_date": td.isoformat(),
+                        "hold_days": exch_held,
+                        "mark_price_actual": round(cl, 2),
+                        "reason": "CIRCUIT_LOCKED_ORDER_UNFILLED",
+                    })
+            elif pos.get("exit_attempted_unfilled"):
+                exit_price, exit_reason = op, "CIRCUIT_DELAYED_ACTUAL_OPEN_EXIT"
+            elif stop_p is not None and op <= stop_p:
+                exit_price, exit_reason = op, "GAP_THROUGH_STOP"
+            elif stop_p is not None and lo <= stop_p:
+                exit_price, exit_reason = stop_p, "STOP_LOSS_AMBIGUOUS_CONSERVATIVE" if (targ_p and hi >= targ_p) else "STOP_LOSS"
+            elif targ_p is not None and hi >= targ_p:
+                exit_price, exit_reason = targ_p, "TARGET_HIT"
+            elif exch_held >= max_hold_sessions:
+                exit_price, exit_reason = cl, "TIME_EXIT_MAX_HOLD"
 
             if exit_price is not None:
                 cb = cost_engine.compute_round_trip(
@@ -490,12 +516,17 @@ def simulate_intraday_entry_variant(
                     cost_totals[ck] += float(getattr(cb, ck))
 
                 eq_loss_pct = (abs(cb.net_pnl_inr) / max(1.0, float(pos["equity_at_entry_inr"]))) * 100.0 if cb.net_pnl_inr < 0 else 0.0
+                if eq_loss_pct > 0:
+                    realized_eq_losses_pct.append(eq_loss_pct)
                 if eq_loss_pct > worst_realized_eq_loss_pct:
                     worst_realized_eq_loss_pct = eq_loss_pct
+                if eq_loss_pct > (hard_risk_pct or 0.50):
+                    trades_exceeding_hard_cap_count += 1
                 gap_ex = bool(cb.net_pnl_inr < 0 and pos["nom_stop_risk_inr"] > 0 and abs(cb.net_pnl_inr) > pos["nom_stop_risk_inr"] * 1.05 and ("GAP" in str(exit_reason) or "CIRCUIT" in str(exit_reason)))
                 if gap_ex:
                     gap_risk_exceedances_count += 1
 
+                is_circ_delayed = bool(pos.get("exit_attempted_unfilled") or int(pos.get("unfilled_exit_days") or 0) > 0)
                 mfe_pct = ((pos["max_high"] / pos["entry_price_raw"]) - 1.0) * 100.0
                 mae_pct = ((pos["min_low"] / pos["entry_price_raw"]) - 1.0) * 100.0
                 closed_trades.append({
@@ -510,7 +541,11 @@ def simulate_intraday_entry_variant(
                     "exit_price_raw": exit_price,
                     "exit_price_fill": cb.exit_price_fill,
                     "quantity": pos["qty"],
-                    "holding_sessions": min(max_hold_sessions, max(1, int(exch_held))),
+                    "holding_sessions": max(1, int(exch_held)),
+                    "actual_exposure_sessions": max(1, int(exch_held)),
+                    "circuit_exit_delayed": is_circ_delayed,
+                    "unfilled_exit_days": int(pos.get("unfilled_exit_days") or 0),
+                    "excluded_from_pass_fail_hold_metric": is_circ_delayed,
                     "exit_reason": exit_reason,
                     "gross_pnl_inr": cb.gross_pnl_inr,
                     "total_cost_inr": cb.total_cost_inr,
@@ -719,19 +754,83 @@ def simulate_intraday_entry_variant(
             oos_mean = statistics.mean(oos_rets)
             oos_ratio = round(oos_mean / is_mean, 3) if abs(is_mean) > 1e-6 else None
 
+    # Document unresolved open positions at window end (marked strictly at actual last observed price!)
+    unresolved_positions: list[dict[str, Any]] = []
+    for pos in open_positions:
+        mark_px = float(pos.get("last_observed_price") or pos["entry_price_raw"])
+        unresolved_positions.append({
+            "symbol": pos["symbol"],
+            "entry_date": pos["entry_date"].isoformat(),
+            "last_observed_date": pos["last_observed_date"].isoformat() if pos.get("last_observed_date") else sim_dates[-1].isoformat(),
+            "entry_price_raw": round(float(pos["entry_price_raw"]), 4),
+            "mark_price_actual": round(mark_px, 4),
+            "quantity": int(pos["qty"]),
+            "unrealized_pnl_inr": round((mark_px - float(pos["entry_price_raw"])) * int(pos["qty"]), 2),
+            "actual_exposure_sessions": (len(sim_dates) - 1) - int(pos["entry_d_idx"]),
+            "unfilled_exit_days": int(pos.get("unfilled_exit_days") or 0),
+            "circuit_locked_unresolved": bool(pos.get("exit_attempted_unfilled")),
+            "status": "UNRESOLVED_CIRCUIT_LOCKED_MARK_AT_ACTUAL" if pos.get("exit_attempted_unfilled") else "OPEN_CENSORED_AT_WINDOW_END",
+        })
+
+    # Calendar-year & 4-fold WF stability
+    by_yr: dict[int, list[float]] = {}
+    for t in closed_trades:
+        by_yr.setdefault(t["entry_date"].year, []).append(float(t["net_ret_pct"]))
+    cal_years = {str(yr): {"trades": len(v), "net_expectancy_pct": round(statistics.mean(v), 3)} for yr, v in sorted(by_yr.items())}
+    pos_years_pct = round(sum(1 for v in by_yr.values() if statistics.mean(v) > 0) / max(1, len(by_yr)) * 100.0, 1) if by_yr else 0.0
+    pos_wf_pct = 0.0
+    if len(ordered_ed) >= 20:
+        f_sz = max(1, len(ordered_ed) // 4)
+        pf_cnt = vf_cnt = 0
+        for fi in range(4):
+            f_lo = ordered_ed[fi * f_sz]
+            f_hi = ordered_ed[min(len(ordered_ed) - 1, (fi + 1) * f_sz - 1)] if fi < 3 else ordered_ed[-1]
+            fr = [float(t["net_ret_pct"]) for t in closed_trades if f_lo <= t["entry_date"] <= f_hi]
+            if len(fr) >= 5:
+                vf_cnt += 1
+                if statistics.mean(fr) > 0:
+                    pf_cnt += 1
+        pos_wf_pct = round((pf_cnt / vf_cnt) * 100.0, 1) if vf_cnt else 0.0
+
     hs_vals = sorted([int(t["holding_sessions"]) for t in closed_trades])
-    hs_hist = {f"{k}D": sum(1 for h in hs_vals if h == k) for k in range(1, 6)}
+    exec_hs = sorted([int(t["holding_sessions"]) for t in closed_trades if not t.get("circuit_exit_delayed")])
+    circ_delayed = [
+        {
+            "symbol": t["symbol"],
+            "entry_date": t["entry_date"].isoformat(),
+            "exit_date": t["exit_date"].isoformat(),
+            "actual_exposure_sessions": int(t["holding_sessions"]),
+            "unfilled_exit_days": int(t.get("unfilled_exit_days") or 0),
+            "net_ret_pct": float(t["net_ret_pct"]),
+            "exit_reason": t["exit_reason"],
+            "excluded_from_pass_fail_hold_metric": True,
+        }
+        for t in closed_trades
+        if t.get("circuit_exit_delayed")
+    ]
+    hs_hist = {f"{k}D": sum(1 for h in exec_hs if h == k) for k in range(1, 6)}
     holding_period_audit = {
-        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5",
-        "min": hs_vals[0] if hs_vals else 0,
-        "avg": round(statistics.mean(hs_vals), 2) if hs_vals else 0.0,
-        "median": round(statistics.median(hs_vals), 2) if hs_vals else 0.0,
-        "p95": hs_vals[min(len(hs_vals) - 1, int(len(hs_vals) * 0.95))] if hs_vals else 0,
-        "max": hs_vals[-1] if hs_vals else 0,
+        "counting_convention": "OVERNIGHT_NSE_TRADING_SESSIONS_1_TO_5_HONEST_CIRCUIT_EXPOSURE",
+        "executable_trades_count": len(exec_hs),
+        "min": exec_hs[0] if exec_hs else 0,
+        "avg": round(statistics.mean(exec_hs), 2) if exec_hs else 0.0,
+        "median": round(statistics.median(exec_hs), 2) if exec_hs else 0.0,
+        "p95": exec_hs[min(len(exec_hs) - 1, int(len(exec_hs) * 0.95))] if exec_hs else 0,
+        "max": exec_hs[-1] if exec_hs else 0,
+        "max_actual_exposure_incl_circuits": hs_vals[-1] if hs_vals else 0,
         "histogram": hs_hist,
-        "gt_5_sessions_count": sum(1 for h in hs_vals if h > 5),
-        "circuit_locked_forced_exits_count": circuit_forced_exits_count,
+        "gt_5_sessions_count": sum(1 for h in exec_hs if h > 5),
+        "circuit_delayed_trades_count": len(circ_delayed),
+        "circuit_delayed_trades_detail": circ_delayed[:25],
+        "unfilled_exit_attempts_count": len(unfilled_exit_events),
+        "unresolved_circuit_locked_count": sum(1 for u in unresolved_positions if u["circuit_locked_unresolved"]),
+        "unresolved_positions_detail": unresolved_positions[:25],
+        "synthetic_day5_circuit_fills_count": 0,
     }
+    realized_eq_losses_pct.sort()
+    def _elp(arr: list[float], q: float) -> float:
+        return round(arr[min(len(arr) - 1, int(len(arr) * q))], 4) if arr else 0.0
+
     breaches: list[str] = []
     if obs_max_concurrent_pos > max_pos_limit:
         breaches.append(f"max_positions:{obs_max_concurrent_pos}>{max_pos_limit}")
@@ -744,6 +843,29 @@ def simulate_intraday_entry_variant(
 
     risk_envelope_audit = {
         "risk_profile_name": "ENFORCED_SWING_RISK_ENVELOPE_V1" if enforce_risk_envelope_v1 else "RISK_PROFILE_EXPLORATORY_5POS_15PCT",
+        "planned_stop_distance_risk": {
+            "disclosure": "Controls planned position size x stop distance at entry ONLY — NOT a guaranteed realized-loss ceiling after overnight gaps or circuit locks.",
+            "max_concurrent_positions_limit": max_pos_limit,
+            "observed_max_concurrent_positions": obs_max_concurrent_pos,
+            "target_risk_per_trade_pct": target_risk_pct,
+            "hard_max_nominal_stop_risk_per_trade_pct": hard_risk_pct,
+            "observed_max_single_trade_nominal_stop_risk_pct": round(obs_max_single_stop_risk_pct, 4),
+            "max_aggregate_nominal_open_risk_pct": agg_risk_pct,
+            "observed_max_aggregate_nominal_open_risk_pct": round(obs_max_agg_stop_risk_pct, 4),
+            "max_deployed_capital_limit_pct": 75.0,
+            "observed_max_entry_cost_basis_deployed_pct": round(obs_max_entry_cb_deployed_pct, 2),
+            "planned_envelope_zero_breaches": len(breaches) == 0,
+        },
+        "realized_tail_and_gap_risk": {
+            "disclosure": "Actual account-equity impact after overnight gaps, slippage, statutory charges & executable circuit constraints.",
+            "gap_risk_exceedances_count": gap_risk_exceedances_count,
+            "trades_exceeding_hard_0_50pct_equity_loss_count": trades_exceeding_hard_cap_count,
+            "p95_realized_equity_loss_pct": _elp(realized_eq_losses_pct, 0.95),
+            "p99_realized_equity_loss_pct": _elp(realized_eq_losses_pct, 0.99),
+            "worst_realized_single_trade_equity_loss_pct": round(worst_realized_eq_loss_pct, 4),
+            "unfilled_circuit_exit_attempts_count": len(unfilled_exit_events),
+            "unresolved_circuit_locked_positions_count": sum(1 for u in unresolved_positions if u["circuit_locked_unresolved"]),
+        },
         "max_concurrent_positions_limit": max_pos_limit,
         "observed_max_concurrent_positions": obs_max_concurrent_pos,
         "target_risk_per_trade_pct": target_risk_pct,
@@ -757,6 +879,7 @@ def simulate_intraday_entry_variant(
         "observed_min_cash_plus_unsettled_pct": round(obs_min_cash_plus_unsettled_pct, 2),
         "min_order_notional_inr": min_notional_floor,
         "gap_risk_exceedances_count": gap_risk_exceedances_count,
+        "trades_exceeding_hard_0_50pct_equity_loss_count": trades_exceeding_hard_cap_count,
         "worst_realized_single_trade_equity_loss_pct": round(worst_realized_eq_loss_pct, 4),
         "breaches": breaches,
         "zero_unexplained_breaches": len(breaches) == 0,
@@ -850,6 +973,9 @@ def simulate_intraday_entry_variant(
         "newey_west_p": nw["p_value"],
         "dsr_prob": dsr,
         "oos_to_is_ratio": oos_ratio,
+        "positive_years_pct": pos_years_pct,
+        "positive_wf_folds_pct": pos_wf_pct,
+        "calendar_years": cal_years,
         "avg_holding_sessions": holding_period_audit["avg"],
         "holding_period_audit": holding_period_audit,
         "partition_audit": partition_audit,

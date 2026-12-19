@@ -333,6 +333,30 @@ def api_rf_e26_integrity_audit() -> dict[str, Any]:
     }
 
 
+@router.get("/e30/readiness")
+def api_rf_e30_readiness() -> dict[str, Any]:
+    """Phase E3.0 Pre-Registered Replication, 15m Selection-Bias Audit, A-vs-B & Quarantined H3 summary."""
+    from pathlib import Path
+
+    summary_path = (
+        Path(__file__).resolve().parents[3]
+        / "artifacts"
+        / "phase_e3_0_replication_readiness"
+        / "E3_0_UI_SUMMARY.json"
+    )
+    if summary_path.exists():
+        try:
+            return json.loads(summary_path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "trading_edge_verdict": "NO_VALIDATED_SWING_TRADING_EDGE",
+        "hypothesis_statuses": {},
+        "ab_head_to_head": [],
+        "h3_quarantined_results": {},
+    }
+
+
 @router.post("/audit")
 def api_rf_run_audit() -> dict[str, Any]:
     with SessionLocal() as s:

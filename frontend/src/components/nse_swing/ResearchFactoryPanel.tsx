@@ -23,6 +23,7 @@ import {
 import {
   getRfE26IntegrityAudit,
   getRfE2EntryStudies,
+  getRfE30Readiness,
   getRfExperimentDetail,
   getRfFeatures,
   getRfIdeas,
@@ -217,6 +218,7 @@ export const ResearchFactoryPanel: React.FC = () => {
   const [broker, setBroker] = useState<'ZERODHA' | 'UPSTOX'>('ZERODHA');
   const [overview, setOverview] = useState<any>(null);
   const [integrity, setIntegrity] = useState<any>(null);
+  const [e30Readiness, setE30Readiness] = useState<any>(null);
   const [features, setFeatures] = useState<any[]>([]);
   const [experiments, setExperiments] = useState<any[]>([]);
   const [expTotal, setExpTotal] = useState(0);
@@ -259,9 +261,10 @@ export const ResearchFactoryPanel: React.FC = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, intg, ft, ex, id, es] = await Promise.all([
+      const [ov, intg, e30, ft, ex, id, es] = await Promise.all([
         getRfOverview(),
         getRfE26IntegrityAudit().catch(() => null),
+        getRfE30Readiness().catch(() => null),
         getRfFeatures(),
         listRfExperiments({
           kind: expKindFilter,
@@ -276,6 +279,7 @@ export const ResearchFactoryPanel: React.FC = () => {
       ]);
       setOverview(ov);
       setIntegrity(intg);
+      setE30Readiness(e30);
       setFeatures(ft.items || []);
       setExperiments(ex.items || []);
       setExpTotal(ex.total || 0);
@@ -644,10 +648,151 @@ export const ResearchFactoryPanel: React.FC = () => {
       </div>
 
       {/* ===================================================================== */}
-      {/* TAB 1: PHASE E2.6 INTEGRITY SCORECARD, RISK ENVELOPE V1 & COMMAND     */}
+      {/* TAB 1: PHASE E3.0 READINESS, E2.6 INTEGRITY, RISK ENVELOPE & COMMAND  */}
       {/* ===================================================================== */}
       {tab === 'command' && (
         <div className="space-y-4">
+          {/* Phase E3.0 Pre-Registered Replication & Data Readiness Panel */}
+          {e30Readiness && Object.keys(e30Readiness.hypothesis_statuses || {}).length > 0 && (
+            <div className="rounded-xl bg-[#070b14] border border-sky-500/30 p-4 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                    <Sparkles size={15} className="text-sky-400" />
+                    <span>Phase E3.0 — Pre-Registered Replication &amp; Data Readiness (H1 / H2 / H3)</span>
+                  </h3>
+                  <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+                    Zero synthetic Day-5 circuit fills · Planned vs Realized gap risk separated · Zerodha &amp; Upstox strictly separated · 15m controls restricted to valid 15m symbol-days
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-md border bg-rose-500/12 text-rose-300 border-rose-500/35 font-mono text-[10.5px] font-bold">
+                  {e30Readiness.trading_edge_verdict || 'NO_VALIDATED_SWING_TRADING_EDGE'}
+                </span>
+              </div>
+
+              {/* H1 / H2 / H3 Status Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {Object.entries(e30Readiness.hypothesis_statuses || {}).map(([hk, hv]: [string, any]) => (
+                  <div key={hk} className="rounded-lg bg-[#05080f] border border-slate-800/90 p-3 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10.5px]">
+                      <span className="font-bold text-white">{hk}</span>
+                      <span className={`px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${hv.status === 'READY' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : hv.status === 'DATA_BLOCKED' ? 'bg-amber-500/15 text-amber-300 border-amber-500/35' : 'bg-rose-500/15 text-rose-300 border-rose-500/35'}`}>
+                        {hv.status}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-semibold text-slate-200 leading-snug">{hv.name}</div>
+                    <p className="text-[10px] text-slate-400 leading-snug">{hv.reason}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Head-to-Head Variant A vs Variant B Table (Lens 1 & Lens 2, Zerodha & Upstox) */}
+              {Array.isArray(e30Readiness.ab_head_to_head) && e30Readiness.ab_head_to_head.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                    <span className="font-semibold text-white">E3-H1 Head-to-Head: Variant A (09:15 Open) vs Variant B (15m VWAP) — Identical Candidate-Days</span>
+                    <span className="text-amber-300/90 text-[10px]">Lens 1 = 353 signal-triggered symbols (31% contiguity) · Lens 2 = 65 unselected contiguous core</span>
+                  </div>
+                  <div className="overflow-x-auto rounded-lg border border-slate-800/80">
+                    <table className="w-full text-[11px] tabular-nums">
+                      <thead>
+                        <tr className="bg-[#05080f] text-[10px] uppercase tracking-wider text-left font-mono text-slate-400">
+                          <th className="py-2 px-2.5">15m Lens &amp; Broker</th>
+                          <th className="py-2 px-2 text-right">Var A Net / t / OOS:IS</th>
+                          <th className="py-2 px-2 text-right">Var B Net / Cost×2</th>
+                          <th className="py-2 px-2 text-right">Δ (B − A)</th>
+                          <th className="py-2 px-2 text-right">Var B t / OOS:IS</th>
+                          <th className="py-2 px-2 text-right">15m-Restr. 200s p</th>
+                          <th className="py-2 px-2 text-right">B Boot 95% CI</th>
+                        </tr>
+                      </thead>
+                      <tbody className="font-mono">
+                        {e30Readiness.ab_head_to_head.map((ab: any, idx: number) => {
+                          const ci = ab.variant_b_boot_ci95 || [null, null];
+                          return (
+                            <tr
+                              key={idx}
+                              onClick={() => ab.variant_b_exp_id && inspectExperiment(ab.variant_b_exp_id)}
+                              className="border-t border-slate-800/60 hover:bg-slate-800/35 cursor-pointer"
+                            >
+                              <td className="py-1.5 px-2.5 font-sans">
+                                <span className="font-semibold text-white">{ab.lens}</span>{' '}
+                                <span className="font-mono text-[10px] text-sky-300">({ab.broker_profile})</span>
+                                <div className="text-[9.5px] font-mono text-slate-500">A n={ab.variant_a_trades} · B n={ab.variant_b_trades} · B delay {Number(ab.variant_b_delay_min || 0).toFixed(0)}m</div>
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-slate-300">
+                                {fmtPct(ab.variant_a_net_pct)} / {Number(ab.variant_a_nw_t || 0).toFixed(2)} / {ab.variant_a_oos_is ?? '—'}
+                              </td>
+                              <td className="py-1.5 px-2 text-right">
+                                <span className={(ab.variant_b_net_pct ?? 0) >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                                  {fmtPct(ab.variant_b_net_pct)}
+                                </span>
+                                <span className="text-slate-500"> / </span>
+                                <span className={(ab.variant_b_cost2x_pct ?? 0) > 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                                  {fmtPct(ab.variant_b_cost2x_pct)}
+                                </span>
+                              </td>
+                              <td className={`py-1.5 px-2 text-right font-bold ${(ab.delta_b_minus_a_net_pct ?? 0) >= 0 ? 'text-sky-300' : 'text-rose-400'}`}>
+                                {fmtPct(ab.delta_b_minus_a_net_pct)}
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-slate-200">
+                                {Number(ab.variant_b_nw_t || 0).toFixed(2)} / {ab.variant_b_oos_is ?? '—'}
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-slate-300">
+                                {ab.variant_b_stop_tgt_15m_restricted_200s_p != null ? `p=${Number(ab.variant_b_stop_tgt_15m_restricted_200s_p).toFixed(4)}` : '—'}
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-[10px] text-slate-300">
+                                {ci[0] != null ? `[${fmtPct(ci[0], 2)}, ${fmtPct(ci[1], 2)}]` : '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Quarantined E3-H3 Results (Zerodha & Upstox Strictly Separated) */}
+              {e30Readiness.h3_quarantined_results?.ZERODHA && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-mono font-semibold text-white">
+                    E3-H3 (EXPERIMENTAL_QUARANTINED) — Delivery ≥1.5x + 5D/20D Range Compression ≤0.65 + Large-Cap + Open Gap [−1.5%, +1.0%]
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11px] font-mono tabular-nums">
+                    {(['ZERODHA', 'UPSTOX'] as const).map((bp) => {
+                      const h3r = e30Readiness.h3_quarantined_results?.[bp];
+                      if (!h3r) return null;
+                      return (
+                        <div
+                          key={bp}
+                          onClick={() => h3r.experiment_id && inspectExperiment(h3r.experiment_id)}
+                          className="p-3 rounded-lg bg-[#05080f] border border-slate-800/90 hover:border-slate-700 cursor-pointer space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-sky-300">{bp} CNC · Trial #{h3r.trial_number}</span>
+                            <span className={`px-1.5 py-0.5 rounded border text-[9.5px] ${verdictBadge(h3r.gate_verdict)}`}>
+                              {h3r.gates_passed}/{h3r.gates_total} · {h3r.gate_verdict}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5 text-[10.5px]">
+                            <div>n=<strong className="text-white">{h3r.total_trades}</strong></div>
+                            <div>Net <strong className={(h3r.net_expectancy_pct ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{fmtPct(h3r.net_expectancy_pct)}</strong></div>
+                            <div>2× <strong className={(h3r.cost_2x_net_pct ?? 0) > 0 ? 'text-emerald-300' : 'text-rose-300'}>{fmtPct(h3r.cost_2x_net_pct)}</strong></div>
+                            <div>NW t=<strong className="text-white">{Number(h3r.newey_west_t || 0).toFixed(2)}</strong></div>
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            IS/Purge/OOS: {h3r.trades_is}/{h3r.trades_purge_embargo}/{h3r.trades_oos} · OOS/IS {h3r.oos_to_is_ratio ?? '—'} · Max DD {h3r.max_drawdown_pct}% · Skeptic: <strong className="text-rose-300">{h3r.skeptic_verdict}</strong>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Phase E2.6 Research Integrity 8-Workstream Scorecard */}
           {integrityChecks.length > 0 && (
             <div className="rounded-xl bg-[#070b14] border border-slate-800/90 p-4 space-y-3">
@@ -1316,6 +1461,8 @@ export const ResearchFactoryPanel: React.FC = () => {
               </select>
               <select value={expKindFilter} onChange={(e) => setExpKindFilter(e.target.value)} className="px-2 py-1 rounded-md bg-[#05080f] border border-slate-800 text-slate-200 text-[11px]">
                 <option value="ALL">All Kinds</option>
+                <option value="E3_PREREGISTERED_REPLICATION">E3.0 Pre-Registered</option>
+                <option value="E26_RISK_ENVELOPE_AUDIT">E2.6 Risk Envelope V1</option>
                 <option value="STAGE1_SINGLE_SIGNAL">Stage 1 Singles</option>
                 <option value="STAGE2_STRATEGY_ZOO">Stage 2 Zoo / Grid</option>
                 <option value="STAGE3_COMBINATION">Stage 3 Combos</option>

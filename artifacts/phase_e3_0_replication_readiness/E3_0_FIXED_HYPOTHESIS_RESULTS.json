@@ -1,0 +1,1123 @@
+{
+  "generated_utc": "2026-12-19T16:07:32.769335+00:00",
+  "ab_head_to_head_identical_candidate_days": [
+    {
+      "lens": "LENS1_418_SIGNAL_SUBSET",
+      "lens_description": "All 418 15m Symbols (SIGNAL_TRIGGERED_SELECTION_RISK)",
+      "broker_profile": "ZERODHA",
+      "variant_a_exp_id": "6e1a5b4f0311458183d7ac7b5d2f5bd6",
+      "variant_b_exp_id": "e48fee6bb46547fe831be64f8c0a8dc7",
+      "variant_a_trades": 463,
+      "variant_b_trades": 422,
+      "variant_a_net_pct": 0.3977,
+      "variant_b_net_pct": 0.5542,
+      "delta_b_minus_a_net_pct": 0.1565,
+      "variant_a_cost2x_pct": -0.103,
+      "variant_b_cost2x_pct": 0.0596,
+      "variant_a_nw_t": 1.336,
+      "variant_b_nw_t": 1.934,
+      "variant_a_oos_is": -0.23,
+      "variant_b_oos_is": 0.031,
+      "variant_b_delay_min": 48.5,
+      "variant_b_vs_open_bps": 27.76,
+      "variant_b_stop_tgt_15m_restricted_200s_p": 0.30846,
+      "variant_b_same_date_15m_ew_net": 0.6233,
+      "variant_b_selection_alpha_15m": -0.0691,
+      "variant_b_boot_ci95": [
+        0.1175,
+        0.9852
+      ]
+    },
+    {
+      "lens": "LENS1_418_SIGNAL_SUBSET",
+      "lens_description": "All 418 15m Symbols (SIGNAL_TRIGGERED_SELECTION_RISK)",
+      "broker_profile": "UPSTOX",
+      "variant_a_exp_id": "3474197f4b1246e692fe8745b71e3fe3",
+      "variant_b_exp_id": "1cbef7c998d646ddad996300b8d5a8aa",
+      "variant_a_trades": 463,
+      "variant_b_trades": 422,
+      "variant_a_net_pct": 0.2095,
+      "variant_b_net_pct": 0.3728,
+      "delta_b_minus_a_net_pct": 0.1633,
+      "variant_a_cost2x_pct": -0.5645,
+      "variant_b_cost2x_pct": -0.3721,
+      "variant_a_nw_t": 0.715,
+      "variant_b_nw_t": 1.309,
+      "variant_a_oos_is": -0.69,
+      "variant_b_oos_is": -0.203,
+      "variant_b_delay_min": 48.5,
+      "variant_b_vs_open_bps": 27.76,
+      "variant_b_stop_tgt_15m_restricted_200s_p": 0.28358,
+      "variant_b_same_date_15m_ew_net": 0.4323,
+      "variant_b_selection_alpha_15m": -0.0595,
+      "variant_b_boot_ci95": [
+        -0.0654,
+        0.8044
+      ]
+    },
+    {
+      "lens": "LENS2_65_CONTIGUOUS_CORE",
+      "lens_description": "Unselected Contiguous 65 Liquid Core (2025-12-01..2026-06-30, ZERO Selection Bias)",
+      "broker_profile": "ZERODHA",
+      "variant_a_exp_id": "4e80dfa6a58541248ba67a37375fb35f",
+      "variant_b_exp_id": "ab2060242783452884d44a35163a6de7",
+      "variant_a_trades": 122,
+      "variant_b_trades": 115,
+      "variant_a_net_pct": -0.6802,
+      "variant_b_net_pct": -0.5322,
+      "delta_b_minus_a_net_pct": 0.148,
+      "variant_a_cost2x_pct": -1.069,
+      "variant_b_cost2x_pct": -0.9237,
+      "variant_a_nw_t": -2.093,
+      "variant_b_nw_t": -1.298,
+      "variant_a_oos_is": 0.123,
+      "variant_b_oos_is": 0.189,
+      "variant_b_delay_min": 51.7,
+      "variant_b_vs_open_bps": 12.6,
+      "variant_b_stop_tgt_15m_restricted_200s_p": 0.44279,
+      "variant_b_same_date_15m_ew_net": -0.5677,
+      "variant_b_selection_alpha_15m": 0.0354,
+      "variant_b_boot_ci95": [
+        -1.2055,
+        0.2144
+      ]
+    },
+    {
+      "lens": "LENS2_65_CONTIGUOUS_CORE",
+      "lens_description": "Unselected Contiguous 65 Liquid Core (2025-12-01..2026-06-30, ZERO Selection Bias)",
+      "broker_profile": "UPSTOX",
+      "variant_a_exp_id": "daa20faff3a3413c9d8280caf5e08e28",
+      "variant_b_exp_id": "03205f28314f475d965181f47820cbe7",
+      "variant_a_trades": 122,
+      "variant_b_trades": 115,
+      "variant_a_net_pct": -0.893,
+      "variant_b_net_pct": -0.742,
+      "delta_b_minus_a_net_pct": 0.151,
+      "variant_a_cost2x_pct": -1.512,
+      "variant_b_cost2x_pct": -1.3568,
+      "variant_a_nw_t": -2.684,
+      "variant_b_nw_t": -1.897,
+      "variant_a_oos_is": 0.287,
+      "variant_b_oos_is": 0.38,
+      "variant_b_delay_min": 51.7,
+      "variant_b_vs_open_bps": 12.6,
+      "variant_b_stop_tgt_15m_restricted_200s_p": 0.46766,
+      "variant_b_same_date_15m_ew_net": -0.7605,
+      "variant_b_selection_alpha_15m": 0.0185,
+      "variant_b_boot_ci95": [
+        -1.4169,
+        0.0057
+      ]
+    }
+  ],
+  "all_logged_trials": [
+    {
+      "hypothesis_code": "E26_ENV_WASHOUT",
+      "label": "[E2.6 RiskEnv V1] Breadth Washout (<25%) | Large & Mid-Cap (ZERODHA)",
+      "experiment_id": "d351619ad7b24de9a2d543b3694721c9",
+      "trial_number": 726,
+      "config_hash": "1611a630a3bb862e",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "universe_label": "CANONICAL_493_DISCOVERY",
+      "total_trades": 172,
+      "trades_is": 115,
+      "trades_purge_embargo": 10,
+      "trades_oos": 47,
+      "open_censored_at_end": 0,
+      "unique_entry_dates": 84,
+      "win_rate_pct": 45.93,
+      "gross_expectancy_pct": 0.6084,
+      "net_expectancy_pct": 0.1328,
+      "cost_2x_net_pct": -0.347,
+      "avg_cost_per_trade_pct": 0.4756,
+      "net_profit_factor": 1.067,
+      "total_return_net_pct": 2.13,
+      "max_drawdown_pct": 5.39,
+      "worst_trade_pct": -9.24,
+      "newey_west_t": -0.356,
+      "newey_west_p": 0.721704,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0025,
+      "oos_to_is_ratio": -7.517,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 50.0,
+      "calendar_years": {
+        "2024": {
+          "trades": 38,
+          "net_expectancy_pct": 0.655
+        },
+        "2025": {
+          "trades": 88,
+          "net_expectancy_pct": 0.274
+        },
+        "2026": {
+          "trades": 46,
+          "net_expectancy_pct": -0.568
+        }
+      },
+      "avg_entry_delay_minutes": null,
+      "entry_price_diff_bps": null,
+      "fill_probability_pct": null,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.5332,
+        "broad_200_emp_p": 0.00995,
+        "same_date_ew_net_pct": -0.2505,
+        "stock_selection_alpha_pct": 0.3833,
+        "market_timing_component_pct": 0.2827,
+        "sec_liq_200_mean_pct": -0.5128,
+        "sec_liq_200_emp_p": 0.02985,
+        "stop_target_200_mean_pct": -0.5816,
+        "stop_target_200_emp_p": 0.02488,
+        "block_boot_ci95_pct": [
+          -0.7264,
+          1.0618
+        ],
+        "block_boot_p": 0.3457,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "FRAGILE_TO_COST_STRESS: Net expectancy flips to -0.347% when costs & slippage are doubled.",
+        "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E26_ENV_RS20",
+      "label": "[E2.6 RiskEnv V1] 20D RS vs Nifty | Large-Cap Only (ZERODHA)",
+      "experiment_id": "bcad41b3feb1419f8ab68c94888eda47",
+      "trial_number": 727,
+      "config_hash": "c2d5b2d8571f5771",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "universe_label": "CANONICAL_493_DISCOVERY",
+      "total_trades": 722,
+      "trades_is": 472,
+      "trades_purge_embargo": 5,
+      "trades_oos": 245,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 451,
+      "win_rate_pct": 37.95,
+      "gross_expectancy_pct": -0.2224,
+      "net_expectancy_pct": -0.6241,
+      "cost_2x_net_pct": -0.9646,
+      "avg_cost_per_trade_pct": 0.4018,
+      "net_profit_factor": 0.746,
+      "total_return_net_pct": -31.38,
+      "max_drawdown_pct": 34.17,
+      "worst_trade_pct": -19.28,
+      "newey_west_t": -2.861,
+      "newey_west_p": 0.004228,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "calendar_years": {
+        "2023": {
+          "trades": 18,
+          "net_expectancy_pct": -0.049
+        },
+        "2024": {
+          "trades": 312,
+          "net_expectancy_pct": -0.829
+        },
+        "2025": {
+          "trades": 247,
+          "net_expectancy_pct": -0.53
+        },
+        "2026": {
+          "trades": 145,
+          "net_expectancy_pct": -0.416
+        }
+      },
+      "avg_entry_delay_minutes": null,
+      "entry_price_diff_bps": null,
+      "fill_probability_pct": null,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.4767,
+        "broad_200_emp_p": 0.87065,
+        "same_date_ew_net_pct": -0.51,
+        "stock_selection_alpha_pct": -0.1141,
+        "market_timing_component_pct": -0.0333,
+        "sec_liq_200_mean_pct": -0.3672,
+        "sec_liq_200_emp_p": 0.9801,
+        "stop_target_200_mean_pct": -0.5665,
+        "stop_target_200_emp_p": 0.69154,
+        "block_boot_ci95_pct": [
+          -1.0242,
+          -0.2105
+        ],
+        "block_boot_p": 0.998,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.000% (no real skill above universe drift).",
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+        "EXCESSIVE_DRAWDOWN: Max drawdown 34.17% breaches locked 18.0% ceiling."
+      ]
+    },
+    {
+      "hypothesis_code": "E26_ENV_TOM",
+      "label": "[E2.6 RiskEnv V1] Turn-of-Month Swing | Large-Cap Only (ZERODHA)",
+      "experiment_id": "5739a532e09d41579e68c804d6a81fc5",
+      "trial_number": 728,
+      "config_hash": "c5fc78b373400c27",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "universe_label": "CANONICAL_493_DISCOVERY",
+      "total_trades": 132,
+      "trades_is": 89,
+      "trades_purge_embargo": 8,
+      "trades_oos": 35,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 61,
+      "win_rate_pct": 43.18,
+      "gross_expectancy_pct": 0.4248,
+      "net_expectancy_pct": 0.0384,
+      "cost_2x_net_pct": -0.3508,
+      "avg_cost_per_trade_pct": 0.3864,
+      "net_profit_factor": 1.038,
+      "total_return_net_pct": 1.1,
+      "max_drawdown_pct": 3.75,
+      "worst_trade_pct": -6.02,
+      "newey_west_t": 0.561,
+      "newey_west_p": 0.574961,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0017,
+      "oos_to_is_ratio": 0.0,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 50.0,
+      "calendar_years": {
+        "2024": {
+          "trades": 57,
+          "net_expectancy_pct": -0.172
+        },
+        "2025": {
+          "trades": 49,
+          "net_expectancy_pct": 0.137
+        },
+        "2026": {
+          "trades": 26,
+          "net_expectancy_pct": 0.314
+        }
+      },
+      "avg_entry_delay_minutes": null,
+      "entry_price_diff_bps": null,
+      "fill_probability_pct": null,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.5005,
+        "broad_200_emp_p": 0.06468,
+        "same_date_ew_net_pct": -0.2698,
+        "stock_selection_alpha_pct": 0.3082,
+        "market_timing_component_pct": 0.2307,
+        "sec_liq_200_mean_pct": -0.1001,
+        "sec_liq_200_emp_p": 0.32836,
+        "stop_target_200_mean_pct": -0.5861,
+        "stop_target_200_emp_p": 0.0398,
+        "block_boot_ci95_pct": [
+          -0.9157,
+          1.0261
+        ],
+        "block_boot_p": 0.4535,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "FRAGILE_TO_COST_STRESS: Net expectancy flips to -0.351% when costs & slippage are doubled.",
+        "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_A_ZERODHA",
+      "label": "[E3-H1 LENS1_418_SIGNAL_SUBSET] Variant A (09:15 Regular Open Baseline) \u2014 ZERODHA CNC RiskEnv V1",
+      "experiment_id": "6e1a5b4f0311458183d7ac7b5d2f5bd6",
+      "trial_number": 729,
+      "config_hash": "3f384ad1d8ce8bdc",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "PARTIAL_INTRADAY_15M_SIGNAL_SELECTED_418",
+      "universe_label": "RESTRICTED_15M_SUBSET_ALL_418_SIGNAL_BIASED",
+      "total_trades": 463,
+      "trades_is": 311,
+      "trades_purge_embargo": 4,
+      "trades_oos": 148,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 318,
+      "win_rate_pct": 53.13,
+      "gross_expectancy_pct": 0.8859,
+      "net_expectancy_pct": 0.3977,
+      "cost_2x_net_pct": -0.103,
+      "avg_cost_per_trade_pct": 0.4882,
+      "net_profit_factor": 1.226,
+      "total_return_net_pct": 20.26,
+      "max_drawdown_pct": 7.26,
+      "worst_trade_pct": -14.148,
+      "newey_west_t": 1.336,
+      "newey_west_p": 0.181526,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0561,
+      "oos_to_is_ratio": -0.23,
+      "positive_years_pct": 100.0,
+      "positive_wf_folds_pct": 75.0,
+      "calendar_years": {
+        "2024": {
+          "trades": 107,
+          "net_expectancy_pct": 0.423
+        },
+        "2025": {
+          "trades": 246,
+          "net_expectancy_pct": 0.56
+        },
+        "2026": {
+          "trades": 110,
+          "net_expectancy_pct": 0.011
+        }
+      },
+      "avg_entry_delay_minutes": 0.0,
+      "entry_price_diff_bps": 0.0,
+      "fill_probability_pct": 100.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19216,
+        "broad_200_mean_pct": 0.3368,
+        "broad_200_emp_p": 0.36318,
+        "same_date_ew_net_pct": 0.6771,
+        "stock_selection_alpha_pct": -0.2794,
+        "market_timing_component_pct": 0.3403,
+        "sec_liq_200_mean_pct": 0.4999,
+        "sec_liq_200_emp_p": 0.801,
+        "stop_target_200_mean_pct": 0.4887,
+        "stop_target_200_emp_p": 0.70149,
+        "block_boot_ci95_pct": [
+          -0.0363,
+          0.859
+        ],
+        "block_boot_p": 0.038,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 4,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "FRAGILE_TO_COST_STRESS: Net expectancy flips to -0.103% when costs & slippage are doubled.",
+        "LIMITED_REGIME_SPAN: Discovery history is 1.84y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_B_ZERODHA",
+      "label": "[E3-H1 LENS1_418_SIGNAL_SUBSET] Variant B (Confirmed 15m VWAP Acceptance) \u2014 ZERODHA CNC RiskEnv V1",
+      "experiment_id": "e48fee6bb46547fe831be64f8c0a8dc7",
+      "trial_number": 730,
+      "config_hash": "b1b18009e8374251",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "PARTIAL_INTRADAY_15M_SIGNAL_SELECTED_418",
+      "universe_label": "RESTRICTED_15M_SUBSET_ALL_418_SIGNAL_BIASED",
+      "total_trades": 422,
+      "trades_is": 276,
+      "trades_purge_embargo": 8,
+      "trades_oos": 138,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 289,
+      "win_rate_pct": 54.98,
+      "gross_expectancy_pct": 1.0377,
+      "net_expectancy_pct": 0.5542,
+      "cost_2x_net_pct": 0.0596,
+      "avg_cost_per_trade_pct": 0.4835,
+      "net_profit_factor": 1.32,
+      "total_return_net_pct": 24.753,
+      "max_drawdown_pct": 6.82,
+      "worst_trade_pct": -15.119,
+      "newey_west_t": 1.934,
+      "newey_west_p": 0.053172,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.1424,
+      "oos_to_is_ratio": 0.031,
+      "positive_years_pct": 100.0,
+      "positive_wf_folds_pct": 100.0,
+      "calendar_years": {
+        "2024": {
+          "trades": 93,
+          "net_expectancy_pct": 0.968
+        },
+        "2025": {
+          "trades": 224,
+          "net_expectancy_pct": 0.622
+        },
+        "2026": {
+          "trades": 105,
+          "net_expectancy_pct": 0.043
+        }
+      },
+      "avg_entry_delay_minutes": 48.5,
+      "entry_price_diff_bps": 27.76,
+      "fill_probability_pct": 92.9,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19574,
+        "broad_200_mean_pct": 0.4189,
+        "broad_200_emp_p": 0.25373,
+        "same_date_ew_net_pct": 0.6233,
+        "stock_selection_alpha_pct": -0.0691,
+        "market_timing_component_pct": 0.2044,
+        "sec_liq_200_mean_pct": 0.5584,
+        "sec_liq_200_emp_p": 0.53234,
+        "stop_target_200_mean_pct": 0.4732,
+        "stop_target_200_emp_p": 0.30846,
+        "block_boot_ci95_pct": [
+          0.1175,
+          0.9852
+        ],
+        "block_boot_p": 0.011,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 4,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 1.84y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_A_UPSTOX",
+      "label": "[E3-H1 LENS1_418_SIGNAL_SUBSET] Variant A (09:15 Regular Open Baseline) \u2014 UPSTOX CNC RiskEnv V1",
+      "experiment_id": "3474197f4b1246e692fe8745b71e3fe3",
+      "trial_number": 731,
+      "config_hash": "3b9f7b10bae30efc",
+      "broker_profile": "UPSTOX",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "PARTIAL_INTRADAY_15M_SIGNAL_SELECTED_418",
+      "universe_label": "RESTRICTED_15M_SUBSET_ALL_418_SIGNAL_BIASED",
+      "total_trades": 463,
+      "trades_is": 311,
+      "trades_purge_embargo": 4,
+      "trades_oos": 148,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 318,
+      "win_rate_pct": 53.13,
+      "gross_expectancy_pct": 0.8859,
+      "net_expectancy_pct": 0.2095,
+      "cost_2x_net_pct": -0.5645,
+      "avg_cost_per_trade_pct": 0.6764,
+      "net_profit_factor": 1.118,
+      "total_return_net_pct": 10.838,
+      "max_drawdown_pct": 8.77,
+      "worst_trade_pct": -14.366,
+      "newey_west_t": 0.715,
+      "newey_west_p": 0.474802,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.012,
+      "oos_to_is_ratio": -0.69,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 75.0,
+      "calendar_years": {
+        "2024": {
+          "trades": 107,
+          "net_expectancy_pct": 0.23
+        },
+        "2025": {
+          "trades": 246,
+          "net_expectancy_pct": 0.371
+        },
+        "2026": {
+          "trades": 110,
+          "net_expectancy_pct": -0.172
+        }
+      },
+      "avg_entry_delay_minutes": 0.0,
+      "entry_price_diff_bps": 0.0,
+      "fill_probability_pct": 100.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19216,
+        "broad_200_mean_pct": 0.1453,
+        "broad_200_emp_p": 0.35323,
+        "same_date_ew_net_pct": 0.4861,
+        "stock_selection_alpha_pct": -0.2766,
+        "market_timing_component_pct": 0.3408,
+        "sec_liq_200_mean_pct": 0.3086,
+        "sec_liq_200_emp_p": 0.79104,
+        "stop_target_200_mean_pct": 0.2973,
+        "stop_target_200_emp_p": 0.69652,
+        "block_boot_ci95_pct": [
+          -0.2258,
+          0.6725
+        ],
+        "block_boot_p": 0.1928,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 2,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "FRAGILE_TO_COST_STRESS: Net expectancy flips to -0.565% when costs & slippage are doubled.",
+        "LIMITED_REGIME_SPAN: Discovery history is 1.84y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS1_418_SIGNAL_SUBSET_VAR_B_UPSTOX",
+      "label": "[E3-H1 LENS1_418_SIGNAL_SUBSET] Variant B (Confirmed 15m VWAP Acceptance) \u2014 UPSTOX CNC RiskEnv V1",
+      "experiment_id": "1cbef7c998d646ddad996300b8d5a8aa",
+      "trial_number": 732,
+      "config_hash": "f94929062e2c586b",
+      "broker_profile": "UPSTOX",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "PARTIAL_INTRADAY_15M_SIGNAL_SELECTED_418",
+      "universe_label": "RESTRICTED_15M_SUBSET_ALL_418_SIGNAL_BIASED",
+      "total_trades": 422,
+      "trades_is": 276,
+      "trades_purge_embargo": 8,
+      "trades_oos": 138,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 289,
+      "win_rate_pct": 53.32,
+      "gross_expectancy_pct": 1.0377,
+      "net_expectancy_pct": 0.3728,
+      "cost_2x_net_pct": -0.3721,
+      "avg_cost_per_trade_pct": 0.6649,
+      "net_profit_factor": 1.203,
+      "total_return_net_pct": 15.982,
+      "max_drawdown_pct": 8.39,
+      "worst_trade_pct": -15.291,
+      "newey_west_t": 1.309,
+      "newey_west_p": 0.190414,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0418,
+      "oos_to_is_ratio": -0.203,
+      "positive_years_pct": 66.7,
+      "positive_wf_folds_pct": 75.0,
+      "calendar_years": {
+        "2024": {
+          "trades": 93,
+          "net_expectancy_pct": 0.78
+        },
+        "2025": {
+          "trades": 224,
+          "net_expectancy_pct": 0.441
+        },
+        "2026": {
+          "trades": 105,
+          "net_expectancy_pct": -0.132
+        }
+      },
+      "avg_entry_delay_minutes": 48.5,
+      "entry_price_diff_bps": 27.76,
+      "fill_probability_pct": 92.9,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 19574,
+        "broad_200_mean_pct": 0.2275,
+        "broad_200_emp_p": 0.22886,
+        "same_date_ew_net_pct": 0.4323,
+        "stock_selection_alpha_pct": -0.0595,
+        "market_timing_component_pct": 0.2048,
+        "sec_liq_200_mean_pct": 0.3671,
+        "sec_liq_200_emp_p": 0.50746,
+        "stop_target_200_mean_pct": 0.2817,
+        "stop_target_200_emp_p": 0.28358,
+        "block_boot_ci95_pct": [
+          -0.0654,
+          0.8044
+        ],
+        "block_boot_p": 0.047,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 2,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_OVERFIT_OR_FRAGILE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "FRAGILE_TO_COST_STRESS: Net expectancy flips to -0.372% when costs & slippage are doubled.",
+        "LIMITED_REGIME_SPAN: Discovery history is 1.84y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_A_ZERODHA",
+      "label": "[E3-H1 LENS2_65_CONTIGUOUS_CORE] Variant A (09:15 Regular Open Baseline) \u2014 ZERODHA CNC RiskEnv V1",
+      "experiment_id": "4e80dfa6a58541248ba67a37375fb35f",
+      "trial_number": 733,
+      "config_hash": "e5616f053b6eda87",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "CONTIGUOUS_15M_LIQUID_CORE_65_UNSELECTED",
+      "universe_label": "CLEAN_CONTIGUOUS_LIQUID_CORE_65_UNSELECTED",
+      "total_trades": 122,
+      "trades_is": 78,
+      "trades_purge_embargo": 6,
+      "trades_oos": 38,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 85,
+      "win_rate_pct": 42.62,
+      "gross_expectancy_pct": -0.2943,
+      "net_expectancy_pct": -0.6802,
+      "cost_2x_net_pct": -1.069,
+      "avg_cost_per_trade_pct": 0.3859,
+      "net_profit_factor": 0.659,
+      "total_return_net_pct": -7.259,
+      "max_drawdown_pct": 8.99,
+      "worst_trade_pct": -10.009,
+      "newey_west_t": -2.093,
+      "newey_west_p": 0.036346,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.123,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "calendar_years": {
+        "2025": {
+          "trades": 17,
+          "net_expectancy_pct": -0.019
+        },
+        "2026": {
+          "trades": 105,
+          "net_expectancy_pct": -0.787
+        }
+      },
+      "avg_entry_delay_minutes": 0.0,
+      "entry_price_diff_bps": 0.0,
+      "fill_probability_pct": 100.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.4399,
+        "broad_200_emp_p": 0.76617,
+        "same_date_ew_net_pct": -0.5126,
+        "stock_selection_alpha_pct": -0.1676,
+        "market_timing_component_pct": -0.0727,
+        "sec_liq_200_mean_pct": -0.5715,
+        "sec_liq_200_emp_p": 0.68657,
+        "stop_target_200_mean_pct": -0.5828,
+        "stop_target_200_emp_p": 0.65174,
+        "block_boot_ci95_pct": [
+          -1.311,
+          -0.0892
+        ],
+        "block_boot_p": 0.982,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.153% (no real skill above universe drift).",
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 0.58y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_B_ZERODHA",
+      "label": "[E3-H1 LENS2_65_CONTIGUOUS_CORE] Variant B (Confirmed 15m VWAP Acceptance) \u2014 ZERODHA CNC RiskEnv V1",
+      "experiment_id": "ab2060242783452884d44a35163a6de7",
+      "trial_number": 734,
+      "config_hash": "bc64c4b126de1a7e",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "CONTIGUOUS_15M_LIQUID_CORE_65_UNSELECTED",
+      "universe_label": "CLEAN_CONTIGUOUS_LIQUID_CORE_65_UNSELECTED",
+      "total_trades": 115,
+      "trades_is": 76,
+      "trades_purge_embargo": 4,
+      "trades_oos": 35,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 80,
+      "win_rate_pct": 40.87,
+      "gross_expectancy_pct": -0.144,
+      "net_expectancy_pct": -0.5322,
+      "cost_2x_net_pct": -0.9237,
+      "avg_cost_per_trade_pct": 0.3882,
+      "net_profit_factor": 0.701,
+      "total_return_net_pct": -5.604,
+      "max_drawdown_pct": 7.0,
+      "worst_trade_pct": -7.493,
+      "newey_west_t": -1.298,
+      "newey_west_p": 0.194168,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.189,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "calendar_years": {
+        "2025": {
+          "trades": 16,
+          "net_expectancy_pct": -0.008
+        },
+        "2026": {
+          "trades": 99,
+          "net_expectancy_pct": -0.617
+        }
+      },
+      "avg_entry_delay_minutes": 51.7,
+      "entry_price_diff_bps": 12.6,
+      "fill_probability_pct": 93.2,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.4459,
+        "broad_200_emp_p": 0.60199,
+        "same_date_ew_net_pct": -0.5677,
+        "stock_selection_alpha_pct": 0.0354,
+        "market_timing_component_pct": -0.1218,
+        "sec_liq_200_mean_pct": -0.6669,
+        "sec_liq_200_emp_p": 0.29851,
+        "stop_target_200_mean_pct": -0.5785,
+        "stop_target_200_emp_p": 0.44279,
+        "block_boot_ci95_pct": [
+          -1.2055,
+          0.2144
+        ],
+        "block_boot_p": 0.9381,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "FAILS_RANDOM_PLACEBO: Net excess over matched-horizon random entry is -0.033% (no real skill above universe drift).",
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 0.58y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_A_UPSTOX",
+      "label": "[E3-H1 LENS2_65_CONTIGUOUS_CORE] Variant A (09:15 Regular Open Baseline) \u2014 UPSTOX CNC RiskEnv V1",
+      "experiment_id": "daa20faff3a3413c9d8280caf5e08e28",
+      "trial_number": 735,
+      "config_hash": "ef4ef7b103d06ef3",
+      "broker_profile": "UPSTOX",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "CONTIGUOUS_15M_LIQUID_CORE_65_UNSELECTED",
+      "universe_label": "CLEAN_CONTIGUOUS_LIQUID_CORE_65_UNSELECTED",
+      "total_trades": 122,
+      "trades_is": 78,
+      "trades_purge_embargo": 6,
+      "trades_oos": 38,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 85,
+      "win_rate_pct": 42.62,
+      "gross_expectancy_pct": -0.2943,
+      "net_expectancy_pct": -0.893,
+      "cost_2x_net_pct": -1.512,
+      "avg_cost_per_trade_pct": 0.5987,
+      "net_profit_factor": 0.577,
+      "total_return_net_pct": -9.528,
+      "max_drawdown_pct": 10.97,
+      "worst_trade_pct": -10.207,
+      "newey_west_t": -2.684,
+      "newey_west_p": 0.007281,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.287,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "calendar_years": {
+        "2025": {
+          "trades": 17,
+          "net_expectancy_pct": -0.218
+        },
+        "2026": {
+          "trades": 105,
+          "net_expectancy_pct": -1.002
+        }
+      },
+      "avg_entry_delay_minutes": 0.0,
+      "entry_price_diff_bps": 0.0,
+      "fill_probability_pct": 100.0,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.6327,
+        "broad_200_emp_p": 0.801,
+        "same_date_ew_net_pct": -0.7054,
+        "stock_selection_alpha_pct": -0.1876,
+        "market_timing_component_pct": -0.0727,
+        "sec_liq_200_mean_pct": -0.764,
+        "sec_liq_200_emp_p": 0.70647,
+        "stop_target_200_mean_pct": -0.7758,
+        "stop_target_200_emp_p": 0.67164,
+        "block_boot_ci95_pct": [
+          -1.5226,
+          -0.3019
+        ],
+        "block_boot_p": 0.994,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 0.58y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H1_LENS2_65_CONTIGUOUS_CORE_VAR_B_UPSTOX",
+      "label": "[E3-H1 LENS2_65_CONTIGUOUS_CORE] Variant B (Confirmed 15m VWAP Acceptance) \u2014 UPSTOX CNC RiskEnv V1",
+      "experiment_id": "03205f28314f475d965181f47820cbe7",
+      "trial_number": 736,
+      "config_hash": "8a2bf75e2d04fc68",
+      "broker_profile": "UPSTOX",
+      "policy_lane": "CORE_5D_LONG_ONLY",
+      "pit_qualification": "CONTIGUOUS_15M_LIQUID_CORE_65_UNSELECTED",
+      "universe_label": "CLEAN_CONTIGUOUS_LIQUID_CORE_65_UNSELECTED",
+      "total_trades": 115,
+      "trades_is": 76,
+      "trades_purge_embargo": 4,
+      "trades_oos": 35,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 80,
+      "win_rate_pct": 39.13,
+      "gross_expectancy_pct": -0.144,
+      "net_expectancy_pct": -0.742,
+      "cost_2x_net_pct": -1.3568,
+      "avg_cost_per_trade_pct": 0.598,
+      "net_profit_factor": 0.611,
+      "total_return_net_pct": -7.703,
+      "max_drawdown_pct": 8.69,
+      "worst_trade_pct": -7.709,
+      "newey_west_t": -1.897,
+      "newey_west_p": 0.057874,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": 0.38,
+      "positive_years_pct": 0.0,
+      "positive_wf_folds_pct": 0.0,
+      "calendar_years": {
+        "2025": {
+          "trades": 16,
+          "net_expectancy_pct": -0.207
+        },
+        "2026": {
+          "trades": 99,
+          "net_expectancy_pct": -0.829
+        }
+      },
+      "avg_entry_delay_minutes": 51.7,
+      "entry_price_diff_bps": 12.6,
+      "fill_probability_pct": 93.2,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": true,
+        "restricted_pool_size": 8970,
+        "broad_200_mean_pct": -0.6387,
+        "broad_200_emp_p": 0.61692,
+        "same_date_ew_net_pct": -0.7605,
+        "stock_selection_alpha_pct": 0.0185,
+        "market_timing_component_pct": -0.1218,
+        "sec_liq_200_mean_pct": -0.8595,
+        "sec_liq_200_emp_p": 0.32836,
+        "stop_target_200_mean_pct": -0.7714,
+        "stop_target_200_emp_p": 0.46766,
+        "block_boot_ci95_pct": [
+          -1.4169,
+          0.0057
+        ],
+        "block_boot_p": 0.974,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 0.58y (< 5y); PBO is noisy on ~3y data."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H3_QUARANTINED_ZERODHA",
+      "label": "[E3-H3 QUARANTINED] Delivery>=1.5x + 5D/20D Comp<=0.65 + Large-Cap + GapCap (ZERODHA CNC)",
+      "experiment_id": "43c5c31895ee4386aba65bc3e75a2704",
+      "trial_number": 737,
+      "config_hash": "5f5fbe66d070eb92",
+      "broker_profile": "ZERODHA",
+      "policy_lane": "EXPERIMENTAL_QUARANTINED",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "universe_label": "CANONICAL_493_LARGE_CAP_QUARANTINED",
+      "total_trades": 460,
+      "trades_is": 304,
+      "trades_purge_embargo": 4,
+      "trades_oos": 152,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 330,
+      "win_rate_pct": 38.26,
+      "gross_expectancy_pct": -0.079,
+      "net_expectancy_pct": -0.4604,
+      "cost_2x_net_pct": -0.8572,
+      "avg_cost_per_trade_pct": 0.3814,
+      "net_profit_factor": 0.785,
+      "total_return_net_pct": -18.71,
+      "max_drawdown_pct": 21.33,
+      "worst_trade_pct": -7.45,
+      "newey_west_t": -2.13,
+      "newey_west_p": 0.033163,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 25.0,
+      "positive_wf_folds_pct": 25.0,
+      "calendar_years": {
+        "2023": {
+          "trades": 5,
+          "net_expectancy_pct": 2.896
+        },
+        "2024": {
+          "trades": 197,
+          "net_expectancy_pct": -0.181
+        },
+        "2025": {
+          "trades": 177,
+          "net_expectancy_pct": -0.682
+        },
+        "2026": {
+          "trades": 81,
+          "net_expectancy_pct": -0.863
+        }
+      },
+      "avg_entry_delay_minutes": null,
+      "entry_price_diff_bps": null,
+      "fill_probability_pct": null,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.4264,
+        "broad_200_emp_p": 0.57214,
+        "same_date_ew_net_pct": -0.5853,
+        "stock_selection_alpha_pct": 0.1249,
+        "market_timing_component_pct": -0.1589,
+        "sec_liq_200_mean_pct": -0.4544,
+        "sec_liq_200_emp_p": 0.54229,
+        "stop_target_200_mean_pct": -0.5832,
+        "stop_target_200_emp_p": 0.27861,
+        "block_boot_ci95_pct": [
+          -0.8263,
+          -0.0517
+        ],
+        "block_boot_p": 0.985,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+        "EXCESSIVE_DRAWDOWN: Max drawdown 21.33% breaches locked 18.0% ceiling."
+      ]
+    },
+    {
+      "hypothesis_code": "E3_H3_QUARANTINED_UPSTOX",
+      "label": "[E3-H3 QUARANTINED] Delivery>=1.5x + 5D/20D Comp<=0.65 + Large-Cap + GapCap (UPSTOX CNC)",
+      "experiment_id": "138b898a5e784585a7c747e3424a9285",
+      "trial_number": 738,
+      "config_hash": "61a6cdad10da90ba",
+      "broker_profile": "UPSTOX",
+      "policy_lane": "EXPERIMENTAL_QUARANTINED",
+      "pit_qualification": "SURVIVORSHIP_UPPER_BOUND",
+      "universe_label": "CANONICAL_493_LARGE_CAP_QUARANTINED",
+      "total_trades": 459,
+      "trades_is": 303,
+      "trades_purge_embargo": 4,
+      "trades_oos": 152,
+      "open_censored_at_end": 3,
+      "unique_entry_dates": 329,
+      "win_rate_pct": 37.04,
+      "gross_expectancy_pct": -0.0839,
+      "net_expectancy_pct": -0.6906,
+      "cost_2x_net_pct": -1.3894,
+      "avg_cost_per_trade_pct": 0.6066,
+      "net_profit_factor": 0.705,
+      "total_return_net_pct": -26.03,
+      "max_drawdown_pct": 27.63,
+      "worst_trade_pct": -7.72,
+      "newey_west_t": -3.097,
+      "newey_west_p": 0.001953,
+      "bh_fdr_q_global": 1.0,
+      "dsr_prob": 0.0,
+      "oos_to_is_ratio": -1.0,
+      "positive_years_pct": 25.0,
+      "positive_wf_folds_pct": 25.0,
+      "calendar_years": {
+        "2023": {
+          "trades": 5,
+          "net_expectancy_pct": 2.705
+        },
+        "2024": {
+          "trades": 197,
+          "net_expectancy_pct": -0.385
+        },
+        "2025": {
+          "trades": 177,
+          "net_expectancy_pct": -0.916
+        },
+        "2026": {
+          "trades": 80,
+          "net_expectancy_pct": -1.156
+        }
+      },
+      "avg_entry_delay_minutes": null,
+      "entry_price_diff_bps": null,
+      "fill_probability_pct": null,
+      "controls_200seed": {
+        "restricted_to_15m_symbol_days": false,
+        "restricted_pool_size": null,
+        "broad_200_mean_pct": -0.62,
+        "broad_200_emp_p": 0.61692,
+        "same_date_ew_net_pct": -0.7713,
+        "stock_selection_alpha_pct": 0.0807,
+        "market_timing_component_pct": -0.1513,
+        "sec_liq_200_mean_pct": -0.65,
+        "sec_liq_200_emp_p": 0.62687,
+        "stop_target_200_mean_pct": -0.7733,
+        "stop_target_200_emp_p": 0.36816,
+        "block_boot_ci95_pct": [
+          -1.0899,
+          -0.2602
+        ],
+        "block_boot_p": 0.999,
+        "p_floor_note": "With 200 seeds, minimum resolvable empirical p-value is 1/201 = 0.00498 (add-one rule) \u2014 NOT zero probability and NOT a substitute for BH-FDR."
+      },
+      "gates_passed": 1,
+      "gates_total": 11,
+      "gate_verdict": "REJECTED_NO_EDGE",
+      "skeptic_verdict": "REJECTED",
+      "skeptic_challenges": [
+        "SURVIVORSHIP_UPPER_BOUND: 11 historically removed/delisted constituents lack OHLCV; treat dip-buying/mean-reversion results as upper bound.",
+        "LIMITED_REGIME_SPAN: Discovery history is 2.64y (< 5y); PBO is noisy on ~3y data.",
+        "EXCESSIVE_DRAWDOWN: Max drawdown 27.63% breaches locked 18.0% ceiling."
+      ]
+    }
+  ]
+}
