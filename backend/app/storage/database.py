@@ -1418,6 +1418,8 @@ def _run_schema_migrations(active_engine) -> None:
                 conn.execute(text("ALTER TABLE mb_demerger_links ADD COLUMN IF NOT EXISTS successor_isin VARCHAR(20)"))
                 conn.execute(text("ALTER TABLE mb_demerger_links ADD COLUMN IF NOT EXISTS upstox_parent_adjusted BOOLEAN NOT NULL DEFAULT FALSE"))
                 conn.execute(text("ALTER TABLE mb_demerger_links ADD COLUMN IF NOT EXISTS upstox_parent_adj_factor DOUBLE PRECISION NOT NULL DEFAULT 1.0"))
+                conn.execute(text("ALTER TABLE mb_daily_prices ALTER COLUMN volume TYPE BIGINT"))
+                conn.execute(text("ALTER TABLE mb_universe_snapshots ALTER COLUMN volume TYPE BIGINT"))
         _record_migration_version(active_engine, 28, "028_multibagger_demerger_proof_columns")
 
     except Exception as exc:

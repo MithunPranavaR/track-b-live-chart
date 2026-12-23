@@ -1,0 +1,21 @@
+{
+  "generated_utc": "2026-12-23T19:36:00.696335+00:00",
+  "registry_counts": {
+    "EQUITY_L_eligible_mainboard": 2659,
+    "SME_EQUITY_L_separate_lane": 590,
+    "symbolchange_records": 1093,
+    "delisted_csv_records": 328,
+    "sector_mapped_keys": 1502
+  },
+  "bhavcopy_snapshots_loaded": 23,
+  "bhavcopy_snapshot_rows": 48609,
+  "historical_delisted_recovered_from_bhavcopy": 853,
+  "delisted_raw_price_checkpoints_persisted": 6618,
+  "verified_demerger_links_seeded": 12,
+  "db_totals": {
+    "total_entities": 4431,
+    "mainboard_active": 2659,
+    "mainboard_delisted_or_merged": 1180,
+    "sme_separate_lane": 590
+  }
+}

@@ -13,6 +13,7 @@ from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Date,
     DateTime,
@@ -124,7 +125,7 @@ class MbDailyPrice(Base):
     high: Mapped[float] = mapped_column(Float, nullable=False)
     low: Mapped[float] = mapped_column(Float, nullable=False)
     close: Mapped[float] = mapped_column(Float, nullable=False)
-    volume: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    volume: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     source_id: Mapped[str] = mapped_column(String(48), nullable=False, default="upstox_v3_daily")
     ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
@@ -337,7 +338,7 @@ class MbUniverseSnapshot(Base):
     isin: Mapped[str | None] = mapped_column(String(20), nullable=True)
     series: Mapped[str] = mapped_column(String(16), nullable=False, default="EQ")
     close_raw: Mapped[float] = mapped_column(Float, nullable=False)
-    volume: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    volume: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     listing_segment: Mapped[str] = mapped_column(String(24), nullable=False, default="MAINBOARD")
     pit_confidence: Mapped[str] = mapped_column(String(40), nullable=False, default="BHAVCOPY_OFFICIAL_PIT")
     source_ref: Mapped[str] = mapped_column(String(120), nullable=False, default="NSE_BHAVCOPY_OFFICIAL")
