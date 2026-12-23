@@ -1,6 +1,6 @@
 /**
- * Isolated API client for Multibagger Lab (`/api/multibagger`).
- * Completely separate from `SWING_CNC_1_TO_5_SESSIONS` endpoints.
+ * Complete Isolated API Client & Session Cache for Top-Level `Multibagger Lab` (`/api/multibagger`).
+ * Strictly isolated from `SWING_CNC_1_TO_5_SESSIONS` endpoints and caches.
  */
 
 export interface MbWealthCohortDetail {
@@ -106,47 +106,289 @@ export interface MbBenchmarkItem {
   monthly_2021_cohorts: Array<Record<string, any>>;
   earlier_5y_oos_2016_to_2021: MbWealthCohortDetail & { listing_date?: string | null };
   info_only_2021_to_latest_non_5y: MbWealthCohortDetail;
-  corporate_action_reconciliation: {
-    total_actions_2011_2026: number;
-    splits_count: number;
-    bonuses_count: number;
-    rights_count: number;
-    demergers_count: number;
-    dividends_count: number;
-    dividends_in_2021_2026_count: number;
-    baseline_2021_01_01_verification: {
-      nse_bhavcopy_symbol: string | null;
-      nse_bhavcopy_raw_close: number | null;
-      upstox_daily_close: number | null;
-      ratio_bhav_to_upstox: number | null;
-    };
-    proven_split_bonus_adjustments: Array<Record<string, any>>;
-    upstox_adjustment_conclusion: string;
+  corporate_action_reconciliation: Record<string, any>;
+  price_data_quality: Record<string, any>;
+  filings_pit_coverage: Record<string, any>;
+}
+
+export interface MbWindowSummary {
+  matured_companies: number;
+  terminal_5x_plus_count: number;
+  historical_5x_base_rate_pct: number;
+  nifty_500_5y_multiple?: number | null;
+  outcome_breakdown: Record<string, number>;
+}
+
+export interface MbOverviewResponse {
+  profile_code: string;
+  version: string;
+  as_of_date: string;
+  last_updated_utc: string;
+  universe_counts: {
+    total_entities: number;
+    mainboard_active: number;
+    mainboard_delisted_or_merged: number;
+    sme_separate_lane: number;
+    companies_with_pit_financials: number;
+    companies_with_pit_shareholding: number;
+    researched_winner_dossiers: number;
+    individual_winner_screeners: number;
   };
-  price_data_quality: {
-    total_valid_bars: number;
-    earliest_bar_date: string | null;
-    latest_bar_date: string | null;
-    listing_date_nse: string | null;
-    pre_listing_provider_artifacts_removed: number;
-    invalid_ohlc_bars_rejected: number;
-    max_calendar_gap_days: number;
-    bars_by_year: Record<string, number>;
-    supports_2016_to_2021_oos_5y: boolean;
+  discovery_summary: {
+    run_id: string | null;
+    window_a_2021_2026: MbWindowSummary | null;
+    window_b_trailing_5y: MbWindowSummary | null;
+    earlier_oos_2017_2022: MbWindowSummary | null;
+    earlier_oos_2016_2021: MbWindowSummary | null;
+    unique_5x_companies_2021_windows_count: number;
+    universe_scope: Record<string, any> | null;
   };
-  filings_pit_coverage: {
-    total_filings_indexed: number;
-    legacy_financial_quarters_count: number;
-    integrated_filing_financial_quarters_count: number;
-    integrated_filing_quarters_list: string[];
-    financial_quarters_2025_2026: string[];
-    earliest_financial_period: string | null;
-    latest_financial_period: string | null;
-    shareholding_quarters_count: number;
-    earliest_shareholding_period: string | null;
-    latest_shareholding_period: string | null;
-    coverage_by_year: Record<string, { financials: number; integrated_financials: number; shareholding: number }>;
+  common_dna_summary: Record<string, any> | null;
+  model_validation_status: {
+    overall_ranking_label: string;
+    common_model_status: string;
+    disclaimer: string;
   };
+  current_candidates_summary: Record<string, any>;
+  twenty_card_audit_summary: {
+    cards_audited: number;
+    cards_passed: number;
+    pit_leakage_violations: number;
+  };
+  six_benchmarks_summary: MbBenchmarkItem[];
+}
+
+export interface MbWinnerRow {
+  cohort_id: string;
+  company_id: string;
+  symbol: string;
+  legal_name: string;
+  sector: string;
+  industry: string;
+  listing_segment: string;
+  status: string;
+  is_benchmark_seed: boolean;
+  pit_qualification: string | null;
+  cohort_type: string;
+  entry_date: string;
+  exit_date: string;
+  holding_years: number | null;
+  entry_price_actual: number | null;
+  exit_price_actual: number | null;
+  cash_dividends_total_inr: number | null;
+  net_post_cost_zerodha_ending_inr: number | null;
+  terminal_wealth_multiple: number | null;
+  reinvested_tsr_multiple: number | null;
+  cagr_pct: number | null;
+  max_interim_drawdown_pct: number | null;
+  peak_wealth_multiple: number | null;
+  time_to_2x_days: number | null;
+  time_to_5x_days: number | null;
+  qualifies_terminal_5x: boolean;
+  path_5x_classification: string | null;
+  terminal_tier: string | null;
+  status_code: string;
+  has_forensic_dossier: boolean;
+}
+
+export interface MbWinnersResponse {
+  run_id?: string;
+  cohort_type?: string;
+  total: number;
+  page: number;
+  page_size: number;
+  sectors: string[];
+  tiers: string[];
+  items: MbWinnerRow[];
+}
+
+export interface MbCompanyDossierResponse {
+  identity: {
+    company_id: string;
+    isin: string;
+    symbol: string;
+    legal_name: string;
+    sector: string;
+    industry: string;
+    listing_segment: string;
+    status: string;
+    listing_date: string | null;
+    delisting_date: string | null;
+    historical_symbols: string[];
+  };
+  historical_dossier: Record<string, any> | null;
+  current_candidate: Record<string, any> | null;
+  cohorts: Array<{
+    cohort_type: string;
+    entry_date: string;
+    exit_date: string;
+    terminal_wealth_multiple: number | null;
+    cagr_pct: number | null;
+    max_interim_drawdown_pct: number | null;
+    peak_wealth_multiple: number | null;
+    cash_dividends_total_inr: number | null;
+    terminal_tier: string | null;
+  }>;
+  monthly_price_series: Array<{ date: string; close: number }>;
+}
+
+export interface MbCommonDnaFeatureRow {
+  feature_key: string;
+  label: string;
+  family: string;
+  status: string;
+  empirical_direction?: string;
+  n_winners_2021: number;
+  n_non_winners_2021: number;
+  n_winners_2017?: number;
+  n_non_winners_2017?: number;
+  winner_median: number | null;
+  non_winner_median: number | null;
+  threshold_used?: number | null;
+  winner_pass_pct?: number | null;
+  non_winner_pass_pct?: number | null;
+  lift_ratio: number | null;
+  cliffs_delta: number | null;
+  p_value: number | null;
+  bh_fdr_q: number | null;
+  oos_2017_lift_ratio?: number | null;
+  chronologically_consistent: boolean;
+  evidence_tier?: string;
+  supporting_winners: Array<{ symbol: string; metric_value: number; terminal_5y_multiple: number | null; sector: string }>;
+  lacking_non_winners: Array<{ symbol: string; metric_value: number; terminal_5y_multiple: number | null; outcome_label?: string }>;
+}
+
+export interface MbArchetypeRow {
+  archetype_id: string;
+  name: string;
+  description: string;
+  window_a_matched_companies: number;
+  window_a_winners_5x: number;
+  window_a_hit_rate_5x_pct: number;
+  window_a_hit_rate_2x_pct: number;
+  window_a_failures_below_1x: number;
+  window_a_lift_vs_base_rate: number | null;
+  oos_2017_matched_companies?: number;
+  oos_2017_hit_rate_5x_pct?: number | null;
+  oos_2017_lift_vs_base_rate?: number | null;
+  supporting_winners: Array<{ symbol: string; terminal_5y_multiple: number | null; sector: string }>;
+}
+
+export interface MbCommonDnaResponse {
+  status?: string;
+  dna_run_id?: string;
+  as_of_date?: string;
+  created_at?: string;
+  universe_scope?: string;
+  survivorship_flag?: string;
+  winners_count?: number;
+  controls_count?: number;
+  summary?: Record<string, any>;
+  feature_lift_table: MbCommonDnaFeatureRow[];
+  empirical_archetypes: MbArchetypeRow[];
+}
+
+export interface MbEditableRule {
+  feature_key: string;
+  label?: string;
+  min_val: number | null;
+  max_val: number | null;
+  enabled: boolean;
+}
+
+export interface MbScreenerModelItem {
+  model_id: string;
+  model_kind?: string;
+  name: string;
+  source_symbol?: string;
+  version: string;
+  validation_status: string;
+  survivorship_flag?: string;
+  rules: Record<string, any>;
+  backtest: Record<string, any>;
+  created_at: string;
+}
+
+export interface MbScreenersResponse {
+  overall_ranking_label: string;
+  chronological_split_governance: Record<string, any> | null;
+  model_comparisons_oos: Array<Record<string, any>>;
+  trained_feature_importances: Record<string, Record<string, number>>;
+  common_screener: MbScreenerModelItem | null;
+  individual_winner_screeners: MbScreenerModelItem[];
+  ml_models: MbScreenerModelItem[];
+}
+
+export interface MbCandidateItem {
+  company_id: string;
+  symbol: string;
+  legal_name: string;
+  listing_segment: string;
+  sector: string;
+  industry: string;
+  market_cap_cr: number | null;
+  market_cap_band: string | null;
+  overall_rank: number;
+  sector_rank: number | null;
+  rank_change_vs_prior: number | null;
+  composite_score: number;
+  score_version: string;
+  ranking_label: string;
+  data_completeness_pct: number;
+  skeptic_verdict: string;
+  passes_common_screener: boolean;
+  matched_winner_screeners_count: number;
+  matched_winner_screeners: Array<{ source_symbol: string; match_pct: number; validation_status: string }>;
+  closest_historical_analogues: Array<{ symbol: string; similarity_score: number; multiple_5y: number | null; sector: string }>;
+  strongest_characteristics: string[];
+  weakest_characteristics: string[];
+  missing_data: string[];
+  dimension_scores: Record<string, number | null>;
+  pit_snapshot: Record<string, any>;
+  price_context: Record<string, any>;
+  skeptic_report: Record<string, any>;
+  invalidation_triggers: string[];
+}
+
+export interface MbCandidatesResponse {
+  run_id?: string;
+  as_of_date?: string;
+  score_version?: string;
+  ranking_label?: string;
+  disclaimer?: string;
+  segment?: string;
+  view?: string;
+  total: number;
+  page: number;
+  page_size: number;
+  sectors: string[];
+  verdicts: string[];
+  items: MbCandidateItem[];
+}
+
+export interface MbAiWorkspaceResponse {
+  roles: Array<Record<string, any>>;
+  twenty_card_manual_audit: Record<string, any> | null;
+  historical_winner_dossiers: Array<Record<string, any>>;
+  event_driven_reviews: Array<Record<string, any>>;
+  skeptic_high_priority_queue: Array<Record<string, any>>;
+  skeptic_rejected_queue: Array<Record<string, any>>;
+}
+
+export interface MbDataIntegrityResponse {
+  table_row_counts: Record<string, number>;
+  coverage_by_year: {
+    price_companies_by_year: Record<string, number>;
+    pit_financial_companies_by_year: Record<string, number>;
+    pit_shareholding_companies_by_year: Record<string, number>;
+  };
+  coverage_by_parameter: Record<string, { non_null_rows: number; total_rows: number; coverage_pct: number }>;
+  pre_full_run_ca_and_survivorship_proofs: Record<string, any> | null;
+  verified_demerger_links: Array<Record<string, any>>;
+  data_quality_flags_by_type: Record<string, number>;
+  recent_data_quality_flags: Array<Record<string, any>>;
+  ingestion_jobs: Array<Record<string, any>>;
+  step1_future_events_pit_audit: Record<string, any> | null;
 }
 
 export interface MbStep1AuditResponse {
@@ -157,34 +399,144 @@ export interface MbStep1AuditResponse {
   generated_utc?: string;
   as_of_date?: string;
   target_multiple?: number;
-  tax_basis_headline?: string;
   status?: string;
-  windows_definition?: Record<string, string>;
-  nse_registry_universe_inventory?: Record<string, any>;
-  execution_boundary_note?: string;
-  future_dated_events_pit_audit?: {
-    as_of_date: string;
-    total_stock_event_records: number;
-    rows_with_event_date_gt_as_of: number;
-    rows_with_announcement_date_gt_as_of: number;
-    provenance_verdict: string;
-    pit_filtering_rule: string;
-    future_dated_records: Array<Record<string, any>>;
-  };
   benchmarks: MbBenchmarkItem[];
 }
 
-export async function getMbStep1Benchmarks(): Promise<MbStep1AuditResponse> {
-  const res = await fetch('/api/multibagger/step1/benchmarks');
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+// Lightweight in-memory cache so switching across all 11 Multibagger Lab tabs is instant
+const _mbCache = new Map<string, { ts: number; data: any }>();
+const MB_CACHE_TTL_MS = 120_000;
+
+export function clearMbApiCache(): void {
+  _mbCache.clear();
 }
+
+async function cachedGet<T>(url: string, bypassCache = false): Promise<T> {
+  if (!bypassCache) {
+    const hit = _mbCache.get(url);
+    if (hit && Date.now() - hit.ts < MB_CACHE_TTL_MS) {
+      return hit.data as T;
+    }
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`HTTP ${res.status}${body ? `: ${body.slice(0, 160)}` : ''}`);
+  }
+  const data = (await res.json()) as T;
+  _mbCache.set(url, { ts: Date.now(), data });
+  return data;
+}
+
+export const getMbOverview = (force = false) => cachedGet<MbOverviewResponse>('/api/multibagger/overview', force);
+
+export const getMbStep1Benchmarks = (force = false) => cachedGet<MbStep1AuditResponse>('/api/multibagger/step1/benchmarks', force);
 
 export async function runMbStep1Benchmarks(targetMultiple = 5.0): Promise<MbStep1AuditResponse> {
   const res = await fetch(`/api/multibagger/step1/benchmarks/run?target_multiple=${encodeURIComponent(targetMultiple)}`, {
     method: 'POST',
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  clearMbApiCache();
+  return res.json();
+}
+
+export function getMbWinners(params: {
+  cohort_type?: string;
+  min_multiple?: number | null;
+  max_multiple?: number | null;
+  tier?: string;
+  sector?: string;
+  status?: string;
+  search?: string;
+  sort_by?: string;
+  sort_dir?: string;
+  page?: number;
+  page_size?: number;
+}, force = false): Promise<MbWinnersResponse> {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '' && v !== 'ALL') {
+      qs.set(k, String(v));
+    }
+  });
+  return cachedGet<MbWinnersResponse>(`/api/multibagger/winners?${qs.toString()}`, force);
+}
+
+export function getMbWinnersCsvUrl(cohortType: string, minMultiple?: number | null): string {
+  const qs = new URLSearchParams({ cohort_type: cohortType });
+  if (minMultiple != null) qs.set('min_multiple', String(minMultiple));
+  return `/api/multibagger/winners/export.csv?${qs.toString()}`;
+}
+
+export const getMbCompanyDossier = (symbol: string, force = false) =>
+  cachedGet<MbCompanyDossierResponse>(`/api/multibagger/company/${encodeURIComponent(symbol.trim().toUpperCase())}/dossier`, force);
+
+export const getMbCompare = (symbols: string[], force = false) =>
+  cachedGet<{ symbols_requested: string[]; companies: MbCompanyDossierResponse[] }>(
+    `/api/multibagger/compare?symbols=${encodeURIComponent(symbols.join(','))}`,
+    force,
+  );
+
+export const getMbCommonDna = (force = false) => cachedGet<MbCommonDnaResponse>('/api/multibagger/common-dna', force);
+
+export const getMbScreeners = (force = false) => cachedGet<MbScreenersResponse>('/api/multibagger/screeners', force);
+
+export async function evaluateCustomMbScreener(payload: {
+  rules: MbEditableRule[];
+  min_match_ratio: number;
+  cohort_type?: string;
+}): Promise<{
+  rules_count: number;
+  min_match_ratio: number;
+  current_matches_count: number;
+  current_matches: Array<Record<string, any>>;
+}> {
+  const res = await fetch('/api/multibagger/screeners/evaluate-custom', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+export function getMbCandidates(params: {
+  segment?: 'MAINBOARD' | 'SME';
+  view?: 'ALL' | 'COMMON_PASS' | 'COMBINED_OVERLAP' | 'WINNER_SCREENER';
+  winner_symbol?: string;
+  sector?: string;
+  mcap_band?: string;
+  skeptic_verdict?: string;
+  min_score?: number | null;
+  min_completeness?: number | null;
+  search?: string;
+  page?: number;
+  page_size?: number;
+}, force = false): Promise<MbCandidatesResponse> {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '' && v !== 'ALL') {
+      qs.set(k, String(v));
+    }
+  });
+  return cachedGet<MbCandidatesResponse>(`/api/multibagger/candidates?${qs.toString()}`, force);
+}
+
+export function getMbCandidatesCsvUrl(segment: 'MAINBOARD' | 'SME' = 'MAINBOARD'): string {
+  return `/api/multibagger/candidates/export.csv?segment=${encodeURIComponent(segment)}`;
+}
+
+export const getMbAiWorkspace = (force = false) => cachedGet<MbAiWorkspaceResponse>('/api/multibagger/ai-workspace', force);
+
+export const getMbDataIntegrity = (force = false) => cachedGet<MbDataIntegrityResponse>('/api/multibagger/data-integrity', force);
+
+export async function triggerMbRefresh(mode: 'DAILY' | 'QUARTERLY' | 'EVENT_DRIVEN', symbols?: string[]): Promise<Record<string, any>> {
+  const qs = new URLSearchParams({ mode });
+  if (symbols && symbols.length) qs.set('symbols', symbols.join(','));
+  const res = await fetch(`/api/multibagger/refresh?${qs.toString()}`, { method: 'POST' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  clearMbApiCache();
   return res.json();
 }
 

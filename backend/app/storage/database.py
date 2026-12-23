@@ -1422,6 +1422,27 @@ def _run_schema_migrations(active_engine) -> None:
                 conn.execute(text("ALTER TABLE mb_universe_snapshots ALTER COLUMN volume TYPE BIGINT"))
         _record_migration_version(active_engine, 28, "028_multibagger_demerger_proof_columns")
 
+        # Migration v29: widen Multibagger Lab status/label VARCHAR columns so descriptive status flags never truncate
+        if not str(active_engine.url).startswith("sqlite"):
+            with active_engine.begin() as conn:
+                for alter_sql in (
+                    "ALTER TABLE mb_matched_controls ALTER COLUMN match_quality TYPE VARCHAR(80)",
+                    "ALTER TABLE mb_matched_controls ALTER COLUMN control_outcome_label TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_common_dna_runs ALTER COLUMN universe_scope TYPE VARCHAR(96)",
+                    "ALTER TABLE mb_common_dna_runs ALTER COLUMN survivorship_flag TYPE VARCHAR(96)",
+                    "ALTER TABLE mb_screener_models ALTER COLUMN model_kind TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_screener_models ALTER COLUMN validation_status TYPE VARCHAR(80)",
+                    "ALTER TABLE mb_screener_models ALTER COLUMN survivorship_flag TYPE VARCHAR(96)",
+                    "ALTER TABLE mb_candidate_snapshots ALTER COLUMN score_version TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_candidate_snapshots ALTER COLUMN ranking_label TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_candidate_snapshots ALTER COLUMN skeptic_verdict TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_company_dossiers ALTER COLUMN dossier_type TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_company_dossiers ALTER COLUMN skeptic_verdict TYPE VARCHAR(64)",
+                    "ALTER TABLE mb_company_dossiers ALTER COLUMN confidence_label TYPE VARCHAR(64)",
+                ):
+                    conn.execute(text(alter_sql))
+        _record_migration_version(active_engine, 29, "029_multibagger_widen_status_varchars")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 
