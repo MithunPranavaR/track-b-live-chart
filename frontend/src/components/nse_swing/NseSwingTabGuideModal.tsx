@@ -12,8 +12,7 @@ export type NseSwingTabKey =
   | 'plans_paper'
   | 'ingestion'
   | 'backtest'
-  | 'my_workspace'
-  | 'multibagger';
+  | 'my_workspace';
 
 export interface TabGuideSpec {
   key: NseSwingTabKey;
@@ -529,47 +528,6 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
     whatToDoNext: 'Use + Watchlist / + Portfolio from any Stock Research Terminal, review Daily Action Plan each morning, and keep stops tight.',
     limitationsAndTroubleshooting: [
       'Zero live broker execution exists anywhere; external holdings must be closed manually in your broker terminal.',
-    ],
-  },
-  multibagger: {
-    key: 'multibagger',
-    tabNumber: 12,
-    title: 'Multibagger Lab',
-    subtitle: 'Isolated 5-Year Wealth Creation Research Engine (NSE_MULTIBAGGER_5Y_RESEARCH)',
-    purpose:
-      'Completely separate long-term equity research module (`mb_*` tables, `/api/multibagger`) investigating historical 5x+ NSE wealth creators (₹1L -> ₹5L+ over exact 5-year windows), corporate-action-adjusted returns, PIT filings, common DNA vs non-winner controls, and prospective screening.',
-    metrics: [
-      { name: 'Window A (Exact 5Y)', meaning: 'First NSE trading day of 2021 (2021-01-01) to first trading day of 2026 (2026-01-01) — exactly 5.00 years.' },
-      { name: 'Window B (Trailing 5Y)', meaning: 'Exact 5.00 years ending on the latest available NSE trading session.' },
-      { name: 'Terminal 5x vs Path 5x', meaning: 'Separates stocks finishing >=5x at year 5 (TERMINAL_5X_PLUS) from stocks that briefly touched 5x then faded (FIVE_YEAR_PATH_5X).' },
-    ],
-    calculations: [
-      'Whole-share ₹1,00,000 purchase with unused cash preserved explicitly (zero fractional shares).',
-      'Upstox-vs-BhavCopy corporate-action verification prevents double-adjusting splits/bonuses while accurately computing pre-split and post-split cash dividends.',
-      'Pre-tax net-of-charges headline (Zerodha CNC primary, Upstox CNC secondary), with optional effective-dated India LTCG shown separately.',
-    ],
-    dataSourcesAndFreshness: [
-      'Upstox V3 daily OHLCV (2011–2026), official NSE EQUITY_L / SME_EQUITY_L / symbolchange / delisted CSVs, official NSE BhavCopy raw closes, NSE Corporate Actions, NSE Integrated Filing (Financials) for 2025–2026, and NSE Shareholding Patterns.',
-    ],
-    statusesAndBadges: [
-      { badge: 'QUALIFIES 5Y', tone: 'green', meaning: 'Passes >=5x terminal wealth on Window A or Window B.' },
-      { badge: 'FIVE_YEAR_PATH_5X', tone: 'amber', meaning: 'Touched >=5x within the 5-year window but finished below 5x.' },
-      { badge: 'INFO_ONLY_NON_5Y', tone: 'slate', meaning: '2021-to-latest (~6Y) informational metric — never used for 5Y qualification.' },
-    ],
-    filtersAndActions: [
-      'Adjust editable Target Multiple (default 5x), click any benchmark row to inspect all 12 monthly 2021 cohorts & corporate-action proof, export CSV, or refresh Step 1.',
-    ],
-    buttonBehaviors: [
-      { button: 'Refresh Step 1', effect: 'Re-fetches official NSE registries, Upstox 2011–2026 daily bars, NSE Integrated Filings, and appends a new immutable audit run.', writesOrNetwork: 'DB_AND_API' },
-      { button: 'CSV', effect: 'Downloads exact cohort accounting to CSV.', writesOrNetwork: 'READ_ONLY' },
-    ],
-    passVsFail: {
-      pass: ['Every corporate action proven against raw BhavCopy; zero broadcast-date PIT leakage; zero edits to 1–5D swing config.'],
-      fail: ['Mixing ~6Y returns into 5Y qualification or double-adjusting split-adjusted prices.'],
-    },
-    whatToDoNext: 'Audit the 6 benchmark dossiers in Step 1 before authorizing expansion to the full NSE mainboard + delisted universe.',
-    limitationsAndTroubleshooting: [
-      'Step 1 covers the 6 benchmark companies only; Steps 2–6 unlock incrementally after Step 1 verification.',
     ],
   },
 };
