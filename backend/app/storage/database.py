@@ -1376,6 +1376,21 @@ def _run_schema_migrations(active_engine) -> None:
             rf_v25_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 25, "025_unselected_15m_backfill_and_forward_shadow_ledger")
 
+        # Migration 26: Isolated Multibagger Lab Step 1 Foundation (`mb_*`, NSE_MULTIBAGGER_5Y_RESEARCH)
+        from app.multibagger import models as mb_models
+
+        for mb_v26_tbl in (
+            mb_models.MbCompanyMaster.__table__,
+            mb_models.MbSymbolHistory.__table__,
+            mb_models.MbDailyPrice.__table__,
+            mb_models.MbCorporateAction.__table__,
+            mb_models.MbFilingInventory.__table__,
+            mb_models.MbAuditRun.__table__,
+            mb_models.MbWealthCohort.__table__,
+        ):
+            mb_v26_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 26, "026_multibagger_lab_step1_foundation")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

@@ -32,6 +32,7 @@ from app.platform.api_v1 import router as platform_v1_router
 from app.pattern_event_intel.api import router as pattern_event_intel_router
 from app.quant_research.api import router as quant_research_router
 from app.research_factory.api import router as research_factory_router
+from app.multibagger.api import router as multibagger_router
 
 from app import config
 from app.providers.upstox import INTERVAL_TO_MINUTES, UpstoxClient, UpstoxProviderError
@@ -315,6 +316,7 @@ app.include_router(platform_v1_router, prefix="/api/v1", tags=["Phase 6 Unified 
 app.include_router(pattern_event_intel_router, prefix="/api/nse-swing/intel", tags=["Pattern & Event-Response Intelligence (72 Patterns / 412 Events)"])
 app.include_router(quant_research_router, prefix="/api/nse-swing/quant-lab", tags=["Quantitative Research Lab & Forward Holdout"])
 app.include_router(research_factory_router, prefix="/api/nse-swing/research-factory", tags=["Quant Research Factory (Append-Only Paper Sandbox)"])
+app.include_router(multibagger_router, prefix="/api/multibagger", tags=["Multibagger Lab (NSE 5-Year Wealth Creation Research)"])
 
 
 @app.exception_handler(UpstoxProviderError)
