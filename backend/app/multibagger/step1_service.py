@@ -40,6 +40,7 @@ from app.multibagger.wealth_calculator import (
     map_entry_session,
     map_exact_anniversary_exit,
 )
+from app.multibagger.ca_proofs import fetch_nse_bhavcopy_any_year, verify_ca_incremental_ratio
 from app.research.sources import _NSE_API_HEADERS, _NSE_ARCHIVE_HEADERS, _parse_nse_date
 from app.services.nse_swing.calendar_service import IST
 
@@ -256,45 +257,9 @@ def _parse_corporate_action_subject(subject: str, face_val_str: Any = None) -> d
 
 
 def _fetch_nse_bhavcopy_closes_for_date(dt: date) -> tuple[dict[str, dict[str, Any]], str]:
-    """Fetch official raw NSE daily BhavCopy closes by symbol and ISIN (zero adjustments; >=2020-01-01)."""
-    if dt < date(2020, 1, 1):
-        return {}, "PRE_2020_ARCHIVE_SKIPPED"
-    with httpx.Client(
-        timeout=httpx.Timeout(connect=4.0, read=6.0, write=4.0, pool=4.0),
-        headers=_NSE_ARCHIVE_HEADERS,
-        follow_redirects=True,
-    ) as ac:
-        if dt >= date(2024, 7, 8):
-            url = f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{dt.strftime('%Y%m%d')}_F_0000.csv.zip"
-        else:
-            mon = dt.strftime("%b").upper()
-            url = f"https://nsearchives.nseindia.com/content/historical/EQUITIES/{dt.year}/{mon}/cm{dt.strftime('%d')}{mon}{dt.year}bhav.csv.zip"
-        try:
-            r = ac.get(url)
-            if r.status_code != 200:
-                return {}, f"HTTP_{r.status_code}"
-            zf = zipfile.ZipFile(io.BytesIO(r.content))
-            by_isin: dict[str, dict[str, Any]] = {}
-            by_isin9: dict[str, dict[str, Any]] = {}
-            by_sym: dict[str, dict[str, Any]] = {}
-            with zf.open(zf.namelist()[0]) as fh:
-                for row in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8", errors="ignore")):
-                    sym = (row.get("TckrSymb") or row.get("SYMBOL") or "").strip().upper()
-                    ser = (row.get("SctySrs") or row.get("SERIES") or "").strip().upper()
-                    if ser not in {"EQ", "BE", "SM", "ST"}:
-                        continue
-                    cl = float(row.get("ClsPric") or row.get("CLOSE") or 0.0)
-                    isin = (row.get("ISIN") or "").strip().upper()
-                    rec = {"symbol": sym, "series": ser, "close": cl, "isin": isin}
-                    if isin:
-                        by_isin[isin] = rec
-                        if len(isin) >= 9:
-                            by_isin9.setdefault(isin[:9], rec)
-                    if sym:
-                        by_sym[sym] = rec
-            return {"by_isin": by_isin, "by_isin9": by_isin9, "by_sym": by_sym}, "OK"
-        except Exception as exc:
-            return {}, f"ERR:{str(exc)[:80]}"
+    """Fetch official raw NSE daily BhavCopy closes by symbol and ISIN (2014..2026 incl. pre-2020 archives, disk-cached)."""
+    data, status = fetch_nse_bhavcopy_any_year(dt, use_disk_cache=True)
+    return data, ("OK" if status.startswith("OK") else status)
 
 
 def _lookup_bhav_row(
@@ -798,12 +763,13 @@ def run_step1_six_benchmark_audit(
                 if atype == "OTHER":
                     continue
 
-                # Prove whether Upstox V3 ALREADY includes this corporate action by comparing raw BhavCopy vs Upstox!
+                # Prove whether Upstox V3 ALREADY includes this corporate action via exact incremental BhavCopy ratio!
                 inc_upstox = False
+                upstox_adj_fac = 1.0
                 verified_bhav = False
                 proof_obj: dict[str, Any] = {}
 
-                if atype in {"SPLIT", "BONUS", "DEMERGER"}:
+                if atype in {"SPLIT", "BONUS", "RIGHTS", "DEMERGER"}:
                     prior_ds = [d for d in bars_dates if d < ex_d]
                     pre_d = prior_ds[-1] if prior_ds else None
                     if pre_d is not None and ex_d in bars_map:
@@ -822,43 +788,29 @@ def run_step1_six_benchmark_audit(
                         raw_pre = (raw_pre_rec or {}).get("close")
                         raw_ex = (raw_ex_rec or {}).get("close")
 
-                        if raw_pre and raw_ex and up_pre > 0 and up_ex > 0:
-                            verified_bhav = True
-                            ratio_pre = round(raw_pre / up_pre, 4)
-                            ratio_ex = round(raw_ex / up_ex, 4)
-                            if atype in {"SPLIT", "BONUS"} and abs(ratio_pre - exp_mult) / max(1.0, exp_mult) < 0.05 and abs(ratio_ex - 1.0) < 0.03:
-                                inc_upstox = True
-                            proof_obj = {
-                                "pre_ex_date": pre_d.isoformat(),
-                                "ex_date": ex_d.isoformat(),
-                                "raw_bhav_pre_isin": (raw_pre_rec or {}).get("isin"),
-                                "raw_bhav_ex_isin": (raw_ex_rec or {}).get("isin"),
-                                "raw_bhav_pre": raw_pre,
-                                "upstox_pre": up_pre,
-                                "ratio_pre_bhav_to_upstox": ratio_pre,
-                                "raw_bhav_ex": raw_ex,
-                                "upstox_ex": up_ex,
-                                "ratio_ex_bhav_to_upstox": ratio_ex,
-                                "expected_multiplier": round(exp_mult, 4),
-                                "proven_included_in_upstox": inc_upstox,
-                                "proof_method": "BHAVCOPY_EXACT_RATIO_VERIFIED",
-                            }
-                            verified_proofs.append({"action_type": atype, "subject": sub_s, **proof_obj})
-                        elif atype in {"SPLIT", "BONUS"} and exp_mult >= 1.2 and up_pre > 0 and up_ex > 0:
-                            # Secondary continuity guard: if Upstox has NO split drop across ex-date (ratio ~1.0 instead of ~exp_mult), Upstox already adjusted!
-                            up_jump = up_pre / up_ex
-                            if abs(up_jump - 1.0) < abs(up_jump - exp_mult):
-                                inc_upstox = True
-                            proof_obj = {
-                                "pre_ex_date": pre_d.isoformat(),
-                                "ex_date": ex_d.isoformat(),
-                                "upstox_pre": up_pre,
-                                "upstox_ex": up_ex,
-                                "upstox_pre_to_ex_ratio": round(up_jump, 4),
-                                "expected_multiplier": round(exp_mult, 4),
-                                "proven_included_in_upstox": inc_upstox,
-                                "proof_method": "UPSTOX_CONTINUITY_FALLBACK",
-                            }
+                        inc_proof = verify_ca_incremental_ratio(
+                            action_type=atype,
+                            raw_bhav_pre=raw_pre,
+                            upstox_pre=up_pre,
+                            raw_bhav_ex=raw_ex,
+                            upstox_ex=up_ex,
+                            expected_multiplier=exp_mult,
+                        )
+                        verified_bhav = bool(inc_proof.get("verified_against_bhavcopy"))
+                        inc_upstox = bool(inc_proof.get("proven_included_in_upstox"))
+                        upstox_adj_fac = float(inc_proof.get("effective_upstox_adj_factor") or 1.0)
+                        proof_obj = {
+                            "pre_ex_date": pre_d.isoformat(),
+                            "ex_date": ex_d.isoformat(),
+                            "raw_bhav_pre_isin": (raw_pre_rec or {}).get("isin"),
+                            "raw_bhav_ex_isin": (raw_ex_rec or {}).get("isin"),
+                            "raw_bhav_pre": raw_pre,
+                            "upstox_pre": up_pre,
+                            "raw_bhav_ex": raw_ex,
+                            "upstox_ex": up_ex,
+                            **inc_proof,
+                        }
+                        if verified_bhav or inc_upstox:
                             verified_proofs.append({"action_type": atype, "subject": sub_s, **proof_obj})
 
                 sub_hash = hashlib.sha256(f"{ex_d.isoformat()}|{atype}|{sub_s}".encode("utf-8")).hexdigest()[:32]
@@ -876,6 +828,7 @@ def run_step1_six_benchmark_audit(
                     rights_offer_price=parsed.get("rights_offer_price"),
                     face_value_after=parsed.get("face_value_after"),
                     included_in_upstox_price=inc_upstox,
+                    upstox_adj_factor=upstox_adj_fac,
                     verified_against_bhavcopy=verified_bhav,
                     bhavcopy_vs_upstox_proof_json=json.dumps(proof_obj),
                     source_ref="NSE_CORPORATE_ACTIONS_API",
@@ -884,6 +837,7 @@ def run_step1_six_benchmark_audit(
                     constraint="uq_mb_ca_key",
                     set_={
                         "included_in_upstox_price": inc_upstox,
+                        "upstox_adj_factor": upstox_adj_fac,
                         "verified_against_bhavcopy": verified_bhav,
                         "bhavcopy_vs_upstox_proof_json": json.dumps(proof_obj),
                     },
@@ -900,6 +854,7 @@ def run_step1_six_benchmark_audit(
                         cash_amount_per_share=parsed.get("cash_amount_per_share"),
                         rights_offer_price=parsed.get("rights_offer_price"),
                         included_in_upstox_price=inc_upstox,
+                        upstox_adj_factor=upstox_adj_fac,
                     )
                 )
 

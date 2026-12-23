@@ -354,3 +354,96 @@ def test_split_isin_change_bhavcopy_matcher() -> None:
     assert hit["close"] == 227.65
     assert hit["isin"] == "INE249Z01012"
 
+
+def test_incremental_ca_ratio_handles_stacked_multi_ca_and_terp_rights() -> None:
+    """Prove incremental ratio catches VBL/IOC stacked bonuses AND M&MFIN TERP-adjusted rights without double-adjustment."""
+    from app.multibagger.ca_proofs import verify_ca_incremental_ratio
+
+    # VBL Bonus 1:2 (1.5x) followed later by 5.0x splits -> ratio_pre=7.5014, ratio_ex=5.0003 => incremental=1.5002
+    vbl_proof = verify_ca_incremental_ratio(
+        action_type="BONUS",
+        raw_bhav_pre=1100.45,
+        upstox_pre=146.70,
+        raw_bhav_ex=733.05,
+        upstox_ex=146.60,
+        expected_multiplier=1.5,
+    )
+    assert vbl_proof["proven_included_in_upstox"] is True
+    assert abs(vbl_proof["effective_upstox_adj_factor"] - 1.5) < 0.01
+
+    # M&MFIN Rights 1:1 @ Rs 50 -> exact TERP adjustment 1.6402 in Upstox
+    mm_proof = verify_ca_incremental_ratio(
+        action_type="RIGHTS",
+        raw_bhav_pre=227.90,
+        upstox_pre=138.95,
+        raw_bhav_ex=153.85,
+        upstox_ex=153.85,
+    )
+    assert mm_proof["proven_included_in_upstox"] is True
+    assert abs(mm_proof["effective_upstox_adj_factor"] - 1.6402) < 0.005
+
+    # Reconstructing M&MFIN pre-rights entry from Upstox restores true ₹227.90 (not TERP ₹138.95)
+    up_bars = _make_bars([
+        (date(2020, 7, 21), 138.95),
+        (date(2020, 7, 22), 153.85),
+        (date(2025, 7, 21), 300.0),
+    ])
+    cas = [
+        CorporateActionEvent(
+            ex_date=date(2020, 7, 22),
+            action_type="RIGHTS",
+            ratio_numerator=1.0,
+            ratio_denominator=1.0,
+            rights_offer_price=50.0,
+            included_in_upstox_price=True,
+            upstox_adj_factor=mm_proof["effective_upstox_adj_factor"],
+        )
+    ]
+    res = calculate_exact_wealth_cohort(
+        symbol="M&MFIN", bars=up_bars, corporate_actions=cas,
+        entry_date=date(2020, 7, 21), exit_date=date(2025, 7, 21),
+        cohort_type="WINDOW_A_2021_TO_2026_EXACT_5Y", price_basis="UPSTOX_SPLIT_BONUS_ADJUSTED",
+    )
+    assert abs(res["entry_price_actual"] - 227.90) < 0.15
+
+
+def test_unlinked_demerger_is_excluded_and_linked_demerger_prevents_false_crash() -> None:
+    """Unadjusted demerger without linked successor MUST return DEMERGER_UNVALUED_EXCLUDED (never false crash)."""
+    bars = _make_bars([
+        (date(2016, 1, 1), 195.0),
+        (date(2016, 3, 14), 155.0),
+        (date(2016, 3, 15), 44.0),   # CGPOWER drops -71.6% ex-CROMPTON demerger
+        (date(2021, 1, 1), 44.45),
+    ])
+    # 1. Without linked successor -> MUST be excluded!
+    res_excl = calculate_exact_wealth_cohort(
+        symbol="CGPOWER", bars=bars,
+        corporate_actions=[CorporateActionEvent(ex_date=date(2016, 3, 15), action_type="DEMERGER", included_in_upstox_price=False)],
+        entry_date=date(2016, 1, 1), exit_date=date(2021, 1, 1),
+        cohort_type="EARLIER_5Y_2016_2021", price_basis="UPSTOX_SPLIT_BONUS_ADJUSTED",
+    )
+    assert res_excl["status_code"] == "DEMERGER_UNVALUED_EXCLUDED"
+
+    # 2. With linked successor CROMPTON (1:1, ₹125 at listing -> ₹381.45 at exit) -> positive ~2.18x, NO false -71% crash!
+    succ_bars = {date(2016, 5, 13): 125.0, date(2021, 1, 1): 381.45}
+    res_ok = calculate_exact_wealth_cohort(
+        symbol="CGPOWER", bars=bars,
+        corporate_actions=[
+            CorporateActionEvent(
+                ex_date=date(2016, 3, 15),
+                action_type="DEMERGER",
+                ratio_numerator=1.0,
+                ratio_denominator=1.0,
+                included_in_upstox_price=False,
+                demerger_successor_symbol="CROMPTON",
+                demerger_successor_exit_price=381.45,
+                demerger_successor_bars=succ_bars,
+            )
+        ],
+        entry_date=date(2016, 1, 1), exit_date=date(2021, 1, 1),
+        cohort_type="EARLIER_5Y_2016_2021", price_basis="UPSTOX_SPLIT_BONUS_ADJUSTED",
+    )
+    assert res_ok["status_code"] == "COMPLETE"
+    assert res_ok["terminal_wealth_multiple"] > 2.10
+    assert res_ok["max_interim_drawdown_pct"] > -25.0  # No false -71.6% demerger drawdown!
+

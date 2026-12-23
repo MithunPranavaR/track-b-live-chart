@@ -52,9 +52,12 @@ class CorporateActionEvent:
     cash_amount_per_share: float | None = None
     rights_offer_price: float | None = None
     included_in_upstox_price: bool = False
+    upstox_adj_factor: float = 1.0  # Exact incremental factor verified against BhavCopy (handles SPLIT, BONUS, TERP RIGHTS, adjusted DEMERGER)
     # Optional merger/demerger valuation parameters
     demerger_successor_symbol: str | None = None
     demerger_successor_exit_price: float | None = None
+    demerger_successor_dividends_per_share: float = 0.0
+    demerger_successor_bars: dict[date, float] | None = None
     merger_cash_per_share: float | None = None
     merger_successor_exit_price: float | None = None
 
@@ -130,26 +133,36 @@ def _reconstruct_actual_price_series(
 ) -> list[tuple[PriceBar, float]]:
     """Return `(bar, actual_historical_close)` with zero double-adjustment.
 
-    When `price_basis == "UPSTOX_SPLIT_BONUS_ADJUSTED"`, ONLY actions with
-    `included_in_upstox_price == True` (splits/bonuses verified against raw BhavCopy)
-    are reversed for dates strictly before their `ex_date`.
+    When `price_basis == "UPSTOX_SPLIT_BONUS_ADJUSTED"`, ONLY actions proven adjusted by Upstox
+    (`included_in_upstox_price == True` OR `upstox_adj_factor > 1.005`) are reversed for dates
+    strictly before their `ex_date` using the exact empirical `upstox_adj_factor` (falling back
+    to theoretical split/bonus multiplier when `upstox_adj_factor <= 1.0`).
+    This cleanly handles:
+    - Splits & Bonuses (even stacked multi-CA stocks like VBL / IOC)
+    - TERP-adjusted Rights Issues (BHARTIARTL, M&MFIN, SOUTHBANK, PPLPHARMA)
+    - Upstox-adjusted Demergers (RELIANCE -> JIOFIN) while leaving unadjusted demergers (CGPOWER -> CROMPTON) untouched!
     """
     if price_basis != "UPSTOX_SPLIT_BONUS_ADJUSTED":
         return [(b, float(b.close)) for b in bars]
 
-    included_sb = [
-        a for a in actions
-        if a.action_type in {"SPLIT", "BONUS"} and a.included_in_upstox_price
-    ]
-    if not included_sb:
+    included_adj: list[tuple[date, float]] = []
+    for a in actions:
+        if a.action_type in {"SPLIT", "BONUS"} and a.included_in_upstox_price:
+            fac = a.upstox_adj_factor if (a.upstox_adj_factor and a.upstox_adj_factor > 1.005) else _split_bonus_share_multiplier(a)
+            if fac > 1.001:
+                included_adj.append((a.ex_date, fac))
+        elif a.action_type in {"RIGHTS", "DEMERGER"} and a.included_in_upstox_price and a.upstox_adj_factor and a.upstox_adj_factor > 1.005:
+            included_adj.append((a.ex_date, float(a.upstox_adj_factor)))
+
+    if not included_adj:
         return [(b, float(b.close)) for b in bars]
 
     out: list[tuple[PriceBar, float]] = []
     for b in bars:
         cum_factor = 1.0
-        for a in included_sb:
-            if b.trade_date < a.ex_date:
-                cum_factor *= _split_bonus_share_multiplier(a)
+        for ex_d, fac in included_adj:
+            if b.trade_date < ex_d:
+                cum_factor *= fac
         out.append((b, round(float(b.close) * cum_factor, 4)))
     return out
 
@@ -303,6 +316,9 @@ def calculate_exact_wealth_cohort(
     rights_subscribed_shares: int = 0
     rights_renunciation_cash_inr: float = 0.0
     demerger_successor_value_inr: float = 0.0
+    demerger_successor_dividends_inr: float = 0.0
+    active_demerger_holdings: list[dict[str, Any]] = []
+    unvalued_demergers_in_window: list[dict[str, Any]] = []
     merger_cash_received_inr: float = 0.0
     merger_override_exit_price: float | None = None
 
@@ -399,11 +415,27 @@ def calculate_exact_wealth_cohort(
                     })
 
             elif act.action_type == "DEMERGER":
-                if act.ratio_numerator and act.ratio_denominator and act.ratio_denominator > 0:
+                if act.ratio_numerator and act.ratio_denominator and act.ratio_denominator > 0 and act.demerger_successor_exit_price and act.demerger_successor_exit_price > 0:
                     succ_shares = int(math.floor(shares * (act.ratio_numerator / act.ratio_denominator)))
-                    succ_exit_px = act.demerger_successor_exit_price
-                    succ_val = round(succ_shares * succ_exit_px, 2) if (succ_exit_px and succ_exit_px > 0) else 0.0
+                    succ_exit_px = float(act.demerger_successor_exit_price)
+                    succ_val = round(succ_shares * succ_exit_px, 2)
+                    succ_divs = round(succ_shares * float(act.demerger_successor_dividends_per_share or 0.0), 2)
                     demerger_successor_value_inr = round(demerger_successor_value_inr + succ_val, 2)
+                    demerger_successor_dividends_inr = round(demerger_successor_dividends_inr + succ_divs, 2)
+                    succ_bars = act.demerger_successor_bars or {}
+                    sorted_succ_dates = sorted(succ_bars.keys())
+                    bridge_px = succ_bars[sorted_succ_dates[0]] if sorted_succ_dates else succ_exit_px
+                    active_demerger_holdings.append({
+                        "ex_date": td,
+                        "successor_symbol": act.demerger_successor_symbol,
+                        "shares": succ_shares,
+                        "bars": succ_bars,
+                        "sorted_dates": sorted_succ_dates,
+                        "bridge_px": bridge_px,
+                        "last_known_px": bridge_px,
+                        "exit_px": succ_exit_px,
+                        "dividends_inr": succ_divs,
+                    })
                     applied_actions_log.append({
                         "ex_date": td.isoformat(),
                         "action_type": "DEMERGER",
@@ -412,7 +444,50 @@ def calculate_exact_wealth_cohort(
                         "successor_whole_shares": succ_shares,
                         "successor_exit_price_inr": succ_exit_px,
                         "successor_value_inr": succ_val,
-                        "valuation_status": "VALUED" if succ_val > 0 else "SUCCESSOR_PRICE_NOT_AVAILABLE",
+                        "successor_dividends_inr": succ_divs,
+                        "upstox_parent_adjusted": act.included_in_upstox_price,
+                        "upstox_adj_factor": act.upstox_adj_factor,
+                        "valuation_status": "LINKED_SUCCESSOR_VALUED",
+                    })
+                elif act.included_in_upstox_price and act.upstox_adj_factor > 1.005:
+                    # Upstox already adjusted parent price cleanly across the demerger, but successor series wasn't supplied:
+                    # Value implicit demerged spin-off entitlement using the proven Upstox adjustment factor (no double-adjustment & no crash!)
+                    implied_entitlement = round(shares * actual_px * (act.upstox_adj_factor - 1.0), 2)
+                    demerger_successor_value_inr = round(demerger_successor_value_inr + implied_entitlement, 2)
+                    active_demerger_holdings.append({
+                        "ex_date": td,
+                        "successor_symbol": act.demerger_successor_symbol or "IMPLIED_SPINOFF",
+                        "shares": 1,
+                        "bars": {},
+                        "sorted_dates": [],
+                        "bridge_px": implied_entitlement,
+                        "last_known_px": implied_entitlement,
+                        "exit_px": implied_entitlement,
+                        "dividends_inr": 0.0,
+                    })
+                    applied_actions_log.append({
+                        "ex_date": td.isoformat(),
+                        "action_type": "DEMERGER",
+                        "subject": act.subject_raw,
+                        "successor_symbol": act.demerger_successor_symbol,
+                        "upstox_parent_adjusted": True,
+                        "upstox_adj_factor": act.upstox_adj_factor,
+                        "implied_spinoff_value_inr": implied_entitlement,
+                        "valuation_status": "UPSTOX_FACTOR_ADJUSTED",
+                    })
+                else:
+                    # Unadjusted demerger with NO linked successor price: flag for exclusion so no stock shows a false crash!
+                    unvalued_demergers_in_window.append({
+                        "ex_date": td.isoformat(),
+                        "subject": act.subject_raw,
+                        "successor_symbol": act.demerger_successor_symbol,
+                    })
+                    applied_actions_log.append({
+                        "ex_date": td.isoformat(),
+                        "action_type": "DEMERGER",
+                        "subject": act.subject_raw,
+                        "successor_symbol": act.demerger_successor_symbol,
+                        "valuation_status": "UNVALUED_EXCLUDED",
                     })
 
             elif act.action_type == "MERGER":
@@ -440,9 +515,17 @@ def calculate_exact_wealth_cohort(
                     "successor_exit_price_override": merger_override_exit_price,
                 })
 
-        # Daily wealth tracking (cash-accumulated TSR basis)
+        # Daily wealth tracking (cash-accumulated TSR basis + live demerger successor value so drawdowns stay realistic!)
+        live_demerger_val = 0.0
+        for dh in active_demerger_holdings:
+            if td >= dh["ex_date"]:
+                if td in dh["bars"]:
+                    dh["last_known_px"] = dh["bars"][td]
+                live_demerger_val += dh["shares"] * dh["last_known_px"]
+
         cur_wealth = (
             shares * actual_px
+            + live_demerger_val
             + unused_cash_inr
             + cash_in_lieu_inr
             + cash_dividends_inr
@@ -476,6 +559,22 @@ def calculate_exact_wealth_cohort(
             "wealth_multiple": round(mult_now, 4),
         }
 
+    # Guard: NEVER let an unadjusted demerger without linked successor valuation enter a cohort as a false crash!
+    if unvalued_demergers_in_window:
+        return {
+            "symbol": symbol,
+            "cohort_type": cohort_type,
+            "status_code": "DEMERGER_UNVALUED_EXCLUDED",
+            "entry_date": entry_date.isoformat(),
+            "exit_date": effective_exit_date.isoformat(),
+            "error": (
+                f"Unadjusted demerger(s) inside cohort window lack linked successor price: "
+                f"{', '.join(u['ex_date'] + ' ' + u['subject'][:60] for u in unvalued_demergers_in_window)}"
+            ),
+            "unvalued_demergers": unvalued_demergers_in_window,
+            "corporate_actions_applied": applied_actions_log,
+        }
+
     # Final exit valuation
     if delisted_early and delisting_recovery_price is not None:
         exit_price_actual = float(delisting_recovery_price)
@@ -488,9 +587,10 @@ def calculate_exact_wealth_cohort(
     extra_ca_val = round(cash_in_lieu_inr + rights_renunciation_cash_inr + demerger_successor_value_inr + merger_cash_received_inr, 2)
 
     price_only_ending_inr = round(equity_exit_val + unused_cash_inr + extra_ca_val, 2)
-    cash_div_ending_inr = round(price_only_ending_inr + cash_dividends_inr, 2)
+    total_all_dividends_inr = round(cash_dividends_inr + demerger_successor_dividends_inr, 2)
+    cash_div_ending_inr = round(price_only_ending_inr + total_all_dividends_inr, 2)
     reinvested_tsr_ending_inr = round(
-        reinv_shares * exit_price_actual + reinv_cash_bucket + extra_ca_val, 2
+        reinv_shares * exit_price_actual + reinv_cash_bucket + extra_ca_val + demerger_successor_dividends_inr, 2
     )
 
     # Effective-dated CNC delivery charges (Zerodha Primary & Upstox Secondary — zero slippage on exact close audit)
@@ -618,8 +718,9 @@ def calculate_exact_wealth_cohort(
         "rights_renunciation_cash_inr": rights_renunciation_cash_inr,
         "rights_subscribed_scenario": rights_subscribed_summary,
         "demerger_successor_value_inr": demerger_successor_value_inr,
+        "demerger_successor_dividends_inr": demerger_successor_dividends_inr,
         "merger_cash_received_inr": merger_cash_received_inr,
-        "cash_dividends_total_inr": cash_dividends_inr,
+        "cash_dividends_total_inr": total_all_dividends_inr,
         "dividend_events_count": len(dividend_events_log),
         "entry_exit_costs_zerodha": z_cost,
         "entry_exit_costs_upstox": u_cost,

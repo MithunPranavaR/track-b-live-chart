@@ -1,0 +1,16 @@
+{
+  "generated_utc": "2026-12-23T19:31:03.447945+00:00",
+  "companies_evaluated": 6,
+  "companies_with_prices": 6,
+  "total_bars_audited": 19003,
+  "total_pre_listing_bars_stripped": 0,
+  "total_flags_logged": 3,
+  "flags_by_type": {
+    "UNEXPLAINED_JUMP_GT_40PCT": 2,
+    "UNRESOLVED_DEMERGER_GAP": 1
+  },
+  "flags_by_year": {
+    "2011": 1,
+    "2015": 2
+  }
+}

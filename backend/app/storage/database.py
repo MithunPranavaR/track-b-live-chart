@@ -1391,6 +1391,35 @@ def _run_schema_migrations(active_engine) -> None:
             mb_v26_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 26, "026_multibagger_lab_step1_foundation")
 
+        # Migration 27 & 28: Multibagger Full Pipeline Tables + Demerger/CA Proof Columns
+        if not str(active_engine.url).startswith("sqlite"):
+            with active_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE mb_corporate_actions ADD COLUMN IF NOT EXISTS upstox_adj_factor DOUBLE PRECISION NOT NULL DEFAULT 1.0"))
+                conn.execute(text("ALTER TABLE mb_corporate_actions ADD COLUMN IF NOT EXISTS successor_company_id VARCHAR(48)"))
+                conn.execute(text("ALTER TABLE mb_corporate_actions ADD COLUMN IF NOT EXISTS successor_symbol VARCHAR(40)"))
+        for mb_v27_tbl in (
+            mb_models.MbDemergerLink.__table__,
+            mb_models.MbDataQualityFlag.__table__,
+            mb_models.MbIngestionJob.__table__,
+            mb_models.MbUniverseSnapshot.__table__,
+            mb_models.MbPitFinancial.__table__,
+            mb_models.MbPitShareholding.__table__,
+            mb_models.MbPitAnnouncement.__table__,
+            mb_models.MbCompanyDossier.__table__,
+            mb_models.MbMatchedControl.__table__,
+            mb_models.MbCommonDnaRun.__table__,
+            mb_models.MbScreenerModel.__table__,
+            mb_models.MbCandidateSnapshot.__table__,
+        ):
+            mb_v27_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 27, "027_multibagger_lab_full_pipeline_tables")
+        if not str(active_engine.url).startswith("sqlite"):
+            with active_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE mb_demerger_links ADD COLUMN IF NOT EXISTS successor_isin VARCHAR(20)"))
+                conn.execute(text("ALTER TABLE mb_demerger_links ADD COLUMN IF NOT EXISTS upstox_parent_adjusted BOOLEAN NOT NULL DEFAULT FALSE"))
+                conn.execute(text("ALTER TABLE mb_demerger_links ADD COLUMN IF NOT EXISTS upstox_parent_adj_factor DOUBLE PRECISION NOT NULL DEFAULT 1.0"))
+        _record_migration_version(active_engine, 28, "028_multibagger_demerger_proof_columns")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

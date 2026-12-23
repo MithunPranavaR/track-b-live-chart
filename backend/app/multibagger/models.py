@@ -1,11 +1,11 @@
-"""Isolated PostgreSQL ORM Models for Multibagger Lab (`mb_*`, Migration v26).
+"""Isolated PostgreSQL ORM Models for Multibagger Lab (`mb_*`, Migrations v26–v28).
 
 STRICT INVARIANTS:
 - Isolated from all `nse_swing_*` and `rf_*` tables.
 - Canonical company identity is keyed by stable `company_id` / ISIN (never raw ticker symbol alone).
 - Every historical filing & corporate event stores `broadcast_date` / `broadcast_timestamp_utc` so
   downstream point-in-time queries ALWAYS filter by public availability, never by `event_date`.
-- `mb_wealth_cohorts` and `mb_audit_runs` are append-only (new runs persist new snapshots).
+- All research runs, dossiers, DNA runs, models, and candidate snapshots are append-only & versioned.
 """
 from __future__ import annotations
 
@@ -47,13 +47,13 @@ class MbCompanyMaster(Base):
         Index("ix_mb_company_segment_status", "listing_segment", "status"),
     )
 
-    company_id: Mapped[str] = mapped_column(String(48), primary_key=True)  # Canonical stable ID (e.g. ISIN or DL:<sym>)
+    company_id: Mapped[str] = mapped_column(String(48), primary_key=True)
     isin: Mapped[str | None] = mapped_column(String(20), nullable=True)
     current_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
     legal_name: Mapped[str] = mapped_column(String(220), nullable=False)
     historical_symbols_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     historical_names_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
-    listing_segment: Mapped[str] = mapped_column(String(24), nullable=False, default="MAINBOARD")  # MAINBOARD | SME
+    listing_segment: Mapped[str] = mapped_column(String(24), nullable=False, default="MAINBOARD")  # MAINBOARD | SME | INDEX
     series: Mapped[str] = mapped_column(String(16), nullable=False, default="EQ")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="ACTIVE")  # ACTIVE | DELISTED | SUSPENDED | MERGED
     is_sme: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -93,7 +93,6 @@ class MbSymbolHistory(Base):
         String(48), ForeignKey("mb_company_master.company_id", ondelete="CASCADE"), nullable=False
     )
     event_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    # SYMBOL_CHANGE | NAME_CHANGE | MERGER | DEMERGER | DELISTING | SUSPENSION
     old_symbol: Mapped[str] = mapped_column(String(40), nullable=False, default="")
     new_symbol: Mapped[str] = mapped_column(String(40), nullable=False, default="")
     old_name: Mapped[str | None] = mapped_column(String(220), nullable=True)
@@ -121,7 +120,6 @@ class MbDailyPrice(Base):
     )
     trade_date: Mapped[date] = mapped_column(Date, nullable=False)
     price_basis: Mapped[str] = mapped_column(String(32), nullable=False, default="UPSTOX_SPLIT_BONUS_ADJUSTED")
-    # UPSTOX_SPLIT_BONUS_ADJUSTED | NSE_BHAVCOPY_RAW
     open: Mapped[float] = mapped_column(Float, nullable=False)
     high: Mapped[float] = mapped_column(Float, nullable=False)
     low: Mapped[float] = mapped_column(Float, nullable=False)
@@ -132,7 +130,7 @@ class MbDailyPrice(Base):
 
 
 class MbCorporateAction(Base):
-    """Official NSE corporate actions with proven Upstox-vs-BhavCopy adjustment flags (zero double-adjustment)."""
+    """Official NSE corporate actions with proven Upstox-vs-BhavCopy incremental adjustment factors."""
 
     __tablename__ = "mb_corporate_actions"
     __table_args__ = (
@@ -148,18 +146,19 @@ class MbCorporateAction(Base):
     record_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     broadcast_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     action_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    # SPLIT | BONUS | CASH_DIVIDEND | SPECIAL_DIVIDEND | RIGHTS | DEMERGER | MERGER | OTHER
     subject_raw: Mapped[str] = mapped_column(Text, nullable=False)
     subject_hash: Mapped[str] = mapped_column(String(32), nullable=False)
-    ratio_numerator: Mapped[float | None] = mapped_column(Float, nullable=True)  # e.g., 2.0 for 1:2 split (1 old -> 2 new)
-    ratio_denominator: Mapped[float | None] = mapped_column(Float, nullable=True)  # e.g., 1.0 for 1:2 split
+    ratio_numerator: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ratio_denominator: Mapped[float | None] = mapped_column(Float, nullable=True)
     cash_amount_per_share: Mapped[float | None] = mapped_column(Float, nullable=True)
     rights_offer_price: Mapped[float | None] = mapped_column(Float, nullable=True)
     face_value_after: Mapped[float | None] = mapped_column(Float, nullable=True)
-    # Proven adjustment status against raw BhavCopy vs Upstox V3:
     included_in_upstox_price: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    upstox_adj_factor: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
     verified_against_bhavcopy: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     bhavcopy_vs_upstox_proof_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    successor_company_id: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    successor_symbol: Mapped[str | None] = mapped_column(String(40), nullable=True)
     source_ref: Mapped[str] = mapped_column(String(120), nullable=False, default="NSE_CORPORATE_ACTIONS_API")
     raw_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -179,7 +178,6 @@ class MbFilingInventory(Base):
         String(48), ForeignKey("mb_company_master.company_id", ondelete="CASCADE"), nullable=False
     )
     filing_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    # FINANCIAL_RESULT_LEGACY | INTEGRATED_FILING_FINANCIAL | SHAREHOLDING_PATTERN
     period_end_date: Mapped[date] = mapped_column(Date, nullable=False)
     broadcast_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     broadcast_timestamp_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -192,13 +190,13 @@ class MbFilingInventory(Base):
 
 
 class MbAuditRun(Base):
-    """Append-only Multibagger Lab step audit runs (never overwrites prior versions)."""
+    """Append-only Multibagger Lab step audit runs."""
 
     __tablename__ = "mb_audit_runs"
     __table_args__ = (Index("ix_mb_audit_step_created", "step_code", "created_at"),)
 
     run_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
-    step_code: Mapped[str] = mapped_column(String(32), nullable=False)  # STEP_1_BENCHMARK_AUDIT | STEP_1_FULL_UNIVERSE ...
+    step_code: Mapped[str] = mapped_column(String(32), nullable=False)
     profile_code: Mapped[str] = mapped_column(String(48), nullable=False, default="NSE_MULTIBAGGER_5Y_RESEARCH")
     as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
     companies_audited: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -225,7 +223,6 @@ class MbWealthCohort(Base):
     )
     symbol: Mapped[str] = mapped_column(String(40), nullable=False)
     cohort_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    # WINDOW_A_2021_TO_2026_EXACT_5Y | WINDOW_B_TRAILING_EXACT_5Y | MONTHLY_2021_EXACT_5Y | EARLIER_5Y_2016_2021 | INFO_ONLY_2021_TO_LATEST
     entry_date: Mapped[date] = mapped_column(Date, nullable=False)
     exit_date: Mapped[date] = mapped_column(Date, nullable=False)
     holding_years: Mapped[float] = mapped_column(Float, nullable=False)
@@ -258,9 +255,303 @@ class MbWealthCohort(Base):
     time_to_5x_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     qualifies_terminal_5x: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     path_5x_classification: Mapped[str] = mapped_column(String(32), nullable=False, default="NONE")
-    # TERMINAL_5X_PLUS | FIVE_YEAR_PATH_5X | NONE | INFO_ONLY_NON_5Y
     terminal_tier: Mapped[str] = mapped_column(String(32), nullable=False)
     tax_basis_label: Mapped[str] = mapped_column(String(48), nullable=False, default="PRE_TAX_NET_OF_CHARGES")
     status_code: Mapped[str] = mapped_column(String(32), nullable=False, default="COMPLETE")
     audit_detail_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbDemergerLink(Base):
+    """Explicit parent -> successor share entitlement links for NSE demergers (prevents false crashes)."""
+
+    __tablename__ = "mb_demerger_links"
+    __table_args__ = (
+        UniqueConstraint("parent_company_id", "successor_symbol", "ex_date", name="uq_mb_demerger_key"),
+    )
+
+    link_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    parent_company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    parent_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    successor_company_id: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    successor_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    successor_isin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    ex_date: Mapped[date] = mapped_column(Date, nullable=False)
+    ratio_numerator: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    ratio_denominator: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    upstox_parent_adjusted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    upstox_parent_adj_factor: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    valuation_status: Mapped[str] = mapped_column(String(40), nullable=False, default="LINKED_SUCCESSOR_SERIES")
+    source_ref: Mapped[str] = mapped_column(String(160), nullable=False, default="NSE_OFFICIAL_DEMERGER_CIRCULAR_VERIFIED")
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbDataQualityFlag(Base):
+    """Universe-wide Multibagger data-quality audit flags (stored separately; never fabricated)."""
+
+    __tablename__ = "mb_data_quality_flags"
+    __table_args__ = (
+        UniqueConstraint("company_id", "trade_date", "flag_type", name="uq_mb_dq_flag_key"),
+    )
+
+    flag_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    trade_date: Mapped[date] = mapped_column(Date, nullable=False)
+    flag_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="WARNING")
+    resolved_action: Mapped[str] = mapped_column(String(64), nullable=False, default="LOGGED_ONLY")
+    detail_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbIngestionJob(Base):
+    """Resumable job checkpoint tracking across all long-running Multibagger Lab stages."""
+
+    __tablename__ = "mb_ingestion_jobs"
+
+    job_name: Mapped[str] = mapped_column(String(80), primary_key=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="PENDING")
+    cursor_key: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    total_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    completed_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failed_items: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    meta_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class MbUniverseSnapshot(Base):
+    """Point-in-time NSE BhavCopy universe membership snapshots (2016..2026 incl. delisted stocks)."""
+
+    __tablename__ = "mb_universe_snapshots"
+    __table_args__ = (
+        UniqueConstraint("snapshot_date", "symbol", "series", name="uq_mb_univ_snap_key"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    snapshot_date: Mapped[date] = mapped_column(Date, nullable=False)
+    company_id: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    isin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    series: Mapped[str] = mapped_column(String(16), nullable=False, default="EQ")
+    close_raw: Mapped[float] = mapped_column(Float, nullable=False)
+    volume: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    listing_segment: Mapped[str] = mapped_column(String(24), nullable=False, default="MAINBOARD")
+    pit_confidence: Mapped[str] = mapped_column(String(40), nullable=False, default="BHAVCOPY_OFFICIAL_PIT")
+    source_ref: Mapped[str] = mapped_column(String(120), nullable=False, default="NSE_BHAVCOPY_OFFICIAL")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbPitFinancial(Base):
+    """Point-in-time normalized NSE XBRL financial statement rows (strictly keyed by broadcast_date)."""
+
+    __tablename__ = "mb_pit_financials"
+    __table_args__ = (
+        UniqueConstraint(
+            "company_id", "period_end_date", "statement_type", "frequency", "broadcast_date",
+            name="uq_mb_pit_fin_key",
+        ),
+    )
+
+    fin_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    period_start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    period_end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    broadcast_date: Mapped[date] = mapped_column(Date, nullable=False)
+    broadcast_timestamp_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    statement_type: Mapped[str] = mapped_column(String(24), nullable=False, default="CONSOLIDATED")  # CONSOLIDATED | STANDALONE
+    frequency: Mapped[str] = mapped_column(String(24), nullable=False, default="QUARTERLY")  # QUARTERLY | ANNUAL
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="INR")
+    units_original: Mapped[str] = mapped_column(String(32), nullable=False, default="INR_CR")
+    revenue_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    other_income_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_expenses_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gross_profit_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ebitda_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    operating_profit_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    depreciation_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    interest_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pbt_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tax_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pat_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eps_basic: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eps_diluted: Mapped[float | None] = mapped_column(Float, nullable=True)
+    equity_share_capital_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_worth_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_debt_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cash_and_equiv_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_assets_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_assets_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_liabilities_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cfo_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    capex_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fcf_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_endpoint: Mapped[str] = mapped_column(String(80), nullable=False, default="NSE_XBRL")
+    validation_status: Mapped[str] = mapped_column(String(32), nullable=False, default="PARSED_VERIFIED")
+    xbrl_tags_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbPitShareholding(Base):
+    """Point-in-time normalized NSE Shareholding Pattern XBRL rows (strictly keyed by broadcast_date)."""
+
+    __tablename__ = "mb_pit_shareholding"
+    __table_args__ = (
+        UniqueConstraint("company_id", "period_end_date", "broadcast_date", name="uq_mb_pit_shp_key"),
+    )
+
+    shp_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    period_end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    broadcast_date: Mapped[date] = mapped_column(Date, nullable=False)
+    promoter_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    promoter_group_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pledged_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    public_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fii_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dii_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    mf_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    insurance_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    govt_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_shares: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    validation_status: Mapped[str] = mapped_column(String(32), nullable=False, default="PARSED_VERIFIED")
+    raw_meta_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbPitAnnouncement(Base):
+    """Point-in-time official NSE corporate announcements with 1/5/20/60/120D price & RVol reactions."""
+
+    __tablename__ = "mb_pit_announcements"
+    __table_args__ = (
+        UniqueConstraint("company_id", "broadcast_date", "headline_hash", name="uq_mb_pit_ann_key"),
+    )
+
+    ann_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    broadcast_date: Mapped[date] = mapped_column(Date, nullable=False)
+    broadcast_timestamp_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    event_category: Mapped[str] = mapped_column(String(48), nullable=False, default="GENERAL")
+    headline: Mapped[str] = mapped_column(Text, nullable=False)
+    headline_hash: Mapped[str] = mapped_column(String(32), nullable=False)
+    summary_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attachment_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_material: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    ret_1d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_5d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_20d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_60d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ret_120d_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rvol_1d: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source_ref: Mapped[str] = mapped_column(String(80), nullable=False, default="NSE_CORPORATE_ANNOUNCEMENTS")
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbCompanyDossier(Base):
+    """Append-only forensic historical winner & current candidate research dossiers + Independent Skeptic verdicts."""
+
+    __tablename__ = "mb_company_dossiers"
+
+    dossier_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    dossier_type: Mapped[str] = mapped_column(String(32), nullable=False, default="HISTORICAL_WINNER")
+    as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    skeptic_verdict: Mapped[str] = mapped_column(String(40), nullable=False, default="PENDING")
+    confidence_label: Mapped[str] = mapped_column(String(40), nullable=False, default="VERIFIED_PRIMARY_SOURCE")
+    full_dossier_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbMatchedControl(Base):
+    """Entry-date matched non-winner controls (flat, 2x-3x, failed rallies, capital destruction, delisted)."""
+
+    __tablename__ = "mb_matched_controls"
+
+    pair_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    winner_company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    winner_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    control_company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    control_symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    winner_5y_multiple: Mapped[float] = mapped_column(Float, nullable=False)
+    control_5y_multiple: Mapped[float] = mapped_column(Float, nullable=False)
+    control_outcome_label: Mapped[str] = mapped_column(String(40), nullable=False)
+    match_quality: Mapped[str] = mapped_column(String(32), nullable=False, default="SECTOR_AND_PRICE_MATCHED")
+    match_criteria_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbCommonDnaRun(Base):
+    """Append-only Common-DNA lift tables & empirical archetype discovery runs."""
+
+    __tablename__ = "mb_common_dna_runs"
+
+    dna_run_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+    universe_scope: Mapped[str] = mapped_column(String(48), nullable=False, default="NSE_MAINBOARD_FULL")
+    survivorship_flag: Mapped[str] = mapped_column(String(48), nullable=False, default="SURVIVORSHIP_ADJUSTED_BHAVCOPY_PIT")
+    winners_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    controls_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    feature_lift_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    archetypes_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    summary_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbScreenerModel(Base):
+    """Append-only Per-Winner Individual Screeners (Step 5A), Common Screener & Chronological ML Models (Step 5)."""
+
+    __tablename__ = "mb_screener_models"
+
+    model_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    model_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    # INDIVIDUAL_WINNER_SCREENER | COMMON_RULE_SCREENER | ML_LOGISTIC | ML_RF | ML_GBDT
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    version: Mapped[str] = mapped_column(String(32), nullable=False, default="v1.0")
+    source_company_id: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    source_symbol: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    validation_status: Mapped[str] = mapped_column(String(40), nullable=False, default="EXPERIMENTAL_RESEARCH_RANKING")
+    survivorship_flag: Mapped[str] = mapped_column(String(48), nullable=False, default="SURVIVORSHIP_ADJUSTED_BHAVCOPY_PIT")
+    rules_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    backtest_metrics_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbCandidateSnapshot(Base):
+    """Append-only current NSE Multibagger candidate scoring snapshots (`MULTIBAGGER_RESEARCH_SCORE_V1`)."""
+
+    __tablename__ = "mb_candidate_snapshots"
+    __table_args__ = (
+        UniqueConstraint("run_id", "company_id", name="uq_mb_cand_run_co"),
+    )
+
+    snapshot_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    as_of_date: Mapped[date] = mapped_column(Date, nullable=False)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    legal_name: Mapped[str] = mapped_column(String(220), nullable=False)
+    listing_segment: Mapped[str] = mapped_column(String(24), nullable=False, default="MAINBOARD")
+    sector: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    industry: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    market_cap_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    market_cap_band: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    score_version: Mapped[str] = mapped_column(String(40), nullable=False, default="MULTIBAGGER_RESEARCH_SCORE_V1")
+    ranking_label: Mapped[str] = mapped_column(String(40), nullable=False, default="EXPERIMENTAL_RESEARCH_RANKING")
+    overall_rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sector_rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    composite_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    data_completeness_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    skeptic_verdict: Mapped[str] = mapped_column(String(40), nullable=False, default="WATCHLIST")
+    detail_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
