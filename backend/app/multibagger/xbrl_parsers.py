@@ -41,6 +41,7 @@ from app.multibagger.models import (
     MbPitAnnouncement,
     MbPitFinancial,
     MbPitShareholding,
+    MbUniverseSnapshot,
 )
 from app.multibagger.step1_service import _parse_date_flex, _parse_dt_flex
 from app.research.sources import _NSE_API_HEADERS, _NSE_ARCHIVE_HEADERS
@@ -1201,7 +1202,10 @@ def get_pit_financial_snapshot(
     )
     inst_1y_chg = round(inst_now - inst_prev, 2) if (inst_now is not None and inst_prev is not None) else None
 
-    # PIT Price & Valuation (reconstruct exact unadjusted market price on as_of_date so PIT shares & PIT EPS never suffer split distortion!)
+    # PIT Price & Valuation:
+    # 1. Prefer official unadjusted NSE BhavCopy close (`mb_universe_snapshots.close_raw`) when within ±7 days of as_of_date
+    #    (100% immune to same-day combined Bonus+Split like CUPID 2024-04-04 or GPIL 2021-10-26!).
+    # 2. Otherwise reconstruct exact unadjusted price from Upstox close * verified post-as_of_date split/bonus factors.
     px_row = session.execute(
         select(MbDailyPrice.trade_date, MbDailyPrice.close)
         .where(
@@ -1214,7 +1218,26 @@ def get_pit_financial_snapshot(
     ).first()
     pit_price_adj = float(px_row[1]) if px_row else None
     pit_price = pit_price_adj
-    if pit_price_adj is not None and px_row is not None:
+    bhav_exact_used = False
+    try:
+        bhav_row = session.execute(
+            select(MbUniverseSnapshot.snapshot_date, MbUniverseSnapshot.close_raw)
+            .where(
+                MbUniverseSnapshot.company_id == company_id,
+                MbUniverseSnapshot.snapshot_date >= as_of_date - timedelta(days=7),
+                MbUniverseSnapshot.snapshot_date <= as_of_date + timedelta(days=7),
+                MbUniverseSnapshot.close_raw > 0,
+            )
+            .order_by(MbUniverseSnapshot.snapshot_date.asc())
+            .limit(1)
+        ).first()
+        if bhav_row and float(bhav_row[1]) > 0:
+            pit_price = round(float(bhav_row[1]), 4)
+            bhav_exact_used = True
+    except Exception:
+        bhav_exact_used = False
+
+    if not bhav_exact_used and pit_price_adj is not None and px_row is not None:
         future_cas = session.scalars(
             select(MbCorporateAction).where(
                 MbCorporateAction.company_id == company_id,

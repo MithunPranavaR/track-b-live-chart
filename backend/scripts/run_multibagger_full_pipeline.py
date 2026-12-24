@@ -64,10 +64,12 @@ def main() -> None:
             win_cohs = list(
                 s.scalars(
                     select(MbWealthCohort)
+                    .join(MbCompanyMaster, MbCompanyMaster.company_id == MbWealthCohort.company_id)
                     .where(
                         MbWealthCohort.run_id == disc_run.run_id,
                         MbWealthCohort.cohort_type == "WINDOW_A_2021_TO_2026_EXACT_5Y",
                         MbWealthCohort.qualifies_terminal_5x.is_(True),
+                        MbCompanyMaster.status == "ACTIVE",
                     )
                     .order_by(desc(MbWealthCohort.terminal_wealth_multiple))
                 ).all()
@@ -77,23 +79,33 @@ def main() -> None:
             ctrl_ids = list(
                 s.scalars(
                     select(MbMatchedControl.control_company_id)
-                    .where(MbMatchedControl.run_id == disc_run.run_id)
+                    .join(MbCompanyMaster, MbCompanyMaster.company_id == MbMatchedControl.control_company_id)
+                    .where(
+                        MbMatchedControl.run_id == disc_run.run_id,
+                        MbCompanyMaster.status == "ACTIVE",
+                    )
                     .distinct()
                 ).all()
             )[: args.max_controls_xbrl]
 
-            # Deduplicate preserving priority: 6 Benchmarks -> Discovered Winners -> Matched Non-Winner Controls
-            target_cids = list(dict.fromkeys(bm_ids + win_ids + ctrl_ids))
+            # Interleave Winners & Matched Non-Winner Controls so BOTH groups always get balanced XBRL depth
+            interleaved: list[str] = list(bm_ids)
+            for i in range(max(len(win_ids), len(ctrl_ids))):
+                if i < len(win_ids):
+                    interleaved.append(win_ids[i])
+                if i < len(ctrl_ids):
+                    interleaved.append(ctrl_ids[i])
+            target_cids = list(dict.fromkeys(interleaved))
             print(f"Step 2 XBRL target companies: {len(target_cids)} (6 benchmarks + {len(win_ids)} winners + {len(ctrl_ids)} matched controls)", flush=True)
             s2_stats = ingest_pit_xbrl_for_companies(
                 s,
                 target_cids,
                 min_period_year=2017,
-                max_xbrl_downloads_per_company=42,
+                max_xbrl_downloads_per_company=38,
                 prefer_consolidated_when_available=True,
                 include_announcements=True,
                 force_reparse=False,
-                download_workers=6,
+                download_workers=12,
             )
             print("STEP2_STATS:", json.dumps(s2_stats, indent=2), flush=True)
 

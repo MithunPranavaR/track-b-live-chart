@@ -1,0 +1,1103 @@
+{
+  "generated_utc": "2026-12-23T20:56:02.158866+00:00",
+  "discovery_run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+  "chronological_split_governance": {
+    "train_era": "EARLIER_5Y_2018_2023 (2018-01-01 -> 2023-01-02; full 2017 prior-year PIT lookback)",
+    "train_companies": 1595,
+    "train_winners_5x": 54,
+    "train_base_rate_pct": 3.39,
+    "oos_test_era": "WINDOW_A_2021_TO_2026_EXACT_5Y (2021-01-01 -> 2026-01-01)",
+    "oos_test_companies": 1658,
+    "oos_test_winners_5x": 296,
+    "oos_test_base_rate_pct": 17.85,
+    "nifty_500_train_5y_multiple": 1.6454,
+    "nifty_500_oos_5y_multiple": 2.0656,
+    "overlap_disclosure": "Explicit Scientific Disclosure: Entry dates are separated by 3 full years (2018-01-01 vs 2021-01-01) so every TRAIN company has full 1-year prior 2017 daily price lookback and ZERO test-period tuning is performed; however, calendar years 2021-2022 overlap between the 2018->2023 outcome window and the 2021->2026 outcome window. Rankings are therefore labeled EXPERIMENTAL_RESEARCH_RANKING (similarity & evidence score), NEVER a calibrated 5x probability.",
+    "sealed_swing_holdout_touched": false
+  },
+  "overall_ranking_label": "EXPERIMENTAL_RESEARCH_RANKING",
+  "usable_features_count": 9,
+  "usable_features": [
+    "pre_1y_rs_vs_nifty500_pct",
+    "pre_1y_return_pct",
+    "pre_3m_return_pct",
+    "dist_from_52w_high_pct",
+    "range_compression_20_120",
+    "vol_expansion_20_120",
+    "log_avg_turnover_20d_cr",
+    "pre_1y_max_drawdown_pct",
+    "entry_price_log"
+  ],
+  "common_screener_editable_rules": [
+    {
+      "feature_key": "pre_3m_return_pct",
+      "label": "Pre-Entry 3M Momentum (%)",
+      "direction": "HIGHER",
+      "min_val": 17.025,
+      "max_val": null,
+      "train_weight": 0.169,
+      "enabled": true
+    },
+    {
+      "feature_key": "range_compression_20_120",
+      "label": "20D / 120D Consolidation Tightness",
+      "direction": "HIGHER",
+      "min_val": 0.352,
+      "max_val": null,
+      "train_weight": 0.136,
+      "enabled": true
+    },
+    {
+      "feature_key": "vol_expansion_20_120",
+      "label": "20D / 120D Volume Expansion Ratio",
+      "direction": "HIGHER",
+      "min_val": 0.975,
+      "max_val": null,
+      "train_weight": 0.228,
+      "enabled": true
+    },
+    {
+      "feature_key": "log_avg_turnover_20d_cr",
+      "label": "Starting Liquidity \u2014 log10(20D Avg Turnover \u20b9 Cr)",
+      "direction": "LOWER",
+      "min_val": null,
+      "max_val": 0.417,
+      "train_weight": 0.371,
+      "enabled": true
+    },
+    {
+      "feature_key": "pre_1y_max_drawdown_pct",
+      "label": "Pre-Entry 1Y Max Drawdown (%)",
+      "direction": "LOWER",
+      "min_val": null,
+      "max_val": -23.89,
+      "train_weight": 0.181,
+      "enabled": true
+    },
+    {
+      "feature_key": "entry_price_log",
+      "label": "Starting Share Price \u2014 log10(\u20b9)",
+      "direction": "LOWER",
+      "min_val": null,
+      "max_val": 2.197,
+      "train_weight": 0.475,
+      "enabled": true
+    }
+  ],
+  "common_screener_boolean_oos_portfolio": {
+    "universe_size": 1658,
+    "universe_5x_base_rate_pct": 17.85,
+    "matches_count": 992,
+    "hit_rate_2x_pct": 58.97,
+    "hit_rate_3x_pct": 39.92,
+    "hit_rate_5x_pct": 22.08,
+    "lift_vs_base_rate": 1.24,
+    "failures_below_1x_count": 172,
+    "capital_destruction_below_0_5x_count": 46,
+    "delisted_failures_count": 93,
+    "median_5y_multiple": 2.344,
+    "mean_5y_multiple": 4.602,
+    "avg_max_drawdown_pct": -54.81,
+    "worst_drawdown_pct": -98.7,
+    "nifty_500_5y_multiple": 2.0656,
+    "excess_median_vs_nifty_500_multiple": 0.278,
+    "top_sector_concentration_pct": 78.6,
+    "sample_matched_symbols": [
+      {
+        "symbol": "ONEPOINT",
+        "multiple_5y": 151.1672,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "INDOTHAI",
+        "multiple_5y": 100.8399,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "TIRUPATIFL",
+        "multiple_5y": 99.3593,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "LLOYDSENGG",
+        "multiple_5y": 66.9603,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "JINDALPHOT",
+        "multiple_5y": 58.0907,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "JPOLYINVST",
+        "multiple_5y": 46.9408,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "GPIL",
+        "multiple_5y": 46.7366,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "THOMASCOTT",
+        "multiple_5y": 46.5203,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "XPROINDIA",
+        "multiple_5y": 43.0022,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      },
+      {
+        "symbol": "MAANALU",
+        "multiple_5y": 42.7541,
+        "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+      }
+    ]
+  },
+  "model_comparisons_oos": [
+    {
+      "model_name": "BASELINE_RANDOM_SELECTION",
+      "validation_status": "BENCHMARK_BASELINE",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 17.85,
+      "precision_at_25_pct": 17.85,
+      "precision_at_50_pct": 17.85,
+      "top_decile_5x_hit_rate_pct": 17.85,
+      "lift_over_random": 1.0,
+      "top_decile_2x_hit_rate_pct": 51.93,
+      "top_decile_3x_hit_rate_pct": 33.05,
+      "top_decile_failures_below_1x": 334,
+      "top_decile_capital_destruction": 102,
+      "top_decile_median_5y_multiple": 2.086,
+      "top_decile_avg_max_drawdown_pct": -52.74,
+      "top_decile_worst_drawdown_pct": -99.37,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.5,
+      "pr_auc": 0.1785,
+      "brier_score": 0.14666,
+      "baseline_brier_score": 0.14666
+    },
+    {
+      "model_name": "BASELINE_SECTOR_ONLY",
+      "validation_status": "EXPERIMENTAL_OOS_LIFT_OBSERVED",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 60.0,
+      "precision_at_25_pct": 24.0,
+      "precision_at_50_pct": 24.0,
+      "top_decile_size": 166,
+      "top_decile_5x_hit_rate_pct": 37.35,
+      "lift_over_random": 2.09,
+      "top_decile_2x_hit_rate_pct": 73.49,
+      "top_decile_3x_hit_rate_pct": 53.01,
+      "top_decile_failures_below_1x": 11,
+      "top_decile_capital_destruction": 1,
+      "top_decile_median_5y_multiple": 3.238,
+      "top_decile_avg_max_drawdown_pct": -50.49,
+      "top_decile_worst_drawdown_pct": -85.36,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.6241,
+      "pr_auc": 0.252,
+      "brier_score": 0.16386,
+      "baseline_brier_score": 0.14666,
+      "calibration_bins": [
+        {
+          "bin": 1,
+          "count": 45,
+          "mean_predicted_score": 0.02,
+          "actual_5x_rate": 0.0667
+        },
+        {
+          "bin": 4,
+          "count": 1270,
+          "mean_predicted_score": 0.0237,
+          "actual_5x_rate": 0.1449
+        },
+        {
+          "bin": 5,
+          "count": 343,
+          "mean_predicted_score": 0.0937,
+          "actual_5x_rate": 0.3178
+        }
+      ],
+      "top_10_oos_picks": [
+        {
+          "symbol": "LLOYDSENGG",
+          "multiple_5y": 66.9603,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "GPIL",
+          "multiple_5y": 46.7366,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "TARIL",
+          "multiple_5y": 30.7693,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "GVT&D",
+          "multiple_5y": 26.5177,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "MBAPL",
+          "multiple_5y": 24.5018,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "APARINDS",
+          "multiple_5y": 24.3532,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "AURIONPRO",
+          "multiple_5y": 23.629,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "AXISCADES",
+          "multiple_5y": 23.1366,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "multiple_5y": 23.1042,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "TDPOWERSYS",
+          "multiple_5y": 22.1101,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        }
+      ]
+    },
+    {
+      "model_name": "BASELINE_MOMENTUM_ONLY_1Y_RS",
+      "validation_status": "INSUFFICIENT_EVIDENCE",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 10.0,
+      "precision_at_25_pct": 16.0,
+      "precision_at_50_pct": 20.0,
+      "top_decile_size": 166,
+      "top_decile_5x_hit_rate_pct": 18.07,
+      "lift_over_random": 1.01,
+      "top_decile_2x_hit_rate_pct": 46.39,
+      "top_decile_3x_hit_rate_pct": 34.94,
+      "top_decile_failures_below_1x": 39,
+      "top_decile_capital_destruction": 13,
+      "top_decile_median_5y_multiple": 1.876,
+      "top_decile_avg_max_drawdown_pct": -64.07,
+      "top_decile_worst_drawdown_pct": -98.03,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.5361,
+      "pr_auc": 0.1907,
+      "brier_score": null,
+      "baseline_brier_score": 0.14666,
+      "calibration_bins": [],
+      "top_10_oos_picks": [
+        {
+          "symbol": "LLOYDSENGG",
+          "multiple_5y": 66.9603,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "GPIL",
+          "multiple_5y": 46.7366,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "TARIL",
+          "multiple_5y": 30.7693,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "multiple_5y": 23.1042,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "WSI",
+          "multiple_5y": 22.8505,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "MANAKCOAT",
+          "multiple_5y": 15.959,
+          "tier": "FIVE_YEAR_TERMINAL_10X"
+        },
+        {
+          "symbol": "TI",
+          "multiple_5y": 15.7358,
+          "tier": "FIVE_YEAR_TERMINAL_10X"
+        },
+        {
+          "symbol": "DSSL",
+          "multiple_5y": 14.72,
+          "tier": "FIVE_YEAR_TERMINAL_10X"
+        },
+        {
+          "symbol": "CGPOWER",
+          "multiple_5y": 14.3585,
+          "tier": "FIVE_YEAR_TERMINAL_10X"
+        },
+        {
+          "symbol": "NEULANDLAB",
+          "multiple_5y": 13.7369,
+          "tier": "FIVE_YEAR_TERMINAL_10X"
+        }
+      ]
+    },
+    {
+      "model_name": "COMMON_RULE_SCREENER_V1",
+      "validation_status": "EXPERIMENTAL_OOS_LIFT_OBSERVED",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 40.0,
+      "precision_at_25_pct": 28.0,
+      "precision_at_50_pct": 30.0,
+      "top_decile_size": 166,
+      "top_decile_5x_hit_rate_pct": 25.9,
+      "lift_over_random": 1.45,
+      "top_decile_2x_hit_rate_pct": 58.43,
+      "top_decile_3x_hit_rate_pct": 44.58,
+      "top_decile_failures_below_1x": 30,
+      "top_decile_capital_destruction": 11,
+      "top_decile_median_5y_multiple": 2.498,
+      "top_decile_avg_max_drawdown_pct": -67.33,
+      "top_decile_worst_drawdown_pct": -98.03,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.6121,
+      "pr_auc": 0.2343,
+      "brier_score": null,
+      "baseline_brier_score": 0.14666,
+      "calibration_bins": [],
+      "top_10_oos_picks": [
+        {
+          "symbol": "ONEPOINT",
+          "multiple_5y": 151.1672,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "multiple_5y": 100.8399,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "multiple_5y": 66.9603,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "multiple_5y": 58.0907,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "multiple_5y": 46.9408,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "multiple_5y": 46.5203,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "CCCL",
+          "multiple_5y": 33.4548,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "TARIL",
+          "multiple_5y": 30.7693,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "WSI",
+          "multiple_5y": 22.8505,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "JITFINFRA",
+          "multiple_5y": 21.9472,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        }
+      ]
+    },
+    {
+      "model_name": "ML_LOGISTIC_REGRESSION_L2",
+      "validation_status": "EXPERIMENTAL_OOS_LIFT_OBSERVED",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 20.0,
+      "precision_at_25_pct": 20.0,
+      "precision_at_50_pct": 28.0,
+      "top_decile_size": 166,
+      "top_decile_5x_hit_rate_pct": 24.1,
+      "lift_over_random": 1.35,
+      "top_decile_2x_hit_rate_pct": 59.04,
+      "top_decile_3x_hit_rate_pct": 43.37,
+      "top_decile_failures_below_1x": 25,
+      "top_decile_capital_destruction": 10,
+      "top_decile_median_5y_multiple": 2.306,
+      "top_decile_avg_max_drawdown_pct": -67.3,
+      "top_decile_worst_drawdown_pct": -98.03,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.6091,
+      "pr_auc": 0.2288,
+      "brier_score": 0.15835,
+      "baseline_brier_score": 0.14666,
+      "calibration_bins": [
+        {
+          "bin": 1,
+          "count": 332,
+          "mean_predicted_score": 0.0206,
+          "actual_5x_rate": 0.0843
+        },
+        {
+          "bin": 2,
+          "count": 331,
+          "mean_predicted_score": 0.0351,
+          "actual_5x_rate": 0.1601
+        },
+        {
+          "bin": 3,
+          "count": 332,
+          "mean_predicted_score": 0.0502,
+          "actual_5x_rate": 0.1837
+        },
+        {
+          "bin": 4,
+          "count": 331,
+          "mean_predicted_score": 0.073,
+          "actual_5x_rate": 0.2115
+        },
+        {
+          "bin": 5,
+          "count": 332,
+          "mean_predicted_score": 0.1347,
+          "actual_5x_rate": 0.253
+        }
+      ],
+      "top_10_oos_picks": [
+        {
+          "symbol": "ONEPOINT",
+          "multiple_5y": 151.1672,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "multiple_5y": 100.8399,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "multiple_5y": 66.9603,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "SOMATEX",
+          "multiple_5y": 51.0577,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "multiple_5y": 46.9408,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "multiple_5y": 46.5203,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "MAANALU",
+          "multiple_5y": 42.7541,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "CCCL",
+          "multiple_5y": 33.4548,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "WSI",
+          "multiple_5y": 22.8505,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "JITFINFRA",
+          "multiple_5y": 21.9472,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        }
+      ]
+    },
+    {
+      "model_name": "ML_RANDOM_FOREST",
+      "validation_status": "INSUFFICIENT_EVIDENCE",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 10.0,
+      "precision_at_25_pct": 32.0,
+      "precision_at_50_pct": 32.0,
+      "top_decile_size": 166,
+      "top_decile_5x_hit_rate_pct": 20.48,
+      "lift_over_random": 1.15,
+      "top_decile_2x_hit_rate_pct": 51.81,
+      "top_decile_3x_hit_rate_pct": 40.36,
+      "top_decile_failures_below_1x": 40,
+      "top_decile_capital_destruction": 12,
+      "top_decile_median_5y_multiple": 2.144,
+      "top_decile_avg_max_drawdown_pct": -62.39,
+      "top_decile_worst_drawdown_pct": -98.03,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.6048,
+      "pr_auc": 0.2236,
+      "brier_score": 0.15796,
+      "baseline_brier_score": 0.14666,
+      "calibration_bins": [
+        {
+          "bin": 1,
+          "count": 332,
+          "mean_predicted_score": 0.0185,
+          "actual_5x_rate": 0.0843
+        },
+        {
+          "bin": 2,
+          "count": 331,
+          "mean_predicted_score": 0.0429,
+          "actual_5x_rate": 0.139
+        },
+        {
+          "bin": 3,
+          "count": 332,
+          "mean_predicted_score": 0.0575,
+          "actual_5x_rate": 0.2078
+        },
+        {
+          "bin": 4,
+          "count": 331,
+          "mean_predicted_score": 0.0791,
+          "actual_5x_rate": 0.2538
+        },
+        {
+          "bin": 5,
+          "count": 332,
+          "mean_predicted_score": 0.1139,
+          "actual_5x_rate": 0.2078
+        }
+      ],
+      "top_10_oos_picks": [
+        {
+          "symbol": "ONEPOINT",
+          "multiple_5y": 151.1672,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "multiple_5y": 100.8399,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "multiple_5y": 66.9603,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "multiple_5y": 58.0907,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "SOMATEX",
+          "multiple_5y": 51.0577,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "multiple_5y": 46.5203,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "S&SPOWER",
+          "multiple_5y": 34.4023,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "CCCL",
+          "multiple_5y": 33.4548,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "WSI",
+          "multiple_5y": 22.8505,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "WEBELSOLAR",
+          "multiple_5y": 18.3855,
+          "tier": "FIVE_YEAR_TERMINAL_10X"
+        }
+      ]
+    },
+    {
+      "model_name": "ML_GRADIENT_BOOSTING",
+      "validation_status": "INSUFFICIENT_EVIDENCE",
+      "oos_universe_size": 1658,
+      "oos_5x_base_rate_pct": 17.85,
+      "precision_at_10_pct": 20.0,
+      "precision_at_25_pct": 20.0,
+      "precision_at_50_pct": 16.0,
+      "top_decile_size": 166,
+      "top_decile_5x_hit_rate_pct": 21.69,
+      "lift_over_random": 1.22,
+      "top_decile_2x_hit_rate_pct": 61.45,
+      "top_decile_3x_hit_rate_pct": 44.58,
+      "top_decile_failures_below_1x": 21,
+      "top_decile_capital_destruction": 7,
+      "top_decile_median_5y_multiple": 2.489,
+      "top_decile_avg_max_drawdown_pct": -62.87,
+      "top_decile_worst_drawdown_pct": -97.82,
+      "nifty_500_5y_multiple": 2.0656,
+      "roc_auc": 0.5948,
+      "pr_auc": 0.2165,
+      "brier_score": 0.16172,
+      "baseline_brier_score": 0.14666,
+      "calibration_bins": [
+        {
+          "bin": 1,
+          "count": 332,
+          "mean_predicted_score": 0.0081,
+          "actual_5x_rate": 0.0843
+        },
+        {
+          "bin": 2,
+          "count": 331,
+          "mean_predicted_score": 0.0189,
+          "actual_5x_rate": 0.1782
+        },
+        {
+          "bin": 3,
+          "count": 332,
+          "mean_predicted_score": 0.0364,
+          "actual_5x_rate": 0.1837
+        },
+        {
+          "bin": 4,
+          "count": 331,
+          "mean_predicted_score": 0.0702,
+          "actual_5x_rate": 0.2024
+        },
+        {
+          "bin": 5,
+          "count": 332,
+          "mean_predicted_score": 0.168,
+          "actual_5x_rate": 0.244
+        }
+      ],
+      "top_10_oos_picks": [
+        {
+          "symbol": "ONEPOINT",
+          "multiple_5y": 151.1672,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "multiple_5y": 100.8399,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "multiple_5y": 66.9603,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "SOMATEX",
+          "multiple_5y": 51.0577,
+          "tier": "FIVE_YEAR_TERMINAL_30X_PLUS"
+        },
+        {
+          "symbol": "GANESHHOU",
+          "multiple_5y": 25.9774,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "AURIONPRO",
+          "multiple_5y": 23.629,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "AXISCADES",
+          "multiple_5y": 23.1366,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "ELECON",
+          "multiple_5y": 23.0005,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "WSI",
+          "multiple_5y": 22.8505,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        },
+        {
+          "symbol": "ANANTRAJ",
+          "multiple_5y": 20.5793,
+          "tier": "FIVE_YEAR_TERMINAL_20X"
+        }
+      ]
+    }
+  ],
+  "trained_feature_importances": {
+    "ML_LOGISTIC_REGRESSION_L2": {
+      "pre_1y_rs_vs_nifty500_pct": 0.084,
+      "pre_1y_return_pct": 0.084,
+      "pre_3m_return_pct": -0.174,
+      "dist_from_52w_high_pct": 0.1668,
+      "range_compression_20_120": 0.1857,
+      "vol_expansion_20_120": 0.0632,
+      "log_avg_turnover_20d_cr": -0.1747,
+      "pre_1y_max_drawdown_pct": -0.2594,
+      "entry_price_log": -0.3721
+    },
+    "ML_RANDOM_FOREST": {
+      "pre_1y_rs_vs_nifty500_pct": 0.0638,
+      "pre_1y_return_pct": 0.0633,
+      "pre_3m_return_pct": 0.1405,
+      "dist_from_52w_high_pct": 0.1043,
+      "range_compression_20_120": 0.0939,
+      "vol_expansion_20_120": 0.1058,
+      "log_avg_turnover_20d_cr": 0.0936,
+      "pre_1y_max_drawdown_pct": 0.12,
+      "entry_price_log": 0.2148
+    }
+  },
+  "individual_winner_screeners_count": 29,
+  "individual_winner_screeners_summary": [
+    {
+      "name": "GVT&D Pre-Rally Resemblance Screener",
+      "source_symbol": "GVT&D",
+      "source_5y_multiple": 26.5177,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 245,
+      "hit_5x_2021_loo_pct": 17.96,
+      "failures_2021_loo": 40,
+      "matches_2017_oos": 45,
+      "hit_5x_2017_oos_pct": 6.67
+    },
+    {
+      "name": "CGPOWER Pre-Rally Resemblance Screener",
+      "source_symbol": "CGPOWER",
+      "source_5y_multiple": 14.3585,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 88,
+      "hit_5x_2021_loo_pct": 17.05,
+      "failures_2021_loo": 7,
+      "matches_2017_oos": 11,
+      "hit_5x_2017_oos_pct": 0.0
+    },
+    {
+      "name": "JSL Pre-Rally Resemblance Screener",
+      "source_symbol": "JSL",
+      "source_5y_multiple": 11.2522,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 323,
+      "hit_5x_2021_loo_pct": 15.48,
+      "failures_2021_loo": 54,
+      "matches_2017_oos": 176,
+      "hit_5x_2017_oos_pct": 3.41
+    },
+    {
+      "name": "POWERINDIA Pre-Rally Resemblance Screener",
+      "source_symbol": "POWERINDIA",
+      "source_5y_multiple": 14.0522,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 559,
+      "hit_5x_2021_loo_pct": 18.43,
+      "failures_2021_loo": 96,
+      "matches_2017_oos": 497,
+      "hit_5x_2017_oos_pct": 3.42
+    },
+    {
+      "name": "CUPID Pre-Rally Resemblance Screener",
+      "source_symbol": "CUPID",
+      "source_5y_multiple": 86.6008,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 466,
+      "hit_5x_2021_loo_pct": 18.03,
+      "failures_2021_loo": 60,
+      "matches_2017_oos": 179,
+      "hit_5x_2017_oos_pct": 3.35
+    },
+    {
+      "name": "GPIL Pre-Rally Resemblance Screener",
+      "source_symbol": "GPIL",
+      "source_5y_multiple": 46.7366,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 104,
+      "hit_5x_2021_loo_pct": 17.31,
+      "failures_2021_loo": 12,
+      "matches_2017_oos": 56,
+      "hit_5x_2017_oos_pct": 1.79
+    },
+    {
+      "name": "MAANALU Pre-Rally Resemblance Screener",
+      "source_symbol": "MAANALU",
+      "source_5y_multiple": 42.7541,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 135,
+      "hit_5x_2021_loo_pct": 20.0,
+      "failures_2021_loo": 17,
+      "matches_2017_oos": 61,
+      "hit_5x_2017_oos_pct": 8.2
+    },
+    {
+      "name": "AURIONPRO Pre-Rally Resemblance Screener",
+      "source_symbol": "AURIONPRO",
+      "source_5y_multiple": 23.629,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 375,
+      "hit_5x_2021_loo_pct": 20.8,
+      "failures_2021_loo": 53,
+      "matches_2017_oos": 112,
+      "hit_5x_2017_oos_pct": 6.25
+    },
+    {
+      "name": "AXISCADES Pre-Rally Resemblance Screener",
+      "source_symbol": "AXISCADES",
+      "source_5y_multiple": 23.1366,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 272,
+      "hit_5x_2021_loo_pct": 22.06,
+      "failures_2021_loo": 29,
+      "matches_2017_oos": 95,
+      "hit_5x_2017_oos_pct": 4.21
+    },
+    {
+      "name": "TDPOWERSYS Pre-Rally Resemblance Screener",
+      "source_symbol": "TDPOWERSYS",
+      "source_5y_multiple": 22.1101,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 390,
+      "hit_5x_2021_loo_pct": 23.33,
+      "failures_2021_loo": 40,
+      "matches_2017_oos": 110,
+      "hit_5x_2017_oos_pct": 3.64
+    },
+    {
+      "name": "ANANTRAJ Pre-Rally Resemblance Screener",
+      "source_symbol": "ANANTRAJ",
+      "source_5y_multiple": 20.5793,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 376,
+      "hit_5x_2021_loo_pct": 20.21,
+      "failures_2021_loo": 53,
+      "matches_2017_oos": 144,
+      "hit_5x_2017_oos_pct": 3.47
+    },
+    {
+      "name": "NAVA Pre-Rally Resemblance Screener",
+      "source_symbol": "NAVA",
+      "source_5y_multiple": 19.0977,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 212,
+      "hit_5x_2021_loo_pct": 16.04,
+      "failures_2021_loo": 28,
+      "matches_2017_oos": 20,
+      "hit_5x_2017_oos_pct": 5.0
+    },
+    {
+      "name": "SIGMAADV Pre-Rally Resemblance Screener",
+      "source_symbol": "SIGMAADV",
+      "source_5y_multiple": 16.5741,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 111,
+      "hit_5x_2021_loo_pct": 14.41,
+      "failures_2021_loo": 17,
+      "matches_2017_oos": 42,
+      "hit_5x_2017_oos_pct": 2.38
+    },
+    {
+      "name": "ZENTEC Pre-Rally Resemblance Screener",
+      "source_symbol": "ZENTEC",
+      "source_5y_multiple": 15.1461,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 358,
+      "hit_5x_2021_loo_pct": 18.72,
+      "failures_2021_loo": 59,
+      "matches_2017_oos": 224,
+      "hit_5x_2017_oos_pct": 3.57
+    },
+    {
+      "name": "BLS Pre-Rally Resemblance Screener",
+      "source_symbol": "BLS",
+      "source_5y_multiple": 14.9464,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 190,
+      "hit_5x_2021_loo_pct": 20.53,
+      "failures_2021_loo": 24,
+      "matches_2017_oos": 26,
+      "hit_5x_2017_oos_pct": 3.85
+    },
+    {
+      "name": "LLOYDSENGG Pre-Rally Resemblance Screener",
+      "source_symbol": "LLOYDSENGG",
+      "source_5y_multiple": 66.9603,
+      "validation_status": "WEAK_LOW_SAMPLE",
+      "matches_2021_loo": 26,
+      "hit_5x_2021_loo_pct": 15.38,
+      "failures_2021_loo": 2,
+      "matches_2017_oos": 4,
+      "hit_5x_2017_oos_pct": 0.0
+    },
+    {
+      "name": "BSE Pre-Rally Resemblance Screener",
+      "source_symbol": "BSE",
+      "source_5y_multiple": 37.43,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 337,
+      "hit_5x_2021_loo_pct": 15.13,
+      "failures_2021_loo": 37,
+      "matches_2017_oos": 111,
+      "hit_5x_2017_oos_pct": 1.8
+    },
+    {
+      "name": "APARINDS Pre-Rally Resemblance Screener",
+      "source_symbol": "APARINDS",
+      "source_5y_multiple": 24.3532,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 223,
+      "hit_5x_2021_loo_pct": 19.28,
+      "failures_2021_loo": 25,
+      "matches_2017_oos": 93,
+      "hit_5x_2017_oos_pct": 5.38
+    },
+    {
+      "name": "ELECON Pre-Rally Resemblance Screener",
+      "source_symbol": "ELECON",
+      "source_5y_multiple": 23.0005,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 480,
+      "hit_5x_2021_loo_pct": 21.25,
+      "failures_2021_loo": 57,
+      "matches_2017_oos": 142,
+      "hit_5x_2017_oos_pct": 3.52
+    },
+    {
+      "name": "WEBELSOLAR Pre-Rally Resemblance Screener",
+      "source_symbol": "WEBELSOLAR",
+      "source_5y_multiple": 18.3855,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 133,
+      "hit_5x_2021_loo_pct": 23.31,
+      "failures_2021_loo": 17,
+      "matches_2017_oos": 53,
+      "hit_5x_2017_oos_pct": 3.77
+    },
+    {
+      "name": "AURUM Pre-Rally Resemblance Screener",
+      "source_symbol": "AURUM",
+      "source_5y_multiple": 15.5019,
+      "validation_status": "WEAK_LOW_SAMPLE",
+      "matches_2021_loo": 0,
+      "hit_5x_2021_loo_pct": 0.0,
+      "failures_2021_loo": 0,
+      "matches_2017_oos": 0,
+      "hit_5x_2017_oos_pct": 0.0
+    },
+    {
+      "name": "SARDAEN Pre-Rally Resemblance Screener",
+      "source_symbol": "SARDAEN",
+      "source_5y_multiple": 15.4813,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 425,
+      "hit_5x_2021_loo_pct": 19.76,
+      "failures_2021_loo": 58,
+      "matches_2017_oos": 183,
+      "hit_5x_2017_oos_pct": 3.28
+    },
+    {
+      "name": "INDOTHAI Pre-Rally Resemblance Screener",
+      "source_symbol": "INDOTHAI",
+      "source_5y_multiple": 100.8399,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 206,
+      "hit_5x_2021_loo_pct": 19.9,
+      "failures_2021_loo": 26,
+      "matches_2017_oos": 19,
+      "hit_5x_2017_oos_pct": 10.53
+    },
+    {
+      "name": "THOMASCOTT Pre-Rally Resemblance Screener",
+      "source_symbol": "THOMASCOTT",
+      "source_5y_multiple": 46.5203,
+      "validation_status": "WEAK_LOW_SAMPLE",
+      "matches_2021_loo": 30,
+      "hit_5x_2021_loo_pct": 20.0,
+      "failures_2021_loo": 4,
+      "matches_2017_oos": 0,
+      "hit_5x_2017_oos_pct": 0.0
+    },
+    {
+      "name": "PGEL Pre-Rally Resemblance Screener",
+      "source_symbol": "PGEL",
+      "source_5y_multiple": 41.9385,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 91,
+      "hit_5x_2021_loo_pct": 21.98,
+      "failures_2021_loo": 11,
+      "matches_2017_oos": 58,
+      "hit_5x_2017_oos_pct": 3.45
+    },
+    {
+      "name": "GRAVITA Pre-Rally Resemblance Screener",
+      "source_symbol": "GRAVITA",
+      "source_5y_multiple": 22.9685,
+      "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT",
+      "matches_2021_loo": 235,
+      "hit_5x_2021_loo_pct": 22.55,
+      "failures_2021_loo": 26,
+      "matches_2017_oos": 76,
+      "hit_5x_2017_oos_pct": 5.26
+    },
+    {
+      "name": "ASAL Pre-Rally Resemblance Screener",
+      "source_symbol": "ASAL",
+      "source_5y_multiple": 18.0496,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 138,
+      "hit_5x_2021_loo_pct": 15.94,
+      "failures_2021_loo": 17,
+      "matches_2017_oos": 31,
+      "hit_5x_2017_oos_pct": 6.45
+    },
+    {
+      "name": "IZMO Pre-Rally Resemblance Screener",
+      "source_symbol": "IZMO",
+      "source_5y_multiple": 17.0089,
+      "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT",
+      "matches_2021_loo": 128,
+      "hit_5x_2021_loo_pct": 24.22,
+      "failures_2021_loo": 18,
+      "matches_2017_oos": 44,
+      "hit_5x_2017_oos_pct": 2.27
+    },
+    {
+      "name": "MANAKCOAT Pre-Rally Resemblance Screener",
+      "source_symbol": "MANAKCOAT",
+      "source_5y_multiple": 15.959,
+      "validation_status": "WEAK_LOW_SAMPLE",
+      "matches_2021_loo": 72,
+      "hit_5x_2021_loo_pct": 19.44,
+      "failures_2021_loo": 7,
+      "matches_2017_oos": 7,
+      "hit_5x_2017_oos_pct": 14.29
+    }
+  ]
+}

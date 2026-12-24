@@ -23,20 +23,172 @@ from typing import Any
 import numpy as np
 from scipy import stats
 from sqlalchemy import desc, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.multibagger.ca_proofs import MB_ARTIFACT_DIR
+from app.multibagger.discovery_engine import classify_multibagger_outcome
 from app.multibagger.models import (
     MbAuditRun,
     MbCommonDnaRun,
     MbCompanyMaster,
+    MbCorporateAction,
     MbDailyPrice,
     MbMatchedControl,
     MbPitAnnouncement,
     MbWealthCohort,
 )
+from app.multibagger.wealth_calculator import (
+    CorporateActionEvent,
+    PriceBar,
+    calculate_exact_wealth_cohort,
+    map_entry_session,
+    map_exact_anniversary_exit,
+)
 from app.multibagger.xbrl_parsers import get_pit_financial_snapshot
 from app.services.nse_swing.calendar_service import IST
+
+
+def ensure_earlier_2018_2023_cohorts(session: Session, discovery_run_id: str) -> list[MbWealthCohort]:
+    """Ensure exact matured 5-year cohorts for 2018-01-01 -> 2023-01-02 exist (100% 2017 prior-year lookback!)."""
+    existing = list(
+        session.scalars(
+            select(MbWealthCohort).where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type == "EARLIER_5Y_2018_2023",
+                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+            )
+        ).all()
+    )
+    if len(existing) >= 500:
+        return existing
+
+    all_mb = list(session.scalars(select(MbCompanyMaster).where(MbCompanyMaster.listing_segment == "MAINBOARD")).all())
+    bars_up: dict[str, list[PriceBar]] = defaultdict(list)
+    bars_bh: dict[str, list[PriceBar]] = defaultdict(list)
+    for cid, td, basis, o, h, l, cl, v in session.execute(
+        select(
+            MbDailyPrice.company_id, MbDailyPrice.trade_date, MbDailyPrice.price_basis,
+            MbDailyPrice.open, MbDailyPrice.high, MbDailyPrice.low, MbDailyPrice.close, MbDailyPrice.volume,
+        )
+        .where(MbDailyPrice.trade_date >= date(2017, 12, 20), MbDailyPrice.trade_date <= date(2023, 1, 20))
+        .order_by(MbDailyPrice.company_id.asc(), MbDailyPrice.trade_date.asc())
+    ).all():
+        pb = PriceBar(trade_date=td, open=float(o), high=float(h), low=float(l), close=float(cl), volume=int(v or 0))
+        if basis == "UPSTOX_SPLIT_BONUS_ADJUSTED":
+            bars_up[cid].append(pb)
+        elif basis == "NSE_BHAVCOPY_RAW":
+            bars_bh[cid].append(pb)
+
+    ca_by_cid: dict[str, list[CorporateActionEvent]] = defaultdict(list)
+    for ca in session.scalars(select(MbCorporateAction).order_by(MbCorporateAction.ex_date.asc())).all():
+        ca_by_cid[ca.company_id].append(
+            CorporateActionEvent(
+                ex_date=ca.ex_date,
+                action_type=ca.action_type,
+                subject_raw=ca.subject_raw,
+                ratio_numerator=ca.ratio_numerator,
+                ratio_denominator=ca.ratio_denominator,
+                cash_amount_per_share=ca.cash_amount_per_share,
+                rights_offer_price=ca.rights_offer_price,
+                included_in_upstox_price=ca.included_in_upstox_price,
+                upstox_adj_factor=ca.upstox_adj_factor or 1.0,
+            )
+        )
+
+    def _to_cohort_row(cid_v: str, sym_v: str, r: dict[str, Any], lbl_v: str) -> dict[str, Any]:
+        return {
+            "run_id": discovery_run_id,
+            "company_id": cid_v,
+            "symbol": sym_v,
+            "cohort_type": "EARLIER_5Y_2018_2023",
+            "entry_date": date.fromisoformat(r["entry_date"]),
+            "exit_date": date.fromisoformat(r["exit_date"]),
+            "holding_years": float(r["holding_years"]),
+            "initial_investment_inr": float(r.get("initial_investment_inr") or 100_000.0),
+            "entry_price_actual": float(r["entry_price_actual"]),
+            "exit_price_actual": float(r["exit_price_actual"]),
+            "initial_whole_shares": int(r["initial_whole_shares"]),
+            "unused_cash_inr": float(r["unused_cash_inr"]),
+            "final_shares_after_ca": float(r["final_shares_after_ca"]),
+            "cash_dividends_total_inr": float(r["cash_dividends_total_inr"]),
+            "entry_exit_costs_zerodha_inr": float((r.get("entry_exit_costs_zerodha") or {}).get("total_charges_inr") or 0.0),
+            "entry_exit_costs_upstox_inr": float((r.get("entry_exit_costs_upstox") or {}).get("total_charges_inr") or 0.0),
+            "price_only_ending_value_inr": float(r["price_only_ending_value_inr"]),
+            "cash_div_ending_value_inr": float(r["cash_div_ending_value_inr"]),
+            "reinvested_tsr_ending_value_inr": float(r["reinvested_tsr_ending_value_inr"]),
+            "net_post_cost_zerodha_ending_inr": float(r["net_post_cost_zerodha_ending_inr"]),
+            "net_post_cost_upstox_ending_inr": float(r["net_post_cost_upstox_ending_inr"]),
+            "terminal_wealth_multiple": float(r["terminal_wealth_multiple"]),
+            "price_only_multiple": float(r["price_only_multiple"]),
+            "reinvested_tsr_multiple": float(r["reinvested_tsr_multiple"]),
+            "cagr_pct": float(r["cagr_pct"]),
+            "absolute_return_pct": float(r["absolute_return_pct"]),
+            "max_interim_drawdown_pct": float(r["max_interim_drawdown_pct"]),
+            "worst_interim_loss_from_entry_pct": float(r["worst_interim_loss_from_entry_pct"]),
+            "peak_wealth_multiple": float(r["peak_wealth_multiple"]),
+            "peak_wealth_date": date.fromisoformat(r["peak_wealth_date"]) if r.get("peak_wealth_date") else None,
+            "time_to_2x_days": r.get("time_to_2x_days"),
+            "time_to_5x_days": r.get("time_to_5x_days"),
+            "qualifies_terminal_5x": bool(r["qualifies_terminal_5x"]),
+            "path_5x_classification": r["path_5x_classification"],
+            "terminal_tier": lbl_v,
+            "status_code": r["status_code"],
+            "audit_detail_json": "{}",
+        }
+
+    rows_ins: list[dict[str, Any]] = []
+    for co in all_mb:
+        cid = co.company_id
+        sym = co.current_symbol
+        if co.status != "ACTIVE":
+            bs = bars_bh.get(cid) or []
+            if len(bs) >= 2:
+                tds = [b.trade_date for b in bs]
+                e18 = map_entry_session(date(2018, 1, 1), tds, max_forward_days=190)
+                if e18 and e18 <= date(2018, 7, 15):
+                    x_last = tds[-1]
+                    if x_last > e18:
+                        r = calculate_exact_wealth_cohort(
+                            symbol=sym, bars=bs, corporate_actions=[], entry_date=e18, exit_date=min(x_last, date(2023, 1, 2)),
+                            cohort_type="EARLIER_5Y_2018_2023", price_basis="NSE_BHAVCOPY_RAW",
+                            delisting_date=(co.delisting_date or x_last) if x_last < date(2022, 12, 20) else None,
+                        )
+                        if r.get("status_code") in {"COMPLETE", "DELISTED_BEFORE_EXIT"}:
+                            lbl = classify_multibagger_outcome(terminal_multiple=r["terminal_wealth_multiple"], peak_multiple=r["peak_wealth_multiple"], status_code=r["status_code"])
+                            rows_ins.append(_to_cohort_row(cid, sym, r, lbl))
+            continue
+
+        bs = bars_up.get(cid) or []
+        if len(bs) < 20:
+            continue
+        tds = [b.trade_date for b in bs]
+        e18 = map_entry_session(date(2018, 1, 1), tds)
+        x23, _ = map_exact_anniversary_exit(e18, tds, years=5) if e18 else (None, "")
+        if not e18 or not x23:
+            continue
+        r = calculate_exact_wealth_cohort(
+            symbol=sym, bars=bs, corporate_actions=ca_by_cid.get(cid, []),
+            entry_date=e18, exit_date=x23, cohort_type="EARLIER_5Y_2018_2023",
+        )
+        if r.get("status_code") == "COMPLETE":
+            lbl = classify_multibagger_outcome(terminal_multiple=r["terminal_wealth_multiple"], peak_multiple=r["peak_wealth_multiple"], status_code=r["status_code"])
+            rows_ins.append(_to_cohort_row(cid, sym, r, lbl))
+
+    dedup = {(r["run_id"], r["company_id"], r["cohort_type"], r["entry_date"]): r for r in rows_ins}
+    c_list = list(dedup.values())
+    for i in range(0, len(c_list), 1000):
+        session.execute(pg_insert(MbWealthCohort).values(c_list[i : i + 1000]).on_conflict_do_nothing(constraint="uq_mb_wealth_cohort_key"))
+    session.commit()
+    return list(
+        session.scalars(
+            select(MbWealthCohort).where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type == "EARLIER_5Y_2018_2023",
+                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+            )
+        ).all()
+    )
 
 
 FEATURE_CATALOGUE: list[dict[str, Any]] = [
@@ -388,16 +540,7 @@ def run_common_dna_discovery(
             )
         ).all()
     )
-    oos17_cohorts = list(
-        session.scalars(
-            select(MbWealthCohort)
-            .where(
-                MbWealthCohort.run_id == discovery_run_id,
-                MbWealthCohort.cohort_type == "EARLIER_5Y_2017_2022",
-                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
-            )
-        ).all()
-    )
+    oos17_cohorts = ensure_earlier_2018_2023_cohorts(session, discovery_run_id)
 
     co_map = {
         c.company_id: c

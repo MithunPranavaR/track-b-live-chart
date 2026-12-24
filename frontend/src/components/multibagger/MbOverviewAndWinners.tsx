@@ -328,6 +328,7 @@ export const MbHistoricalWinnersSection: React.FC<{
           >
             <option value="WINDOW_A_2021_TO_2026_EXACT_5Y">Window A · 2021 → 2026 Exact 5Y</option>
             <option value="WINDOW_B_TRAILING_EXACT_5Y">Window B · Trailing Exact 5Y</option>
+            <option value="EARLIER_5Y_2018_2023">Earlier OOS · 2018 → 2023 Exact 5Y (ML Train)</option>
             <option value="EARLIER_5Y_2017_2022">Earlier OOS · 2017 → 2022 Exact 5Y</option>
             <option value="EARLIER_5Y_2016_2021">Earlier OOS · 2016 → 2021 Exact 5Y</option>
           </select>

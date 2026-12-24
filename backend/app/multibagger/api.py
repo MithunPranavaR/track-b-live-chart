@@ -879,16 +879,20 @@ def api_mb_ai_workspace() -> dict[str, Any]:
 def api_mb_data_integrity() -> dict[str, Any]:
     """Complete Data Integrity, Coverage by Year & Parameter, CA Proofs, Demerger Links & DQ Flags."""
     with SessionLocal() as s:
-        # Coverage by year (prices & PIT financials & PIT shareholding)
-        px_by_yr = {
-            str(int(yr)): int(cnt)
-            for yr, cnt in s.execute(
-                select(func.extract("year", MbDailyPrice.trade_date), func.count(func.distinct(MbDailyPrice.company_id)))
-                .group_by(func.extract("year", MbDailyPrice.trade_date))
-                .order_by(func.extract("year", MbDailyPrice.trade_date))
-            ).all()
-            if yr is not None
-        }
+        # Coverage by year (read cached price_coverage_by_year_companies from latest Step 1B discovery to avoid 3.7M-row scan!)
+        disc_run = _latest_run(s, "STEP_1B_FULL_UNIVERSE_DISCOVERY")
+        disc_sum = json.loads(disc_run.summary_json or "{}") if disc_run else {}
+        px_by_yr = disc_sum.get("price_coverage_by_year_companies")
+        if not px_by_yr:
+            px_by_yr = {
+                str(int(yr)): int(cnt)
+                for yr, cnt in s.execute(
+                    select(func.extract("year", MbDailyPrice.trade_date), func.count(func.distinct(MbDailyPrice.company_id)))
+                    .group_by(func.extract("year", MbDailyPrice.trade_date))
+                    .order_by(func.extract("year", MbDailyPrice.trade_date))
+                ).all()
+                if yr is not None
+            }
         fin_by_yr = {
             str(int(yr)): int(cnt)
             for yr, cnt in s.execute(

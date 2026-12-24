@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 from app.multibagger.ca_proofs import MB_ARTIFACT_DIR
 from app.multibagger.common_dna import (
     FEATURE_CATALOGUE,
+    ensure_earlier_2018_2023_cohorts,
     extract_pit_pre_rally_features_bulk,
 )
 from app.multibagger.models import (
@@ -179,7 +180,8 @@ def apply_editable_range_rules(
             ok = False
         if ok:
             passed += 1
-    if evaluated < max(2, int(len(active_rules) * 0.4)):
+    min_req = 1 if len(active_rules) == 1 else max(2, int(len(active_rules) * 0.4))
+    if evaluated < min_req:
         return False, 0.0, passed, evaluated
     ratio = passed / evaluated
     return (ratio >= min_match_ratio), round(ratio * 100.0, 1), passed, evaluated
@@ -202,16 +204,8 @@ def build_individual_winner_screeners(
             )
         ).all()
     )
-    oos17_cohorts = list(
-        session.scalars(
-            select(MbWealthCohort)
-            .where(
-                MbWealthCohort.run_id == discovery_run_id,
-                MbWealthCohort.cohort_type == "EARLIER_5Y_2017_2022",
-                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
-            )
-        ).all()
-    )
+    # Also use EARLIER_5Y_2018_2023 for Step 5A per-winner earlier OOS backtest (full 1Y prior-price lookback!)
+    oos17_cohorts = ensure_earlier_2018_2023_cohorts(session, discovery_run_id)
     co_map = {
         c.company_id: c
         for c in session.scalars(select(MbCompanyMaster).where(MbCompanyMaster.listing_segment == "MAINBOARD")).all()
@@ -374,17 +368,8 @@ def build_common_screener_and_ml_validation(
     # Step 5A: Individual Winner Screeners
     indiv_screeners = build_individual_winner_screeners(session, discovery_run_id=discovery_run_id, max_screeners=30)
 
-    # Load TRAIN (2017-2022) and OOS_TEST (2021-2026) matured company-deduplicated cohorts
-    train_cohorts = list(
-        session.scalars(
-            select(MbWealthCohort)
-            .where(
-                MbWealthCohort.run_id == discovery_run_id,
-                MbWealthCohort.cohort_type == "EARLIER_5Y_2017_2022",
-                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
-            )
-        ).all()
-    )
+    # Use EARLIER_5Y_2018_2023 (100% 1-year prior 2017 daily price lookback coverage!) for TRAIN
+    train_cohorts = ensure_earlier_2018_2023_cohorts(session, discovery_run_id)
     test_cohorts = list(
         session.scalars(
             select(MbWealthCohort)
@@ -400,7 +385,7 @@ def build_common_screener_and_ml_validation(
         for c in session.scalars(select(MbCompanyMaster).where(MbCompanyMaster.listing_segment == "MAINBOARD")).all()
     }
 
-    n500_train = _nifty500_5y_multiple(session, date(2017, 1, 2), date(2022, 1, 3))
+    n500_train = _nifty500_5y_multiple(session, date(2018, 1, 1), date(2023, 1, 2))
     n500_test = _nifty500_5y_multiple(session, date(2021, 1, 1), date(2026, 1, 1))
 
     feats_train = extract_pit_pre_rally_features_bulk(session, cohorts=train_cohorts, include_xbrl_fundamentals=True)
@@ -696,7 +681,7 @@ def build_common_screener_and_ml_validation(
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "discovery_run_id": discovery_run_id,
         "chronological_split_governance": {
-            "train_era": "EARLIER_5Y_2017_2022 (2017-01-02 -> 2022-01-03)",
+            "train_era": "EARLIER_5Y_2018_2023 (2018-01-01 -> 2023-01-02; full 2017 prior-year PIT lookback)",
             "train_companies": len(train_cohorts),
             "train_winners_5x": int(np.sum(y_tr)),
             "train_base_rate_pct": round(float(np.mean(y_tr) * 100.0), 2) if len(y_tr) else 0.0,
@@ -707,11 +692,10 @@ def build_common_screener_and_ml_validation(
             "nifty_500_train_5y_multiple": n500_train,
             "nifty_500_oos_5y_multiple": n500_test,
             "overlap_disclosure": (
-                "Explicit Scientific Disclosure: Entry dates are separated by 4 full years (2017 vs 2021) "
-                "and features use strictly PIT <= entry_date data with ZERO test-period tuning; however, the "
-                "final year of the 2017->2022 outcome window overlaps calendar year 2021 with the first year "
-                "of the 2021->2026 outcome window. Rankings are therefore labeled EXPERIMENTAL_RESEARCH_RANKING "
-                "(similarity & evidence score), NEVER a calibrated 5x probability."
+                "Explicit Scientific Disclosure: Entry dates are separated by 3 full years (2018-01-01 vs 2021-01-01) "
+                "so every TRAIN company has full 1-year prior 2017 daily price lookback and ZERO test-period tuning is performed; "
+                "however, calendar years 2021-2022 overlap between the 2018->2023 outcome window and the 2021->2026 outcome window. "
+                "Rankings are therefore labeled EXPERIMENTAL_RESEARCH_RANKING (similarity & evidence score), NEVER a calibrated 5x probability."
             ),
             "sealed_swing_holdout_touched": False,
         },

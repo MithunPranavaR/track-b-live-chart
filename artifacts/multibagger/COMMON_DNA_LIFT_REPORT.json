@@ -1,0 +1,4143 @@
+{
+  "dna_run_id": "d98efc0525a04b289e0f4959d7e85a62",
+  "generated_utc": "2026-12-23T20:54:41.022846+00:00",
+  "summary": {
+    "discovery_run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+    "window_a_unique_companies": 1658,
+    "window_a_winners_5x": 296,
+    "window_a_base_rate_5x_pct": 17.85,
+    "oos_2017_unique_companies": 1595,
+    "oos_2017_winners_5x": 54,
+    "oos_2017_base_rate_5x_pct": 3.39,
+    "matched_controls_summary": {
+      "discovery_run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "cohort_type": "WINDOW_A_2021_TO_2026_EXACT_5Y",
+      "winners_matched": 296,
+      "unique_controls_selected": 1362,
+      "pairs_created": 888,
+      "sector_matched_pairs": 417,
+      "delisted_control_pairs": 111,
+      "control_outcome_breakdown": {
+        "CAPITAL_DESTRUCTION": 121,
+        "FAILED_MULTIBAGGER_ATTEMPT": 60,
+        "FIVE_YEAR_PATH_5X": 224,
+        "FLAT_OR_UNDERPERFORMER": 207,
+        "THREE_BAGGER": 85,
+        "TWO_BAGGER": 191
+      }
+    },
+    "features_evaluated": 25,
+    "features_statistically_supported_both_eras": 4,
+    "archetypes_discovered": 5,
+    "methodology_note": "Primary evidence is the deduplicated company-level Winner vs Non-Winner lift table across independent 5Y eras (2017-2022 & 2021-2026), adjusted for multiple testing via BH-FDR."
+  },
+  "feature_lift_table": [
+    {
+      "feature_key": "entry_price_log",
+      "label": "Starting Share Price \u2014 log10(\u20b9)",
+      "family": "Valuation & Size",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 296,
+      "n_non_winners_2021": 1362,
+      "n_winners_2017": 54,
+      "n_non_winners_2017": 1541,
+      "winner_median": 1.795,
+      "winner_iqr": 0.821,
+      "non_winner_median": 2.014,
+      "non_winner_iqr": 1.132,
+      "threshold_used": 2.014,
+      "winner_pass_pct": 64.9,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.297,
+      "cliffs_delta": -0.1714,
+      "p_value": 4e-06,
+      "bh_fdr_q": 9.2e-05,
+      "oos_2017_lift_ratio": 1.334,
+      "chronologically_consistent": true,
+      "supporting_winners": [
+        {
+          "symbol": "BLUECHIP",
+          "company_id": "INE657B01025",
+          "entry_date": "2021-01-04",
+          "metric_value": -0.398,
+          "terminal_5y_multiple": 7.5658,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "VIJIFIN",
+          "company_id": "INE159N01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.301,
+          "terminal_5y_multiple": 5.413,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -0.26,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "DNAMEDIA",
+          "company_id": "INE016M01021",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.222,
+          "terminal_5y_multiple": 6.4752,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "ZENITHSTL",
+          "company_id": "INE318D01020",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.071,
+          "terminal_5y_multiple": 8.5192,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "PRAKASHSTL",
+          "company_id": "INE696K01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.022,
+          "terminal_5y_multiple": 5.677,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "company_id": "INE093R01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.005,
+          "terminal_5y_multiple": 66.9603,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ROHITFERRO",
+          "company_id": "DL:ROHITFERRO",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.176,
+          "terminal_5y_multiple": 28.1024,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "MRF",
+          "company_id": "INE883A01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.881,
+          "terminal_5y_multiple": 1.7525,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "HONAUT",
+          "company_id": "INE671A01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.568,
+          "terminal_5y_multiple": 0.9195,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "PAGEIND",
+          "company_id": "INE761H01022",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.45,
+          "terminal_5y_multiple": 1.2224,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "SHREECEM",
+          "company_id": "INE070A01015",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.379,
+          "terminal_5y_multiple": 1.113,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "3MINDIA",
+          "company_id": "INE470A01017",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.325,
+          "terminal_5y_multiple": 1.5922,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "NIFTYEES",
+          "company_id": "DL:NIFTYEES",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.25,
+          "terminal_5y_multiple": 0.9979,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        }
+      ],
+      "evidence_tier": "STATISTICALLY_SUPPORTED_BOTH_ERAS"
+    },
+    {
+      "feature_key": "pre_1y_max_drawdown_pct",
+      "label": "Pre-Entry 1Y Max Drawdown (%)",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 268,
+      "n_non_winners_2021": 1118,
+      "n_winners_2017": 44,
+      "n_non_winners_2017": 1117,
+      "winner_median": -55.13,
+      "winner_iqr": 13.333,
+      "non_winner_median": -52.855,
+      "non_winner_iqr": 16.438,
+      "threshold_used": -52.855,
+      "winner_pass_pct": 60.1,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.201,
+      "cliffs_delta": -0.167,
+      "p_value": 2.1e-05,
+      "bh_fdr_q": 0.000267,
+      "oos_2017_lift_ratio": 1.274,
+      "chronologically_consistent": true,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -98.76,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -94.12,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TIKONA",
+          "company_id": "INE534A01028",
+          "entry_date": "2021-01-01",
+          "metric_value": -83.45,
+          "terminal_5y_multiple": 5.2257,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPPOWER",
+          "company_id": "INE351F01018",
+          "entry_date": "2021-01-01",
+          "metric_value": -82.61,
+          "terminal_5y_multiple": 5.3295,
+          "sector": "Power"
+        },
+        {
+          "symbol": "POONAWALLA",
+          "company_id": "INE511C01022",
+          "entry_date": "2021-01-01",
+          "metric_value": -80.83,
+          "terminal_5y_multiple": 11.8936,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "CYBERMEDIA",
+          "company_id": "INE278G01037",
+          "entry_date": "2021-01-04",
+          "metric_value": -79.17,
+          "terminal_5y_multiple": 5.706,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "OLECTRA",
+          "company_id": "INE260D01016",
+          "entry_date": "2021-01-01",
+          "metric_value": -75.86,
+          "terminal_5y_multiple": 9.09,
+          "sector": "Automobile and Auto Components"
+        },
+        {
+          "symbol": "WELCORP",
+          "company_id": "INE191B01025",
+          "entry_date": "2021-01-01",
+          "metric_value": -75.27,
+          "terminal_5y_multiple": 6.258,
+          "sector": "Capital Goods"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "ZYDUSLIFE",
+          "company_id": "INE010B01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -15.17,
+          "terminal_5y_multiple": 1.9093,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "IPCALAB",
+          "company_id": "INE571A01038",
+          "entry_date": "2021-01-01",
+          "metric_value": -17.34,
+          "terminal_5y_multiple": 1.2778,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "ALKEM",
+          "company_id": "INE540L01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -18.53,
+          "terminal_5y_multiple": 1.826,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "RESPONIND",
+          "company_id": "INE688D01026",
+          "entry_date": "2021-01-01",
+          "metric_value": -18.82,
+          "terminal_5y_multiple": 1.0629,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "ABBOTINDIA",
+          "company_id": "INE358A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -18.84,
+          "terminal_5y_multiple": 1.7613,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "DIVISLAB",
+          "company_id": "INE361B01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -19.41,
+          "terminal_5y_multiple": 1.6208,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "STATISTICALLY_SUPPORTED_BOTH_ERAS"
+    },
+    {
+      "feature_key": "log_avg_turnover_20d_cr",
+      "label": "Starting Liquidity \u2014 log10(20D Avg Turnover \u20b9 Cr)",
+      "family": "Market Cap & Liquidity",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 296,
+      "n_non_winners_2021": 1321,
+      "n_winners_2017": 53,
+      "n_non_winners_2017": 1461,
+      "winner_median": 0.15,
+      "winner_iqr": 1.587,
+      "non_winner_median": 0.366,
+      "non_winner_iqr": 1.671,
+      "threshold_used": 0.366,
+      "winner_pass_pct": 58.1,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.163,
+      "cliffs_delta": -0.1315,
+      "p_value": 0.000401,
+      "bh_fdr_q": 0.002504,
+      "oos_2017_lift_ratio": 1.435,
+      "chronologically_consistent": true,
+      "supporting_winners": [
+        {
+          "symbol": "CYBERMEDIA",
+          "company_id": "INE278G01037",
+          "entry_date": "2021-01-04",
+          "metric_value": -4.0,
+          "terminal_5y_multiple": 5.706,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "HBSL",
+          "company_id": "INE550B01022",
+          "entry_date": "2021-01-01",
+          "metric_value": -3.477,
+          "terminal_5y_multiple": 11.9849,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "S&SPOWER",
+          "company_id": "INE902B01017",
+          "entry_date": "2021-01-01",
+          "metric_value": -3.457,
+          "terminal_5y_multiple": 34.4023,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SOMATEX",
+          "company_id": "INE314C01013",
+          "entry_date": "2021-01-04",
+          "metric_value": -3.402,
+          "terminal_5y_multiple": 51.0577,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TFL",
+          "company_id": "INE804H01012",
+          "entry_date": "2021-01-01",
+          "metric_value": -3.293,
+          "terminal_5y_multiple": 5.7276,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TIKONA",
+          "company_id": "INE534A01028",
+          "entry_date": "2021-01-01",
+          "metric_value": -3.265,
+          "terminal_5y_multiple": 5.2257,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "company_id": "INE480M01011",
+          "entry_date": "2021-01-04",
+          "metric_value": -3.144,
+          "terminal_5y_multiple": 46.5203,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "BLUECHIP",
+          "company_id": "INE657B01025",
+          "entry_date": "2021-01-04",
+          "metric_value": -3.112,
+          "terminal_5y_multiple": 7.5658,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "RELIANCE",
+          "company_id": "INE002A01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.308,
+          "terminal_5y_multiple": 1.8746,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "HDFCBANK",
+          "company_id": "INE040A01034",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.128,
+          "terminal_5y_multiple": 1.3873,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "ICICIBANK",
+          "company_id": "INE090A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.092,
+          "terminal_5y_multiple": 2.5279,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "SBIN",
+          "company_id": "INE062A01020",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.051,
+          "terminal_5y_multiple": 3.5131,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "INFY",
+          "company_id": "INE009A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.026,
+          "terminal_5y_multiple": 1.2891,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "INDUSINDBK",
+          "company_id": "INE095A01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.007,
+          "terminal_5y_multiple": 0.9866,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "STATISTICALLY_SUPPORTED_BOTH_ERAS"
+    },
+    {
+      "feature_key": "pre_3m_return_pct",
+      "label": "Pre-Entry 3M Momentum (%)",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 281,
+      "n_non_winners_2021": 1151,
+      "n_winners_2017": 48,
+      "n_non_winners_2017": 1208,
+      "winner_median": 27.89,
+      "winner_iqr": 37.14,
+      "non_winner_median": 22.46,
+      "non_winner_iqr": 30.06,
+      "threshold_used": 22.46,
+      "winner_pass_pct": 60.1,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.204,
+      "cliffs_delta": 0.1188,
+      "p_value": 0.001995,
+      "bh_fdr_q": 0.009976,
+      "oos_2017_lift_ratio": 1.083,
+      "chronologically_consistent": true,
+      "supporting_winners": [
+        {
+          "symbol": "BLUECHIP",
+          "company_id": "INE657B01025",
+          "entry_date": "2021-01-04",
+          "metric_value": 300.0,
+          "terminal_5y_multiple": 7.5658,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TREJHARA",
+          "company_id": "INE00CA01015",
+          "entry_date": "2021-01-01",
+          "metric_value": 193.88,
+          "terminal_5y_multiple": 5.2565,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TTML",
+          "company_id": "INE517B01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 166.1,
+          "terminal_5y_multiple": 6.3051,
+          "sector": "Telecommunication"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "company_id": "INE292B01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 143.12,
+          "terminal_5y_multiple": 23.1042,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "WEBELSOLAR",
+          "company_id": "INE855C01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 140.0,
+          "terminal_5y_multiple": 18.3855,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "SUZLON",
+          "company_id": "INE040H01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 132.08,
+          "terminal_5y_multiple": 8.0098,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TERASOFT",
+          "company_id": "INE482B01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 122.74,
+          "terminal_5y_multiple": 6.3519,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "DSSL",
+          "company_id": "INE417B01040",
+          "entry_date": "2021-01-01",
+          "metric_value": 118.04,
+          "terminal_5y_multiple": 14.72,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "AGASTYAEN",
+          "company_id": "INE753W01010",
+          "entry_date": "2021-01-01",
+          "metric_value": -59.11,
+          "terminal_5y_multiple": 0.3913,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "SHRENIK",
+          "company_id": "INE632X01030",
+          "entry_date": "2021-01-01",
+          "metric_value": -56.84,
+          "terminal_5y_multiple": 0.1083,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "ESSENTIA",
+          "company_id": "INE418N01035",
+          "entry_date": "2021-01-01",
+          "metric_value": -48.15,
+          "terminal_5y_multiple": 2.1821,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "MASKINVEST",
+          "company_id": "INE885F01015",
+          "entry_date": "2021-01-01",
+          "metric_value": -31.71,
+          "terminal_5y_multiple": 4.0502,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "FMGOETZE",
+          "company_id": "INE529A01010",
+          "entry_date": "2021-01-01",
+          "metric_value": -30.21,
+          "terminal_5y_multiple": 1.4873,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "GVPIL",
+          "company_id": "INE878A01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -29.91,
+          "terminal_5y_multiple": 1.1121,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "STATISTICALLY_SUPPORTED_BOTH_ERAS"
+    },
+    {
+      "feature_key": "range_compression_20_120",
+      "label": "20D / 120D Consolidation Tightness",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 276,
+      "n_non_winners_2021": 1135,
+      "n_winners_2017": 46,
+      "n_non_winners_2017": 1179,
+      "winner_median": 0.402,
+      "winner_iqr": 0.267,
+      "non_winner_median": 0.374,
+      "non_winner_iqr": 0.24,
+      "threshold_used": 0.374,
+      "winner_pass_pct": 56.2,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.124,
+      "cliffs_delta": 0.0594,
+      "p_value": 0.125591,
+      "bh_fdr_q": 0.261647,
+      "oos_2017_lift_ratio": 1.262,
+      "chronologically_consistent": true,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.0,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "VIJIFIN",
+          "company_id": "INE159N01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.0,
+          "terminal_5y_multiple": 5.413,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "ZOTA",
+          "company_id": "INE358U01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.926,
+          "terminal_5y_multiple": 8.5333,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "company_id": "INE093R01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.889,
+          "terminal_5y_multiple": 66.9603,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "SPMLINFRA",
+          "company_id": "INE937A01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.862,
+          "terminal_5y_multiple": 12.9726,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TERASOFT",
+          "company_id": "INE482B01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.838,
+          "terminal_5y_multiple": 6.3519,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "VGL",
+          "company_id": "INE273D01035",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.834,
+          "terminal_5y_multiple": 7.9397,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SUMIT",
+          "company_id": "INE748Z01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.822,
+          "terminal_5y_multiple": 6.5711,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "EMAMILTD",
+          "company_id": "INE548C01032",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.051,
+          "terminal_5y_multiple": 1.2363,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "RUCHINFRA",
+          "company_id": "INE413B01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.056,
+          "terminal_5y_multiple": 0.816,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "SAGARDEEP",
+          "company_id": "INE976T01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.06,
+          "terminal_5y_multiple": 0.7517,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "GMMPFAUDLR",
+          "company_id": "INE541A01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.071,
+          "terminal_5y_multiple": 0.8638,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "AUSOMENT",
+          "company_id": "INE218C01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.078,
+          "terminal_5y_multiple": 2.021,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "SECURKLOUD",
+          "company_id": "INE650K01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.084,
+          "terminal_5y_multiple": 0.3256,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "vol_expansion_20_120",
+      "label": "20D / 120D Volume Expansion Ratio",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 276,
+      "n_non_winners_2021": 1135,
+      "n_winners_2017": 47,
+      "n_non_winners_2017": 1179,
+      "winner_median": 1.332,
+      "winner_iqr": 1.021,
+      "non_winner_median": 1.252,
+      "non_winner_iqr": 1.048,
+      "threshold_used": 1.252,
+      "winner_pass_pct": 55.8,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.117,
+      "cliffs_delta": 0.0375,
+      "p_value": 0.333002,
+      "bh_fdr_q": 0.489709,
+      "oos_2017_lift_ratio": 1.107,
+      "chronologically_consistent": true,
+      "supporting_winners": [
+        {
+          "symbol": "SAMPANN",
+          "company_id": "INE735M01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.236,
+          "terminal_5y_multiple": 9.6649,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "VGL",
+          "company_id": "INE273D01035",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.894,
+          "terminal_5y_multiple": 7.9397,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "OLECTRA",
+          "company_id": "INE260D01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.891,
+          "terminal_5y_multiple": 9.09,
+          "sector": "Automobile and Auto Components"
+        },
+        {
+          "symbol": "WEBELSOLAR",
+          "company_id": "INE855C01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.738,
+          "terminal_5y_multiple": 18.3855,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TI",
+          "company_id": "INE133E01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.649,
+          "terminal_5y_multiple": 15.7358,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "TARIL",
+          "company_id": "INE763I01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.513,
+          "terminal_5y_multiple": 30.7693,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TERASOFT",
+          "company_id": "INE482B01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.44,
+          "terminal_5y_multiple": 6.3519,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SPMLINFRA",
+          "company_id": "INE937A01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.361,
+          "terminal_5y_multiple": 12.9726,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "LANDSMILL",
+          "company_id": "INE688J01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.127,
+          "terminal_5y_multiple": 0.4782,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "MAHESHWARI",
+          "company_id": "INE263W01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.164,
+          "terminal_5y_multiple": 0.5517,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "AUSOMENT",
+          "company_id": "INE218C01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.195,
+          "terminal_5y_multiple": 2.021,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "MASKINVEST",
+          "company_id": "INE885F01015",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.201,
+          "terminal_5y_multiple": 4.0502,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "RADIOCITY",
+          "company_id": "INE919I01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.211,
+          "terminal_5y_multiple": 0.2882,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "GOACARBON",
+          "company_id": "INE426D01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.215,
+          "terminal_5y_multiple": 1.5375,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "pe_ratio",
+      "label": "PIT Starting P/E Multiple (x)",
+      "family": "Valuation",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 33,
+      "n_non_winners_2021": 32,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 11.3,
+      "winner_iqr": 18.75,
+      "non_winner_median": 28.075,
+      "non_winner_iqr": 48.23,
+      "threshold_used": 28.075,
+      "winner_pass_pct": 78.8,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.576,
+      "cliffs_delta": -0.5161,
+      "p_value": 0.000358,
+      "bh_fdr_q": 0.002504,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.03,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TI",
+          "company_id": "INE133E01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.14,
+          "terminal_5y_multiple": 15.7358,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "BSE",
+          "company_id": "INE118H01025",
+          "entry_date": "2021-01-01",
+          "metric_value": 2.69,
+          "terminal_5y_multiple": 37.43,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "IZMO",
+          "company_id": "INE848A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 2.7,
+          "terminal_5y_multiple": 17.0089,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "NAVA",
+          "company_id": "INE725A01030",
+          "entry_date": "2021-01-01",
+          "metric_value": 2.99,
+          "terminal_5y_multiple": 19.0977,
+          "sector": "Power"
+        },
+        {
+          "symbol": "FACT",
+          "company_id": "INE188A01015",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.52,
+          "terminal_5y_multiple": 14.891,
+          "sector": "Chemicals"
+        },
+        {
+          "symbol": "GOODLUCK",
+          "company_id": "INE127I01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.3,
+          "terminal_5y_multiple": 19.4606,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 5.45,
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "EIHAHOTELS",
+          "company_id": "INE276C01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 165.99,
+          "terminal_5y_multiple": 2.5168,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "ZFCVINDIA",
+          "company_id": "INE342J01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 146.53,
+          "terminal_5y_multiple": 2.6061,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "MIRZAINT",
+          "company_id": "INE771A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 93.08,
+          "terminal_5y_multiple": 1.1337,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "CAPTRUST",
+          "company_id": "INE707C01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 87.54,
+          "terminal_5y_multiple": 0.1212,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "INDIAMART",
+          "company_id": "INE933S01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 81.9,
+          "terminal_5y_multiple": 0.627,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "GSS",
+          "company_id": "INE871H01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 74.56,
+          "terminal_5y_multiple": 0.3013,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        }
+      ],
+      "evidence_tier": "SIGNIFICANT_SINGLE_ERA_ONLY"
+    },
+    {
+      "feature_key": "ps_ratio",
+      "label": "PIT Starting Price/Sales Multiple (x)",
+      "family": "Valuation",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 54,
+      "n_non_winners_2021": 50,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 0.515,
+      "winner_iqr": 0.865,
+      "non_winner_median": 1.065,
+      "non_winner_iqr": 4.34,
+      "threshold_used": 1.065,
+      "winner_pass_pct": 74.1,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.481,
+      "cliffs_delta": -0.33,
+      "p_value": 0.003787,
+      "bh_fdr_q": 0.015778,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "GOKULAGRO",
+          "company_id": "INE314T01033",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.05,
+          "terminal_5y_multiple": 17.9481,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "JITFINFRA",
+          "company_id": "INE863T01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.05,
+          "terminal_5y_multiple": 21.9472,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "S&SPOWER",
+          "company_id": "INE902B01017",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.05,
+          "terminal_5y_multiple": 34.4023,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.06,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JAIBALAJI",
+          "company_id": "INE091G01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.09,
+          "terminal_5y_multiple": 17.5302,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": 0.1,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JAYNECOIND",
+          "company_id": "INE854B01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.12,
+          "terminal_5y_multiple": 15.6455,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "XPROINDIA",
+          "company_id": "INE445C01015",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.13,
+          "terminal_5y_multiple": 43.0022,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "MAHAPEXLTD",
+          "company_id": "INE843B01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 39.03,
+          "terminal_5y_multiple": 1.1063,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "TEXINFRA",
+          "company_id": "INE435C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 35.18,
+          "terminal_5y_multiple": 2.1902,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "INDIAMART",
+          "company_id": "INE933S01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 31.46,
+          "terminal_5y_multiple": 0.627,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "EICHERMOT",
+          "company_id": "INE066A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 9.23,
+          "terminal_5y_multiple": 2.8698,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "ZFCVINDIA",
+          "company_id": "INE342J01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 7.31,
+          "terminal_5y_multiple": 2.6061,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "CHALET",
+          "company_id": "INE427F01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 6.24,
+          "terminal_5y_multiple": 4.7813,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        }
+      ],
+      "evidence_tier": "SIGNIFICANT_SINGLE_ERA_ONLY"
+    },
+    {
+      "feature_key": "pat_yoy_pct",
+      "label": "PIT TTM PAT YoY Growth (%)",
+      "family": "Financial Acceleration",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 23,
+      "n_non_winners_2021": 21,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": -42.82,
+      "winner_iqr": 96.245,
+      "non_winner_median": -72.35,
+      "non_winner_iqr": 120.43,
+      "threshold_used": -72.35,
+      "winner_pass_pct": 65.2,
+      "non_winner_pass_pct": 47.6,
+      "lift_ratio": 1.37,
+      "cliffs_delta": 0.2961,
+      "p_value": 0.095248,
+      "bh_fdr_q": 0.216473,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 3863.14,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TDPOWERSYS",
+          "company_id": "INE419M01035",
+          "entry_date": "2021-01-01",
+          "metric_value": 222.04,
+          "terminal_5y_multiple": 22.1101,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GRAVITA",
+          "company_id": "INE024L01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 38.87,
+          "terminal_5y_multiple": 22.9685,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "CUPID",
+          "company_id": "INE509F01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 31.52,
+          "terminal_5y_multiple": 86.6008,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "NAVA",
+          "company_id": "INE725A01030",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.05,
+          "terminal_5y_multiple": 19.0977,
+          "sector": "Power"
+        },
+        {
+          "symbol": "AXISCADES",
+          "company_id": "INE555B01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.11,
+          "terminal_5y_multiple": 23.1366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GPIL",
+          "company_id": "INE177H01039",
+          "entry_date": "2021-01-01",
+          "metric_value": -7.62,
+          "terminal_5y_multiple": 46.7366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ZENTEC",
+          "company_id": "INE251B01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -17.98,
+          "terminal_5y_multiple": 15.1461,
+          "sector": "Capital Goods"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "RHFL",
+          "company_id": "INE217K01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -1631.88,
+          "terminal_5y_multiple": 1.1014,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "DIGISPICE",
+          "company_id": "INE927C01020",
+          "entry_date": "2021-01-01",
+          "metric_value": -670.08,
+          "terminal_5y_multiple": 0.9893,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "EDELWEISS",
+          "company_id": "INE532F01054",
+          "entry_date": "2021-01-01",
+          "metric_value": -498.35,
+          "terminal_5y_multiple": 2.3205,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "BSL",
+          "company_id": "INE594B01012",
+          "entry_date": "2021-01-01",
+          "metric_value": -340.3,
+          "terminal_5y_multiple": 4.5425,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "VEDL",
+          "company_id": "INE205A01025",
+          "entry_date": "2021-01-01",
+          "metric_value": -208.03,
+          "terminal_5y_multiple": 4.346,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "JAYAGROGN",
+          "company_id": "INE785A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": -163.32,
+          "terminal_5y_multiple": 1.7015,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "log_market_cap_cr",
+      "label": "PIT Starting Size \u2014 log10(Market Cap \u20b9 Cr)",
+      "family": "Valuation & Size",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 61,
+      "n_non_winners_2021": 59,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 2.41,
+      "winner_iqr": 1.163,
+      "non_winner_median": 2.763,
+      "non_winner_iqr": 1.535,
+      "threshold_used": 2.763,
+      "winner_pass_pct": 70.5,
+      "non_winner_pass_pct": 49.2,
+      "lift_ratio": 1.434,
+      "cliffs_delta": -0.2748,
+      "p_value": 0.009509,
+      "bh_fdr_q": 0.02792,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "THOMASCOTT",
+          "company_id": "INE480M01011",
+          "entry_date": "2021-01-04",
+          "metric_value": 0.396,
+          "terminal_5y_multiple": 46.5203,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "S&SPOWER",
+          "company_id": "INE902B01017",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.74,
+          "terminal_5y_multiple": 34.4023,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SOMATEX",
+          "company_id": "INE314C01013",
+          "entry_date": "2021-01-04",
+          "metric_value": 0.942,
+          "terminal_5y_multiple": 51.0577,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": 1.341,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "company_id": "INE147P01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.367,
+          "terminal_5y_multiple": 46.9408,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "company_id": "INE796G01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.423,
+          "terminal_5y_multiple": 58.0907,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.445,
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TIRUPATIFL",
+          "company_id": "INE319Y01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.479,
+          "terminal_5y_multiple": 99.3593,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "AXISBANK",
+          "company_id": "INE238A01034",
+          "entry_date": "2021-01-01",
+          "metric_value": 5.281,
+          "terminal_5y_multiple": 2.0375,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "IOC",
+          "company_id": "INE242A01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.935,
+          "terminal_5y_multiple": 3.1243,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "EICHERMOT",
+          "company_id": "INE066A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.842,
+          "terminal_5y_multiple": 2.8698,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "VEDL",
+          "company_id": "INE205A01025",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.775,
+          "terminal_5y_multiple": 4.346,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "SIEMENS",
+          "company_id": "INE003A01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.756,
+          "terminal_5y_multiple": 3.4945,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "OFSS",
+          "company_id": "INE881D01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.445,
+          "terminal_5y_multiple": 2.542,
+          "outcome_label": "TWO_BAGGER"
+        }
+      ],
+      "evidence_tier": "SIGNIFICANT_SINGLE_ERA_ONLY"
+    },
+    {
+      "feature_key": "institutional_1y_change_pct",
+      "label": "PIT 1Y Institutional Accumulation (%)",
+      "family": "Promoter & Ownership",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 59,
+      "n_non_winners_2021": 59,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": -0.22,
+      "winner_iqr": 6.015,
+      "non_winner_median": 0.0,
+      "non_winner_iqr": 1.72,
+      "threshold_used": 0.0,
+      "winner_pass_pct": 52.5,
+      "non_winner_pass_pct": 37.3,
+      "lift_ratio": 1.409,
+      "cliffs_delta": -0.2715,
+      "p_value": 0.009865,
+      "bh_fdr_q": 0.02792,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "TARIL",
+          "company_id": "INE763I01026",
+          "entry_date": "2021-01-01",
+          "metric_value": -96.0,
+          "terminal_5y_multiple": 30.7693,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "PGEL",
+          "company_id": "INE457L01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -52.0,
+          "terminal_5y_multiple": 41.9385,
+          "sector": "Consumer Durables"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "company_id": "INE292B01021",
+          "entry_date": "2021-01-01",
+          "metric_value": -39.66,
+          "terminal_5y_multiple": 23.1042,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TITAGARH",
+          "company_id": "INE615H01020",
+          "entry_date": "2021-01-01",
+          "metric_value": -39.32,
+          "terminal_5y_multiple": 14.9378,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "CUPID",
+          "company_id": "INE509F01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -36.0,
+          "terminal_5y_multiple": 86.6008,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "CGPOWER",
+          "company_id": "INE067A01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -32.87,
+          "terminal_5y_multiple": 14.3585,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ZENTEC",
+          "company_id": "INE251B01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -29.0,
+          "terminal_5y_multiple": 15.1461,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "IZMO",
+          "company_id": "INE848A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -15.0,
+          "terminal_5y_multiple": 17.0089,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "TEXINFRA",
+          "company_id": "INE435C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 93.04,
+          "terminal_5y_multiple": 2.1902,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "ZFCVINDIA",
+          "company_id": "INE342J01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 24.82,
+          "terminal_5y_multiple": 2.6061,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "SSWL",
+          "company_id": "INE802C01033",
+          "entry_date": "2021-01-01",
+          "metric_value": 22.0,
+          "terminal_5y_multiple": 4.0228,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "NELCAST",
+          "company_id": "INE189I01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 17.0,
+          "terminal_5y_multiple": 1.6716,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "CPCAP",
+          "company_id": "INE521J01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 14.0,
+          "terminal_5y_multiple": 0.729,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "INDIAMART",
+          "company_id": "INE933S01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 13.71,
+          "terminal_5y_multiple": 0.627,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "SIGNIFICANT_SINGLE_ERA_ONLY"
+    },
+    {
+      "feature_key": "pledged_pct",
+      "label": "PIT Promoter Pledge (%)",
+      "family": "Promoter & Ownership",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 60,
+      "n_non_winners_2021": 59,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 0.0,
+      "winner_iqr": 17.445,
+      "non_winner_median": 0.0,
+      "non_winner_iqr": 0.0,
+      "threshold_used": 0.0,
+      "winner_pass_pct": 36.7,
+      "non_winner_pass_pct": 16.9,
+      "lift_ratio": 2.163,
+      "cliffs_delta": 0.1938,
+      "p_value": 0.019692,
+      "bh_fdr_q": 0.049231,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "CGPOWER",
+          "company_id": "INE067A01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 100.0,
+          "terminal_5y_multiple": 14.3585,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "JAIBALAJI",
+          "company_id": "INE091G01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 92.86,
+          "terminal_5y_multiple": 17.5302,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "TI",
+          "company_id": "INE133E01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 91.22,
+          "terminal_5y_multiple": 15.7358,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "JWL",
+          "company_id": "INE209L01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 84.09,
+          "terminal_5y_multiple": 15.7785,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "JSL",
+          "company_id": "INE220G01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 82.46,
+          "terminal_5y_multiple": 11.2522,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": 76.2,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "WEBELSOLAR",
+          "company_id": "INE855C01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 70.24,
+          "terminal_5y_multiple": 18.3855,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "AXISCADES",
+          "company_id": "INE555B01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 68.11,
+          "terminal_5y_multiple": 23.1366,
+          "sector": "Capital Goods"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "AARVI",
+          "company_id": "INE754X01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 2.5252,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "AGRITECH",
+          "company_id": "INE449G01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 3.7911,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "AXISBANK",
+          "company_id": "INE238A01034",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 2.0375,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "BSL",
+          "company_id": "INE594B01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 4.5425,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "CAPTRUST",
+          "company_id": "INE707C01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 0.1212,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "CIEINDIA",
+          "company_id": "INE536H01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 2.4844,
+          "outcome_label": "TWO_BAGGER"
+        }
+      ],
+      "evidence_tier": "SIGNIFICANT_SINGLE_ERA_ONLY"
+    },
+    {
+      "feature_key": "cash_conversion_cfo_pat",
+      "label": "PIT Cash Conversion (CFO / PAT)",
+      "family": "Financial Quality",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 24,
+      "n_non_winners_2021": 26,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 0.549,
+      "winner_iqr": 1.844,
+      "non_winner_median": 0.893,
+      "non_winner_iqr": 2.919,
+      "threshold_used": 0.893,
+      "winner_pass_pct": 62.5,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.25,
+      "cliffs_delta": -0.1667,
+      "p_value": 0.317288,
+      "bh_fdr_q": 0.489709,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "APARINDS",
+          "company_id": "INE372A01015",
+          "entry_date": "2021-01-01",
+          "metric_value": -2.747,
+          "terminal_5y_multiple": 24.3532,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ANANTRAJ",
+          "company_id": "INE242C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -2.278,
+          "terminal_5y_multiple": 20.5793,
+          "sector": "Realty"
+        },
+        {
+          "symbol": "V2RETAIL",
+          "company_id": "INE945H01021",
+          "entry_date": "2021-01-01",
+          "metric_value": -2.268,
+          "terminal_5y_multiple": 24.4732,
+          "sector": "Consumer Services"
+        },
+        {
+          "symbol": "MAANALU",
+          "company_id": "INE215I01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.332,
+          "terminal_5y_multiple": 42.7541,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TDPOWERSYS",
+          "company_id": "INE419M01035",
+          "entry_date": "2021-01-01",
+          "metric_value": -0.207,
+          "terminal_5y_multiple": 22.1101,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ZENTEC",
+          "company_id": "INE251B01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.108,
+          "terminal_5y_multiple": 15.1461,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TI",
+          "company_id": "INE133E01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.117,
+          "terminal_5y_multiple": 15.7358,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "BLS",
+          "company_id": "INE153T01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.131,
+          "terminal_5y_multiple": 14.9464,
+          "sector": "Consumer Services"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "GSS",
+          "company_id": "INE871H01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 18.025,
+          "terminal_5y_multiple": 0.3013,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "PDSL",
+          "company_id": "INE111Q01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 13.637,
+          "terminal_5y_multiple": 4.2007,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "CAPTRUST",
+          "company_id": "INE707C01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 12.635,
+          "terminal_5y_multiple": 0.1212,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "IOC",
+          "company_id": "INE242A01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 11.019,
+          "terminal_5y_multiple": 3.1243,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "NITINSPIN",
+          "company_id": "INE229H01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 8.379,
+          "terminal_5y_multiple": 4.4079,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "SHYAMCENT",
+          "company_id": "INE979R01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 5.398,
+          "terminal_5y_multiple": 0.9711,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "opm_pct",
+      "label": "PIT Operating Profit Margin (%)",
+      "family": "Financial Quality",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 55,
+      "n_non_winners_2021": 51,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 2.79,
+      "winner_iqr": 12.475,
+      "non_winner_median": 3.83,
+      "non_winner_iqr": 14.155,
+      "threshold_used": 3.83,
+      "winner_pass_pct": 52.7,
+      "non_winner_pass_pct": 49.0,
+      "lift_ratio": 1.076,
+      "cliffs_delta": -0.149,
+      "p_value": 0.187378,
+      "bh_fdr_q": 0.334603,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "KERNEX",
+          "company_id": "INE202H01019",
+          "entry_date": "2021-01-01",
+          "metric_value": -252.63,
+          "terminal_5y_multiple": 39.615,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "GANESHHOU",
+          "company_id": "INE460C01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -74.22,
+          "terminal_5y_multiple": 25.9774,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SOMATEX",
+          "company_id": "INE314C01013",
+          "entry_date": "2021-01-04",
+          "metric_value": -48.38,
+          "terminal_5y_multiple": 51.0577,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -34.84,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "BSE",
+          "company_id": "INE118H01025",
+          "entry_date": "2021-01-01",
+          "metric_value": -20.42,
+          "terminal_5y_multiple": 37.43,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "ONEPOINT",
+          "company_id": "INE840Y01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -14.47,
+          "terminal_5y_multiple": 151.1672,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CGPOWER",
+          "company_id": "INE067A01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -12.79,
+          "terminal_5y_multiple": 14.3585,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ASAL",
+          "company_id": "INE900C01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -10.51,
+          "terminal_5y_multiple": 18.0496,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "RECLTD",
+          "company_id": "INE020B01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 86.98,
+          "terminal_5y_multiple": 3.6321,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "NAHARCAP",
+          "company_id": "INE049I01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 80.49,
+          "terminal_5y_multiple": 2.8635,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "OFSS",
+          "company_id": "INE881D01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 45.4,
+          "terminal_5y_multiple": 2.542,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "CPCAP",
+          "company_id": "INE521J01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 45.39,
+          "terminal_5y_multiple": 0.729,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "CAPTRUST",
+          "company_id": "INE707C01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 39.08,
+          "terminal_5y_multiple": 0.1212,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "INDIAMART",
+          "company_id": "INE933S01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 35.38,
+          "terminal_5y_multiple": 0.627,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "institutional_pct",
+      "label": "PIT Institutional Ownership FII+DII (%)",
+      "family": "Promoter & Ownership",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 61,
+      "n_non_winners_2021": 59,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 7.98,
+      "winner_iqr": 19.0,
+      "non_winner_median": 13.21,
+      "non_winner_iqr": 19.52,
+      "threshold_used": 13.21,
+      "winner_pass_pct": 67.2,
+      "non_winner_pass_pct": 49.2,
+      "lift_ratio": 1.367,
+      "cliffs_delta": -0.1303,
+      "p_value": 0.217218,
+      "bh_fdr_q": 0.36203,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "ASAL",
+          "company_id": "INE900C01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 18.0496,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "AXISCADES",
+          "company_id": "INE555B01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 23.1366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "DPABHUSHAN",
+          "company_id": "INE266Y01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 16.0497,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "IZMO",
+          "company_id": "INE848A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 17.0089,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "KERNEX",
+          "company_id": "INE202H01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 39.615,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "MAANALU",
+          "company_id": "INE215I01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 42.7541,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "MANAKCOAT",
+          "company_id": "INE830Q01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 15.959,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "TEXINFRA",
+          "company_id": "INE435C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 100.0,
+          "terminal_5y_multiple": 2.1902,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "SSWL",
+          "company_id": "INE802C01033",
+          "entry_date": "2021-01-01",
+          "metric_value": 80.0,
+          "terminal_5y_multiple": 4.0228,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "AXISBANK",
+          "company_id": "INE238A01034",
+          "entry_date": "2021-01-01",
+          "metric_value": 73.16,
+          "terminal_5y_multiple": 2.0375,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "CORDSCABLE",
+          "company_id": "INE792I01017",
+          "entry_date": "2021-01-01",
+          "metric_value": 70.0,
+          "terminal_5y_multiple": 4.088,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "RECLTD",
+          "company_id": "INE020B01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 38.49,
+          "terminal_5y_multiple": 3.6321,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "EICHERMOT",
+          "company_id": "INE066A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 38.1,
+          "terminal_5y_multiple": 2.8698,
+          "outcome_label": "TWO_BAGGER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "revenue_acceleration_pct",
+      "label": "PIT Quarterly Revenue Acceleration (%)",
+      "family": "Financial Acceleration",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 36,
+      "n_non_winners_2021": 30,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": 32.2,
+      "winner_iqr": 45.785,
+      "non_winner_median": 34.45,
+      "non_winner_iqr": 47.235,
+      "threshold_used": 34.45,
+      "winner_pass_pct": 52.8,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.056,
+      "cliffs_delta": 0.1296,
+      "p_value": 0.370779,
+      "bh_fdr_q": 0.51497,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -119.2,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "RVNL",
+          "company_id": "INE415G01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -17.76,
+          "terminal_5y_multiple": 15.419,
+          "sector": "Construction"
+        },
+        {
+          "symbol": "CUPID",
+          "company_id": "INE509F01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -11.89,
+          "terminal_5y_multiple": 86.6008,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "AURIONPRO",
+          "company_id": "INE132H01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 6.77,
+          "terminal_5y_multiple": 23.629,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "WEBELSOLAR",
+          "company_id": "INE855C01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 7.83,
+          "terminal_5y_multiple": 18.3855,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ANANTRAJ",
+          "company_id": "INE242C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 9.34,
+          "terminal_5y_multiple": 20.5793,
+          "sector": "Realty"
+        },
+        {
+          "symbol": "NAVA",
+          "company_id": "INE725A01030",
+          "entry_date": "2021-01-01",
+          "metric_value": 13.33,
+          "terminal_5y_multiple": 19.0977,
+          "sector": "Power"
+        },
+        {
+          "symbol": "ZENTEC",
+          "company_id": "INE251B01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 17.45,
+          "terminal_5y_multiple": 15.1461,
+          "sector": "Capital Goods"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "STERTOOLS",
+          "company_id": "INE334A01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 87.26,
+          "terminal_5y_multiple": 1.4019,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "SSWL",
+          "company_id": "INE802C01033",
+          "entry_date": "2021-01-01",
+          "metric_value": 86.23,
+          "terminal_5y_multiple": 4.0228,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "GVPIL",
+          "company_id": "INE878A01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 70.14,
+          "terminal_5y_multiple": 1.1121,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "EICHERMOT",
+          "company_id": "INE066A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 62.97,
+          "terminal_5y_multiple": 2.8698,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "MIRZAINT",
+          "company_id": "INE771A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 61.83,
+          "terminal_5y_multiple": 1.1337,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "RGL",
+          "company_id": "INE722H01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 61.83,
+          "terminal_5y_multiple": 2.2617,
+          "outcome_label": "TWO_BAGGER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "pre_2y_return_pct",
+      "label": "Pre-Entry 2Y Base Return (%)",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 249,
+      "n_non_winners_2021": 1063,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 4,
+      "winner_median": -7.53,
+      "winner_iqr": 64.81,
+      "non_winner_median": 1.05,
+      "non_winner_iqr": 70.24,
+      "threshold_used": 1.05,
+      "winner_pass_pct": 57.4,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.15,
+      "cliffs_delta": -0.1047,
+      "p_value": 0.010051,
+      "bh_fdr_q": 0.02792,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -96.6,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -93.33,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "RELINFRA",
+          "company_id": "INE036A01016",
+          "entry_date": "2021-01-01",
+          "metric_value": -89.82,
+          "terminal_5y_multiple": 5.6658,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "RPOWER",
+          "company_id": "INE614G01033",
+          "entry_date": "2021-01-01",
+          "metric_value": -87.52,
+          "terminal_5y_multiple": 9.9082,
+          "sector": "Power"
+        },
+        {
+          "symbol": "DNAMEDIA",
+          "company_id": "INE016M01021",
+          "entry_date": "2021-01-01",
+          "metric_value": -85.54,
+          "terminal_5y_multiple": 6.4752,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SIMPLEXINF",
+          "company_id": "INE059B01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -74.64,
+          "terminal_5y_multiple": 5.8082,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "IIFL",
+          "company_id": "INE530B01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -73.34,
+          "terminal_5y_multiple": 5.441,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "WINDMACHIN",
+          "company_id": "INE052A01021",
+          "entry_date": "2021-01-01",
+          "metric_value": -71.42,
+          "terminal_5y_multiple": 14.8355,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "BALAXI",
+          "company_id": "INE618N01022",
+          "entry_date": "2021-01-01",
+          "metric_value": 4650.0,
+          "terminal_5y_multiple": 0.2197,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "ADANIGREEN",
+          "company_id": "INE364U01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 2936.89,
+          "terminal_5y_multiple": 0.9604,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "BIOFILCHEM",
+          "company_id": "INE829A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 2356.38,
+          "terminal_5y_multiple": 0.1794,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "TANLA",
+          "company_id": "INE483C01032",
+          "entry_date": "2021-01-01",
+          "metric_value": 2069.98,
+          "terminal_5y_multiple": 0.8188,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "LANDSMILL",
+          "company_id": "INE688J01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 1900.0,
+          "terminal_5y_multiple": 0.4782,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "BBOX",
+          "company_id": "INE676A01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 555.01,
+          "terminal_5y_multiple": 3.6947,
+          "outcome_label": "THREE_BAGGER"
+        }
+      ],
+      "evidence_tier": "SIGNIFICANT_SINGLE_ERA_ONLY"
+    },
+    {
+      "feature_key": "material_catalysts_1y_count",
+      "label": "PIT Material NSE Disclosures in Prior 12M",
+      "family": "Business Expansion & Catalysts",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 12,
+      "n_non_winners_2021": 16,
+      "n_winners_2017": 2,
+      "n_non_winners_2017": 22,
+      "winner_median": 12.0,
+      "winner_iqr": 10.25,
+      "non_winner_median": 11.0,
+      "non_winner_iqr": 8.75,
+      "threshold_used": 11.0,
+      "winner_pass_pct": 50.0,
+      "non_winner_pass_pct": 43.8,
+      "lift_ratio": 1.143,
+      "cliffs_delta": 0.0677,
+      "p_value": 0.779979,
+      "bh_fdr_q": 0.847803,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 27.0,
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "company_id": "INE796G01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 25.0,
+          "terminal_5y_multiple": 58.0907,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JAIBALAJI",
+          "company_id": "INE091G01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 22.0,
+          "terminal_5y_multiple": 17.5302,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "JITFINFRA",
+          "company_id": "INE863T01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 17.0,
+          "terminal_5y_multiple": 21.9472,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "company_id": "INE480M01011",
+          "entry_date": "2021-01-04",
+          "metric_value": 16.0,
+          "terminal_5y_multiple": 46.5203,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "ASAL",
+          "company_id": "INE900C01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 14.0,
+          "terminal_5y_multiple": 18.0496,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": 10.0,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "company_id": "INE147P01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 9.0,
+          "terminal_5y_multiple": 46.9408,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "JAYAGROGN",
+          "company_id": "INE785A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.0,
+          "terminal_5y_multiple": 1.7015,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "ELGIRUBCO",
+          "company_id": "INE819L01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 6.0,
+          "terminal_5y_multiple": 2.0331,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "NIRAJ",
+          "company_id": "INE368I01016",
+          "entry_date": "2021-01-01",
+          "metric_value": 6.0,
+          "terminal_5y_multiple": 0.8093,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "SPECIALITY",
+          "company_id": "INE247M01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 6.0,
+          "terminal_5y_multiple": 2.2122,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "INFOMEDIA",
+          "company_id": "INE669A01022",
+          "entry_date": "2021-01-01",
+          "metric_value": 8.0,
+          "terminal_5y_multiple": 1.558,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "TARMAT",
+          "company_id": "INE924H01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 9.0,
+          "terminal_5y_multiple": 0.9643,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "dist_from_52w_high_pct",
+      "label": "Distance from 52W High at Entry (%)",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 268,
+      "n_non_winners_2021": 1118,
+      "n_winners_2017": 44,
+      "n_non_winners_2017": 1117,
+      "winner_median": -12.345,
+      "winner_iqr": 17.628,
+      "non_winner_median": -9.425,
+      "non_winner_iqr": 17.535,
+      "threshold_used": -9.425,
+      "winner_pass_pct": 53.7,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.075,
+      "cliffs_delta": -0.0537,
+      "p_value": 0.171401,
+      "bh_fdr_q": 0.329617,
+      "oos_2017_lift_ratio": 1.046,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -98.36,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -78.43,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TIKONA",
+          "company_id": "INE534A01028",
+          "entry_date": "2021-01-01",
+          "metric_value": -70.34,
+          "terminal_5y_multiple": 5.2257,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CYBERMEDIA",
+          "company_id": "INE278G01037",
+          "entry_date": "2021-01-04",
+          "metric_value": -68.75,
+          "terminal_5y_multiple": 5.706,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TFL",
+          "company_id": "INE804H01012",
+          "entry_date": "2021-01-01",
+          "metric_value": -56.64,
+          "terminal_5y_multiple": 5.7276,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "PRAKASHSTL",
+          "company_id": "INE696K01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -52.5,
+          "terminal_5y_multiple": 5.677,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SUMIT",
+          "company_id": "INE748Z01013",
+          "entry_date": "2021-01-01",
+          "metric_value": -52.44,
+          "terminal_5y_multiple": 6.5711,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "RAYMOND",
+          "company_id": "INE301A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -50.72,
+          "terminal_5y_multiple": 5.1204,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "ADANIENT",
+          "company_id": "INE423A01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 4.7515,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "ADANIPORTS",
+          "company_id": "INE742F01042",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 2.9306,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "ADROITINFO",
+          "company_id": "INE737B01033",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 1.3702,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "ADSL",
+          "company_id": "INE102I01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 3.8932,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "ANKITMETAL",
+          "company_id": "INE106I01010",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 1.0152,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "ANSALAPI",
+          "company_id": "INE436A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 0.2832,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "promoter_pct",
+      "label": "PIT Promoter Holding (%)",
+      "family": "Promoter & Ownership",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 62,
+      "n_non_winners_2021": 60,
+      "n_winners_2017": 9,
+      "n_non_winners_2017": 85,
+      "winner_median": 62.95,
+      "winner_iqr": 20.042,
+      "non_winner_median": 63.245,
+      "non_winner_iqr": 21.11,
+      "threshold_used": 63.245,
+      "winner_pass_pct": 51.6,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.032,
+      "cliffs_delta": 0.0487,
+      "p_value": 0.644848,
+      "bh_fdr_q": 0.803127,
+      "oos_2017_lift_ratio": 0.899,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "BSE",
+          "company_id": "INE118H01025",
+          "entry_date": "2021-01-01",
+          "metric_value": 0.0,
+          "terminal_5y_multiple": 37.43,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "SIGMAADV",
+          "company_id": "INE933B01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 7.24,
+          "terminal_5y_multiple": 16.5741,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": 15.51,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "KERNEX",
+          "company_id": "INE202H01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 22.34,
+          "terminal_5y_multiple": 39.615,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "WEBELSOLAR",
+          "company_id": "INE855C01023",
+          "entry_date": "2021-01-01",
+          "metric_value": 25.22,
+          "terminal_5y_multiple": 18.3855,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "AURIONPRO",
+          "company_id": "INE132H01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 28.9,
+          "terminal_5y_multiple": 23.629,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "IZMO",
+          "company_id": "INE848A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 29.33,
+          "terminal_5y_multiple": 17.0089,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 36.77,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "ZFCVINDIA",
+          "company_id": "INE342J01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 93.11,
+          "terminal_5y_multiple": 2.6061,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "EIHAHOTELS",
+          "company_id": "INE276C01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 75.0,
+          "terminal_5y_multiple": 2.5168,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "PURVA",
+          "company_id": "INE323I01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 75.0,
+          "terminal_5y_multiple": 2.8094,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "SIEMENS",
+          "company_id": "INE003A01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 75.0,
+          "terminal_5y_multiple": 3.4945,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "KANANIIND",
+          "company_id": "INE879E01037",
+          "entry_date": "2021-01-01",
+          "metric_value": 74.83,
+          "terminal_5y_multiple": 0.8644,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "NELCAST",
+          "company_id": "INE189I01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 74.83,
+          "terminal_5y_multiple": 1.6716,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "promoter_1y_change_pct",
+      "label": "PIT 1Y Promoter Stake Change (%)",
+      "family": "Promoter & Ownership",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 62,
+      "n_non_winners_2021": 60,
+      "n_winners_2017": 9,
+      "n_non_winners_2017": 85,
+      "winner_median": 0.0,
+      "winner_iqr": 0.155,
+      "non_winner_median": 0.0,
+      "non_winner_iqr": 0.23,
+      "threshold_used": 0.0,
+      "winner_pass_pct": 38.7,
+      "non_winner_pass_pct": 36.7,
+      "lift_ratio": 1.056,
+      "cliffs_delta": 0.0309,
+      "p_value": 0.758054,
+      "bh_fdr_q": 0.847803,
+      "oos_2017_lift_ratio": 0.944,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "CGPOWER",
+          "company_id": "INE067A01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 53.18,
+          "terminal_5y_multiple": 14.3585,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "MBAPL",
+          "company_id": "INE900L01028",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.75,
+          "terminal_5y_multiple": 24.5018,
+          "sector": "Chemicals"
+        },
+        {
+          "symbol": "PGEL",
+          "company_id": "INE457L01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.01,
+          "terminal_5y_multiple": 41.9385,
+          "sector": "Consumer Durables"
+        },
+        {
+          "symbol": "V2RETAIL",
+          "company_id": "INE945H01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 2.48,
+          "terminal_5y_multiple": 24.4732,
+          "sector": "Consumer Services"
+        },
+        {
+          "symbol": "ANANTRAJ",
+          "company_id": "INE242C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.38,
+          "terminal_5y_multiple": 20.5793,
+          "sector": "Realty"
+        },
+        {
+          "symbol": "DPABHUSHAN",
+          "company_id": "INE266Y01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.38,
+          "terminal_5y_multiple": 16.0497,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "AURIONPRO",
+          "company_id": "INE132H01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.3,
+          "terminal_5y_multiple": 23.629,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "company_id": "INE292B01021",
+          "entry_date": "2021-01-01",
+          "metric_value": 1.15,
+          "terminal_5y_multiple": 23.1042,
+          "sector": "Capital Goods"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "RHFL",
+          "company_id": "INE217K01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -23.51,
+          "terminal_5y_multiple": 1.1014,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "TARMAT",
+          "company_id": "INE924H01018",
+          "entry_date": "2021-01-01",
+          "metric_value": -7.18,
+          "terminal_5y_multiple": 0.9643,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "MCL",
+          "company_id": "INE813V01022",
+          "entry_date": "2021-01-01",
+          "metric_value": -6.72,
+          "terminal_5y_multiple": 0.7729,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "NEOGEN",
+          "company_id": "INE136S01016",
+          "entry_date": "2021-01-01",
+          "metric_value": -5.68,
+          "terminal_5y_multiple": 1.5967,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "ESCORTS",
+          "company_id": "INE042A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -3.66,
+          "terminal_5y_multiple": 2.9459,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "AXISBANK",
+          "company_id": "INE238A01034",
+          "entry_date": "2021-01-01",
+          "metric_value": -1.3,
+          "terminal_5y_multiple": 2.0375,
+          "outcome_label": "TWO_BAGGER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "pre_1y_rs_vs_nifty500_pct",
+      "label": "Pre-Entry 1Y Relative Strength vs Nifty 500 (%)",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 268,
+      "n_non_winners_2021": 1118,
+      "n_winners_2017": 44,
+      "n_non_winners_2017": 1117,
+      "winner_median": -2.535,
+      "winner_iqr": 53.513,
+      "non_winner_median": -0.955,
+      "non_winner_iqr": 57.858,
+      "threshold_used": -0.955,
+      "winner_pass_pct": 50.7,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.015,
+      "cliffs_delta": -0.0167,
+      "p_value": 0.670659,
+      "bh_fdr_q": 0.803127,
+      "oos_2017_lift_ratio": 1.001,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -110.43,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -88.41,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CYBERMEDIA",
+          "company_id": "INE278G01037",
+          "entry_date": "2021-01-04",
+          "metric_value": -82.91,
+          "terminal_5y_multiple": 5.706,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SUMIT",
+          "company_id": "INE748Z01013",
+          "entry_date": "2021-01-01",
+          "metric_value": -66.24,
+          "terminal_5y_multiple": 6.5711,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "RAYMOND",
+          "company_id": "INE301A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -64.3,
+          "terminal_5y_multiple": 5.1204,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TCIFINANCE",
+          "company_id": "INE911B01018",
+          "entry_date": "2021-01-01",
+          "metric_value": -59.36,
+          "terminal_5y_multiple": 6.1685,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "POONAWALLA",
+          "company_id": "INE511C01022",
+          "entry_date": "2021-01-01",
+          "metric_value": -53.9,
+          "terminal_5y_multiple": 11.8936,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "POWERMECH",
+          "company_id": "INE211R01019",
+          "entry_date": "2021-01-01",
+          "metric_value": -53.69,
+          "terminal_5y_multiple": 10.5776,
+          "sector": "Construction"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "BIOFILCHEM",
+          "company_id": "INE829A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 1246.2,
+          "terminal_5y_multiple": 0.1794,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "TANLA",
+          "company_id": "INE483C01032",
+          "entry_date": "2021-01-01",
+          "metric_value": 925.43,
+          "terminal_5y_multiple": 0.8188,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "BALAXI",
+          "company_id": "INE618N01022",
+          "entry_date": "2021-01-01",
+          "metric_value": 776.23,
+          "terminal_5y_multiple": 0.2197,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "VENUSREM",
+          "company_id": "INE411B01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 609.95,
+          "terminal_5y_multiple": 4.5957,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "ESSENTIA",
+          "company_id": "INE418N01035",
+          "entry_date": "2021-01-01",
+          "metric_value": 585.61,
+          "terminal_5y_multiple": 2.1821,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "GATECHDVR",
+          "company_id": "INE224E01036",
+          "entry_date": "2021-01-01",
+          "metric_value": 560.61,
+          "terminal_5y_multiple": 0.3612,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "pre_1y_return_pct",
+      "label": "Pre-Entry 1Y Return (%)",
+      "family": "Market Behaviour",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 268,
+      "n_non_winners_2021": 1118,
+      "n_winners_2017": 44,
+      "n_non_winners_2017": 1117,
+      "winner_median": 11.855,
+      "winner_iqr": 53.512,
+      "non_winner_median": 13.435,
+      "non_winner_iqr": 57.877,
+      "threshold_used": 13.435,
+      "winner_pass_pct": 50.7,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.015,
+      "cliffs_delta": -0.0165,
+      "p_value": 0.674627,
+      "bh_fdr_q": 0.803127,
+      "oos_2017_lift_ratio": 1.001,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "AURUM",
+          "company_id": "INE898S01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -96.04,
+          "terminal_5y_multiple": 15.5019,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CCCL",
+          "company_id": "INE429I01024",
+          "entry_date": "2021-01-04",
+          "metric_value": -71.79,
+          "terminal_5y_multiple": 33.4548,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CYBERMEDIA",
+          "company_id": "INE278G01037",
+          "entry_date": "2021-01-04",
+          "metric_value": -66.29,
+          "terminal_5y_multiple": 5.706,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SUMIT",
+          "company_id": "INE748Z01013",
+          "entry_date": "2021-01-01",
+          "metric_value": -51.85,
+          "terminal_5y_multiple": 6.5711,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "RAYMOND",
+          "company_id": "INE301A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -49.91,
+          "terminal_5y_multiple": 5.1204,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TCIFINANCE",
+          "company_id": "INE911B01018",
+          "entry_date": "2021-01-01",
+          "metric_value": -44.97,
+          "terminal_5y_multiple": 6.1685,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "POONAWALLA",
+          "company_id": "INE511C01022",
+          "entry_date": "2021-01-01",
+          "metric_value": -39.51,
+          "terminal_5y_multiple": 11.8936,
+          "sector": "Financial Services"
+        },
+        {
+          "symbol": "POWERMECH",
+          "company_id": "INE211R01019",
+          "entry_date": "2021-01-01",
+          "metric_value": -39.3,
+          "terminal_5y_multiple": 10.5776,
+          "sector": "Construction"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "BIOFILCHEM",
+          "company_id": "INE829A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 1260.59,
+          "terminal_5y_multiple": 0.1794,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "TANLA",
+          "company_id": "INE483C01032",
+          "entry_date": "2021-01-01",
+          "metric_value": 939.82,
+          "terminal_5y_multiple": 0.8188,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "BALAXI",
+          "company_id": "INE618N01022",
+          "entry_date": "2021-01-01",
+          "metric_value": 790.62,
+          "terminal_5y_multiple": 0.2197,
+          "outcome_label": "CAPITAL_DESTRUCTION"
+        },
+        {
+          "symbol": "VENUSREM",
+          "company_id": "INE411B01019",
+          "entry_date": "2021-01-01",
+          "metric_value": 624.34,
+          "terminal_5y_multiple": 4.5957,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "ESSENTIA",
+          "company_id": "INE418N01035",
+          "entry_date": "2021-01-01",
+          "metric_value": 600.0,
+          "terminal_5y_multiple": 2.1821,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "GATECHDVR",
+          "company_id": "INE224E01036",
+          "entry_date": "2021-01-01",
+          "metric_value": 575.0,
+          "terminal_5y_multiple": 0.3612,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "opm_yoy_change_bps",
+      "label": "PIT Operating Margin YoY Expansion (bps)",
+      "family": "Financial Acceleration",
+      "status": "EVALUATED",
+      "empirical_direction": "LOWER_IN_WINNERS",
+      "expected_direction_match": false,
+      "n_winners_2021": 36,
+      "n_non_winners_2021": 25,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": -79.05,
+      "winner_iqr": 652.425,
+      "non_winner_median": -45.9,
+      "non_winner_iqr": 865.2,
+      "threshold_used": -45.9,
+      "winner_pass_pct": 55.6,
+      "non_winner_pass_pct": 48.0,
+      "lift_ratio": 1.157,
+      "cliffs_delta": 0.0111,
+      "p_value": 0.947385,
+      "bh_fdr_q": 0.986859,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "GANESHHOU",
+          "company_id": "INE460C01014",
+          "entry_date": "2021-01-01",
+          "metric_value": -7258.7,
+          "terminal_5y_multiple": 25.9774,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "ANANTRAJ",
+          "company_id": "INE242C01024",
+          "entry_date": "2021-01-01",
+          "metric_value": -2821.6,
+          "terminal_5y_multiple": 20.5793,
+          "sector": "Realty"
+        },
+        {
+          "symbol": "ZENTEC",
+          "company_id": "INE251B01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -1626.3,
+          "terminal_5y_multiple": 15.1461,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "CGPOWER",
+          "company_id": "INE067A01029",
+          "entry_date": "2021-01-01",
+          "metric_value": -1539.8,
+          "terminal_5y_multiple": 14.3585,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GVT&D",
+          "company_id": "INE200A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": -1342.1,
+          "terminal_5y_multiple": 26.5177,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TI",
+          "company_id": "INE133E01013",
+          "entry_date": "2021-01-01",
+          "metric_value": -933.7,
+          "terminal_5y_multiple": 15.7358,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "JAYNECOIND",
+          "company_id": "INE854B01010",
+          "entry_date": "2021-01-01",
+          "metric_value": -925.5,
+          "terminal_5y_multiple": 15.6455,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ASAL",
+          "company_id": "INE900C01027",
+          "entry_date": "2021-01-01",
+          "metric_value": -731.4,
+          "terminal_5y_multiple": 18.0496,
+          "sector": "Not Disclosed"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "CPCAP",
+          "company_id": "INE521J01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 1474.6,
+          "terminal_5y_multiple": 0.729,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        },
+        {
+          "symbol": "JINDALSTEL",
+          "company_id": "INE749A01030",
+          "entry_date": "2021-01-01",
+          "metric_value": 932.0,
+          "terminal_5y_multiple": 3.9777,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "HEALTHX",
+          "company_id": "INE019J01013",
+          "entry_date": "2021-01-01",
+          "metric_value": 836.1,
+          "terminal_5y_multiple": 2.2945,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "SHYAMCENT",
+          "company_id": "INE979R01011",
+          "entry_date": "2021-01-01",
+          "metric_value": 567.0,
+          "terminal_5y_multiple": 0.9711,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "VEDL",
+          "company_id": "INE205A01025",
+          "entry_date": "2021-01-01",
+          "metric_value": 252.5,
+          "terminal_5y_multiple": 4.346,
+          "outcome_label": "THREE_BAGGER"
+        },
+        {
+          "symbol": "OFSS",
+          "company_id": "INE881D01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 244.9,
+          "terminal_5y_multiple": 2.542,
+          "outcome_label": "TWO_BAGGER"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "revenue_yoy_pct",
+      "label": "PIT TTM Revenue YoY Growth (%)",
+      "family": "Financial Acceleration",
+      "status": "EVALUATED",
+      "empirical_direction": "HIGHER_IN_WINNERS",
+      "expected_direction_match": true,
+      "n_winners_2021": 37,
+      "n_non_winners_2021": 32,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": -16.72,
+      "winner_iqr": 35.53,
+      "non_winner_median": -17.325,
+      "non_winner_iqr": 27.365,
+      "threshold_used": -17.325,
+      "winner_pass_pct": 56.8,
+      "non_winner_pass_pct": 50.0,
+      "lift_ratio": 1.135,
+      "cliffs_delta": -0.0017,
+      "p_value": 0.9952,
+      "bh_fdr_q": 0.9952,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [
+        {
+          "symbol": "IZMO",
+          "company_id": "INE848A01014",
+          "entry_date": "2021-01-01",
+          "metric_value": 39.07,
+          "terminal_5y_multiple": 17.0089,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TITAGARH",
+          "company_id": "INE615H01020",
+          "entry_date": "2021-01-01",
+          "metric_value": 38.92,
+          "terminal_5y_multiple": 14.9378,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "MANAKCOAT",
+          "company_id": "INE830Q01018",
+          "entry_date": "2021-01-01",
+          "metric_value": 28.96,
+          "terminal_5y_multiple": 15.959,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CUPID",
+          "company_id": "INE509F01029",
+          "entry_date": "2021-01-01",
+          "metric_value": 14.95,
+          "terminal_5y_multiple": 86.6008,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "GRAVITA",
+          "company_id": "INE024L01027",
+          "entry_date": "2021-01-01",
+          "metric_value": 5.1,
+          "terminal_5y_multiple": 22.9685,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "TDPOWERSYS",
+          "company_id": "INE419M01035",
+          "entry_date": "2021-01-01",
+          "metric_value": 4.88,
+          "terminal_5y_multiple": 22.1101,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "SIGMAADV",
+          "company_id": "INE933B01012",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.86,
+          "terminal_5y_multiple": 16.5741,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "BSE",
+          "company_id": "INE118H01025",
+          "entry_date": "2021-01-01",
+          "metric_value": 3.78,
+          "terminal_5y_multiple": 37.43,
+          "sector": "Financial Services"
+        }
+      ],
+      "lacking_non_winners": [
+        {
+          "symbol": "SHYAMTEL",
+          "company_id": "INE635A01023",
+          "entry_date": "2021-01-01",
+          "metric_value": -80.7,
+          "terminal_5y_multiple": 1.917,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "OMAXAUTO",
+          "company_id": "INE090B01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -60.71,
+          "terminal_5y_multiple": 2.2108,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "JAYAGROGN",
+          "company_id": "INE785A01026",
+          "entry_date": "2021-01-01",
+          "metric_value": -47.39,
+          "terminal_5y_multiple": 1.7015,
+          "outcome_label": "FLAT_OR_UNDERPERFORMER"
+        },
+        {
+          "symbol": "PURVA",
+          "company_id": "INE323I01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -47.37,
+          "terminal_5y_multiple": 2.8094,
+          "outcome_label": "FIVE_YEAR_PATH_5X"
+        },
+        {
+          "symbol": "ZFCVINDIA",
+          "company_id": "INE342J01019",
+          "entry_date": "2021-01-01",
+          "metric_value": -46.86,
+          "terminal_5y_multiple": 2.6061,
+          "outcome_label": "TWO_BAGGER"
+        },
+        {
+          "symbol": "RHFL",
+          "company_id": "INE217K01011",
+          "entry_date": "2021-01-01",
+          "metric_value": -43.14,
+          "terminal_5y_multiple": 1.1014,
+          "outcome_label": "FAILED_MULTIBAGGER_ATTEMPT"
+        }
+      ],
+      "evidence_tier": "DESCRIPTIVE_OR_NO_PROVEN_LIFT"
+    },
+    {
+      "feature_key": "roe_pct",
+      "label": "PIT Return on Equity (%)",
+      "family": "Capital Efficiency",
+      "status": "INSUFFICIENT_SAMPLE",
+      "n_winners_2021": 0,
+      "n_non_winners_2021": 0,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": null,
+      "non_winner_median": null,
+      "threshold_used": null,
+      "winner_pass_pct": null,
+      "non_winner_pass_pct": null,
+      "lift_ratio": null,
+      "cliffs_delta": null,
+      "p_value": null,
+      "bh_fdr_q": null,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [],
+      "lacking_non_winners": []
+    },
+    {
+      "feature_key": "roce_pct",
+      "label": "PIT Return on Capital Employed (%)",
+      "family": "Capital Efficiency",
+      "status": "INSUFFICIENT_SAMPLE",
+      "n_winners_2021": 0,
+      "n_non_winners_2021": 0,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": null,
+      "non_winner_median": null,
+      "threshold_used": null,
+      "winner_pass_pct": null,
+      "non_winner_pass_pct": null,
+      "lift_ratio": null,
+      "cliffs_delta": null,
+      "p_value": null,
+      "bh_fdr_q": null,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [],
+      "lacking_non_winners": []
+    },
+    {
+      "feature_key": "debt_to_equity",
+      "label": "PIT Debt-to-Equity Ratio (x)",
+      "family": "Balance Sheet Strength",
+      "status": "INSUFFICIENT_SAMPLE",
+      "n_winners_2021": 0,
+      "n_non_winners_2021": 0,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": null,
+      "non_winner_median": null,
+      "threshold_used": null,
+      "winner_pass_pct": null,
+      "non_winner_pass_pct": null,
+      "lift_ratio": null,
+      "cliffs_delta": null,
+      "p_value": null,
+      "bh_fdr_q": null,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [],
+      "lacking_non_winners": []
+    },
+    {
+      "feature_key": "debt_to_equity_change",
+      "label": "PIT 1Y Debt/Equity Change (Deleveraging < 0)",
+      "family": "Balance Sheet Strength",
+      "status": "INSUFFICIENT_SAMPLE",
+      "n_winners_2021": 0,
+      "n_non_winners_2021": 0,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": null,
+      "non_winner_median": null,
+      "threshold_used": null,
+      "winner_pass_pct": null,
+      "non_winner_pass_pct": null,
+      "lift_ratio": null,
+      "cliffs_delta": null,
+      "p_value": null,
+      "bh_fdr_q": null,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [],
+      "lacking_non_winners": []
+    },
+    {
+      "feature_key": "pb_ratio",
+      "label": "PIT Starting P/B Multiple (x)",
+      "family": "Valuation",
+      "status": "INSUFFICIENT_SAMPLE",
+      "n_winners_2021": 0,
+      "n_non_winners_2021": 0,
+      "n_winners_2017": 0,
+      "n_non_winners_2017": 0,
+      "winner_median": null,
+      "non_winner_median": null,
+      "threshold_used": null,
+      "winner_pass_pct": null,
+      "non_winner_pass_pct": null,
+      "lift_ratio": null,
+      "cliffs_delta": null,
+      "p_value": null,
+      "bh_fdr_q": null,
+      "oos_2017_lift_ratio": null,
+      "chronologically_consistent": false,
+      "supporting_winners": [],
+      "lacking_non_winners": []
+    }
+  ],
+  "empirical_archetypes": [
+    {
+      "archetype_id": "CAPEX_INFRA_INDUSTRIAL_CYCLE",
+      "name": "Capex, Power, Defence & Industrial Cycle Beneficiaries",
+      "description": "Capital Goods, Power, Metals, Construction, Engineering & Infra companies entering 5Y cycle with improving relative strength or earnings inflection.",
+      "window_a_matched_companies": 149,
+      "window_a_winners_5x": 69,
+      "window_a_hit_rate_5x_pct": 46.31,
+      "window_a_hit_rate_2x_pct": 85.91,
+      "window_a_failures_below_1x": 5,
+      "window_a_lift_vs_base_rate": 2.59,
+      "oos_2017_matched_companies": 131,
+      "oos_2017_hit_rate_5x_pct": 6.11,
+      "oos_2017_lift_vs_base_rate": 1.8,
+      "supporting_winners": [
+        {
+          "symbol": "LLOYDSENGG",
+          "company_id": "INE093R01011",
+          "terminal_5y_multiple": 66.9603,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GPIL",
+          "company_id": "INE177H01039",
+          "terminal_5y_multiple": 46.7366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TARIL",
+          "company_id": "INE763I01026",
+          "terminal_5y_multiple": 30.7693,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GVT&D",
+          "company_id": "INE200A01026",
+          "terminal_5y_multiple": 26.5177,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "APARINDS",
+          "company_id": "INE372A01015",
+          "terminal_5y_multiple": 24.3532,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "AXISCADES",
+          "company_id": "INE555B01013",
+          "terminal_5y_multiple": 23.1366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "company_id": "INE292B01021",
+          "terminal_5y_multiple": 23.1042,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "ELECON",
+          "company_id": "INE205B01031",
+          "terminal_5y_multiple": 23.0005,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GRAVITA",
+          "company_id": "INE024L01027",
+          "terminal_5y_multiple": 22.9685,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "APOLLO",
+          "company_id": "INE713T01028",
+          "terminal_5y_multiple": 22.2726,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "MAZDOCK",
+          "company_id": "INE249Z01020",
+          "terminal_5y_multiple": 22.1877,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "TDPOWERSYS",
+          "company_id": "INE419M01035",
+          "terminal_5y_multiple": 22.1101,
+          "sector": "Capital Goods"
+        }
+      ]
+    },
+    {
+      "archetype_id": "UNDER_FOLLOWED_SMALL_MIDCAP_BASE",
+      "name": "Under-Followed Small/Mid-Cap Neglected Base",
+      "description": "Smaller starting liquidity/size (20D avg turnover < \u20b95 Cr) with depressed/quiet prior 2Y base before institutional discovery.",
+      "window_a_matched_companies": 1003,
+      "window_a_winners_5x": 202,
+      "window_a_hit_rate_5x_pct": 20.14,
+      "window_a_hit_rate_2x_pct": 54.14,
+      "window_a_failures_below_1x": 208,
+      "window_a_lift_vs_base_rate": 1.13,
+      "oos_2017_matched_companies": 967,
+      "oos_2017_hit_rate_5x_pct": 4.24,
+      "oos_2017_lift_vs_base_rate": 1.25,
+      "supporting_winners": [
+        {
+          "symbol": "ONEPOINT",
+          "company_id": "INE840Y01029",
+          "terminal_5y_multiple": 151.1672,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TIRUPATIFL",
+          "company_id": "INE319Y01024",
+          "terminal_5y_multiple": 99.3593,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CUPID",
+          "company_id": "INE509F01029",
+          "terminal_5y_multiple": 86.6008,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "company_id": "INE796G01012",
+          "terminal_5y_multiple": 58.0907,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SOMATEX",
+          "company_id": "INE314C01013",
+          "terminal_5y_multiple": 51.0577,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "company_id": "INE147P01019",
+          "terminal_5y_multiple": 46.9408,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "company_id": "INE480M01011",
+          "terminal_5y_multiple": 46.5203,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "XPROINDIA",
+          "company_id": "INE445C01015",
+          "terminal_5y_multiple": 43.0022,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "MAANALU",
+          "company_id": "INE215I01027",
+          "terminal_5y_multiple": 42.7541,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "PGEL",
+          "company_id": "INE457L01029",
+          "terminal_5y_multiple": 41.9385,
+          "sector": "Consumer Durables"
+        },
+        {
+          "symbol": "KERNEX",
+          "company_id": "INE202H01019",
+          "terminal_5y_multiple": 39.615,
+          "sector": "Not Disclosed"
+        }
+      ]
+    },
+    {
+      "archetype_id": "EARLY_RS_BREAKOUT_COMPOUNDER",
+      "name": "Early Relative-Strength Leader Entering Expansion",
+      "description": "Positive 1Y relative strength vs Nifty 500 (+15%+) combined with proximity to 52W high (within 20%) at entry.",
+      "window_a_matched_companies": 460,
+      "window_a_winners_5x": 85,
+      "window_a_hit_rate_5x_pct": 18.48,
+      "window_a_hit_rate_2x_pct": 52.17,
+      "window_a_failures_below_1x": 82,
+      "window_a_lift_vs_base_rate": 1.04,
+      "oos_2017_matched_companies": 501,
+      "oos_2017_hit_rate_5x_pct": 3.39,
+      "oos_2017_lift_vs_base_rate": 1.0,
+      "supporting_winners": [
+        {
+          "symbol": "JINDALPHOT",
+          "company_id": "INE796G01012",
+          "terminal_5y_multiple": 58.0907,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "company_id": "INE147P01019",
+          "terminal_5y_multiple": 46.9408,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "GPIL",
+          "company_id": "INE177H01039",
+          "terminal_5y_multiple": 46.7366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "XPROINDIA",
+          "company_id": "INE445C01015",
+          "terminal_5y_multiple": 43.0022,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "MAANALU",
+          "company_id": "INE215I01027",
+          "terminal_5y_multiple": 42.7541,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "PGEL",
+          "company_id": "INE457L01029",
+          "terminal_5y_multiple": 41.9385,
+          "sector": "Consumer Durables"
+        },
+        {
+          "symbol": "KERNEX",
+          "company_id": "INE202H01019",
+          "terminal_5y_multiple": 39.615,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "TARIL",
+          "company_id": "INE763I01026",
+          "terminal_5y_multiple": 30.7693,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "AURIONPRO",
+          "company_id": "INE132H01018",
+          "terminal_5y_multiple": 23.629,
+          "sector": "Information Technology"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "company_id": "INE292B01021",
+          "terminal_5y_multiple": 23.1042,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "GRAVITA",
+          "company_id": "INE024L01027",
+          "terminal_5y_multiple": 22.9685,
+          "sector": "Metals & Mining"
+        },
+        {
+          "symbol": "WSI",
+          "company_id": "INE100D01014",
+          "terminal_5y_multiple": 22.8505,
+          "sector": "Not Disclosed"
+        }
+      ]
+    },
+    {
+      "archetype_id": "TURNAROUND_AND_DELEVERAGING",
+      "name": "Balance-Sheet Deleveraging & Turnaround",
+      "description": "Companies coming off deep prior drawdown (<-35% in prior year) or low/negative starting earnings with operational recovery.",
+      "window_a_matched_companies": 1292,
+      "window_a_winners_5x": 262,
+      "window_a_hit_rate_5x_pct": 20.28,
+      "window_a_hit_rate_2x_pct": 58.67,
+      "window_a_failures_below_1x": 196,
+      "window_a_lift_vs_base_rate": 1.14,
+      "oos_2017_matched_companies": 235,
+      "oos_2017_hit_rate_5x_pct": 6.38,
+      "oos_2017_lift_vs_base_rate": 1.88,
+      "supporting_winners": [
+        {
+          "symbol": "ONEPOINT",
+          "company_id": "INE840Y01029",
+          "terminal_5y_multiple": 151.1672,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "CUPID",
+          "company_id": "INE509F01029",
+          "terminal_5y_multiple": 86.6008,
+          "sector": "Fast Moving Consumer Goods"
+        },
+        {
+          "symbol": "LLOYDSENGG",
+          "company_id": "INE093R01011",
+          "terminal_5y_multiple": 66.9603,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "company_id": "INE796G01012",
+          "terminal_5y_multiple": 58.0907,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "SOMATEX",
+          "company_id": "INE314C01013",
+          "terminal_5y_multiple": 51.0577,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "company_id": "INE147P01019",
+          "terminal_5y_multiple": 46.9408,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "GPIL",
+          "company_id": "INE177H01039",
+          "terminal_5y_multiple": 46.7366,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "company_id": "INE480M01011",
+          "terminal_5y_multiple": 46.5203,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "XPROINDIA",
+          "company_id": "INE445C01015",
+          "terminal_5y_multiple": 43.0022,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "MAANALU",
+          "company_id": "INE215I01027",
+          "terminal_5y_multiple": 42.7541,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "PGEL",
+          "company_id": "INE457L01029",
+          "terminal_5y_multiple": 41.9385,
+          "sector": "Consumer Durables"
+        }
+      ]
+    },
+    {
+      "archetype_id": "PROMOTER_SKIN_IN_THE_GAME",
+      "name": "High Promoter Skin-in-the-Game & Low Pledge",
+      "description": "Verified PIT promoter holding >= 55% with low/zero share pledge (<= 5%).",
+      "window_a_matched_companies": 60,
+      "window_a_winners_5x": 29,
+      "window_a_hit_rate_5x_pct": 48.33,
+      "window_a_hit_rate_2x_pct": 76.67,
+      "window_a_failures_below_1x": 6,
+      "window_a_lift_vs_base_rate": 2.71,
+      "oos_2017_matched_companies": 64,
+      "oos_2017_hit_rate_5x_pct": 9.38,
+      "oos_2017_lift_vs_base_rate": 2.77,
+      "supporting_winners": [
+        {
+          "symbol": "ONEPOINT",
+          "company_id": "INE840Y01029",
+          "terminal_5y_multiple": 151.1672,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "INDOTHAI",
+          "company_id": "INE337M01021",
+          "terminal_5y_multiple": 100.8399,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JINDALPHOT",
+          "company_id": "INE796G01012",
+          "terminal_5y_multiple": 58.0907,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "JPOLYINVST",
+          "company_id": "INE147P01019",
+          "terminal_5y_multiple": 46.9408,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "THOMASCOTT",
+          "company_id": "INE480M01011",
+          "terminal_5y_multiple": 46.5203,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "MAANALU",
+          "company_id": "INE215I01027",
+          "terminal_5y_multiple": 42.7541,
+          "sector": "Not Disclosed"
+        },
+        {
+          "symbol": "PGEL",
+          "company_id": "INE457L01029",
+          "terminal_5y_multiple": 41.9385,
+          "sector": "Consumer Durables"
+        },
+        {
+          "symbol": "TVSMOTOR",
+          "company_id": "INE494B01023",
+          "terminal_5y_multiple": 38.5371,
+          "sector": "Automobile and Auto Components"
+        },
+        {
+          "symbol": "GVT&D",
+          "company_id": "INE200A01026",
+          "terminal_5y_multiple": 26.5177,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "MBAPL",
+          "company_id": "INE900L01028",
+          "terminal_5y_multiple": 24.5018,
+          "sector": "Chemicals"
+        },
+        {
+          "symbol": "APARINDS",
+          "company_id": "INE372A01015",
+          "terminal_5y_multiple": 24.3532,
+          "sector": "Capital Goods"
+        },
+        {
+          "symbol": "HBLENGINE",
+          "company_id": "INE292B01021",
+          "terminal_5y_multiple": 23.1042,
+          "sector": "Capital Goods"
+        }
+      ]
+    }
+  ]
+}
