@@ -54,80 +54,81 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
   };
 
   if (!list.length) {
-    return <div className="nse-panel p-6 text-xs text-slate-400">Step 5A Per-Winner Individual Screeners have not been generated yet.</div>;
+    return <div className="mb-panel mb-empty">Step 5A Per-Winner Individual Screeners have not been generated yet.</div>;
   }
 
   const bt = selected?.backtest?.window_a_2021_2026_leave_one_out || selected?.backtest || {};
   const bt17 = selected?.backtest?.earlier_oos_2017_2022 || null;
 
   return (
-    <div className="space-y-4">
-      <div className="nse-panel p-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-          <Filter size={14} className="text-amber-400" />
-          Step 5A — Individual Historical Winner Screeners (Strictly PIT Pre-Rally Rules + Editable Sandbox)
-        </h3>
-        <p className="text-[11px] text-slate-400 mt-0.5">
-          Each screener encodes ONLY that individual winner&apos;s own pre-rally PIT observables, backtested leave-one-out on the full NSE universe. Weak or low-sample screeners are flagged honestly.
-        </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="mb-panel">
+        <div className="mb-section-title">
+          <Filter size={14} className="mb-amber" />
+          Step 5A — Individual Historical Winner Screeners (Leave-One-Out OOS + Editable Live Sandbox)
+        </div>
+        <div className="mb-section-sub">
+          Each screener encodes ONLY that individual winner&apos;s own pre-rally PIT observables. Weak or low-sample screeners are flagged explicitly.
+        </div>
       </div>
 
-      {/* Screener Selector Strip */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="nse-panel p-3 space-y-1.5 max-h-[540px] overflow-y-auto">
-          <div className="text-[10px] font-bold uppercase text-slate-400 px-1 mb-1">
-            Persisted Per-Winner Screeners ({list.length})
+      <div className="mb-split-1-2">
+        {/* Left List */}
+        <div className="mb-panel" style={{ padding: 12 }}>
+          <div className="mb-tile-label" style={{ marginBottom: 8, paddingLeft: 4 }}>
+            Persisted Winner Screeners ({list.length})
           </div>
-          {list.map((s) => {
-            const active = selected?.model_id === s.model_id;
-            const b = s.backtest?.window_a_2021_2026_leave_one_out || s.backtest || {};
-            return (
-              <button
-                key={s.model_id}
-                type="button"
-                onClick={() => setSelectedSym(s.source_symbol || '')}
-                className={`w-full text-left p-2.5 rounded border transition-colors ${
-                  active
-                    ? 'bg-sky-500/15 border-sky-500/50'
-                    : 'bg-[#070b12] border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-xs text-white">{s.source_symbol}</span>
-                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono border ${evidenceBadgeClass(s.validation_status)}`}>
-                    {s.validation_status}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                  <span>Matches: {b.matches_count ?? 0}</span>
-                  <span className="text-emerald-300">5x: {fmtPct(b.hit_rate_5x_pct, 1, false)}</span>
-                  <span className="text-rose-400">Fail(&lt;1x): {b.failures_below_1x_count ?? 0}</span>
-                </div>
-              </button>
-            );
-          })}
+          <div className="mb-scroll-y" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            {list.map((s) => {
+              const active = selected?.model_id === s.model_id;
+              const b = s.backtest?.window_a_2021_2026_leave_one_out || s.backtest || {};
+              return (
+                <button
+                  key={s.model_id}
+                  type="button"
+                  onClick={() => setSelectedSym(s.source_symbol || '')}
+                  className={`mb-card-btn ${active ? 'is-selected' : ''}`}
+                  style={{ padding: '10px 12px', gap: 6 }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                    <span className="mb-mono mb-bold" style={{ fontSize: 12.5 }}>{s.source_symbol}</span>
+                    <span className={evidenceBadgeClass(s.validation_status)} style={{ fontSize: 9 }}>
+                      {s.validation_status.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <div className="mb-mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: '#8fa3be' }}>
+                    <span>N: {b.matches_count ?? 0}</span>
+                    <span className="mb-pos">5x: {fmtPct(b.hit_rate_5x_pct, 1, false)}</span>
+                    <span className="mb-neg">Fail: {b.failures_below_1x_count ?? 0}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Selected Screener Backtest + Editable Rule Sandbox */}
-        <div className="lg:col-span-2 space-y-4">
+        {/* Right Detail & Sandbox */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {selected && (
             <>
-              <div className="nse-panel p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                   <div>
-                    <h4 className="text-sm font-bold text-white font-mono">{selected.name}</h4>
-                    <div className="text-[11px] text-slate-400">
-                      Source Winner: <button type="button" onClick={() => onOpenCompany(selected.source_symbol || '')} className="text-sky-300 hover:underline font-mono">{selected.source_symbol}</button> · Version {selected.version}
+                    <div className="mb-mono mb-bold" style={{ fontSize: 14 }}>{selected.name}</div>
+                    <div className="mb-subtitle">
+                      Source Winner:{' '}
+                      <button type="button" onClick={() => onOpenCompany(selected.source_symbol || '')} className="mb-link-btn">
+                        {selected.source_symbol}
+                      </button>
+                      {' '}· Version {selected.version}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono border ${evidenceBadgeClass(selected.validation_status)}`}>
-                      {selected.validation_status}
-                    </span>
+                  <div className="mb-toolbar-group">
+                    <span className={evidenceBadgeClass(selected.validation_status)}>{selected.validation_status}</span>
                     <button
                       type="button"
                       onClick={() => onFilterCandidatesByWinner(selected.source_symbol || '')}
-                      className="px-2.5 py-1 rounded text-[11px] bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25"
+                      className="mb-btn mb-btn-primary"
                     >
                       View Current Matches →
                     </button>
@@ -135,48 +136,45 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
                 </div>
 
                 {/* Failure Counts & Base Rate FIRST */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
-                  <div className="bg-[#070b12] border border-slate-800 rounded p-2.5">
-                    <div className="text-[9px] text-slate-500 uppercase">OOS Matches</div>
-                    <div className="font-bold text-white mt-0.5">{bt.matches_count ?? 0}</div>
-                    <div className="text-[9px] text-slate-500">Base 5x: {fmtPct(bt.universe_5x_base_rate_pct, 1, false)}</div>
+                <div className="mb-grid-4">
+                  <div className="mb-tile">
+                    <div className="mb-tile-label">OOS Matches</div>
+                    <div className="mb-tile-val">{bt.matches_count ?? 0}</div>
+                    <div className="mb-kpi-sub">Base 5x: {fmtPct(bt.universe_5x_base_rate_pct, 1, false)}</div>
                   </div>
-                  <div className="bg-[#070b12] border border-rose-500/20 rounded p-2.5">
-                    <div className="text-[9px] text-rose-400 uppercase">Failures (&lt;1x / &lt;0.5x)</div>
-                    <div className="font-bold text-rose-300 mt-0.5">
+                  <div className="mb-tile" style={{ borderColor: 'rgba(244, 63, 94, 0.28)' }}>
+                    <div className="mb-tile-label mb-neg">Failures (&lt;1x / &lt;0.5x)</div>
+                    <div className="mb-tile-val mb-neg">
                       {bt.failures_below_1x_count ?? 0} / {bt.capital_destruction_below_0_5x_count ?? 0}
                     </div>
-                    <div className="text-[9px] text-slate-500">Avg DD: {bt.avg_max_drawdown_pct != null ? `${bt.avg_max_drawdown_pct.toFixed(1)}%` : '—'}</div>
+                    <div className="mb-kpi-sub">Avg DD: {bt.avg_max_drawdown_pct != null ? `${bt.avg_max_drawdown_pct.toFixed(1)}%` : '—'}</div>
                   </div>
-                  <div className="bg-[#070b12] border border-emerald-500/20 rounded p-2.5">
-                    <div className="text-[9px] text-emerald-400 uppercase">Hit Rate (5x / 3x / 2x)</div>
-                    <div className="font-bold text-emerald-300 mt-0.5">
+                  <div className="mb-tile" style={{ borderColor: 'rgba(16, 185, 129, 0.28)' }}>
+                    <div className="mb-tile-label mb-pos">Hit (5x / 3x / 2x)</div>
+                    <div className="mb-tile-val mb-pos" style={{ fontSize: 12 }}>
                       {fmtPct(bt.hit_rate_5x_pct, 1, false)} / {fmtPct(bt.hit_rate_3x_pct, 1, false)} / {fmtPct(bt.hit_rate_2x_pct, 1, false)}
                     </div>
-                    <div className="text-[9px] text-slate-500">Lift vs Base: {fmtNum(bt.lift_vs_base_rate, 2)}x</div>
+                    <div className="mb-kpi-sub">Lift vs Base: {fmtNum(bt.lift_vs_base_rate, 2)}x</div>
                   </div>
-                  <div className="bg-[#070b12] border border-sky-500/20 rounded p-2.5">
-                    <div className="text-[9px] text-sky-400 uppercase">Median 5Y vs Nifty 500</div>
-                    <div className="font-bold text-white mt-0.5">
-                      {fmtMult(bt.median_5y_multiple)} vs {fmtMult(bt.nifty_500_5y_multiple)}
-                    </div>
-                    <div className="text-[9px] text-slate-500">
-                      Worst DD: {bt.worst_drawdown_pct != null ? `${bt.worst_drawdown_pct.toFixed(1)}%` : '—'}
-                      {bt17 ? ` · 2017 OOS 5x: ${fmtPct(bt17.hit_rate_5x_pct, 1, false)}` : ''}
+                  <div className="mb-tile" style={{ borderColor: 'rgba(56, 189, 248, 0.28)' }}>
+                    <div className="mb-tile-label mb-sky">Med 5Y vs Nifty 500</div>
+                    <div className="mb-tile-val">{fmtMult(bt.median_5y_multiple)} / {fmtMult(bt.nifty_500_5y_multiple)}</div>
+                    <div className="mb-kpi-sub">
+                      {bt17 ? `2018 OOS 5x: ${fmtPct(bt17.hit_rate_5x_pct, 1, false)}` : `Worst DD: ${bt.worst_drawdown_pct?.toFixed?.(1) ?? '—'}%`}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Editable Filter Sandbox */}
-              <div className="nse-panel p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-                    <SlidersHorizontal size={13} className="text-sky-400" />
+              {/* Editable Sandbox */}
+              <div className="mb-panel-flush">
+                <div style={{ padding: '12px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div className="mb-section-title">
+                    <SlidersHorizontal size={14} className="mb-sky" />
                     Editable Rule Threshold Sandbox (Test Live on Current NSE Mainboard)
                   </div>
-                  <div className="flex items-center gap-2">
-                    <label className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                  <div className="mb-toolbar-group">
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: '#94a3b8' }}>
                       Min Match %
                       <input
                         type="number"
@@ -185,34 +183,30 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
                         step={5}
                         value={Math.round(minMatchRatio * 100)}
                         onChange={(e) => setMinMatchRatio(Math.min(1, Math.max(0.2, Number(e.target.value) / 100)))}
-                        className="w-16 px-1.5 py-0.5 rounded bg-[#070b12] border border-slate-700 font-mono text-white"
+                        className="mb-mono"
+                        style={{ width: 64 }}
                       />
                     </label>
-                    <button
-                      type="button"
-                      disabled={evaluating}
-                      onClick={handleRunCustom}
-                      className="px-3 py-1 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 disabled:opacity-50 flex items-center gap-1"
-                    >
+                    <button type="button" disabled={evaluating} onClick={handleRunCustom} className="mb-btn mb-btn-emerald">
                       <Play size={11} /> {evaluating ? 'Evaluating…' : 'Run Editable Filter'}
                     </button>
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left border-collapse">
+                <div className="mb-table-wrap">
+                  <table className="mb-table">
                     <thead>
-                      <tr className="border-b border-slate-800 text-[10px] uppercase text-slate-400">
-                        <th className="py-1.5 pr-2">On</th>
-                        <th className="py-1.5 px-2">PIT Feature</th>
-                        <th className="py-1.5 px-2">Min Threshold</th>
-                        <th className="py-1.5 pl-2">Max Threshold</th>
+                      <tr>
+                        <th style={{ width: 46 }}>On</th>
+                        <th>PIT Feature</th>
+                        <th>Min Threshold</th>
+                        <th>Max Threshold</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody>
                       {editableRules.map((r, idx) => (
                         <tr key={r.feature_key}>
-                          <td className="py-1.5 pr-2">
+                          <td>
                             <input
                               type="checkbox"
                               checked={r.enabled}
@@ -223,8 +217,8 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
                               }}
                             />
                           </td>
-                          <td className="py-1.5 px-2 font-mono text-[11px] text-slate-200">{r.label || r.feature_key}</td>
-                          <td className="py-1.5 px-2">
+                          <td className="mb-mono">{r.label || r.feature_key}</td>
+                          <td>
                             <input
                               type="number"
                               step="any"
@@ -235,10 +229,11 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
                                 next[idx] = { ...r, min_val: e.target.value === '' ? null : Number(e.target.value) };
                                 setEditableRules(next);
                               }}
-                              className="w-28 px-2 py-0.5 rounded bg-[#070b12] border border-slate-700 font-mono text-[11px] text-white"
+                              className="mb-mono"
+                              style={{ width: 120 }}
                             />
                           </td>
-                          <td className="py-1.5 pl-2">
+                          <td>
                             <input
                               type="number"
                               step="any"
@@ -249,7 +244,8 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
                                 next[idx] = { ...r, max_val: e.target.value === '' ? null : Number(e.target.value) };
                                 setEditableRules(next);
                               }}
-                              className="w-28 px-2 py-0.5 rounded bg-[#070b12] border border-slate-700 font-mono text-[11px] text-white"
+                              className="mb-mono"
+                              style={{ width: 120 }}
                             />
                           </td>
                         </tr>
@@ -259,20 +255,15 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
                 </div>
 
                 {customResult && (
-                  <div className="p-3 rounded border border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                    <div className="text-xs font-semibold text-emerald-300">
+                  <div className="mb-drawer">
+                    <div className="mb-pos" style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
                       Live Sandbox Result: {customResult.current_matches_count} current Mainboard companies matched ({customResult.rules_count} active rules)
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {customResult.current_matches.slice(0, 25).map((m: any) => (
-                        <button
-                          key={m.symbol}
-                          type="button"
-                          onClick={() => onOpenCompany(m.symbol)}
-                          className="px-2 py-1 rounded text-[10px] font-mono bg-[#070b12] border border-slate-700 text-slate-200 hover:border-sky-400"
-                        >
-                          <strong className="text-sky-300">{m.symbol}</strong> · {m.rule_match_pct}% · Score {m.composite_score?.toFixed?.(0)}
-                          <span className={`ml-1 px-1 rounded border text-[9px] ${verdictBadgeClass(m.skeptic_verdict)}`}>{m.skeptic_verdict}</span>
+                    <div className="mb-chips-wrap">
+                      {customResult.current_matches.slice(0, 30).map((m: any) => (
+                        <button key={m.symbol} type="button" onClick={() => onOpenCompany(m.symbol)} className="mb-chip">
+                          <strong className="mb-sky">{m.symbol}</strong> · {m.rule_match_pct}% · Score {m.composite_score?.toFixed?.(0)}{' '}
+                          <span className={verdictBadgeClass(m.skeptic_verdict)} style={{ fontSize: 9, padding: '0 5px' }}>{m.skeptic_verdict}</span>
                         </button>
                       ))}
                     </div>
@@ -291,120 +282,132 @@ export const MbModelValidationSection: React.FC<{
   screeners: MbScreenersResponse | null;
 }> = ({ screeners }) => {
   if (!screeners) {
-    return <div className="nse-panel p-6 text-xs text-slate-400">Model &amp; validation results are not available yet.</div>;
+    return <div className="mb-panel mb-empty">Model &amp; validation results are not available yet.</div>;
   }
   const gov = screeners.chronological_split_governance || {};
   const comps = screeners.model_comparisons_oos || [];
   const featImp = screeners.trained_feature_importances || {};
 
   return (
-    <div className="space-y-4">
-      {/* Split Governance & Overlap Disclosure */}
-      <div className="nse-panel p-4 border-amber-500/30 bg-amber-500/5 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Chronological Split Governance */}
+      <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <div className="mb-section-title mb-amber">
             <AlertTriangle size={14} />
-            Chronological Split Governance &amp; Out-of-Sample Model Reality Check
-          </h3>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/20 text-amber-200 border border-amber-500/40">
-            {screeners.overall_ranking_label}
-          </span>
+            Chronological Split Governance &amp; Out-of-Sample Reality Check
+          </div>
+          <span className="mb-badge mb-badge-amber">{screeners.overall_ranking_label}</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px]">
-          <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
-            <div className="text-[10px] text-slate-500 uppercase">Training Window</div>
-            <div className="font-mono text-slate-200 mt-0.5">
-              {gov.train_era || 'EARLIER_5Y_2017_2022'} ({gov.train_companies ?? '—'} cos · {gov.train_base_rate_pct ?? '—'}% base)
+        <div className="mb-grid-3">
+          <div className="mb-tile">
+            <div className="mb-tile-label">Training Window (Zero Test Tuning)</div>
+            <div className="mb-mono" style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 4 }}>
+              {gov.train_era || 'EARLIER_5Y_2018_2023'}
             </div>
+            <div className="mb-kpi-sub">{gov.train_companies ?? '—'} companies · {gov.train_base_rate_pct ?? '—'}% base 5x</div>
           </div>
-          <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
-            <div className="text-[10px] text-slate-500 uppercase">Out-of-Sample Test Window</div>
-            <div className="font-mono text-slate-200 mt-0.5">
-              {gov.oos_test_era || 'WINDOW_A_2021_TO_2026_EXACT_5Y'} ({gov.oos_test_companies ?? '—'} cos · {gov.oos_test_base_rate_pct ?? '—'}% base)
+          <div className="mb-tile">
+            <div className="mb-tile-label">Out-of-Sample Test Window</div>
+            <div className="mb-mono" style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 4 }}>
+              {gov.oos_test_era || 'WINDOW_A_2021_TO_2026_EXACT_5Y'}
             </div>
+            <div className="mb-kpi-sub">{gov.oos_test_companies ?? '—'} companies · {gov.oos_test_base_rate_pct ?? '—'}% base 5x</div>
           </div>
-          <div className="p-2.5 rounded bg-[#070b12] border border-slate-800">
-            <div className="text-[10px] text-slate-500 uppercase">Calendar Overlap Disclosure</div>
-            <div className="text-amber-300/90 mt-0.5">{gov.overlap_disclosure || '2021 calendar year overlaps between 2017–2022 exit and 2021–2026 entry; disclosed transparently.'}</div>
+          <div className="mb-tile" style={{ borderColor: 'rgba(245, 158, 11, 0.25)' }}>
+            <div className="mb-tile-label mb-amber">Explicit Calendar Overlap Disclosure</div>
+            <div style={{ fontSize: 11, color: '#fde68a', marginTop: 4, lineHeight: 1.45 }}>
+              {gov.overlap_disclosure || 'Calendar years 2021–2022 overlap between 2018–2023 train exit and 2021–2026 test entry.'}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Model Comparison Table — FAILURE COUNTS, DRAWDOWN, BASE RATE & NIFTY 500 FIRST! */}
-      <div className="nse-panel p-4 overflow-x-auto">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3 flex items-center gap-1.5">
-          <BarChart3 size={14} className="text-sky-400" />
-          Out-of-Sample Backtest Benchmarks — Failures, Drawdowns, Base Rate &amp; Nifty 500 Comparison
-        </h4>
-        <table className="w-full text-xs text-left border-collapse">
-          <thead>
-            <tr className="border-b border-slate-800 bg-[#070b12] text-[10px] uppercase text-slate-400">
-              <th className="p-2.5">Model / Baseline</th>
-              <th className="p-2.5 text-right">Top Decile N</th>
-              <th className="p-2.5 text-right text-rose-400">Failures (&lt;1x)</th>
-              <th className="p-2.5 text-right text-rose-400">Cap Dest (&lt;0.5x)</th>
-              <th className="p-2.5 text-right text-rose-300">Avg Max DD</th>
-              <th className="p-2.5 text-right">5x Hit % (Base)</th>
-              <th className="p-2.5 text-right">Lift vs Base</th>
-              <th className="p-2.5 text-right">Med 5Y / N500</th>
-              <th className="p-2.5 text-right">ROC-AUC</th>
-              <th className="p-2.5 text-right">PR-AUC</th>
-              <th className="p-2.5 text-right">Brier</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
-            {comps.map((m: any, idx: number) => (
-              <tr key={idx} className="hover:bg-slate-800/30">
-                <td className="p-2.5 font-sans font-semibold text-white">
-                  {m.model_name || m.name}
-                  {m.validation_status && (
-                    <span className={`ml-2 px-1.5 py-0.2 rounded text-[9px] font-mono border ${evidenceBadgeClass(m.validation_status)}`}>
-                      {m.validation_status}
-                    </span>
-                  )}
-                </td>
-                <td className="p-2.5 text-right text-slate-300">{m.top_decile_size ?? m.oos_universe_size ?? '—'}</td>
-                <td className="p-2.5 text-right text-rose-400 font-bold">{m.top_decile_failures_below_1x ?? '—'}</td>
-                <td className="p-2.5 text-right text-rose-400">{m.top_decile_capital_destruction ?? '—'}</td>
-                <td className="p-2.5 text-right text-rose-300">
-                  {m.top_decile_avg_max_drawdown_pct != null ? `${m.top_decile_avg_max_drawdown_pct.toFixed(1)}%` : '—'}
-                </td>
-                <td className="p-2.5 text-right text-emerald-300">
-                  {m.top_decile_5x_hit_rate_pct != null ? `${m.top_decile_5x_hit_rate_pct.toFixed(1)}%` : '—'}
-                  {m.oos_5x_base_rate_pct != null && (
-                    <span className="text-slate-500"> ({m.oos_5x_base_rate_pct.toFixed(1)}%)</span>
-                  )}
-                </td>
-                <td className="p-2.5 text-right text-amber-300">
-                  {m.lift_over_random != null ? `${m.lift_over_random.toFixed(2)}x` : '—'}
-                </td>
-                <td className="p-2.5 text-right text-sky-300">
-                  {fmtMult(m.top_decile_median_5y_multiple)} / {fmtMult(m.nifty_500_5y_multiple)}
-                </td>
-                <td className="p-2.5 text-right text-slate-200">{m.roc_auc != null ? m.roc_auc.toFixed(3) : '—'}</td>
-                <td className="p-2.5 text-right text-slate-200">{m.pr_auc != null ? m.pr_auc.toFixed(3) : '—'}</td>
-                <td className="p-2.5 text-right text-slate-400">{m.brier_score != null ? m.brier_score.toFixed(3) : '—'}</td>
+      {/* Model Benchmark Table — FAILURE COUNTS, DRAWDOWN, BASE RATE & NIFTY 500 FIRST */}
+      <div className="mb-panel-flush">
+        <div style={{ padding: '14px 16px 10px' }}>
+          <div className="mb-section-title">
+            <BarChart3 size={14} className="mb-sky" />
+            Out-of-Sample Model Comparison — Failures, Drawdowns, Base Rate &amp; Nifty 500 FIRST
+          </div>
+        </div>
+        <div className="mb-table-wrap">
+          <table className="mb-table">
+            <thead>
+              <tr>
+                <th>Model / Baseline</th>
+                <th className="num">Decile N</th>
+                <th className="num mb-neg">Failures &lt;1x</th>
+                <th className="num mb-neg">Cap Loss &lt;0.5x</th>
+                <th className="num mb-neg">Avg Max DD</th>
+                <th className="num">5x Hit (Base)</th>
+                <th className="num">Lift</th>
+                <th className="num">Med 5Y / N500</th>
+                <th className="num">ROC-AUC</th>
+                <th className="num">PR-AUC</th>
+                <th className="num">Brier</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {comps.map((m: any, idx: number) => (
+                <tr key={idx}>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="mb-bold">{m.model_name || m.name}</span>
+                      {m.validation_status && (
+                        <span className={evidenceBadgeClass(m.validation_status)} style={{ fontSize: 9.5 }}>
+                          {m.validation_status.replace(/_/g, ' ')}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="num mb-muted">{m.top_decile_size ?? m.oos_universe_size ?? '—'}</td>
+                  <td className="num mb-neg" style={{ fontWeight: 700 }}>{m.top_decile_failures_below_1x ?? '—'}</td>
+                  <td className="num mb-neg">{m.top_decile_capital_destruction ?? '—'}</td>
+                  <td className="num mb-neg">{m.top_decile_avg_max_drawdown_pct != null ? `${m.top_decile_avg_max_drawdown_pct.toFixed(1)}%` : '—'}</td>
+                  <td className="num mb-pos">
+                    {m.top_decile_5x_hit_rate_pct != null ? `${m.top_decile_5x_hit_rate_pct.toFixed(1)}%` : '—'}
+                    {m.oos_5x_base_rate_pct != null && <span className="mb-subtle"> ({m.oos_5x_base_rate_pct.toFixed(1)}%)</span>}
+                  </td>
+                  <td className="num mb-amber" style={{ fontWeight: 700 }}>{m.lift_over_random != null ? `${m.lift_over_random.toFixed(2)}x` : '—'}</td>
+                  <td className="num mb-sky">{fmtMult(m.top_decile_median_5y_multiple)} / {fmtMult(m.nifty_500_5y_multiple)}</td>
+                  <td className="num">{m.roc_auc != null ? m.roc_auc.toFixed(3) : '—'}</td>
+                  <td className="num">{m.pr_auc != null ? m.pr_auc.toFixed(3) : '—'}</td>
+                  <td className="num mb-muted">{m.brier_score != null ? m.brier_score.toFixed(3) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Feature Importances */}
       {Object.keys(featImp).length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="mb-grid-2">
           {Object.entries(featImp).map(([mName, impDict]) => {
             const sortedPairs = Object.entries(impDict || {})
               .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
               .slice(0, 12);
+            const maxAbs = Math.max(0.001, ...sortedPairs.map(([, v]) => Math.abs(v)));
             return (
-              <div key={mName} className="nse-panel p-4 space-y-2">
-                <div className="text-xs font-bold uppercase text-slate-200">{mName} — Top PIT Feature Weights / Importances</div>
-                <div className="space-y-1.5">
+              <div key={mName} className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="mb-section-title">{mName} — Top PIT Feature Weights</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {sortedPairs.map(([fKey, fVal]) => (
-                    <div key={fKey} className="flex items-center justify-between text-[11px] font-mono bg-[#070b12] border border-slate-800 rounded px-2 py-1">
-                      <span className="text-slate-300 truncate pr-2">{fKey}</span>
-                      <span className="text-sky-300 font-semibold">{fmtNum(fVal, 4)}</span>
+                    <div key={fKey} className="mb-dim-row">
+                      <div className="mb-dim-top">
+                        <span className="mb-muted">{fKey}</span>
+                        <span className={fVal >= 0 ? 'mb-pos' : 'mb-neg'}>{fmtNum(fVal, 4)}</span>
+                      </div>
+                      <div className="mb-bar-track">
+                        <div
+                          className="mb-bar-fill"
+                          style={{
+                            width: `${Math.min(100, (Math.abs(fVal) / maxAbs) * 100)}%`,
+                            background: fVal >= 0 ? '#38bdf8' : '#fb7185',
+                          }}
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>

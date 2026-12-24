@@ -12,7 +12,8 @@ export type NseSwingTabKey =
   | 'plans_paper'
   | 'ingestion'
   | 'backtest'
-  | 'my_workspace';
+  | 'my_workspace'
+  | 'multibagger';
 
 export interface TabGuideSpec {
   key: NseSwingTabKey;
@@ -528,6 +529,47 @@ export const TAB_GUIDES: Record<NseSwingTabKey, TabGuideSpec> = {
     whatToDoNext: 'Use + Watchlist / + Portfolio from any Stock Research Terminal, review Daily Action Plan each morning, and keep stops tight.',
     limitationsAndTroubleshooting: [
       'Zero live broker execution exists anywhere; external holdings must be closed manually in your broker terminal.',
+    ],
+  },
+  multibagger: {
+    key: 'multibagger',
+    tabNumber: 12,
+    title: 'Multibagger Lab',
+    subtitle: 'Isolated 5-year NSE wealth creation research, Common DNA, screeners & current candidates',
+    purpose:
+      'Dedicated long-term (5-year exact cohort) wealth-creation research lab inside NSE Swing Engine using isolated mb_* PostgreSQL tables and /api/multibagger/* endpoints with zero overlap with 1–5D swing scoring or risk limits.',
+    metrics: [
+      { name: 'Exact 5Y Cohort Multiple', meaning: 'Whole-share ₹1,00,000 net-of-cost Zerodha CNC ending wealth multiple across exact 5-year anniversary windows (Window A 2021–2026, Window B Trailing 5Y, Earlier OOS 2018–2023 & 2017–2022).' },
+      { name: 'Common Multibagger DNA Lift', meaning: 'Company-deduplicated Winner vs Non-Winner separation with BH-FDR q-values, Cliff’s delta, and dual-era consistency.' },
+      { name: 'MULTIBAGGER_RESEARCH_SCORE_V1', meaning: '15-dimension similarity & evidence score with Independent Skeptic rejection override — strictly EXPERIMENTAL_RESEARCH_RANKING, never a guaranteed 5x probability.' },
+    ],
+    calculations: [
+      'All historical 5Y cohorts verify splits, bonuses, rights, cash dividends, and linked demerger successors against official NSE BhavCopies.',
+      'Point-in-time XBRL financial and shareholding snapshots strictly filter broadcast_date <= as_of_date; missing fields remain NULL ("not found").',
+    ],
+    dataSourcesAndFreshness: [
+      'Official NSE EQUITY_L, SME_EQUITY_L, symbolchange, delisted archives, and 23 BhavCopy PIT snapshots (2016–2026).',
+      'Upstox V3 10-year daily prices (3.7M+ bars) and official NSE Ind-AS / Integrated Filing & SHP XBRL documents.',
+    ],
+    statusesAndBadges: [
+      { badge: 'HIGH_PRIORITY_RESEARCH', tone: 'green', meaning: 'Passed completeness and Independent Skeptic checks with strong multi-dimension alignment.' },
+      { badge: 'EXPERIMENTAL_RESEARCH_RANKING', tone: 'amber', meaning: 'Out-of-sample lift observed, labeled strictly as experimental research ranking.' },
+      { badge: 'REJECTED / INSUFFICIENT_DATA', tone: 'red', meaning: 'Hard Skeptic red flag or incomplete PIT financial coverage — score capped honestly.' },
+    ],
+    filtersAndActions: [
+      'Navigate across all 11 specialized sections: Overview, Historical Winners, Company Deep Dive, Compare, Common DNA, Archetypes, Current Screener, Winner Screeners, AI Workspace, Data Integrity, and Model & Validation.',
+    ],
+    buttonBehaviors: [
+      { button: 'Daily / Quarterly / Event Refresh', effect: 'Runs dependency-aware append-only refresh on /api/multibagger/refresh without retraining frozen historical models.', writesOrNetwork: 'DB_AND_API' },
+      { button: 'Run Editable Filter', effect: 'Evaluates customized PIT feature thresholds live across the current NSE Mainboard universe.', writesOrNetwork: 'READ_ONLY' },
+    ],
+    passVsFail: {
+      pass: ['Verified PIT fundamentals, strong balance sheet / valuation alignment, and zero Skeptic rejection triggers.'],
+      fail: ['Price-only momentum hype without verified PIT financials, or high leverage / pledge / governance red flags.'],
+    },
+    whatToDoNext: 'Start in Overview and Model & Validation to understand base rates and failure counts first, then explore Common DNA, Company Deep Dive, and Current Screener.',
+    limitationsAndTroubleshooting: [
+      'Past 5x winners do not guarantee future 5x returns; 2018–2023 train and 2021–2026 OOS test share calendar years 2021–2022 and are disclosed explicitly.',
     ],
   },
 };

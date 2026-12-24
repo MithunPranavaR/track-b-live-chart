@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, Award, BarChart3, Bell, BellOff, BookOpen, Briefcase, Calendar, Check,
+  Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Bell, BellOff, BookOpen, Briefcase, Calendar, Check,
   ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Clock3, Compass, Database, Download, Filter, Info, Layers3, Moon, PieChart, Play,
   Plus, RefreshCw, RotateCcw, Search, Settings, ShieldCheck, Signal, Sliders, Sparkles, Sun, Trash2, TrendingUp, Volume2,
   X, Zap,
@@ -8,7 +8,6 @@ import {
 import MarketChart, { type SetupConfirmationState } from './components/MarketChart';
 import { OptionsLabWorkspace } from './components/options/OptionsLabWorkspace';
 import { NseSwingWorkspace } from './components/nse_swing/NseSwingWorkspace';
-import { MultibaggerLabWorkspace } from './components/multibagger/MultibaggerLabWorkspace';
 import { getSwingStrategies, runSwingBacktest } from './lib/swing-api';
 import type { SwingStrategy } from './types/swing';
 import { FALLBACK_STRATEGIES } from './components/swing/SwingBacktestCockpit';
@@ -66,7 +65,7 @@ const INTERVAL_DETAILS: Record<Interval, { label: string; tag: string }> = {
   '1d': { label: '1 Day', tag: 'DAY' },
   '1w': { label: '1 Week', tag: 'WEEK' },
 };
-type WorkspaceTab = 'charts' | 'strategy_lab' | 'backtest' | 'results' | 'options_lab' | 'nse_swing' | 'multibagger' | 'diagnostics' | 'robustness';
+type WorkspaceTab = 'charts' | 'strategy_lab' | 'backtest' | 'results' | 'options_lab' | 'nse_swing' | 'diagnostics' | 'robustness';
 type UiState = 'loading' | 'ready' | 'error';
 
 interface SystemNotification {
@@ -100,7 +99,6 @@ const TABS: TabDefinition[] = [
   { id: 'results', label: 'Results & Analytics', icon: TrendingUp },
   { id: 'options_lab', label: 'Options Lab', icon: Layers3 },
   { id: 'nse_swing', label: 'NSE Swing Engine', icon: Compass },
-  { id: 'multibagger', label: 'Multibagger Lab', icon: Award },
   { id: 'robustness', label: 'Robustness Lab', icon: ShieldCheck },
   { id: 'diagnostics', label: 'Data & Diagnostics', icon: Database },
 ];
@@ -7971,15 +7969,6 @@ export default function App() {
           )}
 
           {/* ============================================================== */}
-          {/* WORKSPACE VIEW: MULTIBAGGER LAB (ISOLATED 5Y WEALTH RESEARCH)  */}
-          {/* ============================================================== */}
-          {activeTab === 'multibagger' && (
-            <div className="workspace-tab-content scrollable bg-[#060a12] text-slate-100" style={{ padding: 0 }}>
-              <MultibaggerLabWorkspace />
-            </div>
-          )}
-
-          {/* ============================================================== */}
           {/* WORKSPACE VIEW 6: DATA & DIAGNOSTICS                           */}
           {/* ============================================================== */}
           {activeTab === 'diagnostics' && (
@@ -8190,8 +8179,8 @@ export default function App() {
           </aside>
         )}
 
-        {/* Bottommost Right Feed Status Popup Toast (hidden on EOD NSE Swing Engine & Multibagger Lab tabs) */}
-        {!isFeedToastDismissed && activeTab !== 'nse_swing' && activeTab !== 'multibagger' && (
+        {/* Bottommost Right Feed Status Popup Toast (hidden on EOD NSE Swing Engine tab) */}
+        {!isFeedToastDismissed && activeTab !== 'nse_swing' && (
           <aside
             className={`feed-toast-popup ${feedStatus === 'stale'
               ? 'stale'

@@ -34,6 +34,7 @@ import { MbArchetypeResearchSection, MbCommonDnaSection } from './MbCommonDnaAnd
 import { MbCurrentScreenerSection } from './MbCurrentScreener';
 import { MbIndividualWinnerScreenersSection, MbModelValidationSection } from './MbIndividualScreenersAndModels';
 import { MbAiWorkspaceSection, MbDataIntegritySection } from './MbAiWorkspaceAndIntegrity';
+import './multibagger.css';
 
 type MbSection =
   | 'overview'
@@ -49,17 +50,17 @@ type MbSection =
   | 'model_validation';
 
 const MB_TABS: Array<{ id: MbSection; label: string; icon: React.FC<{ size?: number }> }> = [
-  { id: 'overview', label: '1. Overview', icon: LayoutDashboard },
-  { id: 'winners', label: '2. Historical Winners', icon: Trophy },
-  { id: 'deep_dive', label: '3. Company Deep Dive', icon: FileSearch },
-  { id: 'compare', label: '4. Compare Winners', icon: GitCompare },
-  { id: 'common_dna', label: '5. Common DNA', icon: Dna },
-  { id: 'archetypes', label: '6. Archetypes', icon: Layers },
-  { id: 'screener', label: '7. Current Screener', icon: Sparkles },
-  { id: 'winner_screeners', label: '8. Winner Screeners', icon: Filter },
-  { id: 'ai_workspace', label: '9. AI Workspace', icon: Bot },
-  { id: 'data_integrity', label: '10. Data Integrity', icon: Database },
-  { id: 'model_validation', label: '11. Model & Validation', icon: BarChart3 },
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'winners', label: 'Historical Winners', icon: Trophy },
+  { id: 'deep_dive', label: 'Company Deep Dive', icon: FileSearch },
+  { id: 'compare', label: 'Compare', icon: GitCompare },
+  { id: 'common_dna', label: 'Common DNA', icon: Dna },
+  { id: 'archetypes', label: 'Archetypes', icon: Layers },
+  { id: 'screener', label: 'Current Screener', icon: Sparkles },
+  { id: 'winner_screeners', label: 'Winner Screeners', icon: Filter },
+  { id: 'ai_workspace', label: 'AI Workspace', icon: Bot },
+  { id: 'data_integrity', label: 'Data Integrity', icon: Database },
+  { id: 'model_validation', label: 'Model & Validation', icon: BarChart3 },
 ];
 
 export const MultibaggerLabWorkspace: React.FC = () => {
@@ -133,7 +134,7 @@ export const MultibaggerLabWorkspace: React.FC = () => {
     setStatusBanner(null);
     try {
       const res = await triggerMbRefresh(mode);
-      setStatusBanner(`${mode} refresh completed (run_id=${res.run_id || 'ok'}).`);
+      setStatusBanner(`${mode} refresh completed (run ${(res.run_id || '').slice(0, 8) || 'ok'}).`);
       clearMbApiCache();
       await loadSectionData(section, true);
     } catch (e: any) {
@@ -144,83 +145,94 @@ export const MultibaggerLabWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3.5">
-      {/* Top-Level Module Header */}
-      <div className="nse-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Award size={16} className="text-amber-400" />
-            <h2 className="text-sm font-bold text-white tracking-tight">
-              Multibagger Lab — NSE 5-Year Wealth Creation Research &amp; Discovery Engine
-            </h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              {overview?.profile_code || 'NSE_MULTIBAGGER_5Y_RESEARCH'}
-            </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              ISOLATED MODULE · ZERO LIVE ORDERS
-            </span>
+    <div className="mb-root">
+      {/* Unified Institutional Header + Sleek 11-Section Sub-Navigation */}
+      <div className="mb-shell-header">
+        <div className="mb-shell-top">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <div className="mb-title-icon">
+              <Award size={15} />
+            </div>
+            <div>
+              <div className="mb-title-row">
+                <h2 className="mb-title">Multibagger Lab</h2>
+                <span className="mb-badge mb-badge-amber">5Y WEALTH RESEARCH</span>
+                <span className="mb-badge mb-badge-emerald">ISOLATED · ZERO LIVE ORDERS</span>
+                {overview?.as_of_date && (
+                  <span className="mb-badge">As of {overview.as_of_date}</span>
+                )}
+              </div>
+              <div className="mb-subtitle">
+                Exact whole-share ₹1,00,000 5-year NSE discovery, PIT XBRL forensics, Common DNA &amp; current candidate screening.
+              </div>
+            </div>
           </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Dedicated 5-year wealth-creation research lab (`mb_*` schema, `/api/multibagger/*`). Completely isolated from 1–5D NSE Swing Engine.
-            {overview?.last_updated_utc && (
-              <span className="ml-2 font-mono text-slate-500">
-                As of {overview.as_of_date} · Updated {new Date(overview.last_updated_utc).toLocaleString('en-IN')}
-              </span>
-            )}
-          </p>
+
+          <div className="mb-action-group">
+            {(['DAILY', 'QUARTERLY', 'EVENT_DRIVEN'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                disabled={refreshingMode !== null}
+                onClick={() => handleTriggerRefresh(m)}
+                className="mb-btn"
+                title={`Run dependency-aware ${m} refresh (append-only, never retrains frozen historical models)`}
+              >
+                <RefreshCw size={11} className={refreshingMode === m ? 'animate-spin' : ''} />
+                <span>{m === 'EVENT_DRIVEN' ? 'Event' : `${m[0]}${m.slice(1).toLowerCase()}`}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => { clearMbApiCache(); loadSectionData(section, true); }}
+              className="mb-btn mb-btn-primary"
+            >
+              <RefreshCw size={11} className={loading ? 'animate-spin' : ''} />
+              <span>Reload</span>
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => { clearMbApiCache(); loadSectionData(section, true); }}
-          className="px-2.5 py-1.5 rounded text-xs bg-[#070b12] border border-slate-700 text-slate-200 hover:border-sky-500/50 hover:text-sky-300 flex items-center gap-1.5"
-        >
-          <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Reload Section
-        </button>
-      </div>
-
-      {/* 11-Section Navigation Bar */}
-      <div className="nse-panel p-2 flex flex-wrap items-center gap-1.5">
-        {MB_TABS.map((t) => {
-          const Icon = t.icon;
-          const active = section === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSection(t.id)}
-              className={`px-2.5 py-1.5 rounded text-[11px] font-medium border transition-colors flex items-center gap-1.5 ${
-                active
-                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-sm'
-                  : 'bg-[#070b12] text-slate-400 border-slate-800/80 hover:text-slate-200 hover:border-slate-700'
-              }`}
-            >
-              <Icon size={12} />
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
+        <nav className="mb-subnav" role="tablist" aria-label="Multibagger Lab Sections">
+          {MB_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = section === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSection(t.id)}
+                className={`mb-subtab ${active ? 'is-active' : ''}`}
+              >
+                <Icon size={12} />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {statusBanner && (
-        <div className="px-3 py-2 rounded text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between">
+        <div className="mb-notice mb-notice-ok">
           <span>{statusBanner}</span>
-          <button type="button" onClick={() => setStatusBanner(null)} className="text-[10px] underline">Dismiss</button>
+          <button type="button" onClick={() => setStatusBanner(null)} className="mb-btn mb-btn-xs">
+            Dismiss
+          </button>
         </div>
       )}
 
       {error && (
-        <div className="px-3 py-2 rounded text-xs bg-rose-500/10 border border-rose-500/30 text-rose-300">
-          {error}
+        <div className="mb-notice mb-notice-err">
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Active Section Content */}
+      {/* Active Section */}
       {section === 'overview' && (
         <MbOverviewSection
           overview={overview}
-          refreshingMode={refreshingMode}
-          onTriggerRefresh={handleTriggerRefresh}
           onOpenCompany={handleOpenCompany}
           onJumpTab={(t) => setSection(t as MbSection)}
         />

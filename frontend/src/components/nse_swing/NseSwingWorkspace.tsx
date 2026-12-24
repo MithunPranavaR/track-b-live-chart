@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Award,
   BarChart3,
   BookOpen,
   Briefcase,
@@ -75,6 +76,7 @@ import { Phase6PlatformHubView } from './Phase6PlatformHubView';
 import { QuantResearchLabPanel } from './QuantResearchLabPanel';
 import { RejectionFunnelPanel } from './RejectionFunnelPanel';
 import { ResearchFactoryPanel } from './ResearchFactoryPanel';
+import { MultibaggerLabWorkspace } from '../multibagger/MultibaggerLabWorkspace';
 import './nse-swing.css';
 
 type SubView =
@@ -88,7 +90,8 @@ type SubView =
   | 'plans_paper'
   | 'ingestion'
   | 'backtest'
-  | 'my_workspace';
+  | 'my_workspace'
+  | 'multibagger';
 
 const fmtPct = (v: number | null | undefined, isDecimal = false) => {
   if (v == null) return '—';
@@ -976,6 +979,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
             { id: 'ingestion', label: 'Data & Universe', icon: Database },
             { id: 'backtest', label: 'Backtest Lab', icon: TrendingUp },
             { id: 'my_workspace', label: 'My Workspace', icon: Compass, hasDot: wsUrgentCount > 0 },
+            { id: 'multibagger', label: 'Multibagger Lab', icon: Award },
           ] as Array<{ id: SubView; label: string; icon: typeof Activity; hasDot?: boolean }>).map((tab) => {
             const Icon = tab.icon;
             const active = subView === tab.id;
@@ -2690,6 +2694,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
             onNotify={notify}
           />
         )}
+        {subView === 'multibagger' && <MultibaggerLabWorkspace />}
       </div>
 
       {/* Stock Detail Insight Modal */}

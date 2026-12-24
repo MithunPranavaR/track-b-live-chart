@@ -11,141 +11,130 @@ export const MbCommonDnaSection: React.FC<{
   const [catFilter, setCatFilter] = useState<string>('ALL');
 
   if (!dna || dna.status === 'NOT_RUN') {
-    return <div className="nse-panel p-6 text-xs text-slate-400">Common Multibagger DNA analysis has not been run yet.</div>;
+    return <div className="mb-panel mb-empty">Common Multibagger DNA analysis has not been run yet.</div>;
   }
 
   const cats = Array.from(new Set(dna.feature_lift_table.map((r) => r.family))).sort();
   const rows = dna.feature_lift_table.filter((r) => catFilter === 'ALL' || r.family === catFilter);
 
   return (
-    <div className="space-y-4">
-      <div className="nse-panel p-4 flex flex-wrap items-center justify-between gap-3">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="mb-toolbar">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-            <Dna size={14} className="text-emerald-400" />
+          <div className="mb-section-title">
+            <Dna size={14} className="mb-pos" />
             Common Multibagger DNA — Unique-Company Winner vs Non-Winner Lift Table
-          </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            {dna.winners_count} unique 5x+ winners vs {dna.controls_count} non-winners (incl. flat, 2x–3x, failed 5x rallies, capital destruction &amp; delisted).
-            BH-FDR adjusted q-values + Cliff&apos;s delta + independent 2017–2022 era consistency. <strong className="text-sky-300">Click any row to inspect supporting winners &amp; lacking non-winners.</strong>
-          </p>
+          </div>
+          <div className="mb-section-sub">
+            {dna.winners_count} unique 5x+ winners vs {dna.controls_count} non-winners across 2018–2023 &amp; 2021–2026 (BH-FDR adjusted).{' '}
+            <strong className="mb-sky">Click any row to inspect supporting winners &amp; lacking non-winners.</strong>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={catFilter}
-            onChange={(e) => setCatFilter(e.target.value)}
-            className="bg-[#070b12] border border-slate-700 rounded px-2.5 py-1 text-xs text-slate-200"
-          >
-            <option value="ALL">All Families ({dna.feature_lift_table.length})</option>
-            {cats.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+          <option value="ALL">All Families ({dna.feature_lift_table.length})</option>
+          {cats.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
       </div>
 
-      <div className="nse-panel overflow-x-auto">
-        <table className="w-full text-xs text-left border-collapse">
-          <thead>
-            <tr className="border-b border-slate-800 bg-[#070b12] text-[10px] uppercase text-slate-400">
-              <th className="p-2.5 w-6"></th>
-              <th className="p-2.5">Pre-Rally Characteristic</th>
-              <th className="p-2.5">Family</th>
-              <th className="p-2.5 text-right">Win / Non-Win N</th>
-              <th className="p-2.5 text-right">Winner Med</th>
-              <th className="p-2.5 text-right">Non-Win Med</th>
-              <th className="p-2.5 text-right">2021 Lift</th>
-              <th className="p-2.5 text-right">2017 Lift</th>
-              <th className="p-2.5 text-right">Cliff&apos;s δ</th>
-              <th className="p-2.5 text-right">BH-FDR q</th>
-              <th className="p-2.5">Evidence Tier</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/60">
-            {rows.map((r) => {
-              const isOpen = expandedKey === r.feature_key;
-              return (
-                <React.Fragment key={r.feature_key}>
-                  <tr
-                    onClick={() => setExpandedKey(isOpen ? null : r.feature_key)}
-                    className="hover:bg-slate-800/40 cursor-pointer"
-                  >
-                    <td className="p-2.5 text-slate-400">
-                      {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                    </td>
-                    <td className="p-2.5 font-medium text-slate-100">
-                      {r.label}
-                      {r.empirical_direction && (
-                        <div className="text-[10px] font-mono text-slate-500">
-                          {r.empirical_direction} · Win {r.winner_pass_pct ?? '—'}% vs Non-Win {r.non_winner_pass_pct ?? '—'}%
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-2.5 text-[10px] font-mono text-slate-400">{r.family}</td>
-                    <td className="p-2.5 text-right font-mono text-slate-300">{r.n_winners_2021} / {r.n_non_winners_2021}</td>
-                    <td className="p-2.5 text-right font-mono text-emerald-300">{fmtNum(r.winner_median)}</td>
-                    <td className="p-2.5 text-right font-mono text-slate-300">{fmtNum(r.non_winner_median)}</td>
-                    <td className="p-2.5 text-right font-mono font-bold text-amber-300">
-                      {r.lift_ratio != null ? `${r.lift_ratio.toFixed(2)}x` : '—'}
-                    </td>
-                    <td className="p-2.5 text-right font-mono text-sky-300">
-                      {r.oos_2017_lift_ratio != null ? `${r.oos_2017_lift_ratio.toFixed(2)}x` : '—'}
-                    </td>
-                    <td className="p-2.5 text-right font-mono text-sky-300">{fmtNum(r.cliffs_delta, 3)}</td>
-                    <td className="p-2.5 text-right font-mono text-slate-200">{r.bh_fdr_q != null ? r.bh_fdr_q.toFixed(4) : '—'}</td>
-                    <td className="p-2.5">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${evidenceBadgeClass(r.evidence_tier || r.status)}`}>
-                        {r.evidence_tier || r.status}
-                      </span>
-                    </td>
-                  </tr>
-                  {isOpen && (
-                    <tr className="bg-[#06090f]">
-                      <td colSpan={11} className="p-3.5">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                          <div className="p-3 rounded border border-emerald-500/20 bg-emerald-500/5">
-                            <div className="text-[11px] font-semibold text-emerald-300 mb-2">
-                              Supporting Historical 5x+ Winners ({r.supporting_winners?.length || 0} shown)
-                            </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {(r.supporting_winners || []).map((w) => (
-                                <button
-                                  key={w.symbol}
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); onOpenCompany(w.symbol); }}
-                                  className="px-2 py-1 rounded text-[10px] font-mono bg-[#070b12] border border-emerald-500/30 text-emerald-200 hover:border-emerald-400"
-                                >
-                                  <strong>{w.symbol}</strong> · val={fmtNum(w.metric_value)} · {fmtMult(w.terminal_5y_multiple)}
-                                </button>
-                              ))}
-                            </div>
+      <div className="mb-panel-flush">
+        <div className="mb-table-wrap">
+          <table className="mb-table">
+            <thead>
+              <tr>
+                <th style={{ width: 28 }}></th>
+                <th>Pre-Rally Characteristic</th>
+                <th>Family</th>
+                <th className="num">Win / Non-Win N</th>
+                <th className="num">Winner Med</th>
+                <th className="num">Non-Win Med</th>
+                <th className="num">2021 Lift</th>
+                <th className="num">2018 Lift</th>
+                <th className="num">Cliff&apos;s δ</th>
+                <th className="num">BH-FDR q</th>
+                <th>Evidence Tier</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const isOpen = expandedKey === r.feature_key;
+                return (
+                  <React.Fragment key={r.feature_key}>
+                    <tr className="is-clickable" onClick={() => setExpandedKey(isOpen ? null : r.feature_key)}>
+                      <td className="mb-muted">{isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}</td>
+                      <td>
+                        <div className="mb-bold" style={{ fontSize: 12 }}>{r.label}</div>
+                        {r.empirical_direction && (
+                          <div className="mb-mono mb-subtle" style={{ fontSize: 10, marginTop: 2 }}>
+                            {r.empirical_direction} · Win {r.winner_pass_pct ?? '—'}% vs Non-Win {r.non_winner_pass_pct ?? '—'}%
                           </div>
-                          <div className="p-3 rounded border border-rose-500/20 bg-rose-500/5">
-                            <div className="text-[11px] font-semibold text-rose-300 mb-2">
-                              Lacking Non-Winner Controls ({r.lacking_non_winners?.length || 0} shown)
-                            </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {(r.lacking_non_winners || []).map((c) => (
-                                <button
-                                  key={c.symbol}
-                                  type="button"
-                                  onClick={(e) => { e.stopPropagation(); onOpenCompany(c.symbol); }}
-                                  className="px-2 py-1 rounded text-[10px] font-mono bg-[#070b12] border border-rose-500/30 text-rose-200 hover:border-rose-400"
-                                >
-                                  <strong>{c.symbol}</strong> · val={fmtNum(c.metric_value)} · {fmtMult(c.terminal_5y_multiple)}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
+                        )}
+                      </td>
+                      <td><span className="mb-badge">{r.family}</span></td>
+                      <td className="num mb-muted">{r.n_winners_2021} / {r.n_non_winners_2021}</td>
+                      <td className="num mb-pos">{fmtNum(r.winner_median)}</td>
+                      <td className="num mb-muted">{fmtNum(r.non_winner_median)}</td>
+                      <td className="num mb-amber" style={{ fontWeight: 700 }}>{r.lift_ratio != null ? `${r.lift_ratio.toFixed(2)}x` : '—'}</td>
+                      <td className="num mb-sky">{r.oos_2017_lift_ratio != null ? `${r.oos_2017_lift_ratio.toFixed(2)}x` : '—'}</td>
+                      <td className="num mb-sky">{fmtNum(r.cliffs_delta, 3)}</td>
+                      <td className="num">{r.bh_fdr_q != null ? r.bh_fdr_q.toFixed(4) : '—'}</td>
+                      <td>
+                        <span className={evidenceBadgeClass(r.evidence_tier || r.status)}>
+                          {(r.evidence_tier || r.status).replace(/_/g, ' ')}
+                        </span>
                       </td>
                     </tr>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                    {isOpen && (
+                      <tr className="mb-drawer-row">
+                        <td colSpan={11} style={{ padding: 0 }}>
+                          <div className="mb-drawer">
+                            <div className="mb-grid-2">
+                              <div className="mb-tile" style={{ borderColor: 'rgba(16, 185, 129, 0.25)', background: 'rgba(16, 185, 129, 0.05)' }}>
+                                <div className="mb-pos" style={{ fontSize: 11, fontWeight: 700, marginBottom: 8 }}>
+                                  Supporting Historical 5x+ Winners ({r.supporting_winners?.length || 0} shown)
+                                </div>
+                                <div className="mb-chips-wrap">
+                                  {(r.supporting_winners || []).map((w) => (
+                                    <button
+                                      key={w.symbol}
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); onOpenCompany(w.symbol); }}
+                                      className="mb-chip mb-chip-emerald"
+                                    >
+                                      <strong>{w.symbol}</strong> · {fmtNum(w.metric_value)} · {fmtMult(w.terminal_5y_multiple)}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="mb-tile" style={{ borderColor: 'rgba(244, 63, 94, 0.25)', background: 'rgba(244, 63, 94, 0.05)' }}>
+                                <div className="mb-neg" style={{ fontSize: 11, fontWeight: 700, marginBottom: 8 }}>
+                                  Lacking Non-Winner Controls ({r.lacking_non_winners?.length || 0} shown)
+                                </div>
+                                <div className="mb-chips-wrap">
+                                  {(r.lacking_non_winners || []).map((c) => (
+                                    <button
+                                      key={c.symbol}
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); onOpenCompany(c.symbol); }}
+                                      className="mb-chip mb-chip-rose"
+                                    >
+                                      <strong>{c.symbol}</strong> · {fmtNum(c.metric_value)} · {fmtMult(c.terminal_5y_multiple)}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
@@ -157,72 +146,67 @@ export const MbArchetypeResearchSection: React.FC<{
 }> = ({ dna, onOpenCompany }) => {
   const arches = dna?.empirical_archetypes || [];
   if (!arches.length) {
-    return <div className="nse-panel p-6 text-xs text-slate-400">Empirical archetypes have not been computed yet.</div>;
+    return <div className="mb-panel mb-empty">Empirical archetypes have not been computed yet.</div>;
   }
 
   return (
-    <div className="space-y-4">
-      <div className="nse-panel p-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-          <Layers size={14} className="text-amber-400" />
-          Empirical Multibagger Archetypes — Hit Rates, Failure Counts &amp; Two-Era Lift vs Base Rate
-        </h3>
-        <p className="text-[11px] text-slate-400 mt-0.5">
-          Every archetype is evaluated on unique historical companies using strictly PIT pre-rally entry features across BOTH 2021–2026 and 2017–2022, reporting failures alongside winners.
-        </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="mb-panel">
+        <div className="mb-section-title">
+          <Layers size={14} className="mb-amber" />
+          Empirical Multibagger Archetypes — Hit Rates, Failures &amp; Two-Era Lift vs Base Rate
+        </div>
+        <div className="mb-section-sub">
+          Evaluated strictly on unique historical companies using PIT entry observables across BOTH 2021–2026 and 2018–2023.
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="mb-grid-2">
         {arches.map((a) => (
-          <div key={a.archetype_id} className="nse-panel p-4 space-y-3">
-            <div className="flex items-start justify-between gap-2">
+          <div key={a.archetype_id} className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
               <div>
-                <div className="text-xs font-bold text-white">{a.name}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">{a.description}</div>
+                <div className="mb-bold" style={{ fontSize: 13 }}>{a.name}</div>
+                <div className="mb-section-sub" style={{ marginTop: 3 }}>{a.description}</div>
               </div>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+              <span className="mb-badge mb-badge-amber">
                 2021 Lift: {a.window_a_lift_vs_base_rate != null ? `${a.window_a_lift_vs_base_rate.toFixed(2)}x` : '—'}
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-2 text-center font-mono">
-              <div className="bg-[#070b12] border border-slate-800 rounded p-2">
-                <div className="text-[9px] text-slate-500">Matched</div>
-                <div className="text-xs font-bold text-white">{a.window_a_matched_companies}</div>
+            <div className="mb-grid-5">
+              <div className="mb-tile">
+                <div className="mb-tile-label">Matched</div>
+                <div className="mb-tile-val">{a.window_a_matched_companies}</div>
               </div>
-              <div className="bg-[#070b12] border border-slate-800 rounded p-2">
-                <div className="text-[9px] text-slate-500">5x Hit %</div>
-                <div className="text-xs font-bold text-emerald-400">{fmtPct(a.window_a_hit_rate_5x_pct, 1, false)}</div>
+              <div className="mb-tile">
+                <div className="mb-tile-label">5x Hit %</div>
+                <div className="mb-tile-val mb-pos">{fmtPct(a.window_a_hit_rate_5x_pct, 1, false)}</div>
               </div>
-              <div className="bg-[#070b12] border border-slate-800 rounded p-2">
-                <div className="text-[9px] text-slate-500">2x Hit %</div>
-                <div className="text-xs font-bold text-sky-300">{fmtPct(a.window_a_hit_rate_2x_pct, 1, false)}</div>
+              <div className="mb-tile">
+                <div className="mb-tile-label">2x Hit %</div>
+                <div className="mb-tile-val mb-sky">{fmtPct(a.window_a_hit_rate_2x_pct, 1, false)}</div>
               </div>
-              <div className="bg-[#070b12] border border-slate-800 rounded p-2">
-                <div className="text-[9px] text-slate-500">Fail (&lt;1x)</div>
-                <div className="text-xs font-bold text-rose-400">{a.window_a_failures_below_1x}</div>
+              <div className="mb-tile">
+                <div className="mb-tile-label">Fail &lt;1x</div>
+                <div className="mb-tile-val mb-neg">{a.window_a_failures_below_1x}</div>
               </div>
-              <div className="bg-[#070b12] border border-slate-800 rounded p-2">
-                <div className="text-[9px] text-slate-500">2017 Lift</div>
-                <div className="text-xs font-bold text-amber-300">
+              <div className="mb-tile">
+                <div className="mb-tile-label">2018 Lift</div>
+                <div className="mb-tile-val mb-amber">
                   {a.oos_2017_lift_vs_base_rate != null ? `${a.oos_2017_lift_vs_base_rate.toFixed(2)}x` : '—'}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[10px] uppercase text-emerald-400 font-semibold">
-                Supporting Historical 5x+ Winners ({a.window_a_winners_5x} total)
+            <div>
+              <div className="mb-pos" style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>
+                Supporting 5x+ Winners ({a.window_a_winners_5x} total)
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="mb-chips-wrap">
                 {(a.supporting_winners || []).slice(0, 12).map((w) => (
-                  <button
-                    key={w.symbol}
-                    type="button"
-                    onClick={() => onOpenCompany(w.symbol)}
-                    className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 hover:border-emerald-400"
-                  >
-                    {w.symbol} ({fmtMult(w.terminal_5y_multiple)})
+                  <button key={w.symbol} type="button" onClick={() => onOpenCompany(w.symbol)} className="mb-chip mb-chip-emerald">
+                    <strong>{w.symbol}</strong> ({fmtMult(w.terminal_5y_multiple)})
                   </button>
                 ))}
               </div>
