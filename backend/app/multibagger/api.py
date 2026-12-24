@@ -54,6 +54,11 @@ from app.multibagger.step1_service import (
     get_latest_step1_audit,
     run_step1_six_benchmark_audit,
 )
+from app.multibagger.v2_engine import (
+    build_v2_shortlist_and_paper_portfolio,
+    get_v2_paper_portfolio_status,
+)
+from app.multibagger.v2_spec import LOSS_FILTERS_SPEC, V2_PASS_CRITERIA, V2_SPEC_VERSION
 from app.multibagger.xbrl_parsers import get_pit_financial_snapshot
 from app.services.nse_swing.calendar_service import IST
 from app.storage.database import SessionLocal
@@ -1050,6 +1055,53 @@ def api_mb_canonical_reconciliation(refresh: bool = Query(default=False)) -> dic
             return cached
     with SessionLocal() as s:
         return build_canonical_reconciliation(s)
+
+
+@router.get("/v2/shortlist")
+def api_mb_v2_shortlist() -> dict[str, Any]:
+    """Item #7 & #8 — Simple Multibagger Lab V2 Shortlist Page + Live Isolated V2 Paper Portfolio."""
+    cached = _read_artifact_json("V2_CURRENT_SHORTLIST.json")
+    wf = _read_artifact_json("V2_WALK_FORWARD_INFLECTION_REPORT.json")
+    with SessionLocal() as s:
+        paper = get_v2_paper_portfolio_status(s)
+        if not cached:
+            cached = build_v2_shortlist_and_paper_portfolio(s)
+            paper = get_v2_paper_portfolio_status(s)
+    return {
+        "spec_version": V2_SPEC_VERSION,
+        "overall_v2_verdict": (wf or {}).get("overall_v2_verdict", "V2_PENDING_EVALUATION"),
+        "shortlist_data": cached,
+        "paper_portfolio": paper,
+    }
+
+
+@router.post("/v2/shortlist/refresh")
+def api_mb_v2_shortlist_refresh() -> dict[str, Any]:
+    """Re-evaluate V2 Shortlist & append under isolated V2 model_version (NEVER modifies V1 2026-12-24 frozen cohort!)."""
+    with SessionLocal() as s:
+        sl = build_v2_shortlist_and_paper_portfolio(s)
+        paper = get_v2_paper_portfolio_status(s)
+    return {"shortlist_data": sl, "paper_portfolio": paper}
+
+
+@router.get("/v2/research-lab")
+def api_mb_v2_research_lab() -> dict[str, Any]:
+    """Items #2, #3, #4, #5, #6 — Locked Pre-Registered Spec, 6 Loss-Filter Ablation, 5-Phase Walk-Forward & Purged Equal-Weight 1,000-Basket Reality Check."""
+    return {
+        "spec_version": V2_SPEC_VERSION,
+        "loss_filters_spec": LOSS_FILTERS_SPEC,
+        "pass_criteria_locked": V2_PASS_CRITERIA,
+        "loss_filter_ablation": _read_artifact_json("V2_LOSS_FILTER_ABLATION.json"),
+        "walk_forward_inflection": _read_artifact_json("V2_WALK_FORWARD_INFLECTION_REPORT.json"),
+        "purged_2021_2026_portfolio_reality_check": _read_artifact_json("PURGED_2021_2026_EQUAL_WEIGHT_PORTFOLIO_REALITY_CHECK.json"),
+    }
+
+
+@router.get("/v2/paper-portfolio")
+def api_mb_v2_paper_portfolio() -> dict[str, Any]:
+    """Item #8 — Live Mark-to-Market Isolated V2 Paper Portfolio (Zero Live Orders)."""
+    with SessionLocal() as s:
+        return get_v2_paper_portfolio_status(s)
 
 
 @router.post("/refresh")

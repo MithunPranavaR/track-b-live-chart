@@ -603,6 +603,72 @@ export async function triggerMbProspectiveSnapshot(): Promise<Record<string, any
 export const getMbReconciliation = (refresh = false) =>
   cachedGet<Record<string, any>>(`/api/multibagger/reconciliation?refresh=${refresh}`, refresh);
 
+export interface MbV2ShortlistItem {
+  rank: number;
+  company_id: string;
+  symbol: string;
+  legal_name: string;
+  sector: string;
+  industry: string;
+  rank_score: number;
+  data_completeness_pct: number;
+  skeptic_verdict: string;
+  entry_price: number | null;
+  market_cap_cr: number | null;
+  pe_ratio: number | null;
+  pb_ratio: number | null;
+  roe_pct: number | null;
+  roce_pct: number | null;
+  debt_to_equity: number | null;
+  cfo_cr: number | null;
+  pledged_pct: number | null;
+  avg_turnover_20d_cr: number | null;
+  why_it_could_grow: string[];
+  why_it_could_fail: string[];
+  missing_data: string[];
+  what_changed_this_quarter: string[];
+  matching_winner_screeners_count: number;
+  matching_winner_screeners: Array<{ source_symbol: string; match_pct: number; validation_status: string }>;
+  annual_report_ref?: { fy: string; url: string; status: string } | null;
+}
+
+export interface MbV2ShortlistResponse {
+  spec_version: string;
+  overall_v2_verdict: string;
+  shortlist_data: {
+    as_of_date: string;
+    eligible_mainboard_with_pit_financials: number;
+    rejected_by_6_loss_filters: number;
+    pool_passing_loss_filters_and_inflection: number;
+    shortlist_count: number;
+    v1_frozen_2026_12_24_untouched: boolean;
+    shortlist: MbV2ShortlistItem[];
+  } | null;
+  paper_portfolio: Record<string, any> | null;
+}
+
+export interface MbV2ResearchLabResponse {
+  spec_version: string;
+  loss_filters_spec: Record<string, any>;
+  pass_criteria_locked: Record<string, any>;
+  loss_filter_ablation: Record<string, any> | null;
+  walk_forward_inflection: Record<string, any> | null;
+  purged_2021_2026_portfolio_reality_check: Record<string, any> | null;
+}
+
+export const getMbV2Shortlist = (force = false) =>
+  cachedGet<MbV2ShortlistResponse>('/api/multibagger/v2/shortlist', force);
+
+export async function refreshMbV2Shortlist(): Promise<MbV2ShortlistResponse> {
+  const res = await fetch('/api/multibagger/v2/shortlist/refresh', { method: 'POST' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  clearMbApiCache();
+  return res.json();
+}
+
+export const getMbV2ResearchLab = (force = false) =>
+  cachedGet<MbV2ResearchLabResponse>('/api/multibagger/v2/research-lab', force);
+
 export async function triggerMbRefresh(mode: 'DAILY' | 'QUARTERLY' | 'EVENT_DRIVEN', symbols?: string[]): Promise<Record<string, any>> {
   const qs = new URLSearchParams({ mode });
   if (symbols && symbols.length) qs.set('symbols', symbols.join(','));

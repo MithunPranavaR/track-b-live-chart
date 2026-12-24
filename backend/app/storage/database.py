@@ -1451,6 +1451,15 @@ def _run_schema_migrations(active_engine) -> None:
             mb_v30_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 30, "030_multibagger_prospective_ledger")
 
+        # Migration v31: Multibagger Lab V2 Paper Portfolio & Annual Report Refs (Zero Live Orders)
+        for mb_v31_tbl in (
+            mb_models.MbAnnualReportRef.__table__,
+            mb_models.MbV2PaperPortfolio.__table__,
+            mb_models.MbV2PaperPosition.__table__,
+        ):
+            mb_v31_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 31, "031_multibagger_v2_paper_portfolio_and_ar")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

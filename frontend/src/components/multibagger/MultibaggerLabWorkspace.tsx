@@ -23,6 +23,8 @@ import {
   getMbOverview,
   getMbProspectiveTracking,
   getMbScreeners,
+  getMbV2ResearchLab,
+  getMbV2Shortlist,
   triggerMbRefresh,
   type MbAiWorkspaceResponse,
   type MbCommonDnaResponse,
@@ -30,6 +32,8 @@ import {
   type MbOverviewResponse,
   type MbProspectiveTrackingResponse,
   type MbScreenersResponse,
+  type MbV2ResearchLabResponse,
+  type MbV2ShortlistResponse,
 } from '../../lib/multibagger-api';
 import { MbHistoricalWinnersSection, MbOverviewSection } from './MbOverviewAndWinners';
 import { MbCompanyDeepDiveSection, MbCompareWinnersSection } from './MbCompanyDeepDive';
@@ -38,9 +42,13 @@ import { MbCurrentScreenerSection } from './MbCurrentScreener';
 import { MbIndividualWinnerScreenersSection, MbModelValidationSection } from './MbIndividualScreenersAndModels';
 import { MbAiWorkspaceSection, MbDataIntegritySection } from './MbAiWorkspaceAndIntegrity';
 import { MbProspectiveTrackingSection } from './MbProspectiveTracking';
+import { MbV2ShortlistSection } from './MbV2Shortlist';
+import { MbV2ResearchLabSection } from './MbV2ResearchLab';
 import './multibagger.css';
 
 type MbSection =
+  | 'shortlist_v2'
+  | 'v2_research'
   | 'overview'
   | 'winners'
   | 'deep_dive'
@@ -55,14 +63,16 @@ type MbSection =
   | 'model_validation';
 
 const MB_TABS: Array<{ id: MbSection; label: string; icon: React.FC<{ size?: number }> }> = [
+  { id: 'shortlist_v2', label: 'V2 Shortlist', icon: Sparkles },
+  { id: 'v2_research', label: 'V2 Walk-Forward', icon: BarChart3 },
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'winners', label: 'Historical Winners', icon: Trophy },
   { id: 'deep_dive', label: 'Company Deep Dive', icon: FileSearch },
   { id: 'compare', label: 'Compare', icon: GitCompare },
   { id: 'common_dna', label: 'Common DNA', icon: Dna },
   { id: 'archetypes', label: 'Archetypes', icon: Layers },
-  { id: 'screener', label: 'Current Screener', icon: Sparkles },
-  { id: 'winner_screeners', label: 'Winner Screeners', icon: Filter },
+  { id: 'screener', label: 'Current Screener', icon: Filter },
+  { id: 'winner_screeners', label: 'Winner Screeners', icon: Award },
   { id: 'prospective', label: 'Prospective Tracking', icon: CalendarClock },
   { id: 'ai_workspace', label: 'AI Workspace', icon: Bot },
   { id: 'data_integrity', label: 'Data Integrity', icon: Database },
@@ -70,7 +80,7 @@ const MB_TABS: Array<{ id: MbSection; label: string; icon: React.FC<{ size?: num
 ];
 
 export const MultibaggerLabWorkspace: React.FC = () => {
-  const [section, setSection] = useState<MbSection>('overview');
+  const [section, setSection] = useState<MbSection>('shortlist_v2');
   const [selectedSymbol, setSelectedSymbol] = useState<string>('CGPOWER');
   const [compareSymbols, setCompareSymbols] = useState<string[]>(['CGPOWER', 'MAZDOCK', 'GVT&D', 'JSL']);
   const [winnerScreenerFilter, setWinnerScreenerFilter] = useState<string | undefined>(undefined);
@@ -81,6 +91,8 @@ export const MultibaggerLabWorkspace: React.FC = () => {
   const [aiWorkspace, setAiWorkspace] = useState<MbAiWorkspaceResponse | null>(null);
   const [dataIntegrity, setDataIntegrity] = useState<MbDataIntegrityResponse | null>(null);
   const [prospective, setProspective] = useState<MbProspectiveTrackingResponse | null>(null);
+  const [v2Shortlist, setV2Shortlist] = useState<MbV2ShortlistResponse | null>(null);
+  const [v2Research, setV2Research] = useState<MbV2ResearchLabResponse | null>(null);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [refreshingMode, setRefreshingMode] = useState<string | null>(null);
@@ -110,6 +122,12 @@ export const MultibaggerLabWorkspace: React.FC = () => {
       } else if (sec === 'prospective') {
         const pr = await getMbProspectiveTracking(50, force);
         setProspective(pr);
+      } else if (sec === 'shortlist_v2') {
+        const sl = await getMbV2Shortlist(force);
+        setV2Shortlist(sl);
+      } else if (sec === 'v2_research') {
+        const vr = await getMbV2ResearchLab(force);
+        setV2Research(vr);
       }
     } catch (e: any) {
       setError(e?.message || 'Failed to load Multibagger Lab data.');
@@ -240,6 +258,18 @@ export const MultibaggerLabWorkspace: React.FC = () => {
       )}
 
       {/* Active Section */}
+      {section === 'shortlist_v2' && (
+        <MbV2ShortlistSection
+          data={v2Shortlist}
+          onReload={() => loadSectionData('shortlist_v2', true)}
+          onOpenCompany={handleOpenCompany}
+        />
+      )}
+
+      {section === 'v2_research' && (
+        <MbV2ResearchLabSection lab={v2Research} />
+      )}
+
       {section === 'overview' && (
         <MbOverviewSection
           overview={overview}

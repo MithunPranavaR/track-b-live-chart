@@ -1,0 +1,1956 @@
+{
+  "spec_version": "MULTIBAGGER_V2_PREREGISTERED_SPEC_V1.0",
+  "model_version": "MULTIBAGGER_V2_INFLECTION_SHORTLIST_V1",
+  "as_of_date": "2026-12-24",
+  "generated_utc": "2026-12-24T09:41:27.784678+00:00",
+  "eligible_mainboard_with_pit_financials": 1640,
+  "rejected_by_6_loss_filters": 977,
+  "pool_passing_loss_filters_and_inflection": 82,
+  "shortlist_count": 20,
+  "v1_frozen_2026_12_24_untouched": true,
+  "paper_portfolio_id": "eb9377eefcaf4f1ba45099a6d96e09a6",
+  "shortlist": [
+    {
+      "company_id": "INE090B01011",
+      "symbol": "OMAXAUTO",
+      "legal_name": "Omax Autos Limited",
+      "sector": "Not Disclosed",
+      "industry": "Not Disclosed",
+      "rank_score": 111.79,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 201.9,
+      "market_cap_cr": 429.41,
+      "pe_ratio": 8.28,
+      "pb_ratio": 1.2,
+      "roe_pct": 14.47,
+      "roce_pct": 11.65,
+      "debt_to_equity": 0.102,
+      "cfo_cr": 28.6354,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 3.14,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +48.0%, PAT YoY +378.8%, Rev Accel +64.4%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +454 bps YoY (OPM 8.2%)"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +1.76%"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +48.0%, PAT YoY +378.8%, Rev Accel +64.4%",
+        "Operating margin expansion +454 bps YoY (OPM 8.2%)",
+        "Ownership accumulation: Promoter 1Y +1.76%",
+        "Reasonable starting multiple: PIT P/E 8.3x",
+        "Market confirmation: 1Y RS vs Nifty 500 = +97.0%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +48.0%",
+        "PAT YoY: +378.8%",
+        "OPM YoY: +454 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: +0.11%",
+        "Recent disclosure (2026-09-25): Trading Window"
+      ],
+      "matching_winner_screeners_count": 32,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "TARIL",
+          "match_pct": 83.3,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SUNFLAG",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PCJEWELLER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GREENPOWER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SAFARI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TRIVENI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "ROHLTD",
+          "match_pct": 80.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "MOTILALOFS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SAREGAMA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IFCI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 1
+    },
+    {
+      "company_id": "INE570D01018",
+      "symbol": "ARROWGREEN",
+      "legal_name": "Arrow Greentech Limited",
+      "sector": "Not Disclosed",
+      "industry": "Not Disclosed",
+      "rank_score": 110.09,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 725.3,
+      "market_cap_cr": 1072.38,
+      "pe_ratio": 14.65,
+      "pb_ratio": 3.83,
+      "roe_pct": 26.15,
+      "roce_pct": 32.27,
+      "debt_to_equity": 0.0,
+      "cfo_cr": 71.29,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 22.34,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +24.9%, PAT YoY +46.2%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +468 bps YoY (OPM 33.76%)"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +0.84%"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +24.9%, PAT YoY +46.2%",
+        "Operating margin expansion +468 bps YoY (OPM 33.76%)",
+        "Ownership accumulation: Promoter 1Y +0.84%",
+        "High capital efficiency: PIT ROCE 32.3% (ROE 26.15%)",
+        "Reasonable starting multiple: PIT P/E 14.7x",
+        "Market confirmation: 1Y RS vs Nifty 500 = +38.4%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +24.9%",
+        "PAT YoY: +46.2%",
+        "OPM YoY: +468 bps",
+        "D/E 1Y Delta: +0.00x"
+      ],
+      "matching_winner_screeners_count": 34,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "IFCI",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "ARVSMART",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "VIJIFIN",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TRIVENI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JPPOWER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_LOW_SAMPLE"
+        },
+        {
+          "source_symbol": "RELINFRA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "OIL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "VBL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "DNAMEDIA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NBCC",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 2
+    },
+    {
+      "company_id": "INE229H01012",
+      "symbol": "NITINSPIN",
+      "legal_name": "Nitin Spinners Limited",
+      "sector": "Not Disclosed",
+      "industry": "Not Disclosed",
+      "rank_score": 109.72,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 753.0,
+      "market_cap_cr": 4264.57,
+      "pe_ratio": 16.05,
+      "pb_ratio": 2.63,
+      "roe_pct": 16.39,
+      "roce_pct": 14.28,
+      "debt_to_equity": 1.098,
+      "cfo_cr": 209.2595,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 9.01,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +9.4%, PAT YoY +61.7%, Rev Accel +19.3%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +274 bps YoY (OPM 12.02%)"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "1 expansion/order disclosure(s) in 6M; latest (2026-12-01): Commencement of commercial production/operations"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +9.4%, PAT YoY +61.7%, Rev Accel +19.3%",
+        "Operating margin expansion +274 bps YoY (OPM 12.02%)",
+        "1 expansion/order disclosure(s) in 6M; latest (2026-12-01): Commencement of commercial production/operations",
+        "Reasonable starting multiple: PIT P/E 16.1x",
+        "Market confirmation: 1Y RS vs Nifty 500 = +133.8%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +9.4%",
+        "PAT YoY: +61.7%",
+        "OPM YoY: +274 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: +0.13%",
+        "Recent disclosure (2026-09-21): Shareholders meeting"
+      ],
+      "matching_winner_screeners_count": 38,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "POWERINDIA",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "AGI",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GPIL",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TARIL",
+          "match_pct": 83.3,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JSWHL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "POLYCAB",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TRIVENI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JAGSNPHARM",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SAREGAMA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IFCI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 3
+    },
+    {
+      "company_id": "INE769A01020",
+      "symbol": "AARTIIND",
+      "legal_name": "Aarti Industries Limited",
+      "sector": "Chemicals",
+      "industry": "Chemicals",
+      "rank_score": 102.85,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 448.3,
+      "market_cap_cr": 15864.49,
+      "pe_ratio": 36.18,
+      "pb_ratio": 2.53,
+      "roe_pct": 7.0,
+      "roce_pct": 11.58,
+      "debt_to_equity": 0.822,
+      "cfo_cr": 397.89,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 23.33,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +39.9%, PAT YoY +48.3%, Rev Accel +32.2%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "2 expansion/order disclosure(s) in 6M; latest (2026-07-30): General Updates: Aarti Industries Limited has informed the Exchange about Incorporation of Subs"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: FII+DII 1Y +3.24%"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +39.9%, PAT YoY +48.3%, Rev Accel +32.2%",
+        "2 expansion/order disclosure(s) in 6M; latest (2026-07-30): General Updates: Aarti Industries Limited has informed the Exchange about Incorporation of Subs",
+        "Ownership accumulation: FII+DII 1Y +3.24%",
+        "Market confirmation: 1Y RS vs Nifty 500 = +20.3%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +39.9%",
+        "PAT YoY: +48.3%",
+        "OPM YoY: +194 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: +3.24%",
+        "Recent disclosure (2026-10-01): Outcome of Board Meeting: Aarti Industries Limited has informed the Exchange regarding Out"
+      ],
+      "matching_winner_screeners_count": 17,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "TRENT",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "DEEPAKFERT",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "LAURUSLABS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GLENMARK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SALZERELEC",
+          "match_pct": 80.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "RKFORGE",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDHOTEL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "CUBEXTUB",
+          "match_pct": 80.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "TSFINV",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "RADICO",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 4
+    },
+    {
+      "company_id": "INE397D01024",
+      "symbol": "BHARTIARTL",
+      "legal_name": "Bharti Airtel Limited",
+      "sector": "Telecommunication",
+      "industry": "Telecommunication",
+      "rank_score": 97.32,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 1990.0,
+      "market_cap_cr": 1241989.71,
+      "pe_ratio": 40.05,
+      "pb_ratio": 7.86,
+      "roe_pct": 19.62,
+      "roce_pct": 19.5,
+      "debt_to_equity": 0.766,
+      "cfo_cr": 67455.4,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 1270.98,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +41.7%, PAT YoY +45.6%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "2 expansion/order disclosure(s) in 6M; latest (2026-08-06): Acquisition: Bharti Airtel Limited has informed the Exchange that Nxtra Data Limited ( Nxtra Da"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +1.20%"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +41.7%, PAT YoY +45.6%",
+        "2 expansion/order disclosure(s) in 6M; latest (2026-08-06): Acquisition: Bharti Airtel Limited has informed the Exchange that Nxtra Data Limited ( Nxtra Da",
+        "Ownership accumulation: Promoter 1Y +1.20%",
+        "High capital efficiency: PIT ROCE 19.5% (ROE 19.62%)"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +41.7%",
+        "PAT YoY: +45.6%",
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-11-06): General Updates: Bharti Airtel Limited has informed the Exchange about Publication of News"
+      ],
+      "matching_winner_screeners_count": 38,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "VSSL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PARACABLES",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "M&M",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MANINFRA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "KSB",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "VBL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "WELENT",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDHOTEL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GENESYS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SANGHVIMOV",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 5
+    },
+    {
+      "company_id": "INE337M01021",
+      "symbol": "INDOTHAI",
+      "legal_name": "Indo Thai Securities Limited",
+      "sector": "Not Disclosed",
+      "industry": "Not Disclosed",
+      "rank_score": 96.21,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 21.18,
+      "market_cap_cr": 291.85,
+      "pe_ratio": 8.59,
+      "pb_ratio": 1.07,
+      "roe_pct": 12.41,
+      "roce_pct": 28.06,
+      "debt_to_equity": 0.015,
+      "cfo_cr": 26.739,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 0.77,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +220.8%, PAT YoY +215.6%, Rev Accel -508.5%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +4513 bps YoY (OPM 80.56%)"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "3 expansion/order disclosure(s) in 6M; latest (2026-07-22): General Updates"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +220.8%, PAT YoY +215.6%, Rev Accel -508.5%",
+        "Operating margin expansion +4513 bps YoY (OPM 80.56%)",
+        "3 expansion/order disclosure(s) in 6M; latest (2026-07-22): General Updates",
+        "High capital efficiency: PIT ROCE 28.1% (ROE 12.41%)",
+        "Reasonable starting multiple: PIT P/E 8.6x"
+      ],
+      "why_it_could_fail": [
+        "[MEDIUM] Operating margin jumped +4513 bps YoY \u2014 verify structural mix shift vs temporary commodity/cycle peak.",
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +220.8%",
+        "PAT YoY: +215.6%",
+        "OPM YoY: +4513 bps",
+        "D/E 1Y Delta: -0.07x",
+        "Recent disclosure (2026-09-29): Trading Window"
+      ],
+      "matching_winner_screeners_count": 1,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "RAJRATAN",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 6
+    },
+    {
+      "company_id": "INE732I01021",
+      "symbol": "ANGELONE",
+      "legal_name": "Angel One Limited",
+      "sector": "Financial Services",
+      "industry": "Financial Services",
+      "rank_score": 95.09,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 379.0,
+      "market_cap_cr": 34599.12,
+      "pe_ratio": 39.02,
+      "pb_ratio": 5.19,
+      "roe_pct": 13.3,
+      "roce_pct": 23.75,
+      "debt_to_equity": 0.335,
+      "cfo_cr": 929.635,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 418.69,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +21.2%, PAT YoY +171.8%, Rev Accel -6.6%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +710 bps YoY (OPM 37.42%)"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: FII+DII 1Y +4.12%"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +21.2%, PAT YoY +171.8%, Rev Accel -6.6%",
+        "Operating margin expansion +710 bps YoY (OPM 37.42%)",
+        "Ownership accumulation: FII+DII 1Y +4.12%",
+        "High capital efficiency: PIT ROCE 23.8% (ROE 13.3%)",
+        "Market confirmation: 1Y RS vs Nifty 500 = +49.7%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +21.2%",
+        "PAT YoY: +171.8%",
+        "OPM YoY: +710 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: +4.12%",
+        "Recent disclosure (2026-09-21): SAST Reg 29 (Substantial Holder) Sale: Nippon India Mutual Fund (0.11% stake, Open Market)"
+      ],
+      "matching_winner_screeners_count": 3,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "M&M",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "VIMTALABS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "THANGAMAYL",
+          "match_pct": 75.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 7
+    },
+    {
+      "company_id": "INE840Y01029",
+      "symbol": "ONEPOINT",
+      "legal_name": "One Point One Solutions Limited",
+      "sector": "Not Disclosed",
+      "industry": "Not Disclosed",
+      "rank_score": 94.02,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 96.01,
+      "market_cap_cr": 2412.2,
+      "pe_ratio": 44.91,
+      "pb_ratio": 5.1,
+      "roe_pct": 11.36,
+      "roce_pct": 10.99,
+      "debt_to_equity": 0.458,
+      "cfo_cr": 38.9551,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 34.49,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +91.8%, PAT YoY +101.9%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +342 bps YoY (OPM 16.13%)"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "2 expansion/order disclosure(s) in 6M; latest (2026-10-01): Updates"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +91.8%, PAT YoY +101.9%",
+        "Operating margin expansion +342 bps YoY (OPM 16.13%)",
+        "2 expansion/order disclosure(s) in 6M; latest (2026-10-01): Updates",
+        "Market confirmation: 1Y RS vs Nifty 500 = +79.8%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +91.8%",
+        "PAT YoY: +101.9%",
+        "OPM YoY: +342 bps",
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-09-23): Press Release"
+      ],
+      "matching_winner_screeners_count": 4,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "HBLENGINE",
+          "match_pct": 83.3,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDIAGLYCO",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "LTFOODS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "USHAMART",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 8
+    },
+    {
+      "company_id": "INE854B01010",
+      "symbol": "JAYNECOIND",
+      "legal_name": "Jayaswal Neco Industries Limited",
+      "sector": "Capital Goods",
+      "industry": "Capital Goods",
+      "rank_score": 88.4,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 94.77,
+      "market_cap_cr": 9296.34,
+      "pe_ratio": 13.5,
+      "pb_ratio": 2.8,
+      "roe_pct": 20.77,
+      "roce_pct": 28.32,
+      "debt_to_equity": 0.451,
+      "cfo_cr": 968.17,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 23.06,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +18.3%, PAT YoY +82.8%, Rev Accel -4.5%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "2 expansion/order disclosure(s) in 6M; latest (2026-09-04): Spurt in Volume"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +18.3%, PAT YoY +82.8%, Rev Accel -4.5%",
+        "2 expansion/order disclosure(s) in 6M; latest (2026-09-04): Spurt in Volume",
+        "High capital efficiency: PIT ROCE 28.3% (ROE 20.77%)",
+        "Reasonable starting multiple: PIT P/E 13.5x",
+        "Market confirmation: 1Y RS vs Nifty 500 = +31.1%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +18.3%",
+        "PAT YoY: +82.8%",
+        "OPM YoY: +118 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: +0.15%",
+        "Recent disclosure (2026-09-28): Trading Window"
+      ],
+      "matching_winner_screeners_count": 34,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "IFCI",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDRAMEDCO",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "ARVSMART",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PCJEWELLER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GREENPOWER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TRIVENI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JPPOWER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_LOW_SAMPLE"
+        },
+        {
+          "source_symbol": "OIL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "DNAMEDIA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NBCC",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 9
+    },
+    {
+      "company_id": "INE825A01020",
+      "symbol": "VTL",
+      "legal_name": "Vardhman Textiles Limited",
+      "sector": "Textiles",
+      "industry": "Textiles",
+      "rank_score": 87.96,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 496.0,
+      "market_cap_cr": 14620.73,
+      "pe_ratio": 15.15,
+      "pb_ratio": 1.32,
+      "roe_pct": 8.73,
+      "roce_pct": 6.12,
+      "debt_to_equity": 0.162,
+      "cfo_cr": 996.19,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 14.8,
+      "inflection_signals": [
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "1 expansion/order disclosure(s) in 6M; latest (2026-10-05): Memorandum of Understanding/Agreements: Vardhman Textiles Limited has informed the Exchange abo"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +0.85%"
+        }
+      ],
+      "why_it_could_grow": [
+        "1 expansion/order disclosure(s) in 6M; latest (2026-10-05): Memorandum of Understanding/Agreements: Vardhman Textiles Limited has informed the Exchange abo",
+        "Ownership accumulation: Promoter 1Y +0.85%",
+        "Reasonable starting multiple: PIT P/E 15.2x",
+        "Market confirmation: 1Y RS vs Nifty 500 = +8.8%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-10-05): Memorandum of Understanding/Agreements: Vardhman Textiles Limited has informed the Exchang"
+      ],
+      "matching_winner_screeners_count": 36,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "DEEPAKFERT",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "HAL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SOLARINDS",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "POWERINDIA",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "BDL",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "BANCOINDIA",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "BLS",
+          "match_pct": 85.7,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "TDPOWERSYS",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "BGRENERGY",
+          "match_pct": 83.3,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "TBZ",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 10
+    },
+    {
+      "company_id": "INE406A01037",
+      "symbol": "AUROPHARMA",
+      "legal_name": "Aurobindo Pharma Limited",
+      "sector": "Healthcare",
+      "industry": "Healthcare",
+      "rank_score": 83.46,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 1938.0,
+      "market_cap_cr": 112894.9,
+      "pe_ratio": 28.29,
+      "pb_ratio": 2.87,
+      "roe_pct": 10.13,
+      "roce_pct": 13.31,
+      "debt_to_equity": 0.209,
+      "cfo_cr": 3283.14,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 225.43,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +64.7%, PAT YoY +44.5%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "15 expansion/order disclosure(s) in 6M; latest (2026-08-24): General Updates: Aurobindo Pharma Limited has informed the Exchange about  Completion of US FDA"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +64.7%, PAT YoY +44.5%",
+        "15 expansion/order disclosure(s) in 6M; latest (2026-08-24): General Updates: Aurobindo Pharma Limited has informed the Exchange about  Completion of US FDA",
+        "Market confirmation: 1Y RS vs Nifty 500 = +60.8%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +64.7%",
+        "PAT YoY: +44.5%",
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-11-11): General Updates: Aurobindo Pharma Limited has informed the Exchange about Classification o"
+      ],
+      "matching_winner_screeners_count": 18,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "ZENTEC",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JSWHL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "POLYCAB",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "KPITTECH",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JASH",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SAREGAMA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IFCI",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "VBL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SKMEGGPROD",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SAKSOFT",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 11
+    },
+    {
+      "company_id": "INE780C01023",
+      "symbol": "JMFINANCIL",
+      "legal_name": "JM Financial Limited",
+      "sector": "Financial Services",
+      "industry": "Financial Services",
+      "rank_score": 82.46,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "PROMISING_BUT_UNCONFIRMED",
+      "entry_price": 107.13,
+      "market_cap_cr": 10283.98,
+      "pe_ratio": 13.28,
+      "pb_ratio": 0.93,
+      "roe_pct": 7.01,
+      "roce_pct": 17.6,
+      "debt_to_equity": 0.251,
+      "cfo_cr": -1707.33,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 21.57,
+      "inflection_signals": [
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "3 expansion/order disclosure(s) in 6M; latest (2026-10-12): General Updates: JM Financial Limited has informed the Exchange that  JM Financial (Middle East"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +1.35%"
+        }
+      ],
+      "why_it_could_grow": [
+        "3 expansion/order disclosure(s) in 6M; latest (2026-10-12): General Updates: JM Financial Limited has informed the Exchange that  JM Financial (Middle East",
+        "Ownership accumulation: Promoter 1Y +1.35%",
+        "High capital efficiency: PIT ROCE 17.6% (ROE 7.01%)",
+        "Reasonable starting multiple: PIT P/E 13.3x"
+      ],
+      "why_it_could_fail": [
+        "[HIGH] Reported positive PAT (\u20b9774.6 Cr) while Operating Cash Flow is negative (\u20b9-1707.3 Cr) \u2014 earnings-to-cash divergence.",
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-10-12): General Updates: JM Financial Limited has informed the Exchange that  JM Financial (Middle"
+      ],
+      "matching_winner_screeners_count": 40,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "GLENMARK",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MOTILALOFS",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PRESTIGE",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "WELCORP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "HAL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "HSCL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "POWERINDIA",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "BDL",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "WOCKPHARMA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TBZ",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 12
+    },
+    {
+      "company_id": "INE855C01023",
+      "symbol": "WEBELSOLAR",
+      "legal_name": "Websol Energy System Limited",
+      "sector": "Capital Goods",
+      "industry": "Capital Goods",
+      "rank_score": 81.88,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 65.83,
+      "market_cap_cr": 2757.37,
+      "pe_ratio": 7.94,
+      "pb_ratio": 3.55,
+      "roe_pct": 44.73,
+      "roce_pct": 50.31,
+      "debt_to_equity": 0.0,
+      "cfo_cr": 212.38,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 17.37,
+      "inflection_signals": [
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "5 expansion/order disclosure(s) in 6M; latest (2026-09-23): Press Release"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +2.01%"
+        }
+      ],
+      "why_it_could_grow": [
+        "5 expansion/order disclosure(s) in 6M; latest (2026-09-23): Press Release",
+        "Ownership accumulation: Promoter 1Y +2.01%",
+        "High capital efficiency: PIT ROCE 50.3% (ROE 44.73%)",
+        "Reasonable starting multiple: PIT P/E 7.9x"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: -1.33%",
+        "Recent disclosure (2026-09-22): Shareholders meeting"
+      ],
+      "matching_winner_screeners_count": 16,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "IIFL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TFCILTD",
+          "match_pct": 100.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "POONAWALLA",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "WOCKPHARMA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SOUTHBANK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GESHIP",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IIFLCAPS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "FORTIS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PRESTIGE",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "WELCORP",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 13
+    },
+    {
+      "company_id": "INE220G01021",
+      "symbol": "JSL",
+      "legal_name": "Jindal Stainless Limited",
+      "sector": "Metals & Mining",
+      "industry": "Stainless Steel",
+      "rank_score": 81.38,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 706.95,
+      "market_cap_cr": 57861.89,
+      "pe_ratio": 17.34,
+      "pb_ratio": 2.72,
+      "roe_pct": 15.7,
+      "roce_pct": 16.31,
+      "debt_to_equity": 0.329,
+      "cfo_cr": 1582.97,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 24.72,
+      "inflection_signals": [
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "4 expansion/order disclosure(s) in 6M; latest (2026-10-22): Amalgamation/Merger: Jindal Stainless Limited has informed the Exchange about Amalgamation/Merg"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +1.32%"
+        }
+      ],
+      "why_it_could_grow": [
+        "4 expansion/order disclosure(s) in 6M; latest (2026-10-22): Amalgamation/Merger: Jindal Stainless Limited has informed the Exchange about Amalgamation/Merg",
+        "Ownership accumulation: Promoter 1Y +1.32%",
+        "High capital efficiency: PIT ROCE 16.3% (ROE 15.7%)",
+        "Reasonable starting multiple: PIT P/E 17.3x"
+      ],
+      "why_it_could_fail": [
+        "[MEDIUM] Low CFO/PAT conversion (0.47x < 0.55x).",
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +11.7%",
+        "PAT YoY: +20.6%",
+        "OPM YoY: +40 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: -0.69%",
+        "Recent disclosure (2026-09-25): SAST Reg 29 (Promoter) Acquisition: JSL Overseas Holding Limited (0.08% stake, Others)"
+      ],
+      "matching_winner_screeners_count": 57,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "TRIVENI",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NMDC",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "OIL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NBCC",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MINDACORP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JKTYRE",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SCHNEIDER",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDRAMEDCO",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "COCHINSHIP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "OLECTRA",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 14
+    },
+    {
+      "company_id": "INE821I01022",
+      "symbol": "IRB",
+      "legal_name": "IRB Infrastructure Developers Limited",
+      "sector": "Construction",
+      "industry": "Construction",
+      "rank_score": 81.0,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 15.82,
+      "market_cap_cr": 19324.8,
+      "pe_ratio": 18.76,
+      "pb_ratio": 0.91,
+      "roe_pct": 4.84,
+      "roce_pct": 5.63,
+      "debt_to_equity": 0.938,
+      "cfo_cr": 1332.927,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 13.75,
+      "inflection_signals": [
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "2 expansion/order disclosure(s) in 6M; latest (2026-10-01): Updates: IRB Infrastructure Developers Limited has informed the Exchange regarding 'Moody s Inv"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +0.76%"
+        }
+      ],
+      "why_it_could_grow": [
+        "2 expansion/order disclosure(s) in 6M; latest (2026-10-01): Updates: IRB Infrastructure Developers Limited has informed the Exchange regarding 'Moody s Inv",
+        "Ownership accumulation: Promoter 1Y +0.76%",
+        "Reasonable starting multiple: PIT P/E 18.8x"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-11-19): Credit Rating: IRB Infrastructure Developers Limited has informed the Exchange about Credi"
+      ],
+      "matching_winner_screeners_count": 23,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "GESHIP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IIFLCAPS",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "TFCILTD",
+          "match_pct": 100.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "SOUTHBANK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PCJEWELLER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GLENMARK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MOTILALOFS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IIFL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NBCC",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "FORTIS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 15
+    },
+    {
+      "company_id": "INE100A01010",
+      "symbol": "ATUL",
+      "legal_name": "Atul Limited",
+      "sector": "Chemicals",
+      "industry": "Chemicals",
+      "rank_score": 80.0,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 4858.5,
+      "market_cap_cr": 14215.95,
+      "pe_ratio": 20.62,
+      "pb_ratio": 2.16,
+      "roe_pct": 10.47,
+      "roce_pct": 11.22,
+      "debt_to_equity": 0.025,
+      "cfo_cr": 391.16,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 17.18,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +30.0%, PAT YoY +50.9%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "1 expansion/order disclosure(s) in 6M; latest (2026-07-24): Capacity addition: Atul Limited has informed the Exchange about Capacity addition"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +30.0%, PAT YoY +50.9%",
+        "1 expansion/order disclosure(s) in 6M; latest (2026-07-24): Capacity addition: Atul Limited has informed the Exchange about Capacity addition",
+        "Reasonable starting multiple: PIT P/E 20.6x"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +30.0%",
+        "PAT YoY: +50.9%",
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-10-23): Outcome of Board Meeting: Atul Limited has submitted to the Exchange, the financial result"
+      ],
+      "matching_winner_screeners_count": 19,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "GLENMARK",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "HSCL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SOUTHBANK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PCJEWELLER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MANINDS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "LAURUSLABS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MOTILALOFS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "OIL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDHOTEL",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PRESTIGE",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 16
+    },
+    {
+      "company_id": "INE482A01020",
+      "symbol": "CEATLTD",
+      "legal_name": "CEAT Limited",
+      "sector": "Automobile and Auto Components",
+      "industry": "Automobile and Auto Components",
+      "rank_score": 79.34,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 3492.2,
+      "market_cap_cr": 13774.07,
+      "pe_ratio": 24.96,
+      "pb_ratio": 2.73,
+      "roe_pct": 10.93,
+      "roce_pct": 18.02,
+      "debt_to_equity": 0.597,
+      "cfo_cr": 1785.55,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 26.99,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +16.6%, PAT YoY -3.4%, Rev Accel +11.9%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "1 expansion/order disclosure(s) in 6M; latest (2026-07-16): Capacity addition: CEAT Limited has informed the Exchange about Capacity addition"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +16.6%, PAT YoY -3.4%, Rev Accel +11.9%",
+        "1 expansion/order disclosure(s) in 6M; latest (2026-07-16): Capacity addition: CEAT Limited has informed the Exchange about Capacity addition",
+        "High capital efficiency: PIT ROCE 18.0% (ROE 10.93%)",
+        "Reasonable starting multiple: PIT P/E 25.0x"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +16.6%",
+        "PAT YoY: -3.4%",
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-10-14): Outcome of Board Meeting: CEAT Limited has submitted to the Exchange, the financial result"
+      ],
+      "matching_winner_screeners_count": 53,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "PCJEWELLER",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NBCC",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "INDHOTEL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "RADICO",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "JKTYRE",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NATIONALUM",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "ECLERX",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "KEI",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GABRIEL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "CEMPRO",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 17
+    },
+    {
+      "company_id": "INE136B01020",
+      "symbol": "CYIENT",
+      "legal_name": "Cyient Limited",
+      "sector": "Information Technology",
+      "industry": "Information Technology",
+      "rank_score": 79.22,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 1523.1,
+      "market_cap_cr": 15659.4,
+      "pe_ratio": 25.43,
+      "pb_ratio": 2.95,
+      "roe_pct": 11.6,
+      "roce_pct": 13.87,
+      "debt_to_equity": 0.04,
+      "cfo_cr": 789.9,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 120.43,
+      "inflection_signals": [
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "1 expansion/order disclosure(s) in 6M; latest (2026-08-21): General Updates: Cyient Limited has informed the Exchange about dissolution of Infotech HAL Lim"
+        },
+        {
+          "code": "INF_OWNERSHIP_ACCUM",
+          "detail": "Ownership accumulation: Promoter 1Y +1.47%"
+        }
+      ],
+      "why_it_could_grow": [
+        "1 expansion/order disclosure(s) in 6M; latest (2026-08-21): General Updates: Cyient Limited has informed the Exchange about dissolution of Infotech HAL Lim",
+        "Ownership accumulation: Promoter 1Y +1.47%",
+        "Market confirmation: 1Y RS vs Nifty 500 = +32.1%"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "D/E 1Y Delta: +0.00x",
+        "Recent disclosure (2026-10-22): Outcome of Board Meeting: Cyient Limited has submitted to the Exchange, the financial resu"
+      ],
+      "matching_winner_screeners_count": 8,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "MCX",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "KPITTECH",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "FORTIS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IMAGICAA",
+          "match_pct": 80.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "PERSISTENT",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "HINDCOPPER",
+          "match_pct": 80.0,
+          "validation_status": "EXPERIMENTAL_CONSISTENT_LIFT"
+        },
+        {
+          "source_symbol": "PREMIERPOL",
+          "match_pct": 75.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "THANGAMAYL",
+          "match_pct": 75.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 18
+    },
+    {
+      "company_id": "INE955V01021",
+      "symbol": "ARVINDFASN",
+      "legal_name": "Arvind Fashions Limited",
+      "sector": "Consumer Services",
+      "industry": "Consumer Services",
+      "rank_score": 78.96,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 305.2,
+      "market_cap_cr": 4185.73,
+      "pe_ratio": 26.41,
+      "pb_ratio": 4.28,
+      "roe_pct": 16.19,
+      "roce_pct": 21.72,
+      "debt_to_equity": 0.705,
+      "cfo_cr": 208.13,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 15.15,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +48.1%, Rev Accel -4.8%"
+        },
+        {
+          "code": "INF_MARGIN_TURN",
+          "detail": "Operating margin expansion +564 bps YoY (OPM 8.46%)"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +48.1%, Rev Accel -4.8%",
+        "Operating margin expansion +564 bps YoY (OPM 8.46%)",
+        "High capital efficiency: PIT ROCE 21.7% (ROE 16.19%)"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +48.1%",
+        "OPM YoY: +564 bps",
+        "D/E 1Y Delta: +0.00x"
+      ],
+      "matching_winner_screeners_count": 26,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "GESHIP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "CEMPRO",
+          "match_pct": 85.7,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "WOCKPHARMA",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SOUTHBANK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "PCJEWELLER",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MARINE",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MANINDS",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GLENMARK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "RAYMOND",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "UNIONBANK",
+          "match_pct": 80.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 19
+    },
+    {
+      "company_id": "INE763I01026",
+      "symbol": "TARIL",
+      "legal_name": "Transformers And Rectifiers (India) Limited",
+      "sector": "Capital Goods",
+      "industry": "Capital Goods",
+      "rank_score": 78.93,
+      "data_completeness_pct": 100.0,
+      "skeptic_verdict": "HIGH_PRIORITY_RESEARCH",
+      "entry_price": 273.55,
+      "market_cap_cr": 8131.49,
+      "pe_ratio": 26.53,
+      "pb_ratio": 4.92,
+      "roe_pct": 0.0,
+      "roce_pct": 23.59,
+      "debt_to_equity": 0.347,
+      "cfo_cr": 48.06,
+      "pledged_pct": null,
+      "avg_turnover_20d_cr": 25.68,
+      "inflection_signals": [
+        {
+          "code": "INF_EARNINGS_ACCEL",
+          "detail": "Earnings/Revenue acceleration: Rev YoY +27.2%, PAT YoY -100.0%, Rev Accel +52.6%"
+        },
+        {
+          "code": "INF_ORDER_CAPEX_CATALYST",
+          "detail": "2 expansion/order disclosure(s) in 6M; latest (2026-09-10): General Updates: Transformers And Rectifiers (India) Limited has informed the Exchange about Up"
+        }
+      ],
+      "why_it_could_grow": [
+        "Earnings/Revenue acceleration: Rev YoY +27.2%, PAT YoY -100.0%, Rev Accel +52.6%",
+        "2 expansion/order disclosure(s) in 6M; latest (2026-09-10): General Updates: Transformers And Rectifiers (India) Limited has informed the Exchange about Up",
+        "High capital efficiency: PIT ROCE 23.6% (ROE 0.0%)"
+      ],
+      "why_it_could_fail": [
+        "Thesis-broken exit triggers: Rev YoY < -5%, OPM drop > 400 bps, D/E > 2.0x, pledge > 20%, or negative CFO with positive PAT."
+      ],
+      "missing_data": [],
+      "what_changed_this_quarter": [
+        "Latest Q/TTM Rev YoY: +27.2%",
+        "PAT YoY: -100.0%",
+        "OPM YoY: +71 bps",
+        "D/E 1Y Delta: +0.00x",
+        "FII+DII 1Y: -8.98%",
+        "Recent disclosure (2026-10-13): Outcome of Board Meeting: Transformers And Rectifiers (India) Limited has submitted to the"
+      ],
+      "matching_winner_screeners_count": 53,
+      "matching_winner_screeners": [
+        {
+          "source_symbol": "TRIVENI",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NMDC",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "OIL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "IFCI",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "NBCC",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "MINDACORP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "SCHNEIDER",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "DEEPAKFERT",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "COCHINSHIP",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        },
+        {
+          "source_symbol": "GABRIEL",
+          "match_pct": 100.0,
+          "validation_status": "WEAK_NO_CONSISTENT_OOS_LIFT"
+        }
+      ],
+      "annual_report_ref": null,
+      "rank": 20
+    }
+  ]
+}

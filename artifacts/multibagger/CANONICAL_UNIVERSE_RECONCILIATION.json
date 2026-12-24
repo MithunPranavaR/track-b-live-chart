@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-24T08:23:50.554054+00:00",
+  "generated_utc": "2026-12-24T09:41:28.512530+00:00",
   "canonical_entity_total": 4431,
   "entity_breakdown": [
     {
@@ -173,8 +173,8 @@
   ],
   "pit_data_totals": {
     "bhavcopy_snapshots": 48609,
-    "pit_financial_rows": 11885,
-    "pit_financial_companies": 874,
+    "pit_financial_rows": 17658,
+    "pit_financial_companies": 1838,
     "pit_shareholding_rows": 29799,
     "pit_shareholding_companies": 2648,
     "pit_announcement_rows": 60944
@@ -190,7 +190,7 @@
       "DELISTED_OR_PIT_UNQUALIFIED": 7,
       "UNAVAILABLE_XBRL_SOURCE_DATA": 1
     },
-    "individual_winner_screeners_persisted": 274
+    "individual_winner_screeners_persisted": 303
   },
   "prior_report_delta_explanations": {
     "entities_4429_vs_4431": "2,659 active Mainboard + 1,180 delisted/merged Mainboard + 590 SME = 4,429 equity entities; the 2 additional rows in `mb_company_master` are benchmark indices (`INDEX:NIFTY500` and `INDEX:NIFTY50`, listing_segment='INDEX'). 4,429 + 2 = 4,431.",

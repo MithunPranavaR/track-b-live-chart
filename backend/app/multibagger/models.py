@@ -627,3 +627,81 @@ class MbProspectiveEvaluation(Base):
     failed_below_1x: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     rank_stability_delta: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbAnnualReportRef(Base):
+    """Official NSE Annual Report PDF/ZIP references & extraction status where XBRL lacks BS/CF tags."""
+
+    __tablename__ = "mb_annual_report_refs"
+    __table_args__ = (
+        UniqueConstraint("company_id", "from_year", "to_year", name="uq_mb_ar_co_fy"),
+    )
+
+    ar_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    from_year: Mapped[str] = mapped_column(String(12), nullable=False)
+    to_year: Mapped[str] = mapped_column(String(12), nullable=False)
+    broadcast_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    file_url: Mapped[str] = mapped_column(Text, nullable=False)
+    extraction_status: Mapped[str] = mapped_column(String(48), nullable=False, default="OFFICIAL_NSE_AR_INDEXED")
+    extracted_fields_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbV2PaperPortfolio(Base):
+    """Isolated Multibagger Lab V2 Paper Portfolio (Zero Live Orders — Research Tracking Only)."""
+
+    __tablename__ = "mb_v2_paper_portfolios"
+
+    portfolio_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False, default="MULTIBAGGER_V2_INFLECTION_SHORTLIST_V1")
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    initial_capital_inr: Mapped[float] = mapped_column(Float, nullable=False, default=1_000_000.0)
+    cash_inr: Mapped[float] = mapped_column(Float, nullable=False, default=1_000_000.0)
+    invested_cost_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    current_market_value_inr: Mapped[float] = mapped_column(Float, nullable=False, default=1_000_000.0)
+    total_charges_paid_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    realized_pnl_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    nifty500_start_close: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="ACTIVE_PAPER")
+    meta_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
+
+
+class MbV2PaperPosition(Base):
+    """Individual paper holdings & quarterly thesis-broken exit log for Multibagger Lab V2."""
+
+    __tablename__ = "mb_v2_paper_positions"
+    __table_args__ = (
+        UniqueConstraint("portfolio_id", "company_id", "entry_date", name="uq_mb_v2_pos_key"),
+    )
+
+    position_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    portfolio_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mb_v2_paper_portfolios.portfolio_id", ondelete="CASCADE"), nullable=False
+    )
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    sector: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    entry_price: Mapped[float] = mapped_column(Float, nullable=False)
+    shares: Mapped[int] = mapped_column(Integer, nullable=False)
+    entry_cost_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    entry_charges_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    entry_reason_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="OPEN")  # OPEN | CLOSED_THESIS_BROKEN | CLOSED_MATURITY | CLOSED_DELISTED
+    exit_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    exit_charges_inr: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    realized_pnl_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latest_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latest_price_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    mtm_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_rescored_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    thesis_status: Mapped[str] = mapped_column(String(32), nullable=False, default="INTACT")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)
