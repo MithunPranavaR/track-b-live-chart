@@ -296,11 +296,22 @@ def run_current_nse_candidate_screener(
                 select(MbWealthCohort)
                 .where(
                     MbWealthCohort.run_id == latest_disc.run_id,
-                    MbWealthCohort.cohort_type == "EARLIER_5Y_2017_2022",
+                    MbWealthCohort.cohort_type == "EARLIER_5Y_2016_2021",
                     MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
                 )
             ).all()
         )
+        if not tr_cohs:
+            tr_cohs = list(
+                session.scalars(
+                    select(MbWealthCohort)
+                    .where(
+                        MbWealthCohort.run_id == latest_disc.run_id,
+                        MbWealthCohort.cohort_type == "EARLIER_5Y_2017_2022",
+                        MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+                    )
+                ).all()
+            )
         co_sec = dict(session.execute(select(MbCompanyMaster.company_id, MbCompanyMaster.sector)).all())
         base_r = sum(1 for c in tr_cohs if c.qualifies_terminal_5x) / max(1, len(tr_cohs))
         sec_tot: dict[str, int] = defaultdict(int)
@@ -454,11 +465,7 @@ def run_current_nse_candidate_screener(
                 if px_ctx.get("avg_daily_turnover_20d_cr")
                 else None
             ),
-            "entry_price_log": (
-                round(math.log10(max(0.1, px_ctx["latest_close"])), 4)
-                if px_ctx.get("latest_close")
-                else None
-            ),
+            # `entry_price_log` intentionally excluded from candidate screener matching!
             "promoter_pct": snap.get("promoter_pct"),
             "debt_to_equity": snap.get("debt_to_equity"),
             "roce_pct": snap.get("roce_pct"),

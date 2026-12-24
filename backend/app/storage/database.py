@@ -1443,6 +1443,14 @@ def _run_schema_migrations(active_engine) -> None:
                     conn.execute(text(alter_sql))
         _record_migration_version(active_engine, 29, "029_multibagger_widen_status_varchars")
 
+        # Migration v30: Immutable Prospective Multibagger Tracking Ledger & Horizon Evaluations (Workstream 6)
+        for mb_v30_tbl in (
+            mb_models.MbProspectiveLedger.__table__,
+            mb_models.MbProspectiveEvaluation.__table__,
+        ):
+            mb_v30_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 30, "030_multibagger_prospective_ledger")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

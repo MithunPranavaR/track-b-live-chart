@@ -41,6 +41,12 @@ from app.multibagger.models import (
     MbUniverseSnapshot,
     MbWealthCohort,
 )
+from app.multibagger.prospective_tracker import (
+    evaluate_prospective_ledger,
+    get_prospective_tracking_summary,
+    record_prospective_snapshot,
+)
+from app.multibagger.reconciliation import build_canonical_reconciliation
 from app.multibagger.refresh_service import run_dependency_aware_refresh
 from app.multibagger.researcher import _compute_price_context, build_historical_winner_dossier, run_independent_skeptic_audit
 from app.multibagger.screener_engine import apply_editable_range_rules, evaluate_selection_portfolio
@@ -514,11 +520,12 @@ def api_mb_compare_companies(symbols: str = Query(..., description="Comma-separa
 
 @router.get("/common-dna")
 def api_mb_common_dna() -> dict[str, Any]:
-    """Return latest Common Multibagger DNA lift table, matched controls summary & empirical archetypes."""
+    """Return latest Common Multibagger DNA lift table, split/size audit, within-sector audit & empirical archetypes."""
     with SessionLocal() as s:
         dna = s.scalar(select(MbCommonDnaRun).order_by(desc(MbCommonDnaRun.created_at)).limit(1))
         if not dna:
             return {"status": "NOT_RUN", "feature_lift_table": [], "empirical_archetypes": []}
+        summ = json.loads(dna.summary_json or "{}")
         return {
             "dna_run_id": dna.dna_run_id,
             "as_of_date": dna.as_of_date.isoformat(),
@@ -527,7 +534,9 @@ def api_mb_common_dna() -> dict[str, Any]:
             "survivorship_flag": dna.survivorship_flag,
             "winners_count": dna.winners_count,
             "controls_count": dna.controls_count,
-            "summary": json.loads(dna.summary_json or "{}"),
+            "summary": summ,
+            "entry_price_and_size_audit": summ.get("entry_price_and_size_audit"),
+            "sector_pit_and_within_sector_audit": summ.get("sector_pit_and_within_sector_audit"),
             "feature_lift_table": json.loads(dna.feature_lift_json or "[]"),
             "empirical_archetypes": json.loads(dna.archetypes_json or "[]"),
         }
@@ -589,6 +598,10 @@ def api_mb_list_screeners() -> dict[str, Any]:
             "overall_ranking_label": step5_art.get("overall_ranking_label", "EXPERIMENTAL_RESEARCH_RANKING"),
             "chronological_split_governance": step5_art.get("chronological_split_governance"),
             "model_comparisons_oos": step5_art.get("model_comparisons_oos", []),
+            "overlapping_experimental_baseline": step5_art.get("overlapping_experimental_baseline"),
+            "within_sector_model_validation": step5_art.get("within_sector_model_validation"),
+            "feature_coverage_audit": step5_art.get("feature_coverage_audit", {}),
+            "excluded_features": step5_art.get("excluded_features", []),
             "trained_feature_importances": step5_art.get("trained_feature_importances", {}),
             "common_screener": common,
             "individual_winner_screeners": indiv,
@@ -794,7 +807,7 @@ def api_mb_ai_workspace() -> dict[str, Any]:
     """4-Role AI Research Workspace + 20-Card Manual Verification Audit + Skeptic Queue."""
     with SessionLocal() as s:
         dossiers = list(
-            s.scalars(select(MbCompanyDossier).order_by(desc(MbCompanyDossier.created_at)).limit(80)).all()
+            s.scalars(select(MbCompanyDossier).order_by(desc(MbCompanyDossier.created_at)).limit(450)).all()
         )
         seen = set()
         hist_cards = []
@@ -1007,8 +1020,36 @@ def api_mb_data_integrity() -> dict[str, Any]:
             "data_quality_flags_by_type": dq_by_type,
             "recent_data_quality_flags": recent_dq,
             "ingestion_jobs": jobs,
+            "canonical_reconciliation": _read_artifact_json("CANONICAL_UNIVERSE_RECONCILIATION.json"),
             "step1_future_events_pit_audit": (get_latest_step1_audit(s) or {}).get("future_dated_events_pit_audit"),
         }
+
+
+@router.get("/prospective")
+def api_mb_prospective_tracking(top_k: int = Query(default=50, ge=10, le=250)) -> dict[str, Any]:
+    """Workstream 6 — Immutable Prospective Multibagger Tracking Ledger & Multi-Horizon Maturation."""
+    with SessionLocal() as s:
+        return get_prospective_tracking_summary(s, top_k=top_k)
+
+
+@router.post("/prospective/snapshot")
+def api_mb_record_prospective_snapshot() -> dict[str, Any]:
+    """Freeze today's current candidate rankings into the immutable append-only ledger & evaluate matured horizons."""
+    with SessionLocal() as s:
+        rec = record_prospective_snapshot(s)
+        ev = evaluate_prospective_ledger(s)
+        return {"snapshot": rec, "evaluation": ev}
+
+
+@router.get("/reconciliation")
+def api_mb_canonical_reconciliation(refresh: bool = Query(default=False)) -> dict[str, Any]:
+    """Canonical universe, bars, corporate actions, cohorts & historical winner dossier reconciliation."""
+    if not refresh:
+        cached = _read_artifact_json("CANONICAL_UNIVERSE_RECONCILIATION.json")
+        if cached:
+            return cached
+    with SessionLocal() as s:
+        return build_canonical_reconciliation(s)
 
 
 @router.post("/refresh")

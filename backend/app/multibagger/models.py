@@ -556,3 +556,74 @@ class MbCandidateSnapshot(Base):
     skeptic_verdict: Mapped[str] = mapped_column(String(64), nullable=False, default="WATCHLIST")
     detail_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbProspectiveLedger(Base):
+    """Immutable append-only prospective candidate ledger (Workstream 6 — NEVER overwrites past scores!)."""
+
+    __tablename__ = "mb_prospective_ledger"
+    __table_args__ = (
+        UniqueConstraint("selection_date", "company_id", "model_version", name="uq_mb_prosp_date_co_ver"),
+        Index("ix_mb_prosp_date_rank", "selection_date", "overall_rank"),
+    )
+
+    entry_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    selection_date: Mapped[date] = mapped_column(Date, nullable=False)
+    run_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    company_id: Mapped[str] = mapped_column(String(48), nullable=False)
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False)
+    legal_name: Mapped[str] = mapped_column(String(220), nullable=False)
+    listing_segment: Mapped[str] = mapped_column(String(24), nullable=False, default="MAINBOARD")
+    sector: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    model_version: Mapped[str] = mapped_column(String(64), nullable=False, default="MULTIBAGGER_RESEARCH_SCORE_V1")
+    ranking_label: Mapped[str] = mapped_column(String(64), nullable=False, default="EXPERIMENTAL_RESEARCH_RANKING")
+    overall_rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sector_rank: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    composite_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    data_completeness_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    skeptic_verdict: Mapped[str] = mapped_column(String(64), nullable=False, default="WATCHLIST")
+    entry_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    market_cap_cr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pe_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pb_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    roe_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    roce_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    debt_to_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    top_characteristics_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    analogues_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    financial_snapshot_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class MbProspectiveEvaluation(Base):
+    """Append-only prospective horizon evaluations (1M, 3M, 6M, 12M, 24M, 36M, 60M vs Nifty 500 & Sector)."""
+
+    __tablename__ = "mb_prospective_evaluations"
+    __table_args__ = (
+        UniqueConstraint("entry_id", "horizon_months", "eval_date", name="uq_mb_prosp_eval_key"),
+    )
+
+    eval_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    entry_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mb_prospective_ledger.entry_id", ondelete="CASCADE"), nullable=False
+    )
+    selection_date: Mapped[date] = mapped_column(Date, nullable=False)
+    eval_date: Mapped[date] = mapped_column(Date, nullable=False)
+    horizon_months: Mapped[int] = mapped_column(Integer, nullable=False)  # 1, 3, 6, 12, 24, 36, 60
+    is_matured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    entry_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eval_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stock_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stock_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
+    nifty500_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excess_vs_nifty500_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sector_median_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    excess_vs_sector_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reached_2x: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reached_3x: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    reached_5x: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    capital_destruction_50pct: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    failed_below_1x: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rank_stability_delta: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

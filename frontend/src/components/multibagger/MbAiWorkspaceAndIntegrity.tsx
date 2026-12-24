@@ -142,9 +142,11 @@ export const MbAiWorkspaceSection: React.FC<{
 
       {/* Persisted Historical Dossiers */}
       <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="mb-section-title">Persisted Historical Winner Forensic Dossiers ({ai.historical_winner_dossiers?.length || 0})</div>
-        <div className="mb-grid-3" style={{ gap: 8 }}>
-          {(ai.historical_winner_dossiers || []).slice(0, 30).map((d: any) => (
+        <div className="mb-section-title">
+          Persisted Historical Winner Forensic Dossiers ({ai.historical_winner_dossiers?.length || 0} total)
+        </div>
+        <div className="mb-grid-3 mb-scroll-y" style={{ gap: 8, maxHeight: 420 }}>
+          {(ai.historical_winner_dossiers || []).slice(0, 150).map((d: any) => (
             <button key={d.symbol} type="button" onClick={() => onOpenCompany(d.symbol)} className="mb-card-btn" style={{ padding: '9px 11px', gap: 5 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="mb-mono mb-sky" style={{ fontWeight: 700 }}>{d.symbol}</span>
@@ -180,9 +182,56 @@ export const MbDataIntegritySection: React.FC<{
   ).sort();
 
   const proofs = integrity.pre_full_run_ca_and_survivorship_proofs;
+  const recon = integrity.canonical_reconciliation;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Canonical Universe & Winner Dossier Reconciliation (Audit Issues #5 & #6) */}
+      {recon && (
+        <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12, borderColor: 'rgba(56, 189, 248, 0.3)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div className="mb-section-title mb-sky">
+              Canonical Universe, Dataset Totals &amp; Historical Winner Dossier Reconciliation
+            </div>
+            <span className="mb-badge mb-badge-sky">
+              Entities: {recon.canonical_entity_total?.toLocaleString?.('en-IN')} · Bars: {recon.canonical_daily_bars_total?.toLocaleString?.('en-IN')}
+            </span>
+          </div>
+          <div className="mb-grid-4">
+            {(recon.entity_breakdown || []).map((e: any, i: number) => (
+              <div key={i} className="mb-tile">
+                <div className="mb-tile-label">{e.listing_segment} · {e.status}</div>
+                <div className="mb-tile-val">{e.count.toLocaleString('en-IN')}</div>
+              </div>
+            ))}
+          </div>
+          {recon.historical_winner_dossier_reconciliation?.winner_buckets && (
+            <div>
+              <div className="mb-tile-label" style={{ marginBottom: 6 }}>
+                All Discovered Historical 5x+ Winners ({recon.historical_winner_dossier_reconciliation.unique_5x_window_a_or_window_b} unique across Window A/B) — Honest Dossier Buckets
+              </div>
+              <div className="mb-grid-4">
+                {Object.entries(recon.historical_winner_dossier_reconciliation.winner_buckets).map(([bk, cnt]) => (
+                  <div key={bk} className="mb-tile">
+                    <div className="mb-tile-label">{bk.replace(/_/g, ' ')}</div>
+                    <div className="mb-tile-val mb-pos">{Number(cnt).toLocaleString('en-IN')}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {recon.prior_report_delta_explanations && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: '#94a3b8' }}>
+              {Object.entries(recon.prior_report_delta_explanations).map(([k, txt]) => (
+                <div key={k}>
+                  <strong className="mb-mono mb-sky">{k}:</strong> {String(txt)}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* PostgreSQL Table Counts */}
       <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="mb-section-title">

@@ -357,6 +357,159 @@ def _compute_price_context(session: Session, company_id: str, as_of_date: date) 
     }
 
 
+def detect_earliest_inflection_point(
+    *,
+    session: Session,
+    company_id: str,
+    symbol: str,
+    entry_d: date,
+    exit_d: date,
+    fin_rows: list[MbPitFinancial],
+    shp_rows: list[MbPitShareholding],
+    anns: list[MbPitAnnouncement],
+    matched_controls_cmp: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Detect the earliest publicly broadcast business/financial inflection point before or early in the 5Y rally."""
+    signals: list[dict[str, Any]] = []
+    win_start = date(entry_d.year - 2, entry_d.month, min(entry_d.day, 28))
+
+    # 1. Quarterly / Annual Financial Inflections (Revenue YoY >= 20%, OPM jump >= 250 bps, Loss->Profit turnaround, Deleveraging)
+    q_rows = [r for r in fin_rows if r.frequency == "QUARTERLY" and r.period_end_date >= win_start and r.broadcast_date <= exit_d]
+    q_rows.sort(key=lambda r: (r.period_end_date, r.broadcast_date))
+    for i, r in enumerate(q_rows):
+        # Find prior-year comparable quarter (~330..400 days earlier)
+        prev_y = next((p for p in q_rows[:i] if 330 <= (r.period_end_date - p.period_end_date).days <= 400), None)
+        if prev_y:
+            if r.revenue_cr and prev_y.revenue_cr and prev_y.revenue_cr > 5.0:
+                rev_yoy = ((r.revenue_cr / prev_y.revenue_cr) - 1.0) * 100.0
+                if rev_yoy >= 20.0:
+                    signals.append({
+                        "broadcast_date": r.broadcast_date.isoformat(),
+                        "period_end": r.period_end_date.isoformat(),
+                        "signal_type": "REVENUE_ACCELERATION",
+                        "detail": f"Quarterly Revenue jumped +{rev_yoy:.1f}% YoY (₹{prev_y.revenue_cr:.1f} Cr -> ₹{r.revenue_cr:.1f} Cr).",
+                        "source_url": r.source_url,
+                    })
+            if r.operating_profit_cr is not None and prev_y.operating_profit_cr is not None and r.revenue_cr and prev_y.revenue_cr and r.revenue_cr > 5.0 and prev_y.revenue_cr > 5.0:
+                opm_now = (r.operating_profit_cr / r.revenue_cr) * 100.0
+                opm_prev = (prev_y.operating_profit_cr / prev_y.revenue_cr) * 100.0
+                if (opm_now - opm_prev) >= 2.5:
+                    signals.append({
+                        "broadcast_date": r.broadcast_date.isoformat(),
+                        "period_end": r.period_end_date.isoformat(),
+                        "signal_type": "OPERATING_MARGIN_INFLECTION",
+                        "detail": f"Quarterly OPM expanded +{(opm_now - opm_prev)*100:.0f} bps ({opm_prev:.1f}% -> {opm_now:.1f}%).",
+                        "source_url": r.source_url,
+                    })
+            if prev_y.pat_cr is not None and prev_y.pat_cr <= 0 and r.pat_cr is not None and r.pat_cr > 2.0:
+                signals.append({
+                    "broadcast_date": r.broadcast_date.isoformat(),
+                    "period_end": r.period_end_date.isoformat(),
+                    "signal_type": "PROFITABILITY_TURNAROUND",
+                    "detail": f"Quarterly PAT swung from loss (₹{prev_y.pat_cr:.1f} Cr) to profit (₹{r.pat_cr:.1f} Cr).",
+                    "source_url": r.source_url,
+                })
+
+    # 2. Annual Balance-Sheet Deleveraging (D/E drop >= 0.25x)
+    ann_rows = [r for r in fin_rows if r.frequency == "ANNUAL" and r.period_end_date >= win_start and r.broadcast_date <= exit_d]
+    ann_rows.sort(key=lambda r: r.period_end_date)
+    for i in range(1, len(ann_rows)):
+        prev_a, cur_a = ann_rows[i - 1], ann_rows[i]
+        if (
+            prev_a.total_debt_cr is not None and prev_a.net_worth_cr and prev_a.net_worth_cr > 5.0
+            and cur_a.total_debt_cr is not None and cur_a.net_worth_cr and cur_a.net_worth_cr > 5.0
+        ):
+            de_p = prev_a.total_debt_cr / prev_a.net_worth_cr
+            de_c = cur_a.total_debt_cr / cur_a.net_worth_cr
+            if (de_p - de_c) >= 0.25:
+                signals.append({
+                    "broadcast_date": cur_a.broadcast_date.isoformat(),
+                    "period_end": cur_a.period_end_date.isoformat(),
+                    "signal_type": "BALANCE_SHEET_DELEVERAGING",
+                    "detail": f"Debt-to-Equity fell from {de_p:.2f}x to {de_c:.2f}x (FY {cur_a.period_end_date.year}).",
+                    "source_url": cur_a.source_url,
+                })
+
+    # 3. Institutional Accumulation Inflection (FII+DII jump >= +2.0% YoY)
+    sh_win = [s for s in shp_rows if s.period_end_date >= win_start and s.broadcast_date <= exit_d]
+    for i, s in enumerate(sh_win):
+        inst_now = (s.fii_pct or 0.0) + (s.dii_pct or 0.0)
+        if s.fii_pct is None and s.dii_pct is None:
+            continue
+        prev_s = next((p for p in sh_win[:i] if 300 <= (s.period_end_date - p.period_end_date).days <= 410), None)
+        if prev_s and (prev_s.fii_pct is not None or prev_s.dii_pct is not None):
+            inst_prev = (prev_s.fii_pct or 0.0) + (prev_s.dii_pct or 0.0)
+            if (inst_now - inst_prev) >= 2.0:
+                signals.append({
+                    "broadcast_date": s.broadcast_date.isoformat(),
+                    "period_end": s.period_end_date.isoformat(),
+                    "signal_type": "INSTITUTIONAL_ACCUMULATION",
+                    "detail": f"Combined FII+DII stake jumped +{inst_now - inst_prev:.2f}% YoY ({inst_prev:.1f}% -> {inst_now:.1f}%).",
+                    "source_url": s.source_url,
+                })
+
+    # 4. Early Material Business Catalysts (Order Win / Capex / Acquisition)
+    for a in anns:
+        if win_start <= a.broadcast_date <= exit_d and a.event_category in {"ORDER_WIN_CONTRACT", "CAPACITY_CAPEX_EXPANSION", "ACQUISITION_JV_PARTNERSHIP"}:
+            signals.append({
+                "broadcast_date": a.broadcast_date.isoformat(),
+                "period_end": a.broadcast_date.isoformat(),
+                "signal_type": a.event_category,
+                "detail": a.headline[:150],
+                "source_url": a.attachment_url or f"https://www.nseindia.com/get-quotes/equity?symbol={symbol}",
+            })
+            break  # keep earliest material expansion catalyst
+
+    signals.sort(key=lambda x: x["broadcast_date"])
+    if not signals:
+        return {
+            "status": "NO_PIT_FILING_INFLECTION_AVAILABLE",
+            "earliest_broadcast_date": None,
+            "earliest_signal_type": None,
+            "earliest_signal_detail": "Official PIT XBRL filings or material business announcements were unavailable prior to the rally.",
+            "knowable_before_entry": False,
+            "multiple_remaining_after_inflection": None,
+            "inflection_timeline": [],
+            "comparable_failed_controls": [c for c in matched_controls_cmp if (c.get("control_5y_multiple") or 99) < 1.0][:3],
+        }
+
+    first = signals[0]
+    first_d = date.fromisoformat(first["broadcast_date"])
+    # Check price on earliest inflection date vs exit_d so we see how much upside remained AFTER it became public!
+    px_rows = list(
+        session.execute(
+            select(MbDailyPrice.trade_date, MbDailyPrice.close)
+            .where(
+                MbDailyPrice.company_id == company_id,
+                MbDailyPrice.price_basis == "UPSTOX_SPLIT_BONUS_ADJUSTED",
+                MbDailyPrice.trade_date >= first_d,
+                MbDailyPrice.trade_date <= exit_d,
+            )
+            .order_by(MbDailyPrice.trade_date.asc())
+        ).all()
+    )
+    rem_mult = round(float(px_rows[-1][1]) / float(px_rows[0][1]), 2) if (len(px_rows) >= 2 and float(px_rows[0][1]) > 0) else None
+
+    return {
+        "status": "DETECTED_FROM_PRIMARY_PIT_FILINGS",
+        "earliest_broadcast_date": first["broadcast_date"],
+        "earliest_period_end": first["period_end"],
+        "earliest_signal_type": first["signal_type"],
+        "earliest_signal_detail": first["detail"],
+        "earliest_source_url": first.get("source_url"),
+        "knowable_before_entry": bool(first_d <= entry_d),
+        "days_relative_to_entry": (first_d - entry_d).days,
+        "multiple_remaining_after_inflection": rem_mult,
+        "investor_knowability_note": (
+            f"Publicly disclosed on {first['broadcast_date']} ({abs((first_d - entry_d).days)}d "
+            f"{'before' if first_d <= entry_d else 'after'} cohort entry); "
+            f"{f'~{rem_mult:.2f}x price appreciation remained through {exit_d.isoformat()}.' if rem_mult else 'subsequent price multiple unavailable.'}"
+        ),
+        "inflection_timeline": signals[:6],
+        "comparable_failed_controls": [c for c in matched_controls_cmp if (c.get("control_5y_multiple") or 99) < 1.0][:3],
+    }
+
+
 def build_historical_winner_dossier(
     session: Session,
     *,
@@ -674,6 +827,19 @@ def build_historical_winner_dossier(
         for mc in controls
     ]
 
+    # Earliest Publicly-Knowable Inflection Point Detection (Workstream 4!)
+    earliest_inflection = detect_earliest_inflection_point(
+        session=session,
+        company_id=cid,
+        symbol=sym,
+        entry_d=entry_d,
+        exit_d=exit_d,
+        fin_rows=fin_rows,
+        shp_rows=shp_rows,
+        anns=anns,
+        matched_controls_cmp=matched_controls_cmp,
+    )
+
     # Independent Skeptic audit
     skeptic = run_independent_skeptic_audit(
         company=company,
@@ -725,6 +891,7 @@ def build_historical_winner_dossier(
         "announcements_before_rally": [_fmt_ann(a) for a in before_anns],
         "announcements_during_rally": [_fmt_ann(a) for a in during_anns_ranked],
         "before_rally_knowable_signals": before_rally_signals,
+        "earliest_inflection_point": earliest_inflection,
         "ranked_wealth_creation_drivers": ranked_drivers,
         "hindsight_only_disclosures": hindsight_only_notes,
         "matched_non_winner_comparison": matched_controls_cmp,
@@ -882,3 +1049,99 @@ def run_twenty_card_verification_audit(
         )
     (artifact_dir / "TWENTY_CARD_MANUAL_AUDIT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     return summary
+
+
+def build_all_historical_winner_dossiers(
+    session: Session,
+    *,
+    discovery_run_id: str | None = None,
+    as_of_date: date | None = None,
+    commit_batch: int = 25,
+) -> dict[str, Any]:
+    """Workstream 4 — Build & persist forensic dossiers with earliest-inflection detection for ALL discovered 5x+ winners + 6 benchmarks."""
+    eff_as_of = as_of_date or datetime.now(IST).date()
+    if not discovery_run_id:
+        run_row = session.scalar(
+            select(MbAuditRun)
+            .where(MbAuditRun.step_code == "STEP_1B_FULL_UNIVERSE_DISCOVERY")
+            .order_by(desc(MbAuditRun.created_at))
+            .limit(1)
+        )
+        if not run_row:
+            raise RuntimeError("No STEP_1B_FULL_UNIVERSE_DISCOVERY run found.")
+        discovery_run_id = run_row.run_id
+
+    # Collect EVERY unique 5x+ winner across Window A and Window B + all 6 benchmark seeds!
+    cohorts_5x = list(
+        session.scalars(
+            select(MbWealthCohort)
+            .where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type.in_(["WINDOW_A_2021_TO_2026_EXACT_5Y", "WINDOW_B_TRAILING_EXACT_5Y"]),
+                MbWealthCohort.qualifies_terminal_5x.is_(True),
+            )
+            .order_by(desc(MbWealthCohort.terminal_wealth_multiple))
+        ).all()
+    )
+    # Prefer Window A cohort when company qualified in both Window A & Window B
+    best_cohort_by_cid: dict[str, MbWealthCohort] = {}
+    for c in cohorts_5x:
+        if c.company_id not in best_cohort_by_cid:
+            best_cohort_by_cid[c.company_id] = c
+        elif c.cohort_type == "WINDOW_A_2021_TO_2026_EXACT_5Y" and best_cohort_by_cid[c.company_id].cohort_type != "WINDOW_A_2021_TO_2026_EXACT_5Y":
+            best_cohort_by_cid[c.company_id] = c
+
+    # Ensure all 6 benchmark companies are included even if one wasn't 5x in Window A
+    bm_cos = list(session.scalars(select(MbCompanyMaster).where(MbCompanyMaster.is_benchmark_seed.is_(True))).all())
+    for bco in bm_cos:
+        if bco.company_id not in best_cohort_by_cid:
+            coh = session.scalar(
+                select(MbWealthCohort)
+                .where(MbWealthCohort.company_id == bco.company_id)
+                .order_by(desc(MbWealthCohort.terminal_wealth_multiple))
+                .limit(1)
+            )
+            if coh:
+                best_cohort_by_cid[bco.company_id] = coh
+
+    co_map = {
+        c.company_id: c
+        for c in session.scalars(select(MbCompanyMaster).where(MbCompanyMaster.company_id.in_(list(best_cohort_by_cid.keys())))).all()
+    }
+
+    buckets = {
+        "COMPLETE_DOSSIER_GE_60PCT_PIT": 0,
+        "PARTIAL_FUNDAMENTAL_DOSSIER": 0,
+        "DELISTED_OR_PIT_UNQUALIFIED": 0,
+        "UNAVAILABLE_XBRL_SOURCE_DATA": 0,
+    }
+    inflections_detected = 0
+    built = 0
+
+    for idx, (cid, coh) in enumerate(best_cohort_by_cid.items(), 1):
+        co = co_map.get(cid)
+        if not co:
+            continue
+        dos = build_historical_winner_dossier(session, company=co, cohort=coh, as_of_date=eff_as_of)
+        comp = float((dos.get("independent_skeptic_report") or {}).get("data_completeness_pct") or 0.0)
+        if co.status != "ACTIVE":
+            buckets["DELISTED_OR_PIT_UNQUALIFIED"] += 1
+        elif comp >= 60.0:
+            buckets["COMPLETE_DOSSIER_GE_60PCT_PIT"] += 1
+        elif comp > 0.0:
+            buckets["PARTIAL_FUNDAMENTAL_DOSSIER"] += 1
+        else:
+            buckets["UNAVAILABLE_XBRL_SOURCE_DATA"] += 1
+        if (dos.get("earliest_inflection_point") or {}).get("status") == "DETECTED_FROM_PRIMARY_PIT_FILINGS":
+            inflections_detected += 1
+        built += 1
+        if idx % commit_batch == 0:
+            session.commit()
+
+    session.commit()
+    return {
+        "discovery_run_id": discovery_run_id,
+        "total_unique_winners_processed": built,
+        "inflection_points_detected": inflections_detected,
+        "reconciliation_buckets": buckets,
+    }

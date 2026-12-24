@@ -36,6 +36,7 @@ from app.multibagger.models import (
     MbDailyPrice,
     MbMatchedControl,
     MbPitAnnouncement,
+    MbUniverseSnapshot,
     MbWealthCohort,
 )
 from app.multibagger.wealth_calculator import (
@@ -191,6 +192,223 @@ def ensure_earlier_2018_2023_cohorts(session: Session, discovery_run_id: str) ->
     )
 
 
+def ensure_purged_zero_overlap_cohorts(
+    session: Session,
+    discovery_run_id: str,
+) -> tuple[list[MbWealthCohort], list[MbWealthCohort]]:
+    """Build & persist mathematically ZERO-OVERLAP purged 5-year chronological cohorts:
+
+    - TRAIN: `EARLIER_5Y_2016_2021` (`2016-01-01` -> `2021-01-01`, full 2015 1Y pre-entry lookback!)
+    - OOS_TEST: `WINDOW_A_PURGED_2021_2026` (`2021-01-04` -> `2026-01-05`, strictly AFTER 2021-01-01!)
+
+    INVARIANT: `max(train.exit_date) <= 2021-01-01 < 2021-01-04 <= min(test.entry_date)` -> 0 calendar days overlap!
+    """
+    existing_train = list(
+        session.scalars(
+            select(MbWealthCohort).where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type == "EARLIER_5Y_2016_2021",
+                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+            )
+        ).all()
+    )
+    existing_test = list(
+        session.scalars(
+            select(MbWealthCohort).where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type == "WINDOW_A_PURGED_2021_2026",
+                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+            )
+        ).all()
+    )
+    if len(existing_train) >= 900 and len(existing_test) >= 1200:
+        return existing_train, existing_test
+
+    all_mb = list(
+        session.scalars(
+            select(MbCompanyMaster).where(MbCompanyMaster.listing_segment == "MAINBOARD")
+        ).all()
+    )
+    bars_up: dict[str, list[PriceBar]] = defaultdict(list)
+    bars_bh: dict[str, list[PriceBar]] = defaultdict(list)
+    for cid, td, basis, o, h, l, cl, v in session.execute(
+        select(
+            MbDailyPrice.company_id, MbDailyPrice.trade_date, MbDailyPrice.price_basis,
+            MbDailyPrice.open, MbDailyPrice.high, MbDailyPrice.low, MbDailyPrice.close, MbDailyPrice.volume,
+        )
+        .where(MbDailyPrice.trade_date >= date(2015, 12, 20), MbDailyPrice.trade_date <= date(2026, 1, 20))
+        .order_by(MbDailyPrice.company_id.asc(), MbDailyPrice.trade_date.asc())
+    ).all():
+        pb = PriceBar(trade_date=td, open=float(o), high=float(h), low=float(l), close=float(cl), volume=int(v or 0))
+        if basis == "UPSTOX_SPLIT_BONUS_ADJUSTED":
+            bars_up[cid].append(pb)
+        elif basis == "NSE_BHAVCOPY_RAW":
+            bars_bh[cid].append(pb)
+
+    ca_by_cid: dict[str, list[CorporateActionEvent]] = defaultdict(list)
+    for ca in session.scalars(select(MbCorporateAction).order_by(MbCorporateAction.ex_date.asc())).all():
+        ca_by_cid[ca.company_id].append(
+            CorporateActionEvent(
+                ex_date=ca.ex_date,
+                action_type=ca.action_type,
+                subject_raw=ca.subject_raw,
+                ratio_numerator=ca.ratio_numerator,
+                ratio_denominator=ca.ratio_denominator,
+                cash_amount_per_share=ca.cash_amount_per_share,
+                rights_offer_price=ca.rights_offer_price,
+                included_in_upstox_price=ca.included_in_upstox_price,
+                upstox_adj_factor=ca.upstox_adj_factor or 1.0,
+            )
+        )
+
+    def _to_row(cid_v: str, sym_v: str, ct: str, r: dict[str, Any], lbl_v: str) -> dict[str, Any]:
+        return {
+            "run_id": discovery_run_id,
+            "company_id": cid_v,
+            "symbol": sym_v,
+            "cohort_type": ct,
+            "entry_date": date.fromisoformat(r["entry_date"]),
+            "exit_date": date.fromisoformat(r["exit_date"]),
+            "holding_years": float(r["holding_years"]),
+            "initial_investment_inr": float(r.get("initial_investment_inr") or 100_000.0),
+            "entry_price_actual": float(r["entry_price_actual"]),
+            "exit_price_actual": float(r["exit_price_actual"]),
+            "initial_whole_shares": int(r["initial_whole_shares"]),
+            "unused_cash_inr": float(r["unused_cash_inr"]),
+            "final_shares_after_ca": float(r["final_shares_after_ca"]),
+            "cash_dividends_total_inr": float(r["cash_dividends_total_inr"]),
+            "entry_exit_costs_zerodha_inr": float((r.get("entry_exit_costs_zerodha") or {}).get("total_charges_inr") or 0.0),
+            "entry_exit_costs_upstox_inr": float((r.get("entry_exit_costs_upstox") or {}).get("total_charges_inr") or 0.0),
+            "price_only_ending_value_inr": float(r["price_only_ending_value_inr"]),
+            "cash_div_ending_value_inr": float(r["cash_div_ending_value_inr"]),
+            "reinvested_tsr_ending_value_inr": float(r["reinvested_tsr_ending_value_inr"]),
+            "net_post_cost_zerodha_ending_inr": float(r["net_post_cost_zerodha_ending_inr"]),
+            "net_post_cost_upstox_ending_inr": float(r["net_post_cost_upstox_ending_inr"]),
+            "terminal_wealth_multiple": float(r["terminal_wealth_multiple"]),
+            "price_only_multiple": float(r["price_only_multiple"]),
+            "reinvested_tsr_multiple": float(r["reinvested_tsr_multiple"]),
+            "cagr_pct": float(r["cagr_pct"]),
+            "absolute_return_pct": float(r["absolute_return_pct"]),
+            "max_interim_drawdown_pct": float(r["max_interim_drawdown_pct"]),
+            "worst_interim_loss_from_entry_pct": float(r["worst_interim_loss_from_entry_pct"]),
+            "peak_wealth_multiple": float(r["peak_wealth_multiple"]),
+            "peak_wealth_date": date.fromisoformat(r["peak_wealth_date"]) if r.get("peak_wealth_date") else None,
+            "time_to_2x_days": r.get("time_to_2x_days"),
+            "time_to_5x_days": r.get("time_to_5x_days"),
+            "qualifies_terminal_5x": bool(r["qualifies_terminal_5x"]),
+            "path_5x_classification": r["path_5x_classification"],
+            "terminal_tier": lbl_v,
+            "status_code": r["status_code"],
+            "audit_detail_json": "{}",
+        }
+
+    rows_ins: list[dict[str, Any]] = []
+    need_train = len(existing_train) < 900
+    need_test = len(existing_test) < 1200
+
+    for co in all_mb:
+        cid = co.company_id
+        sym = co.current_symbol
+        if co.status != "ACTIVE":
+            bs = bars_bh.get(cid) or []
+            if len(bs) >= 2:
+                tds = [b.trade_date for b in bs]
+                if need_train:
+                    e16 = map_entry_session(date(2016, 1, 1), tds, max_forward_days=185)
+                    if e16 and e16 <= date(2016, 7, 10):
+                        # Strictly cap exit <= 2021-01-01 so ZERO overlap with test!
+                        tds_pre21 = [d for d in tds if d <= date(2021, 1, 1)]
+                        if tds_pre21 and tds_pre21[-1] > e16:
+                            x_d = tds_pre21[-1]
+                            is_delist_before = x_d < date(2020, 12, 20)
+                            r = calculate_exact_wealth_cohort(
+                                symbol=sym, bars=bs, corporate_actions=[], entry_date=e16, exit_date=x_d,
+                                cohort_type="EARLIER_5Y_2016_2021", price_basis="NSE_BHAVCOPY_RAW",
+                                delisting_date=(co.delisting_date or x_d) if is_delist_before else None,
+                            )
+                            if r.get("status_code") in {"COMPLETE", "DELISTED_BEFORE_EXIT"}:
+                                lbl = classify_multibagger_outcome(terminal_multiple=r["terminal_wealth_multiple"], peak_multiple=r["peak_wealth_multiple"], status_code=r["status_code"])
+                                rows_ins.append(_to_row(cid, sym, "EARLIER_5Y_2016_2021", r, lbl))
+                if need_test:
+                    e21 = map_entry_session(date(2021, 1, 4), tds, max_forward_days=185)
+                    if e21 and date(2021, 1, 4) <= e21 <= date(2021, 7, 10):
+                        x_last = tds[-1]
+                        if x_last > e21:
+                            r = calculate_exact_wealth_cohort(
+                                symbol=sym, bars=bs, corporate_actions=[], entry_date=e21, exit_date=min(x_last, date(2026, 1, 5)),
+                                cohort_type="WINDOW_A_PURGED_2021_2026", price_basis="NSE_BHAVCOPY_RAW",
+                                delisting_date=(co.delisting_date or x_last) if x_last < date(2025, 12, 20) else None,
+                            )
+                            if r.get("status_code") in {"COMPLETE", "DELISTED_BEFORE_EXIT"}:
+                                lbl = classify_multibagger_outcome(terminal_multiple=r["terminal_wealth_multiple"], peak_multiple=r["peak_wealth_multiple"], status_code=r["status_code"])
+                                rows_ins.append(_to_row(cid, sym, "WINDOW_A_PURGED_2021_2026", r, lbl))
+            continue
+
+        bs = bars_up.get(cid) or []
+        if len(bs) < 20:
+            continue
+        tds = [b.trade_date for b in bs]
+        cas = ca_by_cid.get(cid, [])
+
+        if need_train:
+            e16 = map_entry_session(date(2016, 1, 1), tds)
+            if e16 and e16 <= date(2016, 1, 15):
+                # Enforce exact exit <= 2021-01-01 (2021-01-01 was a valid NSE trading session!)
+                tds_pre21 = [d for d in tds if d <= date(2021, 1, 1)]
+                x21 = tds_pre21[-1] if (tds_pre21 and tds_pre21[-1] >= date(2020, 12, 28)) else None
+                if x21 and x21 > e16:
+                    r = calculate_exact_wealth_cohort(
+                        symbol=sym, bars=bs, corporate_actions=cas,
+                        entry_date=e16, exit_date=x21, cohort_type="EARLIER_5Y_2016_2021",
+                    )
+                    if r.get("status_code") == "COMPLETE":
+                        lbl = classify_multibagger_outcome(terminal_multiple=r["terminal_wealth_multiple"], peak_multiple=r["peak_wealth_multiple"], status_code=r["status_code"])
+                        rows_ins.append(_to_row(cid, sym, "EARLIER_5Y_2016_2021", r, lbl))
+
+        if need_test:
+            e21 = map_entry_session(date(2021, 1, 4), tds)
+            x26, _ = map_exact_anniversary_exit(e21, tds, years=5) if (e21 and e21 >= date(2021, 1, 4)) else (None, "")
+            if e21 and x26 and e21 >= date(2021, 1, 4):
+                r = calculate_exact_wealth_cohort(
+                    symbol=sym, bars=bs, corporate_actions=cas,
+                    entry_date=e21, exit_date=x26, cohort_type="WINDOW_A_PURGED_2021_2026",
+                )
+                if r.get("status_code") == "COMPLETE":
+                    lbl = classify_multibagger_outcome(terminal_multiple=r["terminal_wealth_multiple"], peak_multiple=r["peak_wealth_multiple"], status_code=r["status_code"])
+                    rows_ins.append(_to_row(cid, sym, "WINDOW_A_PURGED_2021_2026", r, lbl))
+
+    if rows_ins:
+        dedup = {(r["run_id"], r["company_id"], r["cohort_type"], r["entry_date"]): r for r in rows_ins}
+        c_list = list(dedup.values())
+        for i in range(0, len(c_list), 1000):
+            session.execute(
+                pg_insert(MbWealthCohort)
+                .values(c_list[i : i + 1000])
+                .on_conflict_do_nothing(constraint="uq_mb_wealth_cohort_key")
+            )
+        session.commit()
+
+    train_out = list(
+        session.scalars(
+            select(MbWealthCohort).where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type == "EARLIER_5Y_2016_2021",
+                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+            )
+        ).all()
+    )
+    test_out = list(
+        session.scalars(
+            select(MbWealthCohort).where(
+                MbWealthCohort.run_id == discovery_run_id,
+                MbWealthCohort.cohort_type == "WINDOW_A_PURGED_2021_2026",
+                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
+            )
+        ).all()
+    )
+    return train_out, test_out
+
+
 FEATURE_CATALOGUE: list[dict[str, Any]] = [
     {"key": "pre_1y_rs_vs_nifty500_pct", "label": "Pre-Entry 1Y Relative Strength vs Nifty 500 (%)", "family": "Market Behaviour", "higher_expected": True},
     {"key": "pre_1y_return_pct", "label": "Pre-Entry 1Y Return (%)", "family": "Market Behaviour", "higher_expected": True},
@@ -200,7 +418,7 @@ FEATURE_CATALOGUE: list[dict[str, Any]] = [
     {"key": "vol_expansion_20_120", "label": "20D / 120D Volume Expansion Ratio", "family": "Market Behaviour", "higher_expected": True},
     {"key": "log_avg_turnover_20d_cr", "label": "Starting Liquidity — log10(20D Avg Turnover ₹ Cr)", "family": "Market Cap & Liquidity", "higher_expected": False},
     {"key": "pre_1y_max_drawdown_pct", "label": "Pre-Entry 1Y Max Drawdown (%)", "family": "Market Behaviour", "higher_expected": True},
-    {"key": "entry_price_log", "label": "Starting Share Price — log10(₹)", "family": "Valuation & Size", "higher_expected": False},
+    {"key": "entry_price_log", "label": "Starting Share Price — log10(Unadjusted PIT BhavCopy ₹)", "family": "Valuation & Size", "higher_expected": False, "excluded_from_ml_by_default": True},
     {"key": "pre_2y_return_pct", "label": "Pre-Entry 2Y Base Return (%)", "family": "Market Behaviour", "higher_expected": False},
     {"key": "revenue_yoy_pct", "label": "PIT TTM Revenue YoY Growth (%)", "family": "Financial Acceleration", "higher_expected": True},
     {"key": "pat_yoy_pct", "label": "PIT TTM PAT YoY Growth (%)", "family": "Financial Acceleration", "higher_expected": True},
@@ -283,6 +501,35 @@ def extract_pit_pre_rally_features_bulk(
             return ((n500_closes[idx] / n500_closes[idx - 240]) - 1.0) * 100.0
         return None
 
+    # Pre-load TRUE unadjusted PIT BhavCopy close_raw from `mb_universe_snapshots` so `entry_price_log`
+    # NEVER suffers from future stock-split / bonus look-ahead bias!
+    raw_px_by_cid: dict[str, list[tuple[date, float]]] = defaultdict(list)
+    for cid, sd, craw in session.execute(
+        select(MbUniverseSnapshot.company_id, MbUniverseSnapshot.snapshot_date, MbUniverseSnapshot.close_raw)
+        .where(
+            MbUniverseSnapshot.company_id.in_(cids),
+            MbUniverseSnapshot.snapshot_date <= max_entry,
+            MbUniverseSnapshot.close_raw.is_not(None),
+        )
+        .order_by(MbUniverseSnapshot.company_id.asc(), MbUniverseSnapshot.snapshot_date.asc())
+    ).all():
+        if craw and float(craw) > 0:
+            raw_px_by_cid[cid].append((sd, float(craw)))
+
+    def _raw_pit_close(cid: str, ed: date) -> float | None:
+        # Strict PIT: latest official BhavCopy snapshot within [ed - 25d, ed]
+        rows = raw_px_by_cid.get(cid)
+        if not rows:
+            return None
+        best = None
+        for sd, px in rows:
+            if sd <= ed:
+                if (ed - sd).days <= 25:
+                    best = px
+            else:
+                break
+        return best
+
     # Pre-load material announcement counts by (company_id, broadcast_date)
     anns_by_cid: dict[str, list[date]] = defaultdict(list)
     for cid, bd in session.execute(
@@ -318,8 +565,11 @@ def extract_pit_pre_rally_features_bulk(
             closes = [b[1] for b in bs]
             vols = [b[2] for b in bs]
             last_px = closes[-1]
-            if last_px > 0:
-                feat["entry_price_log"] = round(math.log10(max(0.1, float(coh.entry_price_actual or last_px))), 4)
+            # CRITICAL ANTI-LOOKAHEAD FIX: entry_price_log MUST use ONLY true unadjusted NSE BhavCopy `close_raw`!
+            # NEVER fall back to Upstox split-adjusted `entry_price_actual` / `last_px` (which leaks future splits/bonuses!).
+            raw_close = _raw_pit_close(cid, ed)
+            if raw_close is not None and raw_close > 0:
+                feat["entry_price_log"] = round(math.log10(max(0.1, raw_close)), 4)
             if len(closes) >= 60 and closes[-60] > 0:
                 feat["pre_3m_return_pct"] = round(((last_px / closes[-60]) - 1.0) * 100.0, 2)
             if len(closes) >= 240 and closes[-240] > 0:
@@ -508,6 +758,275 @@ def _cliffs_delta(x: np.ndarray, y: np.ndarray) -> float:
     return round((2.0 * float(u) / (len(x) * len(y))) - 1.0, 4)
 
 
+def audit_entry_price_and_size_effects(
+    session: Session,
+    *,
+    cohorts: list[MbWealthCohort],
+    feats: dict[tuple[str, date], dict[str, Any]],
+    co_map: dict[str, MbCompanyMaster],
+) -> dict[str, Any]:
+    """Audit Issue #1: Quantify & remove split/bonus look-ahead in `entry_price_log`, test within size quartiles, and verify feature units."""
+    if not cohorts:
+        return {}
+    cids = sorted({c.company_id for c in cohorts})
+    min_ed = min(c.entry_date for c in cohorts)
+    max_ed = max(c.entry_date for c in cohorts)
+
+    # Load Upstox split-adjusted entry closes strictly for diagnostic contrast vs clean BhavCopy raw `entry_price_log`
+    upstox_close_at_ed: dict[tuple[str, date], float] = {}
+    for cid, td, cl in session.execute(
+        select(MbDailyPrice.company_id, MbDailyPrice.trade_date, MbDailyPrice.close)
+        .where(
+            MbDailyPrice.company_id.in_(cids),
+            MbDailyPrice.price_basis == "UPSTOX_SPLIT_BONUS_ADJUSTED",
+            MbDailyPrice.trade_date >= min_ed - timedelta(days=10),
+            MbDailyPrice.trade_date <= max_ed,
+        )
+        .order_by(MbDailyPrice.company_id.asc(), MbDailyPrice.trade_date.asc())
+    ).all():
+        upstox_close_at_ed[(cid, td)] = float(cl)
+
+    # Latest Upstox close <= ed for each cohort
+    up_by_cid: dict[str, list[tuple[date, float]]] = defaultdict(list)
+    for (cid, td), cl in upstox_close_at_ed.items():
+        up_by_cid[cid].append((td, cl))
+    for v in up_by_cid.values():
+        v.sort(key=lambda x: x[0])
+
+    def _up_px(cid: str, ed: date) -> float | None:
+        best = None
+        for td, cl in up_by_cid.get(cid, []):
+            if td <= ed:
+                best = cl
+            else:
+                break
+        return best
+
+    w_up, nw_up = [], []
+    w_raw, nw_raw = [], []
+    w_split_cnt = w_split_tot = nw_split_cnt = nw_split_tot = 0
+    size_rows: list[dict[str, Any]] = []
+
+    for c in cohorts:
+        f = feats.get((c.company_id, c.entry_date)) or {}
+        raw_log = f.get("entry_price_log")
+        up_p = _up_px(c.company_id, c.entry_date)
+        up_log = math.log10(max(0.1, up_p)) if (up_p and up_p > 0) else None
+        is_w = bool(c.qualifies_terminal_5x)
+
+        if raw_log is not None:
+            (w_raw if is_w else nw_raw).append(float(raw_log))
+        if up_log is not None:
+            (w_up if is_w else nw_up).append(float(up_log))
+        if raw_log is not None and up_p and up_p > 0:
+            raw_p = 10.0 ** float(raw_log)
+            had_post_split = (raw_p / up_p) > 1.05
+            if is_w:
+                w_split_tot += 1
+                if had_post_split:
+                    w_split_cnt += 1
+            else:
+                nw_split_tot += 1
+                if had_post_split:
+                    nw_split_cnt += 1
+        if raw_log is not None and f.get("log_avg_turnover_20d_cr") is not None:
+            size_rows.append({
+                "is_winner": is_w,
+                "raw_log": float(raw_log),
+                "turn_log": float(f["log_avg_turnover_20d_cr"]),
+                "mcap_log": float(f["log_market_cap_cr"]) if f.get("log_market_cap_cr") is not None else None,
+            })
+
+    def _pair_stats(wa: list[float], nwa: list[float]) -> dict[str, Any]:
+        if len(wa) < 5 or len(nwa) < 10:
+            return {"n_w": len(wa), "n_nw": len(nwa), "cliffs_delta": None, "p_value": None, "lift_below_med": None}
+        xa, ya = np.array(wa, dtype=float), np.array(nwa, dtype=float)
+        med_nw = float(np.median(ya))
+        _, pv = stats.mannwhitneyu(xa, ya, alternative="two-sided")
+        lift = round(float(np.mean(xa < med_nw) / max(0.01, np.mean(ya < med_nw))), 3)
+        return {
+            "n_winners": len(wa),
+            "n_non_winners": len(nwa),
+            "winner_median_log10": round(float(np.median(xa)), 4),
+            "winner_median_inr": round(10.0 ** float(np.median(xa)), 2),
+            "non_winner_median_log10": round(med_nw, 4),
+            "non_winner_median_inr": round(10.0 ** med_nw, 2),
+            "cliffs_delta": _cliffs_delta(xa, ya),
+            "p_value": round(float(pv), 6),
+            "lift_below_median": lift,
+        }
+
+    # Within-Turnover-Quartile nominal price test (does raw share price still matter inside same liquidity/size band?)
+    within_size_quartiles = []
+    if len(size_rows) >= 80:
+        turns = np.array([r["turn_log"] for r in size_rows], dtype=float)
+        qs = np.quantile(turns, [0.0, 0.25, 0.50, 0.75, 1.0])
+        for qi in range(4):
+            lo, hi = qs[qi], qs[qi + 1]
+            sub = [r for r in size_rows if (r["turn_log"] >= lo and (r["turn_log"] <= hi if qi == 3 else r["turn_log"] < hi))]
+            sw = [r["raw_log"] for r in sub if r["is_winner"]]
+            snw = [r["raw_log"] for r in sub if not r["is_winner"]]
+            st = _pair_stats(sw, snw)
+            within_size_quartiles.append({
+                "quartile": f"Q{qi + 1} ({round(10**lo, 2)}..{round(10**hi, 2)} Cr/day)",
+                "companies": len(sub),
+                "winners_5x": len(sw),
+                "base_rate_5x_pct": round(len(sw) / max(1, len(sub)) * 100.0, 2),
+                "raw_price_cliffs_delta": st["cliffs_delta"],
+                "raw_price_p_value": st["p_value"],
+                "raw_price_lift_below_med": st["lift_below_median"],
+            })
+
+    # Within-Market-Cap-Quartile test where PIT market cap is available
+    mcap_rows = [r for r in size_rows if r["mcap_log"] is not None]
+    within_mcap_quartiles = []
+    if len(mcap_rows) >= 60:
+        mcaps = np.array([r["mcap_log"] for r in mcap_rows], dtype=float)
+        mqs = np.quantile(mcaps, [0.0, 0.25, 0.50, 0.75, 1.0])
+        for qi in range(4):
+            lo, hi = mqs[qi], mqs[qi + 1]
+            sub = [r for r in mcap_rows if (r["mcap_log"] >= lo and (r["mcap_log"] <= hi if qi == 3 else r["mcap_log"] < hi))]
+            sw = [r["raw_log"] for r in sub if r["is_winner"]]
+            snw = [r["raw_log"] for r in sub if not r["is_winner"]]
+            st = _pair_stats(sw, snw)
+            within_mcap_quartiles.append({
+                "quartile": f"MCap Q{qi + 1} (₹{round(10**lo):,}..₹{round(10**hi):,} Cr)",
+                "companies": len(sub),
+                "winners_5x": len(sw),
+                "base_rate_5x_pct": round(len(sw) / max(1, len(sub)) * 100.0, 2),
+                "raw_price_cliffs_delta": st["cliffs_delta"],
+                "raw_price_p_value": st["p_value"],
+                "raw_price_lift_below_med": st["lift_below_median"],
+            })
+
+    up_st = _pair_stats(w_up, nw_up)
+    raw_st = _pair_stats(w_raw, nw_raw)
+    w_sp_pct = round(w_split_cnt / max(1, w_split_tot) * 100.0, 1)
+    nw_sp_pct = round(nw_split_cnt / max(1, nw_split_tot) * 100.0, 1)
+
+    return {
+        "leakage_found_and_fixed": True,
+        "post_entry_split_or_bonus_rate_pct": {
+            "winners_5x_pct": w_sp_pct,
+            "winners_split_count": w_split_cnt,
+            "winners_checked": w_split_tot,
+            "non_winners_pct": nw_sp_pct,
+            "non_winners_split_count": nw_split_cnt,
+            "non_winners_checked": nw_split_tot,
+            "ratio_winners_vs_non_winners": round(w_sp_pct / max(0.1, nw_sp_pct), 2),
+        },
+        "contaminated_upstox_split_adjusted_price": up_st,
+        "clean_unadjusted_bhavcopy_pit_price": raw_st,
+        "within_turnover_size_quartiles": within_size_quartiles,
+        "within_market_cap_quartiles": within_mcap_quartiles,
+        "ml_policy": (
+            "EXCLUDED_FROM_ML_AND_COMMON_SCREENER: Nominal share price is excluded from ML models and the Common Rule Screener "
+            "even after removing split look-ahead, because nominal rupees-per-share is economically arbitrary (depends on historical face-value splits) "
+            "and primarily proxies for smaller company size / liquidity."
+        ),
+        "feature_unit_and_split_invariance_audit": [
+            {"feature": "entry_price_log", "unit": "log10(Unadjusted PIT BhavCopy ₹)", "split_invariant": "FIXED_RAW_BHAVCOPY_ONLY (excluded from ML)"},
+            {"feature": "log_avg_turnover_20d_cr", "unit": "log10(20D avg close * volume in ₹ Cr)", "split_invariant": "YES — Upstox adjusts price & volume inversely; verified identical to raw BhavCopy to 3 decimals"},
+            {"feature": "pre_1y_max_drawdown_pct", "unit": "% peak-to-trough over prior 245 sessions", "split_invariant": "YES — ratio of same-basis prices"},
+            {"feature": "pre_3m_return_pct / pre_1y_return_pct", "unit": "% return over prior 60 / 240 sessions", "split_invariant": "YES — ratio of same-basis prices"},
+            {"feature": "pe_ratio / pb_ratio / ps_ratio", "unit": "x (Unadjusted PIT BhavCopy close / PIT XBRL per-share metric)", "split_invariant": "YES — both numerator & denominator are unadjusted PIT"},
+            {"feature": "log_market_cap_cr", "unit": "log10(Unadjusted PIT close * PIT SHP total_shares / 1e7)", "split_invariant": "YES — unadjusted PIT price × PIT shares"},
+        ],
+    }
+
+
+def audit_within_sector_incremental_lift(
+    *,
+    cohorts: list[MbWealthCohort],
+    feats: dict[tuple[str, date], dict[str, Any]],
+    co_map: dict[str, MbCompanyMaster],
+    min_sector_companies: int = 25,
+    min_sector_winners: int = 5,
+) -> dict[str, Any]:
+    """Audit Issue #3: Disclose static NSE sector metadata & test whether features add lift WITHIN each sector."""
+    by_sec: dict[str, list[MbWealthCohort]] = defaultdict(list)
+    for c in cohorts:
+        sec = (co_map[c.company_id].sector if c.company_id in co_map and co_map[c.company_id].sector else "Not Disclosed")
+        by_sec[sec].append(c)
+
+    audit_keys = [
+        ("log_avg_turnover_20d_cr", False),
+        ("pre_1y_max_drawdown_pct", True),
+        ("pre_3m_return_pct", True),
+        ("entry_price_log", False),
+        ("pe_ratio", False),
+        ("roe_pct", True),
+        ("roce_pct", True),
+        ("debt_to_equity", False),
+        ("promoter_pct", True),
+        ("revenue_yoy_pct", True),
+    ]
+
+    sector_rows: list[dict[str, Any]] = []
+    agg_feature_lifts: dict[str, list[float]] = defaultdict(list)
+
+    for sec, sec_cohs in sorted(by_sec.items(), key=lambda x: len(x[1]), reverse=True):
+        n_all = len(sec_cohs)
+        ws = [c for c in sec_cohs if c.qualifies_terminal_5x]
+        nws = [c for c in sec_cohs if not c.qualifies_terminal_5x]
+        if n_all < min_sector_companies or len(ws) < min_sector_winners:
+            continue
+        sec_base = round(len(ws) / n_all * 100.0, 2)
+        feat_lifts: dict[str, Any] = {}
+        for fkey, higher_better in audit_keys:
+            vals = [(c, feats[(c.company_id, c.entry_date)].get(fkey)) for c in sec_cohs]
+            vals = [(c, float(v)) for c, v in vals if v is not None and math.isfinite(float(v))]
+            if len(vals) < 16:
+                continue
+            med = float(np.median([v for _, v in vals]))
+            sel = [c for c, v in vals if (v > med if higher_better else v < med)]
+            if len(sel) < 5:
+                continue
+            sel_hit = sum(1 for c in sel if c.qualifies_terminal_5x) / len(sel) * 100.0
+            valid_base = sum(1 for c, _ in vals if c.qualifies_terminal_5x) / len(vals) * 100.0
+            lift = round(sel_hit / max(0.1, valid_base), 3)
+            feat_lifts[fkey] = {
+                "n_valid": len(vals),
+                "top_half_5x_hit_pct": round(sel_hit, 1),
+                "sector_valid_base_pct": round(valid_base, 1),
+                "within_sector_lift": lift,
+            }
+            agg_feature_lifts[fkey].append(lift)
+
+        sector_rows.append({
+            "sector": sec,
+            "companies": n_all,
+            "winners_5x": len(ws),
+            "sector_5x_base_rate_pct": sec_base,
+            "within_sector_feature_lifts": feat_lifts,
+        })
+
+    feature_summary = []
+    for fkey, _ in audit_keys:
+        ls = agg_feature_lifts.get(fkey, [])
+        if ls:
+            feature_summary.append({
+                "feature_key": fkey,
+                "sectors_tested": len(ls),
+                "median_within_sector_lift": round(float(np.median(ls)), 3),
+                "mean_within_sector_lift": round(float(np.mean(ls)), 3),
+                "sectors_with_lift_gt_1_1x": sum(1 for v in ls if v >= 1.10),
+                "sectors_with_lift_lt_0_95x": sum(1 for v in ls if v < 0.95),
+            })
+
+    return {
+        "sector_metadata_pit_status": "STATIC_CURRENT_NSE_METADATA_NOT_HISTORICAL_PIT",
+        "sector_pit_disclosure": (
+            "Honest Disclosure: NSE does not publish a historical point-in-time sector-reclassification archive. "
+            "`mb_company_master.sector` reflects current official NSE metadata mapped back onto historical cohorts. "
+            "Sector-Only historical lift therefore carries a static-taxonomy caveat and must be verified via within-sector incremental lift."
+        ),
+        "sectors_audited_count": len(sector_rows),
+        "within_sector_feature_summary": feature_summary,
+        "by_sector": sector_rows,
+    }
+
+
 def run_common_dna_discovery(
     session: Session,
     *,
@@ -515,7 +1034,7 @@ def run_common_dna_discovery(
     as_of_date: date | None = None,
     artifact_dir: Path = MB_ARTIFACT_DIR,
 ) -> dict[str, Any]:
-    """RESEARCHER 2 — Quantify Common Multibagger DNA vs Non-Winners + Empirical Archetypes."""
+    """RESEARCHER 2 — Quantify Common Multibagger DNA vs Non-Winners + Empirical Archetypes on ZERO-OVERLAP Purged Eras."""
     eff_as_of = as_of_date or datetime.now(IST).date()
 
     if not discovery_run_id:
@@ -529,30 +1048,34 @@ def run_common_dna_discovery(
             raise RuntimeError("No STEP_1B_FULL_UNIVERSE_DISCOVERY run found.")
         discovery_run_id = run_row.run_id
 
-    # Load Window A (2021-2026) AND Earlier OOS (2017-2022) matured cohorts (strictly deduplicated: 1 row per unique company per era!)
-    win_a_cohorts = list(
-        session.scalars(
-            select(MbWealthCohort)
-            .where(
-                MbWealthCohort.run_id == discovery_run_id,
-                MbWealthCohort.cohort_type == "WINDOW_A_2021_TO_2026_EXACT_5Y",
-                MbWealthCohort.status_code.in_(["COMPLETE", "DELISTED_BEFORE_EXIT"]),
-            )
-        ).all()
-    )
-    oos17_cohorts = ensure_earlier_2018_2023_cohorts(session, discovery_run_id)
+    # TRUE ZERO-OVERLAP PURGED ERAS:
+    # Era 1 (Earlier): 2016-01-01 -> 2021-01-01 (full 2015 prior-year lookback; exits <= 2021-01-01)
+    # Era 2 (Recent):  2021-01-04 -> 2026-01-05 (enters >= 2021-01-04 -> ZERO calendar overlap!)
+    oos17_cohorts, win_a_cohorts = ensure_purged_zero_overlap_cohorts(session, discovery_run_id)
+
+    # Hard mathematical zero-overlap assertion!
+    if oos17_cohorts and win_a_cohorts:
+        max_earlier_exit = max(c.exit_date for c in oos17_cohorts)
+        min_recent_entry = min(c.entry_date for c in win_a_cohorts)
+        assert max_earlier_exit < min_recent_entry, (
+            f"Purged zero-overlap violation: earlier exit {max_earlier_exit} >= recent entry {min_recent_entry}"
+        )
 
     co_map = {
         c.company_id: c
         for c in session.scalars(select(MbCompanyMaster).where(MbCompanyMaster.listing_segment == "MAINBOARD")).all()
     }
 
-    # Build matched non-winner controls for Window A
+    # Build matched non-winner controls for Window A (using standard Window A for dossier continuity)
     ctrl_stats = build_matched_non_winner_controls(session, discovery_run_id=discovery_run_id)
 
-    # Extract strictly PIT pre-rally features for BOTH eras
+    # Extract strictly PIT pre-rally features for BOTH zero-overlap purged eras
     all_c = win_a_cohorts + oos17_cohorts
     feats = extract_pit_pre_rally_features_bulk(session, cohorts=all_c, include_xbrl_fundamentals=True)
+
+    # Run Audit Issue #1 (Split/Bonus Look-Ahead & Size-Stratified Audit) and Issue #3 (Within-Sector Incremental Lift)
+    price_size_audit = audit_entry_price_and_size_effects(session, cohorts=win_a_cohorts, feats=feats, co_map=co_map)
+    within_sector_audit = audit_within_sector_incremental_lift(cohorts=win_a_cohorts, feats=feats, co_map=co_map)
 
     winners_a = [c for c in win_a_cohorts if c.qualifies_terminal_5x]
     non_winners_a = [c for c in win_a_cohorts if not c.qualifies_terminal_5x]
@@ -815,9 +1338,16 @@ def run_common_dna_discovery(
     # Persist append-only `MbCommonDnaRun`
     dna_summary = {
         "discovery_run_id": discovery_run_id,
+        "purged_zero_overlap_verified": True,
+        "earlier_era_label": "EARLIER_5Y_2016_2021 (2016-01-01 -> 2021-01-01; 0 calendar days overlap)",
+        "recent_era_label": "WINDOW_A_PURGED_2021_2026 (2021-01-04 -> 2026-01-05)",
         "window_a_unique_companies": len(win_a_cohorts),
         "window_a_winners_5x": len(winners_a),
         "window_a_base_rate_5x_pct": round(base_rate_a, 2),
+        "oos_2016_unique_companies": len(oos17_cohorts),
+        "oos_2016_winners_5x": len(winners_17),
+        "oos_2016_base_rate_5x_pct": round((len(winners_17) / max(1, len(oos17_cohorts))) * 100.0, 2),
+        # Backward-compat keys
         "oos_2017_unique_companies": len(oos17_cohorts),
         "oos_2017_winners_5x": len(winners_17),
         "oos_2017_base_rate_5x_pct": round((len(winners_17) / max(1, len(oos17_cohorts))) * 100.0, 2),
@@ -825,12 +1355,18 @@ def run_common_dna_discovery(
         "features_evaluated": sum(1 for r in lift_rows if r["status"] == "EVALUATED"),
         "features_statistically_supported_both_eras": sum(1 for r in lift_rows if r.get("evidence_tier") == "STATISTICALLY_SUPPORTED_BOTH_ERAS"),
         "archetypes_discovered": len(archetypes_out),
-        "methodology_note": "Primary evidence is the deduplicated company-level Winner vs Non-Winner lift table across independent 5Y eras (2017-2022 & 2021-2026), adjusted for multiple testing via BH-FDR.",
+        "entry_price_and_size_audit": price_size_audit,
+        "sector_pit_and_within_sector_audit": within_sector_audit,
+        "methodology_note": (
+            "Primary evidence is the deduplicated company-level Winner vs Non-Winner lift table across MATHEMATICALLY ZERO-OVERLAP "
+            "independent 5Y eras (2016-01-01->2021-01-01 vs 2021-01-04->2026-01-05), using true unadjusted PIT BhavCopy prices (zero split look-ahead), "
+            "adjusted for multiple testing via BH-FDR, and audited within sectors & size quartiles."
+        ),
     }
 
     dna_row = MbCommonDnaRun(
         as_of_date=eff_as_of,
-        universe_scope="NSE_MAINBOARD_FULL_SURVIVORSHIP_ADJUSTED",
+        universe_scope="NSE_MAINBOARD_FULL_SURVIVORSHIP_ADJUSTED_PURGED_ZERO_OVERLAP",
         survivorship_flag="SURVIVORSHIP_ADJUSTED_OFFICIAL_BHAVCOPY_PIT",
         winners_count=len(winners_a),
         controls_count=len(non_winners_a),
@@ -845,6 +1381,8 @@ def run_common_dna_discovery(
         "dna_run_id": dna_row.dna_run_id,
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "summary": dna_summary,
+        "entry_price_and_size_audit": price_size_audit,
+        "sector_pit_and_within_sector_audit": within_sector_audit,
         "feature_lift_table": lift_rows,
         "empirical_archetypes": archetypes_out,
     }

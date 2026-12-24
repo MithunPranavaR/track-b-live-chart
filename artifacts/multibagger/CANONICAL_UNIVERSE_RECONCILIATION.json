@@ -1,0 +1,201 @@
+{
+  "generated_utc": "2026-12-24T08:23:50.554054+00:00",
+  "canonical_entity_total": 4431,
+  "entity_breakdown": [
+    {
+      "listing_segment": "INDEX",
+      "status": "ACTIVE",
+      "is_sme": false,
+      "count": 2
+    },
+    {
+      "listing_segment": "MAINBOARD",
+      "status": "ACTIVE",
+      "is_sme": false,
+      "count": 2659
+    },
+    {
+      "listing_segment": "MAINBOARD",
+      "status": "DELISTED",
+      "is_sme": false,
+      "count": 1180
+    },
+    {
+      "listing_segment": "SME",
+      "status": "ACTIVE",
+      "is_sme": true,
+      "count": 590
+    }
+  ],
+  "canonical_daily_bars_total": 4259258,
+  "daily_bars_by_basis": {
+    "NSE_BHAVCOPY_RAW": 6618,
+    "UPSTOX_SPLIT_BONUS_ADJUSTED": 4252640
+  },
+  "canonical_corporate_actions_total": 3214,
+  "corporate_actions_by_source": {
+    "NSE_CORPORATE_ACTIONS_API": 3214
+  },
+  "canonical_wealth_cohorts_total": 19069,
+  "wealth_cohorts_by_run_and_type": [
+    {
+      "run_id": "125305e21b674e528c102cac579fd360",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "EARLIER_5Y_2016_2021",
+      "count": 4
+    },
+    {
+      "run_id": "125305e21b674e528c102cac579fd360",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "INFO_ONLY_2021_TO_LATEST",
+      "count": 6
+    },
+    {
+      "run_id": "125305e21b674e528c102cac579fd360",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "MONTHLY_2021_EXACT_5Y",
+      "count": 72
+    },
+    {
+      "run_id": "125305e21b674e528c102cac579fd360",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "WINDOW_A_2021_TO_2026_EXACT_5Y",
+      "count": 6
+    },
+    {
+      "run_id": "125305e21b674e528c102cac579fd360",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "WINDOW_B_TRAILING_EXACT_5Y",
+      "count": 6
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "EARLIER_5Y_2016_2021",
+      "count": 1489
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "EARLIER_5Y_2017_2022",
+      "count": 1537
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "EARLIER_5Y_2018_2023",
+      "count": 1595
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "MONTHLY_2021_EXACT_5Y",
+      "count": 9213
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "WINDOW_A_2021_TO_2026_EXACT_5Y",
+      "count": 1658
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "WINDOW_A_PURGED_2021_2026",
+      "count": 1679
+    },
+    {
+      "run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+      "step_code": "STEP_1B_FULL_UNIVERSE_DISCOVERY",
+      "cohort_type": "WINDOW_B_TRAILING_EXACT_5Y",
+      "count": 1616
+    },
+    {
+      "run_id": "b020e10867bb4757b4e79d8dcb83b51d",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "EARLIER_5Y_2016_2021",
+      "count": 4
+    },
+    {
+      "run_id": "b020e10867bb4757b4e79d8dcb83b51d",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "INFO_ONLY_2021_TO_LATEST",
+      "count": 6
+    },
+    {
+      "run_id": "b020e10867bb4757b4e79d8dcb83b51d",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "MONTHLY_2021_EXACT_5Y",
+      "count": 72
+    },
+    {
+      "run_id": "b020e10867bb4757b4e79d8dcb83b51d",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "WINDOW_A_2021_TO_2026_EXACT_5Y",
+      "count": 6
+    },
+    {
+      "run_id": "b020e10867bb4757b4e79d8dcb83b51d",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "WINDOW_B_TRAILING_EXACT_5Y",
+      "count": 6
+    },
+    {
+      "run_id": "d626c39dc1524f7a800da5b157321105",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "EARLIER_5Y_2016_2021",
+      "count": 4
+    },
+    {
+      "run_id": "d626c39dc1524f7a800da5b157321105",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "INFO_ONLY_2021_TO_LATEST",
+      "count": 6
+    },
+    {
+      "run_id": "d626c39dc1524f7a800da5b157321105",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "MONTHLY_2021_EXACT_5Y",
+      "count": 72
+    },
+    {
+      "run_id": "d626c39dc1524f7a800da5b157321105",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "WINDOW_A_2021_TO_2026_EXACT_5Y",
+      "count": 6
+    },
+    {
+      "run_id": "d626c39dc1524f7a800da5b157321105",
+      "step_code": "STEP_1_SIX_BENCHMARK_AUDIT",
+      "cohort_type": "WINDOW_B_TRAILING_EXACT_5Y",
+      "count": 6
+    }
+  ],
+  "pit_data_totals": {
+    "bhavcopy_snapshots": 48609,
+    "pit_financial_rows": 11885,
+    "pit_financial_companies": 874,
+    "pit_shareholding_rows": 29799,
+    "pit_shareholding_companies": 2648,
+    "pit_announcement_rows": 60944
+  },
+  "historical_winner_dossier_reconciliation": {
+    "discovery_run_id": "64f1169065ce4c2e9c72afb650f3cef8",
+    "unique_5x_window_a_2021_2026": 296,
+    "unique_5x_window_a_or_window_b": 335,
+    "total_unique_historical_dossiers_persisted": 336,
+    "winner_buckets": {
+      "COMPLETE_DOSSIER_GE_60PCT_PIT": 98,
+      "PARTIAL_FUNDAMENTAL_DOSSIER": 229,
+      "DELISTED_OR_PIT_UNQUALIFIED": 7,
+      "UNAVAILABLE_XBRL_SOURCE_DATA": 1
+    },
+    "individual_winner_screeners_persisted": 274
+  },
+  "prior_report_delta_explanations": {
+    "entities_4429_vs_4431": "2,659 active Mainboard + 1,180 delisted/merged Mainboard + 590 SME = 4,429 equity entities; the 2 additional rows in `mb_company_master` are benchmark indices (`INDEX:NIFTY500` and `INDEX:NIFTY50`, listing_segment='INDEX'). 4,429 + 2 = 4,431.",
+    "bars_3697053_vs_3709606": "Step 1B DQ audit initially reported 3,697,053 equity bars; `mb_daily_prices` also includes 12,553 pre-2017 benchmark & Nifty 500 index bars, and subsequently grew further when the 2015\u20132016 pre-2017 backfill (`PRE2017_2015_2016_ONLY`) was ingested for zero-overlap 2016\u20132021 training.",
+    "cas_3142_vs_3214": "Step 1B fetched 3,142 new corporate actions; 72 Step 1 6-benchmark corporate actions were already persisted in `mb_corporate_actions` (3,142 + 72 = 3,214).",
+    "cohorts_14371_vs_16248": "Step 1B initially persisted 14,371 cohorts; `mb_wealth_cohorts` also contains 282 cohorts from three Step 1 6-benchmark audit runs (3 x 94) plus 1,595 `EARLIER_5Y_2018_2023` cohorts added later (14,371 + 282 + 1,595 = 16,248), plus purged `EARLIER_5Y_2016_2021` & `WINDOW_A_PURGED_2021_2026` cohorts."
+  }
+}

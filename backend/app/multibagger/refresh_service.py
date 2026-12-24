@@ -26,6 +26,7 @@ from app.multibagger.models import (
     MbIngestionJob,
     MbPitAnnouncement,
 )
+from app.multibagger.prospective_tracker import evaluate_prospective_ledger, record_prospective_snapshot
 from app.multibagger.researcher import _compute_price_context, run_independent_skeptic_audit
 from app.multibagger.universe_ingestion import _upsert_job
 from app.multibagger.xbrl_parsers import (
@@ -84,9 +85,13 @@ def run_dependency_aware_refresh(
             ann_added += ingest_pit_announcements_for_company(session, co, as_of_date=eff_as_of)
         session.commit()
         cand_sum = run_current_nse_candidate_screener(session, as_of_date=eff_as_of)
+        prosp_rec = record_prospective_snapshot(session, scan_run_id=cand_sum["run_id"], selection_date=eff_as_of)
+        prosp_eval = evaluate_prospective_ledger(session, as_of_date=eff_as_of)
         result["announcements_ingested"] = ann_added
         result["candidate_scan_run_id"] = cand_sum["run_id"]
         result["mainboard_candidates_scored"] = cand_sum["mainboard_evaluated"]
+        result["prospective_ledger_snapshot"] = prosp_rec
+        result["prospective_ledger_evaluation"] = prosp_eval
 
     elif m == "QUARTERLY":
         cids = [c.company_id for c in target_cos]
@@ -100,8 +105,12 @@ def run_dependency_aware_refresh(
             force_reparse=True,
         )
         cand_sum = run_current_nse_candidate_screener(session, as_of_date=eff_as_of)
+        prosp_rec = record_prospective_snapshot(session, scan_run_id=cand_sum["run_id"], selection_date=eff_as_of)
+        prosp_eval = evaluate_prospective_ledger(session, as_of_date=eff_as_of)
         result["xbrl_refresh_stats"] = xbrl_stats
         result["candidate_scan_run_id"] = cand_sum["run_id"]
+        result["prospective_ledger_snapshot"] = prosp_rec
+        result["prospective_ledger_evaluation"] = prosp_eval
 
     elif m == "EVENT_DRIVEN":
         # Trigger fresh Skeptic & candidate reassessment for stocks with recent material announcements (last 30 days)

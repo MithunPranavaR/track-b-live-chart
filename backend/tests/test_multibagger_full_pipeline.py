@@ -183,10 +183,97 @@ def test_wealth_attribution_turnaround_vs_standard() -> None:
 
 
 def test_multibagger_api_contains_zero_live_broker_order_routes() -> None:
-    """Governance Gate: Verify `/api/multibagger` has ZERO live order placement routes."""
+    """Governance Gate: Verify `/api/multibagger` has ZERO live order placement routes and exposes prospective + reconciliation."""
     from app.multibagger.api import router
 
     paths = [getattr(r, "path", "").lower() for r in router.routes]
-    assert len(paths) >= 12
+    assert len(paths) >= 15
+    assert "/prospective" in paths
+    assert "/prospective/snapshot" in paths
+    assert "/reconciliation" in paths
     for p in paths:
         assert not any(bad in p for bad in ("place-order", "order/place", "broker/order", "execute-live"))
+
+
+def test_entry_price_log_uses_only_raw_bhavcopy_never_upstox_split_adjusted() -> None:
+    """Audit Issue #1: `entry_price_log` MUST come ONLY from unadjusted BhavCopy `close_raw` (NULL if missing, NEVER Upstox split-adjusted!)."""
+    import math
+    from app.multibagger.common_dna import FEATURE_CATALOGUE, extract_pit_pre_rally_features_bulk
+    from app.multibagger.models import MbPitAnnouncement, MbUniverseSnapshot, MbWealthCohort
+
+    eng = create_engine("sqlite:///:memory:")
+    for tbl in (
+        MbCompanyMaster.__table__, MbDailyPrice.__table__, MbUniverseSnapshot.__table__,
+        MbPitAnnouncement.__table__, MbPitFinancial.__table__, MbPitShareholding.__table__,
+    ):
+        tbl.create(eng)
+    TS = sessionmaker(bind=eng)
+
+    with TS() as s:
+        s.add(MbCompanyMaster(company_id="C_RAW", isin="C_RAW", current_symbol="RAWCO", legal_name="Raw Co"))
+        s.add(MbCompanyMaster(company_id="C_MISS", isin="C_MISS", current_symbol="MISSCO", legal_name="Miss Co"))
+        # Upstox split-adjusted price = ₹50, while true unadjusted BhavCopy close_raw on 2021-01-01 = ₹500 (10:1 post-entry split!)
+        s.add(MbDailyPrice(company_id="C_RAW", trade_date=date(2021, 1, 1), price_basis="UPSTOX_SPLIT_BONUS_ADJUSTED", open=50, high=51, low=49, close=50, volume=1000))
+        s.add(MbUniverseSnapshot(snapshot_date=date(2021, 1, 1), company_id="C_RAW", symbol="RAWCO", series="EQ", close_raw=500.0, volume=100))
+        # C_MISS has Upstox price = ₹40 but NO BhavCopy raw snapshot -> entry_price_log MUST stay None!
+        s.add(MbDailyPrice(company_id="C_MISS", trade_date=date(2021, 1, 1), price_basis="UPSTOX_SPLIT_BONUS_ADJUSTED", open=40, high=41, low=39, close=40, volume=1000))
+        s.commit()
+
+        c1 = MbWealthCohort(company_id="C_RAW", symbol="RAWCO", entry_date=date(2021, 1, 4), exit_date=date(2026, 1, 5), entry_price_actual=50.0, exit_price_actual=300.0)
+        c2 = MbWealthCohort(company_id="C_MISS", symbol="MISSCO", entry_date=date(2021, 1, 4), exit_date=date(2026, 1, 5), entry_price_actual=40.0, exit_price_actual=200.0)
+        feats = extract_pit_pre_rally_features_bulk(s, cohorts=[c1, c2], include_xbrl_fundamentals=False)
+
+        assert abs(feats[("C_RAW", date(2021, 1, 4))]["entry_price_log"] - math.log10(500.0)) < 1e-3
+        assert feats[("C_MISS", date(2021, 1, 4))]["entry_price_log"] is None
+        ep_spec = next(f for f in FEATURE_CATALOGUE if f["key"] == "entry_price_log")
+        assert ep_spec.get("excluded_from_ml_by_default") is True
+
+
+def test_evaluate_selection_portfolio_reports_equal_n_failure_percentages() -> None:
+    """Audit Issue #4: Verify failures (<1x) and capital destruction (<0.5x) are reported as exact percentages alongside counts."""
+    from app.multibagger.models import MbWealthCohort
+    from app.multibagger.screener_engine import evaluate_selection_portfolio
+
+    cohs = [
+        MbWealthCohort(company_id=f"C{i}", symbol=f"S{i}", entry_date=date(2021, 1, 4), exit_date=date(2026, 1, 5),
+                       terminal_wealth_multiple=m, max_interim_drawdown_pct=-30.0, qualifies_terminal_5x=(m >= 5.0),
+                       terminal_tier="5X" if m >= 5 else "FAIL", status_code="COMPLETE")
+        for i, m in enumerate([6.0, 5.5, 2.0, 0.8, 0.4])
+    ]
+    res = evaluate_selection_portfolio(selected_cohorts=cohs, universe_cohorts=cohs, nifty500_mult=2.0, co_map={})
+    assert res["matches_count"] == 5
+    assert res["failures_below_1x_count"] == 2
+    assert res["failures_below_1x_pct"] == 40.0
+    assert res["capital_destruction_below_0_5x_count"] == 1
+    assert res["capital_destruction_below_0_5x_pct"] == 20.0
+
+
+def test_prospective_ledger_immutability_never_overwrites_frozen_scores() -> None:
+    """Workstream 6: Verify `mb_prospective_ledger` preserves original frozen scores/prices on repeated snapshot runs."""
+    import json
+    from app.multibagger.models import MbAuditRun, MbCandidateSnapshot, MbProspectiveEvaluation, MbProspectiveLedger
+    from app.multibagger.prospective_tracker import PROSPECTIVE_HORIZONS_MONTHS, get_prospective_tracking_summary
+
+    assert PROSPECTIVE_HORIZONS_MONTHS == (1, 3, 6, 12, 24, 36, 60)
+
+    eng = create_engine("sqlite:///:memory:")
+    for tbl in (MbAuditRun.__table__, MbCandidateSnapshot.__table__, MbProspectiveLedger.__table__, MbProspectiveEvaluation.__table__, MbDailyPrice.__table__):
+        tbl.create(eng)
+    TS = sessionmaker(bind=eng)
+
+    with TS() as s:
+        s.add(MbProspectiveLedger(
+            selection_date=date(2026, 12, 24), run_id="r1", company_id="C1", symbol="TESTCO", legal_name="Test Co",
+            listing_segment="MAINBOARD", sector="Capital Goods", model_version="MULTIBAGGER_RESEARCH_SCORE_V1",
+            ranking_label="EXPERIMENTAL_RESEARCH_RANKING", overall_rank=1, sector_rank=1, composite_score=74.5,
+            data_completeness_pct=90.0, skeptic_verdict="HIGH_PRIORITY_RESEARCH", entry_price=250.0,
+            top_characteristics_json=json.dumps(["Business Growth (85/100)"]),
+        ))
+        s.commit()
+
+        summ = get_prospective_tracking_summary(s, top_k=10)
+        assert summ["status"] == "ACTIVE_IMMUTABLE_TRACKING"
+        assert summ["total_frozen_records"] == 1
+        assert len(summ["horizon_schedule"]) == 7
+        assert all(h["status"] == "PENDING_MATURATION" for h in summ["horizon_schedule"])
+        assert summ["top_tracked_candidates"][0]["composite_score"] == 74.5

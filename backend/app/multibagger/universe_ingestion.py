@@ -784,6 +784,19 @@ def ingest_universe_daily_prices_resumable(
                     continue
                 tasks.append((c.company_id, c.current_symbol, c.provider_instrument_key, c.listing_date, date(2015, 1, 1), date(2016, 12, 31)))
 
+    elif pass_mode == "PRE2017_2015_2016_ONLY":
+        # Focused single-window pass (~1,253 requests) unlocking TRUE ZERO-OVERLAP 2016-01-01 -> 2021-01-01 training + full 2015 1Y lookback!
+        for c in companies:
+            if c.listing_segment == "INDEX" or (
+                c.listing_segment == "MAINBOARD" and (c.listing_date is None or c.listing_date <= date(2016, 12, 31))
+            ):
+                span = existing_spans.get(c.company_id)
+                if span and span[0] <= date(2015, 2, 15):
+                    continue
+                if c.listing_date and span and span[0] <= c.listing_date + timedelta(days=15):
+                    continue
+                tasks.append((c.company_id, c.current_symbol, c.provider_instrument_key, c.listing_date, date(2015, 1, 1), date(2016, 12, 31)))
+
     total_planned = len(tasks)
     _upsert_job(
         session,

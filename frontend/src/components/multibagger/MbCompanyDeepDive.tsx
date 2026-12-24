@@ -224,6 +224,38 @@ export const MbCompanyDeepDiveSection: React.FC<{
             </div>
           </div>
 
+          {/* Earliest Publicly-Knowable Inflection Point (Workstream 4) */}
+          {hd?.earliest_inflection_point && (
+            <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderColor: 'rgba(16, 185, 129, 0.28)' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div className="mb-section-title mb-pos">
+                  Earliest Publicly-Knowable Business / Financial Inflection Point
+                </div>
+                <span className={hd.earliest_inflection_point.status === 'DETECTED_FROM_PRIMARY_PIT_FILINGS' ? 'mb-badge mb-badge-emerald' : 'mb-badge mb-badge-amber'}>
+                  {hd.earliest_inflection_point.earliest_signal_type || hd.earliest_inflection_point.status}
+                </span>
+              </div>
+              <div style={{ fontSize: 12, color: '#e2e8f0', lineHeight: 1.5 }}>
+                {hd.earliest_inflection_point.earliest_signal_detail}
+              </div>
+              {hd.earliest_inflection_point.investor_knowability_note && (
+                <div className="mb-mono mb-sky" style={{ fontSize: 11 }}>
+                  {hd.earliest_inflection_point.investor_knowability_note}
+                </div>
+              )}
+              {(hd.earliest_inflection_point.inflection_timeline || []).length > 1 && (
+                <div className="mb-grid-3" style={{ gap: 8 }}>
+                  {hd.earliest_inflection_point.inflection_timeline.slice(0, 6).map((sig: any, idx: number) => (
+                    <div key={idx} className="mb-tile">
+                      <div className="mb-mono mb-amber" style={{ fontSize: 10 }}>{sig.broadcast_date} · {sig.signal_type}</div>
+                      <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>{sig.detail}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* 3-Column Knowability Separation */}
           {hd && (
             <div className="mb-grid-3">

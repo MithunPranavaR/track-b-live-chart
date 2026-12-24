@@ -284,6 +284,8 @@ export interface MbCommonDnaResponse {
   winners_count?: number;
   controls_count?: number;
   summary?: Record<string, any>;
+  entry_price_and_size_audit?: Record<string, any> | null;
+  sector_pit_and_within_sector_audit?: Record<string, any> | null;
   feature_lift_table: MbCommonDnaFeatureRow[];
   empirical_archetypes: MbArchetypeRow[];
 }
@@ -313,6 +315,15 @@ export interface MbScreenersResponse {
   overall_ranking_label: string;
   chronological_split_governance: Record<string, any> | null;
   model_comparisons_oos: Array<Record<string, any>>;
+  overlapping_experimental_baseline?: {
+    label?: string;
+    train_companies?: number;
+    oos_test_companies?: number;
+    model_comparisons_oos?: Array<Record<string, any>>;
+  } | null;
+  within_sector_model_validation?: Record<string, any> | null;
+  feature_coverage_audit?: Record<string, { train_cov_pct: number; test_cov_pct: number }>;
+  excluded_features?: string[];
   trained_feature_importances: Record<string, Record<string, number>>;
   common_screener: MbScreenerModelItem | null;
   individual_winner_screeners: MbScreenerModelItem[];
@@ -388,7 +399,55 @@ export interface MbDataIntegrityResponse {
   data_quality_flags_by_type: Record<string, number>;
   recent_data_quality_flags: Array<Record<string, any>>;
   ingestion_jobs: Array<Record<string, any>>;
+  canonical_reconciliation?: Record<string, any> | null;
   step1_future_events_pit_audit: Record<string, any> | null;
+}
+
+export interface MbProspectiveTrackingResponse {
+  status: string;
+  governance_note: string;
+  selection_dates: string[];
+  latest_selection_date?: string;
+  earliest_selection_date?: string;
+  total_frozen_records?: number;
+  latest_cohort_candidates?: number;
+  horizon_schedule: Array<{
+    horizon_months: number;
+    status: string;
+    first_maturity_date: string;
+    days_until_first_maturity?: number;
+    matured_count: number;
+    median_return_pct: number | null;
+    median_excess_vs_nifty500_pct: number | null;
+    median_excess_vs_sector_pct: number | null;
+    avg_max_drawdown_pct: number | null;
+    hit_2x_pct: number | null;
+    hit_3x_pct: number | null;
+    hit_5x_pct: number | null;
+    failed_below_1x_pct: number | null;
+    capital_destruction_pct: number | null;
+  }>;
+  top_tracked_candidates: Array<{
+    entry_id: string;
+    selection_date: string;
+    overall_rank: number;
+    sector_rank: number | null;
+    symbol: string;
+    legal_name: string;
+    sector: string;
+    model_version: string;
+    ranking_label: string;
+    composite_score: number;
+    data_completeness_pct: number;
+    skeptic_verdict: string;
+    entry_price: number | null;
+    latest_price: number | null;
+    latest_price_date: string | null;
+    mtm_return_pct: number | null;
+    pe_ratio: number | null;
+    roe_pct: number | null;
+    debt_to_equity: number | null;
+  }>;
 }
 
 export interface MbStep1AuditResponse {
@@ -530,6 +589,19 @@ export function getMbCandidatesCsvUrl(segment: 'MAINBOARD' | 'SME' = 'MAINBOARD'
 export const getMbAiWorkspace = (force = false) => cachedGet<MbAiWorkspaceResponse>('/api/multibagger/ai-workspace', force);
 
 export const getMbDataIntegrity = (force = false) => cachedGet<MbDataIntegrityResponse>('/api/multibagger/data-integrity', force);
+
+export const getMbProspectiveTracking = (topK = 50, force = false) =>
+  cachedGet<MbProspectiveTrackingResponse>(`/api/multibagger/prospective?top_k=${topK}`, force);
+
+export async function triggerMbProspectiveSnapshot(): Promise<Record<string, any>> {
+  const res = await fetch('/api/multibagger/prospective/snapshot', { method: 'POST' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  clearMbApiCache();
+  return res.json();
+}
+
+export const getMbReconciliation = (refresh = false) =>
+  cachedGet<Record<string, any>>(`/api/multibagger/reconciliation?refresh=${refresh}`, refresh);
 
 export async function triggerMbRefresh(mode: 'DAILY' | 'QUARTERLY' | 'EVENT_DRIVEN', symbols?: string[]): Promise<Record<string, any>> {
   const qs = new URLSearchParams({ mode });

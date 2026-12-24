@@ -14,6 +14,7 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
 }> = ({ screeners, onOpenCompany, onFilterCandidatesByWinner }) => {
   const list = screeners?.individual_winner_screeners || [];
   const [selectedSym, setSelectedSym] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>('');
   const [editableRules, setEditableRules] = useState<MbEditableRule[]>([]);
   const [minMatchRatio, setMinMatchRatio] = useState<number>(0.7);
   const [customResult, setCustomResult] = useState<{
@@ -23,7 +24,10 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
   } | null>(null);
   const [evaluating, setEvaluating] = useState(false);
 
-  const selected = list.find((s) => s.source_symbol === selectedSym) || list[0];
+  const filteredList = searchTerm.trim()
+    ? list.filter((s) => (s.source_symbol || '').toUpperCase().includes(searchTerm.trim().toUpperCase()))
+    : list;
+  const selected = filteredList.find((s) => s.source_symbol === selectedSym) || list.find((s) => s.source_symbol === selectedSym) || filteredList[0] || list[0];
 
   useEffect(() => {
     if (!selected) return;
@@ -75,11 +79,19 @@ export const MbIndividualWinnerScreenersSection: React.FC<{
       <div className="mb-split-1-2">
         {/* Left List */}
         <div className="mb-panel" style={{ padding: 12 }}>
-          <div className="mb-tile-label" style={{ marginBottom: 8, paddingLeft: 4 }}>
-            Persisted Winner Screeners ({list.length})
+          <div className="mb-tile-label" style={{ marginBottom: 6, paddingLeft: 4 }}>
+            Persisted Winner Screeners ({filteredList.length} / {list.length})
           </div>
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search winner symbol…"
+            className="mb-mono"
+            style={{ width: '100%', marginBottom: 8 }}
+          />
           <div className="mb-scroll-y" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {list.map((s) => {
+            {filteredList.slice(0, 120).map((s) => {
               const active = selected?.model_id === s.model_id;
               const b = s.backtest?.window_a_2021_2026_leave_one_out || s.backtest || {};
               return (
@@ -286,49 +298,54 @@ export const MbModelValidationSection: React.FC<{
   }
   const gov = screeners.chronological_split_governance || {};
   const comps = screeners.model_comparisons_oos || [];
+  const overlapRef = screeners.overlapping_experimental_baseline;
+  const withinSec = screeners.within_sector_model_validation;
   const featImp = screeners.trained_feature_importances || {};
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* Chronological Split Governance */}
-      <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+      <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12, borderColor: 'rgba(16, 185, 129, 0.32)' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <div className="mb-section-title mb-amber">
+          <div className="mb-section-title mb-pos">
             <AlertTriangle size={14} />
-            Chronological Split Governance &amp; Out-of-Sample Reality Check
+            TRUE ZERO-OVERLAP Purged Chronological Validation ({gov.calendar_overlap_days ?? 0} Overlapping Calendar Days)
           </div>
           <span className="mb-badge mb-badge-amber">{screeners.overall_ranking_label}</span>
         </div>
         <div className="mb-grid-3">
           <div className="mb-tile">
-            <div className="mb-tile-label">Training Window (Zero Test Tuning)</div>
+            <div className="mb-tile-label">Purged Training Window (Zero Test Tuning)</div>
             <div className="mb-mono" style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 4 }}>
-              {gov.train_era || 'EARLIER_5Y_2018_2023'}
+              {gov.train_era || 'EARLIER_5Y_2016_2021'}
             </div>
-            <div className="mb-kpi-sub">{gov.train_companies ?? '—'} companies · {gov.train_base_rate_pct ?? '—'}% base 5x</div>
+            <div className="mb-kpi-sub">{gov.train_companies ?? '—'} companies · {gov.train_base_rate_pct ?? '—'}% base 5x · Max Exit {gov.max_train_exit_date || '2021-01-01'}</div>
           </div>
           <div className="mb-tile">
-            <div className="mb-tile-label">Out-of-Sample Test Window</div>
+            <div className="mb-tile-label">Purged Out-of-Sample Test Window</div>
             <div className="mb-mono" style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 4 }}>
-              {gov.oos_test_era || 'WINDOW_A_2021_TO_2026_EXACT_5Y'}
+              {gov.oos_test_era || 'WINDOW_A_PURGED_2021_2026'}
             </div>
-            <div className="mb-kpi-sub">{gov.oos_test_companies ?? '—'} companies · {gov.oos_test_base_rate_pct ?? '—'}% base 5x</div>
+            <div className="mb-kpi-sub">{gov.oos_test_companies ?? '—'} companies · {gov.oos_test_base_rate_pct ?? '—'}% base 5x · Min Entry {gov.min_test_entry_date || '2021-01-04'}</div>
           </div>
-          <div className="mb-tile" style={{ borderColor: 'rgba(245, 158, 11, 0.25)' }}>
-            <div className="mb-tile-label mb-amber">Explicit Calendar Overlap Disclosure</div>
-            <div style={{ fontSize: 11, color: '#fde68a', marginTop: 4, lineHeight: 1.45 }}>
-              {gov.overlap_disclosure || 'Calendar years 2021–2022 overlap between 2018–2023 train exit and 2021–2026 test entry.'}
+          <div className="mb-tile" style={{ borderColor: 'rgba(16, 185, 129, 0.28)' }}>
+            <div className="mb-tile-label mb-pos">Anti-Leakage &amp; Zero-Overlap Verification</div>
+            <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 4, lineHeight: 1.45 }}>
+              {gov.overlap_disclosure || 'Train exits strictly precede Test entries (0 overlapping days).'}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Model Benchmark Table — FAILURE COUNTS, DRAWDOWN, BASE RATE & NIFTY 500 FIRST */}
+      {/* Model Benchmark Table — EQUAL-N FAILURE % & BASE RATE FIRST */}
       <div className="mb-panel-flush">
         <div style={{ padding: '14px 16px 10px' }}>
           <div className="mb-section-title">
             <BarChart3 size={14} className="mb-sky" />
-            Out-of-Sample Model Comparison — Failures, Drawdowns, Base Rate &amp; Nifty 500 FIRST
+            Primary Zero-Overlap Purged OOS Comparison — Failures (% at Equal Group Size N), Drawdowns &amp; Base Rate FIRST
+          </div>
+          <div className="mb-section-sub">
+            Every model &amp; baseline (including Random Selection) reports failures &lt;1x as BOTH count and % at the exact same top-decile group size N. `entry_price_log` excluded; missingness never used as a feature.
           </div>
         </div>
         <div className="mb-table-wrap">
@@ -336,16 +353,15 @@ export const MbModelValidationSection: React.FC<{
             <thead>
               <tr>
                 <th>Model / Baseline</th>
-                <th className="num">Decile N</th>
-                <th className="num mb-neg">Failures &lt;1x</th>
-                <th className="num mb-neg">Cap Loss &lt;0.5x</th>
+                <th className="num">Group N</th>
+                <th className="num mb-neg">Fail &lt;1x (Count · %)</th>
+                <th className="num mb-neg">Cap Loss &lt;0.5x %</th>
                 <th className="num mb-neg">Avg Max DD</th>
                 <th className="num">5x Hit (Base)</th>
                 <th className="num">Lift</th>
                 <th className="num">Med 5Y / N500</th>
                 <th className="num">ROC-AUC</th>
                 <th className="num">PR-AUC</th>
-                <th className="num">Brier</th>
               </tr>
             </thead>
             <tbody>
@@ -360,10 +376,16 @@ export const MbModelValidationSection: React.FC<{
                         </span>
                       )}
                     </div>
+                    {m.note && <div className="mb-subtle" style={{ fontSize: 10, marginTop: 2 }}>{m.note}</div>}
                   </td>
                   <td className="num mb-muted">{m.top_decile_size ?? m.oos_universe_size ?? '—'}</td>
-                  <td className="num mb-neg" style={{ fontWeight: 700 }}>{m.top_decile_failures_below_1x ?? '—'}</td>
-                  <td className="num mb-neg">{m.top_decile_capital_destruction ?? '—'}</td>
+                  <td className="num mb-neg" style={{ fontWeight: 700 }}>
+                    {m.top_decile_failures_below_1x ?? '—'}
+                    {m.top_decile_failures_below_1x_pct != null && ` (${m.top_decile_failures_below_1x_pct.toFixed(1)}%)`}
+                  </td>
+                  <td className="num mb-neg">
+                    {m.top_decile_capital_destruction_pct != null ? `${m.top_decile_capital_destruction_pct.toFixed(1)}%` : (m.top_decile_capital_destruction ?? '—')}
+                  </td>
                   <td className="num mb-neg">{m.top_decile_avg_max_drawdown_pct != null ? `${m.top_decile_avg_max_drawdown_pct.toFixed(1)}%` : '—'}</td>
                   <td className="num mb-pos">
                     {m.top_decile_5x_hit_rate_pct != null ? `${m.top_decile_5x_hit_rate_pct.toFixed(1)}%` : '—'}
@@ -373,13 +395,96 @@ export const MbModelValidationSection: React.FC<{
                   <td className="num mb-sky">{fmtMult(m.top_decile_median_5y_multiple)} / {fmtMult(m.nifty_500_5y_multiple)}</td>
                   <td className="num">{m.roc_auc != null ? m.roc_auc.toFixed(3) : '—'}</td>
                   <td className="num">{m.pr_auc != null ? m.pr_auc.toFixed(3) : '—'}</td>
-                  <td className="num mb-muted">{m.brier_score != null ? m.brier_score.toFixed(3) : '—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Audit Issue #3: Within-Sector Incremental Model Validation */}
+      {withinSec && (withinSec.model_within_sector_summary || []).length > 0 && (
+        <div className="mb-panel-flush">
+          <div style={{ padding: '14px 16px 10px' }}>
+            <div className="mb-section-title mb-sky">
+              Within-Sector Incremental Lift Test ({withinSec.major_sectors_tested?.length ?? 0} Major Sectors · Static Sector Metadata Caveat)
+            </div>
+            <div className="mb-section-sub">
+              Tests whether top-25% picks of each model beat each sector&apos;s own 5x base rate INSIDE the same sector (controlling for sector tailwinds).
+            </div>
+          </div>
+          <div className="mb-table-wrap">
+            <table className="mb-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th className="num">Sectors Beaten (&gt;1.05x)</th>
+                  <th className="num">Pooled Top-25% N</th>
+                  <th className="num">Pooled Top-25% 5x %</th>
+                  <th className="num">Pooled Sector Base %</th>
+                  <th className="num">Within-Sector Lift</th>
+                  <th>Adds Within-Sector Edge?</th>
+                </tr>
+              </thead>
+              <tbody>
+                {withinSec.model_within_sector_summary.map((w: any) => (
+                  <tr key={w.model_name}>
+                    <td className="mb-mono mb-bold">{w.model_name}</td>
+                    <td className="num mb-muted">{w.sectors_beaten_gt_1_05x} / {w.sectors_tested}</td>
+                    <td className="num mb-muted">{w.pooled_within_sector_top25_n}</td>
+                    <td className="num mb-pos">{w.pooled_within_sector_top25_5x_hit_pct?.toFixed?.(1)}%</td>
+                    <td className="num mb-muted">{w.pooled_sector_base_rate_5x_pct?.toFixed?.(1)}%</td>
+                    <td className="num mb-amber" style={{ fontWeight: 700 }}>{w.pooled_within_sector_lift?.toFixed?.(2)}x</td>
+                    <td>
+                      <span className={w.adds_incremental_lift_within_sectors ? 'mb-badge mb-badge-emerald' : 'mb-badge mb-badge-rose'}>
+                        {w.adds_incremental_lift_within_sectors ? 'YES (MODEST LIFT)' : 'NO PROVEN WITHIN-SECTOR LIFT'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Old Overlapping Experimental Baseline Preserved Side-by-Side */}
+      {overlapRef && (overlapRef.model_comparisons_oos || []).length > 0 && (
+        <div className="mb-panel-flush" style={{ borderColor: 'rgba(245, 158, 11, 0.25)' }}>
+          <div style={{ padding: '12px 16px 8px' }}>
+            <div className="mb-section-title mb-amber">
+              Reference Only — Old Overlapping Experimental Baseline ({overlapRef.label || '2018–2023 → 2021–2026'})
+            </div>
+            <div className="mb-section-sub">
+              Preserved strictly for transparent Old vs New comparison (2-year calendar overlap in 2021–2022). Not used for production decisions.
+            </div>
+          </div>
+          <div className="mb-table-wrap">
+            <table className="mb-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th className="num">Fail &lt;1x %</th>
+                  <th className="num">5x Hit %</th>
+                  <th className="num">Lift</th>
+                  <th className="num">ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(overlapRef.model_comparisons_oos || []).map((m: any, i: number) => (
+                  <tr key={i}>
+                    <td className="mb-mono">{m.model_name}</td>
+                    <td className="num mb-neg">{m.top_decile_failures_below_1x_pct != null ? `${m.top_decile_failures_below_1x_pct.toFixed(1)}%` : '—'}</td>
+                    <td className="num mb-pos">{m.top_decile_5x_hit_rate_pct != null ? `${m.top_decile_5x_hit_rate_pct.toFixed(1)}%` : '—'}</td>
+                    <td className="num mb-amber">{m.lift_over_random != null ? `${m.lift_over_random.toFixed(2)}x` : '—'}</td>
+                    <td className="num">{m.roc_auc != null ? m.roc_auc.toFixed(3) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Feature Importances */}
       {Object.keys(featImp).length > 0 && (

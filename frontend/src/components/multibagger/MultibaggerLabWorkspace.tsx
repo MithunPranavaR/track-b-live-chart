@@ -3,6 +3,7 @@ import {
   Award,
   BarChart3,
   Bot,
+  CalendarClock,
   Database,
   Dna,
   FileSearch,
@@ -20,12 +21,14 @@ import {
   getMbCommonDna,
   getMbDataIntegrity,
   getMbOverview,
+  getMbProspectiveTracking,
   getMbScreeners,
   triggerMbRefresh,
   type MbAiWorkspaceResponse,
   type MbCommonDnaResponse,
   type MbDataIntegrityResponse,
   type MbOverviewResponse,
+  type MbProspectiveTrackingResponse,
   type MbScreenersResponse,
 } from '../../lib/multibagger-api';
 import { MbHistoricalWinnersSection, MbOverviewSection } from './MbOverviewAndWinners';
@@ -34,6 +37,7 @@ import { MbArchetypeResearchSection, MbCommonDnaSection } from './MbCommonDnaAnd
 import { MbCurrentScreenerSection } from './MbCurrentScreener';
 import { MbIndividualWinnerScreenersSection, MbModelValidationSection } from './MbIndividualScreenersAndModels';
 import { MbAiWorkspaceSection, MbDataIntegritySection } from './MbAiWorkspaceAndIntegrity';
+import { MbProspectiveTrackingSection } from './MbProspectiveTracking';
 import './multibagger.css';
 
 type MbSection =
@@ -45,6 +49,7 @@ type MbSection =
   | 'archetypes'
   | 'screener'
   | 'winner_screeners'
+  | 'prospective'
   | 'ai_workspace'
   | 'data_integrity'
   | 'model_validation';
@@ -58,6 +63,7 @@ const MB_TABS: Array<{ id: MbSection; label: string; icon: React.FC<{ size?: num
   { id: 'archetypes', label: 'Archetypes', icon: Layers },
   { id: 'screener', label: 'Current Screener', icon: Sparkles },
   { id: 'winner_screeners', label: 'Winner Screeners', icon: Filter },
+  { id: 'prospective', label: 'Prospective Tracking', icon: CalendarClock },
   { id: 'ai_workspace', label: 'AI Workspace', icon: Bot },
   { id: 'data_integrity', label: 'Data Integrity', icon: Database },
   { id: 'model_validation', label: 'Model & Validation', icon: BarChart3 },
@@ -74,6 +80,7 @@ export const MultibaggerLabWorkspace: React.FC = () => {
   const [screeners, setScreeners] = useState<MbScreenersResponse | null>(null);
   const [aiWorkspace, setAiWorkspace] = useState<MbAiWorkspaceResponse | null>(null);
   const [dataIntegrity, setDataIntegrity] = useState<MbDataIntegrityResponse | null>(null);
+  const [prospective, setProspective] = useState<MbProspectiveTrackingResponse | null>(null);
 
   const [loading, setLoading] = useState<boolean>(false);
   const [refreshingMode, setRefreshingMode] = useState<string | null>(null);
@@ -100,6 +107,9 @@ export const MultibaggerLabWorkspace: React.FC = () => {
       } else if (sec === 'data_integrity') {
         const di = await getMbDataIntegrity(force);
         setDataIntegrity(di);
+      } else if (sec === 'prospective') {
+        const pr = await getMbProspectiveTracking(50, force);
+        setProspective(pr);
       }
     } catch (e: any) {
       setError(e?.message || 'Failed to load Multibagger Lab data.');
@@ -281,6 +291,14 @@ export const MultibaggerLabWorkspace: React.FC = () => {
           screeners={screeners}
           onOpenCompany={handleOpenCompany}
           onFilterCandidatesByWinner={handleFilterCandidatesByWinner}
+        />
+      )}
+
+      {section === 'prospective' && (
+        <MbProspectiveTrackingSection
+          prospective={prospective}
+          onReload={() => loadSectionData('prospective', true)}
+          onOpenCompany={handleOpenCompany}
         />
       )}
 

@@ -23,10 +23,10 @@ export const MbCommonDnaSection: React.FC<{
         <div>
           <div className="mb-section-title">
             <Dna size={14} className="mb-pos" />
-            Common Multibagger DNA — Unique-Company Winner vs Non-Winner Lift Table
+            Common Multibagger DNA — Zero-Overlap Purged Winner vs Non-Winner Lift Table
           </div>
           <div className="mb-section-sub">
-            {dna.winners_count} unique 5x+ winners vs {dna.controls_count} non-winners across 2018–2023 &amp; 2021–2026 (BH-FDR adjusted).{' '}
+            {dna.winners_count} unique 5x+ winners vs {dna.controls_count} non-winners across ZERO-OVERLAP purged eras (2016–2021 vs 2021–2026; BH-FDR adjusted).{' '}
             <strong className="mb-sky">Click any row to inspect supporting winners &amp; lacking non-winners.</strong>
           </div>
         </div>
@@ -37,6 +37,92 @@ export const MbCommonDnaSection: React.FC<{
           ))}
         </select>
       </div>
+
+      {/* Audit Issue #1 & #3 Side-by-Side Cards: Split Look-Ahead Audit & Within-Sector Audit */}
+      {(dna.entry_price_and_size_audit || dna.sector_pit_and_within_sector_audit) && (
+        <div className="mb-grid-2">
+          {dna.entry_price_and_size_audit && (
+            <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+              <div className="mb-section-title mb-amber">
+                Split/Bonus Look-Ahead Audit (`entry_price_log`) &amp; Size Controls
+              </div>
+              <div className="mb-section-sub">
+                Post-entry split/bonus rate: <strong className="mb-neg">{dna.entry_price_and_size_audit.post_entry_split_or_bonus_rate_pct?.winners_5x_pct}%</strong> in 5x+ winners vs{' '}
+                <strong>{dna.entry_price_and_size_audit.post_entry_split_or_bonus_rate_pct?.non_winners_pct}%</strong> in non-winners ({dna.entry_price_and_size_audit.post_entry_split_or_bonus_rate_pct?.ratio_winners_vs_non_winners}x).
+                Split-adjusted Cliff&apos;s δ = <strong>{fmtNum(dna.entry_price_and_size_audit.contaminated_upstox_split_adjusted_price?.cliffs_delta, 4)}</strong> → Unadjusted BhavCopy PIT δ ={' '}
+                <strong className="mb-sky">{fmtNum(dna.entry_price_and_size_audit.clean_unadjusted_bhavcopy_pit_price?.cliffs_delta, 4)}</strong>.
+              </div>
+              <div className="mb-badge mb-badge-amber" style={{ alignSelf: 'flex-start' }}>
+                EXCLUDED FROM ML &amp; COMMON SCREENER (Nominal ₹/share proxies size/liquidity)
+              </div>
+              {(dna.entry_price_and_size_audit.within_turnover_size_quartiles || []).length > 0 && (
+                <div className="mb-table-wrap">
+                  <table className="mb-table">
+                    <thead>
+                      <tr>
+                        <th>Turnover Size Quartile</th>
+                        <th className="num">N (5x)</th>
+                        <th className="num">Base %</th>
+                        <th className="num">Raw Price δ</th>
+                        <th className="num">Raw Lift</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dna.entry_price_and_size_audit.within_turnover_size_quartiles.map((q: any) => (
+                        <tr key={q.quartile}>
+                          <td className="mb-mono" style={{ fontSize: 10.5 }}>{q.quartile}</td>
+                          <td className="num mb-muted">{q.companies} ({q.winners_5x})</td>
+                          <td className="num">{q.base_rate_5x_pct}%</td>
+                          <td className="num mb-sky">{fmtNum(q.raw_price_cliffs_delta, 3)}</td>
+                          <td className="num mb-amber">{q.raw_price_lift_below_med != null ? `${q.raw_price_lift_below_med}x` : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {dna.sector_pit_and_within_sector_audit && (
+            <div className="mb-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderColor: 'rgba(56, 189, 248, 0.28)' }}>
+              <div className="mb-section-title mb-sky">
+                Sector PIT Provenance &amp; Within-Sector Feature Lift ({dna.sector_pit_and_within_sector_audit.sectors_audited_count} Major Sectors)
+              </div>
+              <div className="mb-section-sub">
+                <strong className="mb-amber">{dna.sector_pit_and_within_sector_audit.sector_metadata_pit_status}:</strong>{' '}
+                {dna.sector_pit_and_within_sector_audit.sector_pit_disclosure}
+              </div>
+              {(dna.sector_pit_and_within_sector_audit.within_sector_feature_summary || []).length > 0 && (
+                <div className="mb-table-wrap">
+                  <table className="mb-table">
+                    <thead>
+                      <tr>
+                        <th>Feature</th>
+                        <th className="num">Sectors</th>
+                        <th className="num">Med Within-Sec Lift</th>
+                        <th className="num">&ge;1.10x / &lt;0.95x</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dna.sector_pit_and_within_sector_audit.within_sector_feature_summary.map((f: any) => (
+                        <tr key={f.feature_key}>
+                          <td className="mb-mono" style={{ fontSize: 10.5 }}>{f.feature_key}</td>
+                          <td className="num mb-muted">{f.sectors_tested}</td>
+                          <td className={`num ${f.median_within_sector_lift >= 1.15 ? 'mb-pos' : 'mb-amber'}`} style={{ fontWeight: 700 }}>
+                            {f.median_within_sector_lift?.toFixed?.(2)}x
+                          </td>
+                          <td className="num mb-muted">{f.sectors_with_lift_gt_1_1x} / {f.sectors_with_lift_lt_0_95x}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mb-panel-flush">
         <div className="mb-table-wrap">
@@ -49,8 +135,8 @@ export const MbCommonDnaSection: React.FC<{
                 <th className="num">Win / Non-Win N</th>
                 <th className="num">Winner Med</th>
                 <th className="num">Non-Win Med</th>
-                <th className="num">2021 Lift</th>
-                <th className="num">2018 Lift</th>
+                <th className="num">2021–26 Lift</th>
+                <th className="num">2016–21 Purged</th>
                 <th className="num">Cliff&apos;s δ</th>
                 <th className="num">BH-FDR q</th>
                 <th>Evidence Tier</th>
