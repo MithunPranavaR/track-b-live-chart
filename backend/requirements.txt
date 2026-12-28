@@ -8,7 +8,8 @@ pytest>=8.0,<9.0
 httpx>=0.27,<1.0
 protobuf>=5.26,<7
 websockets>=15,<18
-# Pinned Multibagger Lab statistical & ML dependencies (installed exclusively in backend/.venv)
+# Pinned Multibagger Lab & Strategy Evolution Lab statistical & ML dependencies (installed exclusively in backend/.venv)
 numpy==2.5.5
 scipy==1.18.1
 scikit-learn==1.10.0
+optuna==5.1.0

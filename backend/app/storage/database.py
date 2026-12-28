@@ -1460,6 +1460,25 @@ def _run_schema_migrations(active_engine) -> None:
             mb_v31_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 31, "031_multibagger_v2_paper_portfolio_and_ar")
 
+        # Migration v32: Strategy Evolution Lab (4 Isolated Domains + Cross-App PIT Intelligence Memory, Zero Live Orders)
+        from app.strategy_evolution import models as evo_models
+        for evo_tbl in (
+            evo_models.EvoDomainGovernance.__table__,
+            evo_models.EvoStrategyVersion.__table__,
+            evo_models.EvoExperiment.__table__,
+            evo_models.EvoTradeMemory.__table__,
+            evo_models.EvoSignalSkipMemory.__table__,
+            evo_models.EvoFailureAttribution.__table__,
+            evo_models.EvoHypothesis.__table__,
+            evo_models.EvoRejectedGraveyard.__table__,
+            evo_models.EvoShadowSession.__table__,
+            evo_models.EvoShadowPosition.__table__,
+            evo_models.EvoSchedulerJob.__table__,
+            evo_models.EvoSystemHeartbeat.__table__,
+        ):
+            evo_tbl.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 32, "032_strategy_evolution_lab_4domains")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

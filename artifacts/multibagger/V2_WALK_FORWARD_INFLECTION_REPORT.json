@@ -1,6 +1,6 @@
 {
   "spec_version": "MULTIBAGGER_V2_PREREGISTERED_SPEC_V1.0",
-  "generated_utc": "2026-12-24T09:39:53.475670+00:00",
+  "generated_utc": "2026-12-28T17:59:14.676031+00:00",
   "overall_v2_verdict": "V2_PREREGISTERED_GATE_FAILED",
   "non_seen_windows_passing_all_4": 0,
   "non_seen_windows_total": 4,
@@ -36,27 +36,27 @@
       "holding_years": 4.999,
       "already_seen_warning": false,
       "overlap_note": "Zero calendar overlap with WF5; minor 5-month tail overlap with WF4 (2021-01..06).",
-      "avg_pit_covered_companies_per_quarter": 418,
-      "total_positions_entered": 42,
-      "thesis_broken_exits": 23,
+      "avg_pit_covered_companies_per_quarter": 469,
+      "total_positions_entered": 44,
+      "thesis_broken_exits": 24,
       "delisted_exits": 0,
       "winner_threshold_multiple": 5.0,
       "strategy_winner_rate_pct": 0.0,
       "random_winner_rate_pct": 7.47,
       "winner_lift_vs_random": 0.0,
-      "strategy_failure_rate_below_1x_pct": 38.1,
+      "strategy_failure_rate_below_1x_pct": 38.64,
       "random_failure_rate_below_1x_pct": 32.9,
-      "strategy_median_position_multiple": 1.212,
+      "strategy_median_position_multiple": 1.199,
       "random_median_multiple": 1.454,
       "initial_capital_inr": 1000000.0,
-      "post_cost_and_tax_ending_inr": 1571127.0,
-      "post_cost_and_tax_multiple": 1.5711,
-      "post_cost_and_tax_cagr_pct": 9.46,
-      "ex_top_3_ending_inr": 1253233.0,
-      "ex_top_3_cagr_pct": 4.62,
-      "total_charges_paid_inr": 5658.0,
-      "total_tax_paid_inr": 135856.0,
-      "portfolio_daily_max_drawdown_pct": -43.62,
+      "post_cost_and_tax_ending_inr": 1581955.0,
+      "post_cost_and_tax_multiple": 1.582,
+      "post_cost_and_tax_cagr_pct": 9.61,
+      "ex_top_3_ending_inr": 1304585.0,
+      "ex_top_3_cagr_pct": 5.46,
+      "total_charges_paid_inr": 5831.0,
+      "total_tax_paid_inr": 140677.0,
+      "portfolio_daily_max_drawdown_pct": -43.25,
       "nifty500_price_multiple": 1.9604,
       "nifty500_tri_est_post_tax_multiple": 1.9479,
       "nifty500_tri_est_post_tax_cagr_pct": 14.27,
@@ -72,9 +72,9 @@
         {
           "symbol": "AARTIDRUGS",
           "sector": "Not Disclosed",
-          "entry_date": "2020-03-01",
+          "entry_date": "2020-03-02",
           "exit_date": "2021-06-04",
-          "net_multiple": 4.3617,
+          "net_multiple": 4.5236,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL"
@@ -94,9 +94,9 @@
         {
           "symbol": "FACT",
           "sector": "Chemicals",
-          "entry_date": "2018-09-01",
+          "entry_date": "2018-09-03",
           "exit_date": "2021-06-04",
-          "net_multiple": 2.7548,
+          "net_multiple": 2.7769,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -106,9 +106,9 @@
         {
           "symbol": "AURUM",
           "sector": "Not Disclosed",
-          "entry_date": "2020-03-01",
+          "entry_date": "2020-03-02",
           "exit_date": "2020-12-01",
-          "net_multiple": 2.6396,
+          "net_multiple": 2.5321,
           "exit_reason": "THESIS_BROKEN: Revenue contraction (-99.1% < -5.0%); Operating margin collapse (-7169 bps < -400.0 bps)",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -118,9 +118,9 @@
         {
           "symbol": "AMRUTANJAN",
           "sector": "Not Disclosed",
-          "entry_date": "2018-09-01",
+          "entry_date": "2018-09-03",
           "exit_date": "2021-06-04",
-          "net_multiple": 2.2639,
+          "net_multiple": 2.1563,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -141,9 +141,9 @@
         {
           "symbol": "AARTIIND",
           "sector": "Chemicals",
-          "entry_date": "2019-12-01",
+          "entry_date": "2019-12-02",
           "exit_date": "2021-06-04",
-          "net_multiple": 1.9934,
+          "net_multiple": 2.0329,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -153,9 +153,9 @@
         {
           "symbol": "GRAVITA",
           "sector": "Metals & Mining",
-          "entry_date": "2020-03-01",
+          "entry_date": "2020-03-02",
           "exit_date": "2021-06-04",
-          "net_multiple": 1.8788,
+          "net_multiple": 1.9585,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -175,6 +175,29 @@
           ]
         },
         {
+          "symbol": "MOLDTKPAC",
+          "sector": "Not Disclosed",
+          "entry_date": "2019-09-03",
+          "exit_date": "2021-06-04",
+          "net_multiple": 1.7176,
+          "exit_reason": "WINDOW_END_MTM",
+          "signals": [
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
+          "symbol": "HBLENGINE",
+          "sector": "Capital Goods",
+          "entry_date": "2020-12-01",
+          "exit_date": "2021-03-01",
+          "net_multiple": 1.7041,
+          "exit_reason": "THESIS_BROKEN: Revenue contraction (-10.0% < -5.0%)",
+          "signals": [
+            "INF_MARGIN_TURN",
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
           "symbol": "BSE",
           "sector": "Financial Services",
           "entry_date": "2020-12-01",
@@ -184,29 +207,6 @@
           "signals": [
             "INF_EARNINGS_ACCEL",
             "INF_MARGIN_TURN"
-          ]
-        },
-        {
-          "symbol": "NAVA",
-          "sector": "Power",
-          "entry_date": "2020-12-01",
-          "exit_date": "2021-06-04",
-          "net_multiple": 1.6772,
-          "exit_reason": "WINDOW_END_MTM",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_OWNERSHIP_ACCUM"
-          ]
-        },
-        {
-          "symbol": "MOLDTKPAC",
-          "sector": "Not Disclosed",
-          "entry_date": "2019-09-01",
-          "exit_date": "2021-06-04",
-          "net_multiple": 1.6562,
-          "exit_reason": "WINDOW_END_MTM",
-          "signals": [
-            "INF_OWNERSHIP_ACCUM"
           ]
         }
       ]
@@ -219,27 +219,27 @@
       "holding_years": 4.999,
       "already_seen_warning": false,
       "overlap_note": "OVERLAPPING WINDOW: overlaps WF1 (2018-2021), WF3 (2019-2023), WF4 (2021-2023), WF5 (2022-2023).",
-      "avg_pit_covered_companies_per_quarter": 993,
-      "total_positions_entered": 75,
-      "thesis_broken_exits": 55,
+      "avg_pit_covered_companies_per_quarter": 1016,
+      "total_positions_entered": 77,
+      "thesis_broken_exits": 57,
       "delisted_exits": 0,
       "winner_threshold_multiple": 5.0,
-      "strategy_winner_rate_pct": 1.33,
+      "strategy_winner_rate_pct": 1.3,
       "random_winner_rate_pct": 6.93,
       "winner_lift_vs_random": 0.19,
-      "strategy_failure_rate_below_1x_pct": 33.33,
+      "strategy_failure_rate_below_1x_pct": 33.77,
       "random_failure_rate_below_1x_pct": 30.75,
-      "strategy_median_position_multiple": 1.185,
+      "strategy_median_position_multiple": 1.182,
       "random_median_multiple": 1.45,
       "initial_capital_inr": 1000000.0,
-      "post_cost_and_tax_ending_inr": 3239800.0,
-      "post_cost_and_tax_multiple": 3.2398,
-      "post_cost_and_tax_cagr_pct": 26.51,
-      "ex_top_3_ending_inr": 2591059.0,
-      "ex_top_3_cagr_pct": 20.98,
-      "total_charges_paid_inr": 16493.0,
-      "total_tax_paid_inr": 479670.0,
-      "portfolio_daily_max_drawdown_pct": -43.62,
+      "post_cost_and_tax_ending_inr": 3438592.0,
+      "post_cost_and_tax_multiple": 3.4386,
+      "post_cost_and_tax_cagr_pct": 28.03,
+      "ex_top_3_ending_inr": 2764944.0,
+      "ex_top_3_cagr_pct": 22.56,
+      "total_charges_paid_inr": 17576.0,
+      "total_tax_paid_inr": 521603.0,
+      "portfolio_daily_max_drawdown_pct": -43.25,
       "nifty500_price_multiple": 1.7408,
       "nifty500_tri_est_post_tax_multiple": 1.7455,
       "nifty500_tri_est_post_tax_cagr_pct": 11.79,
@@ -255,14 +255,26 @@
         {
           "symbol": "GRAVITA",
           "sector": "Metals & Mining",
-          "entry_date": "2020-03-01",
+          "entry_date": "2020-03-02",
           "exit_date": "2022-09-01",
-          "net_multiple": 5.995,
+          "net_multiple": 6.2494,
           "exit_reason": "THESIS_BROKEN: Operating margin collapse (-546 bps < -400.0 bps)",
           "signals": [
             "INF_EARNINGS_ACCEL",
             "INF_MARGIN_TURN",
             "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
+          "symbol": "BLS",
+          "sector": "Consumer Services",
+          "entry_date": "2021-12-01",
+          "exit_date": "2023-06-05",
+          "net_multiple": 3.9463,
+          "exit_reason": "WINDOW_END_MTM",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN"
           ]
         },
         {
@@ -288,11 +300,22 @@
           ]
         },
         {
+          "symbol": "AARTIDRUGS",
+          "sector": "Not Disclosed",
+          "entry_date": "2020-03-02",
+          "exit_date": "2021-09-01",
+          "net_multiple": 3.6471,
+          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-1072 bps < -400.0 bps)",
+          "signals": [
+            "INF_EARNINGS_ACCEL"
+          ]
+        },
+        {
           "symbol": "TANLA",
           "sector": "Information Technology",
           "entry_date": "2020-09-01",
           "exit_date": "2023-06-05",
-          "net_multiple": 3.5764,
+          "net_multiple": 3.5763,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_OWNERSHIP_ACCUM"
@@ -311,22 +334,11 @@
           ]
         },
         {
-          "symbol": "AARTIDRUGS",
-          "sector": "Not Disclosed",
-          "entry_date": "2020-03-01",
-          "exit_date": "2021-09-01",
-          "net_multiple": 3.5165,
-          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-1072 bps < -400.0 bps)",
-          "signals": [
-            "INF_EARNINGS_ACCEL"
-          ]
-        },
-        {
           "symbol": "BSE",
           "sector": "Financial Services",
           "entry_date": "2020-12-01",
           "exit_date": "2022-12-01",
-          "net_multiple": 3.139,
+          "net_multiple": 3.1389,
           "exit_reason": "THESIS_BROKEN: Operating margin collapse (-2136 bps < -400.0 bps)",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -346,23 +358,24 @@
           ]
         },
         {
-          "symbol": "AMRUTANJAN",
-          "sector": "Not Disclosed",
-          "entry_date": "2018-09-01",
-          "exit_date": "2021-12-01",
-          "net_multiple": 2.8489,
-          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-967 bps < -400.0 bps)",
+          "symbol": "PGEL",
+          "sector": "Consumer Durables",
+          "entry_date": "2021-03-01",
+          "exit_date": "2022-06-06",
+          "net_multiple": 2.9024,
+          "exit_reason": "THESIS_BROKEN: Cash flow divergence (PAT \u20b937.4 Cr but CFO \u20b9-79.4 Cr)",
           "signals": [
             "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN"
+            "INF_MARGIN_TURN",
+            "INF_OWNERSHIP_ACCUM"
           ]
         },
         {
           "symbol": "INDOTHAI",
           "sector": "Not Disclosed",
           "entry_date": "2021-12-01",
-          "exit_date": "2022-02-28",
-          "net_multiple": 2.7595,
+          "exit_date": "2022-03-02",
+          "net_multiple": 2.7194,
           "exit_reason": "THESIS_BROKEN: Revenue contraction (-73.2% < -5.0%); Operating margin collapse (-8936 bps < -400.0 bps)",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -371,24 +384,12 @@
           ]
         },
         {
-          "symbol": "AURUM",
+          "symbol": "AMRUTANJAN",
           "sector": "Not Disclosed",
-          "entry_date": "2020-03-01",
-          "exit_date": "2020-12-01",
-          "net_multiple": 2.6396,
-          "exit_reason": "THESIS_BROKEN: Revenue contraction (-99.1% < -5.0%); Operating margin collapse (-7169 bps < -400.0 bps)",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_OWNERSHIP_ACCUM"
-          ]
-        },
-        {
-          "symbol": "FACT",
-          "sector": "Chemicals",
-          "entry_date": "2018-09-01",
+          "entry_date": "2018-09-03",
           "exit_date": "2021-12-01",
-          "net_multiple": 2.5696,
-          "exit_reason": "THESIS_BROKEN: Revenue contraction (-25.3% < -5.0%)",
+          "net_multiple": 2.7136,
+          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-967 bps < -400.0 bps)",
           "signals": [
             "INF_EARNINGS_ACCEL",
             "INF_MARGIN_TURN"
@@ -405,26 +406,26 @@
       "already_seen_warning": false,
       "overlap_note": "OVERLAPPING WINDOW: overlaps WF2, WF4, WF5 across 2020-2024.",
       "avg_pit_covered_companies_per_quarter": 1454,
-      "total_positions_entered": 91,
-      "thesis_broken_exits": 71,
+      "total_positions_entered": 94,
+      "thesis_broken_exits": 74,
       "delisted_exits": 0,
       "winner_threshold_multiple": 5.0,
-      "strategy_winner_rate_pct": 7.69,
+      "strategy_winner_rate_pct": 5.32,
       "random_winner_rate_pct": 34.48,
-      "winner_lift_vs_random": 0.22,
-      "strategy_failure_rate_below_1x_pct": 25.27,
+      "winner_lift_vs_random": 0.15,
+      "strategy_failure_rate_below_1x_pct": 30.85,
       "random_failure_rate_below_1x_pct": 6.11,
-      "strategy_median_position_multiple": 1.313,
+      "strategy_median_position_multiple": 1.298,
       "random_median_multiple": 3.519,
       "initial_capital_inr": 1000000.0,
-      "post_cost_and_tax_ending_inr": 9135726.0,
-      "post_cost_and_tax_multiple": 9.1357,
-      "post_cost_and_tax_cagr_pct": 55.62,
-      "ex_top_3_ending_inr": 6591347.0,
-      "ex_top_3_cagr_pct": 45.79,
-      "total_charges_paid_inr": 37057.0,
-      "total_tax_paid_inr": 1410944.0,
-      "portfolio_daily_max_drawdown_pct": -31.28,
+      "post_cost_and_tax_ending_inr": 9117589.0,
+      "post_cost_and_tax_multiple": 9.1176,
+      "post_cost_and_tax_cagr_pct": 55.56,
+      "ex_top_3_ending_inr": 7597039.0,
+      "ex_top_3_cagr_pct": 49.99,
+      "total_charges_paid_inr": 40493.0,
+      "total_tax_paid_inr": 1407757.0,
+      "portfolio_daily_max_drawdown_pct": -30.62,
       "nifty500_price_multiple": 2.3307,
       "nifty500_tri_est_post_tax_multiple": 2.2893,
       "nifty500_tri_est_post_tax_cagr_pct": 18.01,
@@ -438,11 +439,23 @@
       },
       "sample_trades": [
         {
+          "symbol": "BLS",
+          "sector": "Consumer Services",
+          "entry_date": "2021-12-01",
+          "exit_date": "2024-12-02",
+          "net_multiple": 8.3153,
+          "exit_reason": "WINDOW_END_MTM",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN"
+          ]
+        },
+        {
           "symbol": "HBLENGINE",
           "sector": "Capital Goods",
           "entry_date": "2022-09-01",
-          "exit_date": "2024-11-29",
-          "net_multiple": 7.7645,
+          "exit_date": "2024-12-02",
+          "net_multiple": 7.7758,
           "exit_reason": "THESIS_BROKEN: Revenue contraction (-6.4% < -5.0%)",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -461,36 +474,11 @@
           ]
         },
         {
-          "symbol": "ANANTRAJ",
-          "sector": "Realty",
-          "entry_date": "2022-12-01",
-          "exit_date": "2024-12-02",
-          "net_multiple": 6.8653,
-          "exit_reason": "WINDOW_END_MTM",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_OWNERSHIP_ACCUM"
-          ]
-        },
-        {
-          "symbol": "IZMO",
-          "sector": "Not Disclosed",
-          "entry_date": "2022-03-01",
-          "exit_date": "2024-12-02",
-          "net_multiple": 6.0466,
-          "exit_reason": "WINDOW_END_MTM",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN",
-            "INF_OWNERSHIP_ACCUM"
-          ]
-        },
-        {
           "symbol": "GRAVITA",
           "sector": "Metals & Mining",
-          "entry_date": "2020-03-01",
+          "entry_date": "2020-03-02",
           "exit_date": "2022-09-01",
-          "net_multiple": 5.995,
+          "net_multiple": 6.2494,
           "exit_reason": "THESIS_BROKEN: Operating margin collapse (-546 bps < -400.0 bps)",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -499,11 +487,11 @@
           ]
         },
         {
-          "symbol": "V2RETAIL",
-          "sector": "Consumer Services",
-          "entry_date": "2023-12-01",
+          "symbol": "IZMO",
+          "sector": "Not Disclosed",
+          "entry_date": "2022-03-02",
           "exit_date": "2024-12-02",
-          "net_multiple": 5.829,
+          "net_multiple": 6.0323,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -512,23 +500,36 @@
           ]
         },
         {
-          "symbol": "ANANDRATHI",
+          "symbol": "BSE",
           "sector": "Financial Services",
-          "entry_date": "2023-03-01",
-          "exit_date": "2024-12-02",
-          "net_multiple": 5.4715,
-          "exit_reason": "WINDOW_END_MTM",
+          "entry_date": "2023-06-05",
+          "exit_date": "2024-06-05",
+          "net_multiple": 4.5982,
+          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-1860 bps < -400.0 bps)",
           "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN"
+            "INF_MARGIN_TURN",
+            "INF_OWNERSHIP_ACCUM"
           ]
         },
         {
-          "symbol": "BLS",
-          "sector": "Consumer Services",
-          "entry_date": "2022-06-05",
+          "symbol": "ANANTRAJ",
+          "sector": "Realty",
+          "entry_date": "2023-06-05",
           "exit_date": "2024-12-02",
-          "net_multiple": 4.2894,
+          "net_multiple": 4.4648,
+          "exit_reason": "WINDOW_END_MTM",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN",
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
+          "symbol": "APARINDS",
+          "sector": "Capital Goods",
+          "entry_date": "2023-03-01",
+          "exit_date": "2024-12-02",
+          "net_multiple": 4.2614,
           "exit_reason": "WINDOW_END_MTM",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -560,16 +561,14 @@
           ]
         },
         {
-          "symbol": "GOODLUCK",
+          "symbol": "AARTIDRUGS",
           "sector": "Not Disclosed",
-          "entry_date": "2022-06-05",
-          "exit_date": "2024-12-02",
-          "net_multiple": 3.5319,
-          "exit_reason": "WINDOW_END_MTM",
+          "entry_date": "2020-03-02",
+          "exit_date": "2021-09-01",
+          "net_multiple": 3.6471,
+          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-1072 bps < -400.0 bps)",
           "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN",
-            "INF_OWNERSHIP_ACCUM"
+            "INF_EARNINGS_ACCEL"
           ]
         },
         {
@@ -594,27 +593,27 @@
       "holding_years": 5.002,
       "already_seen_warning": true,
       "overlap_note": "ALREADY SEEN IN V1 DISCOVERY/AUDIT: Must NOT be counted as fresh out-of-sample proof!",
-      "avg_pit_covered_companies_per_quarter": 1511,
-      "total_positions_entered": 88,
-      "thesis_broken_exits": 68,
+      "avg_pit_covered_companies_per_quarter": 1508,
+      "total_positions_entered": 95,
+      "thesis_broken_exits": 75,
       "delisted_exits": 0,
       "winner_threshold_multiple": 5.0,
-      "strategy_winner_rate_pct": 10.23,
+      "strategy_winner_rate_pct": 7.37,
       "random_winner_rate_pct": 17.72,
-      "winner_lift_vs_random": 0.58,
-      "strategy_failure_rate_below_1x_pct": 27.27,
+      "winner_lift_vs_random": 0.42,
+      "strategy_failure_rate_below_1x_pct": 24.21,
       "random_failure_rate_below_1x_pct": 18.74,
-      "strategy_median_position_multiple": 1.284,
+      "strategy_median_position_multiple": 1.294,
       "random_median_multiple": 2.072,
       "initial_capital_inr": 1000000.0,
-      "post_cost_and_tax_ending_inr": 9806700.0,
-      "post_cost_and_tax_multiple": 9.8067,
-      "post_cost_and_tax_cagr_pct": 57.84,
-      "ex_top_3_ending_inr": 6672272.0,
-      "ex_top_3_cagr_pct": 46.15,
-      "total_charges_paid_inr": 40945.0,
-      "total_tax_paid_inr": 1531258.0,
-      "portfolio_daily_max_drawdown_pct": -27.53,
+      "post_cost_and_tax_ending_inr": 8932137.0,
+      "post_cost_and_tax_multiple": 8.9321,
+      "post_cost_and_tax_cagr_pct": 54.92,
+      "ex_top_3_ending_inr": 7554628.0,
+      "ex_top_3_cagr_pct": 49.82,
+      "total_charges_paid_inr": 49441.0,
+      "total_tax_paid_inr": 1480052.0,
+      "portfolio_daily_max_drawdown_pct": -35.19,
       "nifty500_price_multiple": 2.0577,
       "nifty500_tri_est_post_tax_multiple": 2.0377,
       "nifty500_tri_est_post_tax_cagr_pct": 15.29,
@@ -651,36 +650,11 @@
           ]
         },
         {
-          "symbol": "V2RETAIL",
-          "sector": "Consumer Services",
-          "entry_date": "2023-12-01",
-          "exit_date": "2026-01-05",
-          "net_multiple": 10.4321,
-          "exit_reason": "WINDOW_END_MTM",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN",
-            "INF_OWNERSHIP_ACCUM"
-          ]
-        },
-        {
-          "symbol": "ANANDRATHI",
-          "sector": "Financial Services",
-          "entry_date": "2023-03-01",
-          "exit_date": "2026-01-05",
-          "net_multiple": 8.1986,
-          "exit_reason": "WINDOW_END_MTM",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN"
-          ]
-        },
-        {
           "symbol": "HBLENGINE",
           "sector": "Capital Goods",
           "entry_date": "2022-09-01",
-          "exit_date": "2024-11-29",
-          "net_multiple": 7.7645,
+          "exit_date": "2024-12-02",
+          "net_multiple": 7.7758,
           "exit_reason": "THESIS_BROKEN: Revenue contraction (-6.4% < -5.0%)",
           "signals": [
             "INF_EARNINGS_ACCEL",
@@ -734,27 +708,27 @@
           ]
         },
         {
-          "symbol": "RVNL",
-          "sector": "Construction",
-          "entry_date": "2022-09-01",
-          "exit_date": "2023-06-05",
-          "net_multiple": 3.5306,
-          "exit_reason": "THESIS_BROKEN: Revenue contraction (-11.2% < -5.0%)",
+          "symbol": "BSE",
+          "sector": "Financial Services",
+          "entry_date": "2023-06-05",
+          "exit_date": "2024-06-05",
+          "net_multiple": 4.5982,
+          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-1860 bps < -400.0 bps)",
           "signals": [
-            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN",
             "INF_OWNERSHIP_ACCUM"
           ]
         },
         {
-          "symbol": "BLS",
-          "sector": "Consumer Services",
-          "entry_date": "2022-06-05",
-          "exit_date": "2026-01-05",
-          "net_multiple": 3.4403,
-          "exit_reason": "WINDOW_END_MTM",
+          "symbol": "RVNL",
+          "sector": "Construction",
+          "entry_date": "2022-09-01",
+          "exit_date": "2023-06-05",
+          "net_multiple": 3.5307,
+          "exit_reason": "THESIS_BROKEN: Revenue contraction (-11.2% < -5.0%)",
           "signals": [
             "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN"
+            "INF_OWNERSHIP_ACCUM"
           ]
         },
         {
@@ -764,6 +738,31 @@
           "exit_date": "2025-06-05",
           "net_multiple": 3.1842,
           "exit_reason": "THESIS_BROKEN: Revenue contraction (-6.3% < -5.0%)",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN",
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
+          "symbol": "GRAVITA",
+          "sector": "Metals & Mining",
+          "entry_date": "2021-06-07",
+          "exit_date": "2022-09-01",
+          "net_multiple": 2.9686,
+          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-546 bps < -400.0 bps)",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN"
+          ]
+        },
+        {
+          "symbol": "PGEL",
+          "sector": "Consumer Durables",
+          "entry_date": "2021-03-01",
+          "exit_date": "2022-06-06",
+          "net_multiple": 2.9025,
+          "exit_reason": "THESIS_BROKEN: Cash flow divergence (PAT \u20b937.4 Cr but CFO \u20b9-79.4 Cr)",
           "signals": [
             "INF_EARNINGS_ACCEL",
             "INF_MARGIN_TURN",
@@ -780,27 +779,27 @@
       "holding_years": 4.545,
       "already_seen_warning": false,
       "overlap_note": "OVERLAPPING WINDOW: overlaps WF3 & WF4 across 2022-2026; 4.55Y active horizon.",
-      "avg_pit_covered_companies_per_quarter": 1540,
-      "total_positions_entered": 79,
-      "thesis_broken_exits": 59,
+      "avg_pit_covered_companies_per_quarter": 1545,
+      "total_positions_entered": 80,
+      "thesis_broken_exits": 60,
       "delisted_exits": 0,
       "winner_threshold_multiple": 3.0,
-      "strategy_winner_rate_pct": 12.66,
+      "strategy_winner_rate_pct": 11.25,
       "random_winner_rate_pct": 20.54,
-      "winner_lift_vs_random": 0.62,
-      "strategy_failure_rate_below_1x_pct": 31.65,
+      "winner_lift_vs_random": 0.55,
+      "strategy_failure_rate_below_1x_pct": 32.5,
       "random_failure_rate_below_1x_pct": 36.53,
       "strategy_median_position_multiple": 1.151,
       "random_median_multiple": 1.349,
       "initial_capital_inr": 1000000.0,
-      "post_cost_and_tax_ending_inr": 5356502.0,
-      "post_cost_and_tax_multiple": 5.3565,
-      "post_cost_and_tax_cagr_pct": 44.67,
-      "ex_top_3_ending_inr": 3523167.0,
-      "ex_top_3_cagr_pct": 31.93,
-      "total_charges_paid_inr": 26664.0,
-      "total_tax_paid_inr": 746646.0,
-      "portfolio_daily_max_drawdown_pct": -28.14,
+      "post_cost_and_tax_ending_inr": 3827123.0,
+      "post_cost_and_tax_multiple": 3.8271,
+      "post_cost_and_tax_cagr_pct": 34.35,
+      "ex_top_3_ending_inr": 2674481.0,
+      "ex_top_3_cagr_pct": 24.17,
+      "total_charges_paid_inr": 22835.0,
+      "total_tax_paid_inr": 519003.0,
+      "portfolio_daily_max_drawdown_pct": -35.13,
       "nifty500_price_multiple": 1.6927,
       "nifty500_tri_est_post_tax_multiple": 1.6937,
       "nifty500_tri_est_post_tax_cagr_pct": 12.29,
@@ -814,19 +813,6 @@
       },
       "sample_trades": [
         {
-          "symbol": "V2RETAIL",
-          "sector": "Consumer Services",
-          "entry_date": "2023-12-01",
-          "exit_date": "2026-06-05",
-          "net_multiple": 10.8199,
-          "exit_reason": "THESIS_BROKEN: Cash flow divergence (PAT \u20b9150.7 Cr but CFO \u20b9-103.4 Cr)",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN",
-            "INF_OWNERSHIP_ACCUM"
-          ]
-        },
-        {
           "symbol": "APARINDS",
           "sector": "Capital Goods",
           "entry_date": "2022-06-06",
@@ -838,39 +824,15 @@
           ]
         },
         {
-          "symbol": "ANANDRATHI",
-          "sector": "Financial Services",
-          "entry_date": "2023-03-01",
-          "exit_date": "2026-06-05",
-          "net_multiple": 9.2037,
-          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-1156 bps < -400.0 bps)",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN"
-          ]
-        },
-        {
           "symbol": "HBLENGINE",
           "sector": "Capital Goods",
           "entry_date": "2022-09-01",
-          "exit_date": "2024-11-29",
-          "net_multiple": 7.7644,
+          "exit_date": "2024-12-02",
+          "net_multiple": 7.7756,
           "exit_reason": "THESIS_BROKEN: Revenue contraction (-6.4% < -5.0%)",
           "signals": [
             "INF_EARNINGS_ACCEL",
             "INF_MARGIN_TURN"
-          ]
-        },
-        {
-          "symbol": "ANANTRAJ",
-          "sector": "Realty",
-          "entry_date": "2022-12-01",
-          "exit_date": "2026-06-05",
-          "net_multiple": 5.508,
-          "exit_reason": "THESIS_BROKEN: Cash flow divergence (PAT \u20b9554.9 Cr but CFO \u20b9-434.8 Cr)",
-          "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_OWNERSHIP_ACCUM"
           ]
         },
         {
@@ -913,6 +875,30 @@
           ]
         },
         {
+          "symbol": "INDHOTEL",
+          "sector": "Consumer Services",
+          "entry_date": "2022-06-06",
+          "exit_date": "2026-12-22",
+          "net_multiple": 3.866,
+          "exit_reason": "WINDOW_END_MTM",
+          "signals": [
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
+          "symbol": "ANANTRAJ",
+          "sector": "Realty",
+          "entry_date": "2023-06-05",
+          "exit_date": "2026-06-05",
+          "net_multiple": 3.5821,
+          "exit_reason": "THESIS_BROKEN: Cash flow divergence (PAT \u20b9554.9 Cr but CFO \u20b9-434.8 Cr)",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN",
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
           "symbol": "RVNL",
           "sector": "Construction",
           "entry_date": "2022-09-01",
@@ -938,28 +924,40 @@
           ]
         },
         {
-          "symbol": "MAANALU",
-          "sector": "Not Disclosed",
-          "entry_date": "2022-12-01",
-          "exit_date": "2023-12-01",
-          "net_multiple": 2.8602,
-          "exit_reason": "THESIS_BROKEN: Operating margin collapse (-602 bps < -400.0 bps); Promoter exit (-5.33% < -5.0%); Governance/auditor shock triggered",
+          "symbol": "JBMA",
+          "sector": "Automobile and Auto Components",
+          "entry_date": "2022-06-06",
+          "exit_date": "2026-06-05",
+          "net_multiple": 2.9465,
+          "exit_reason": "THESIS_BROKEN: Cash flow divergence (PAT \u20b9168.9 Cr but CFO \u20b9-59.9 Cr)",
           "signals": [
-            "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN",
             "INF_OWNERSHIP_ACCUM"
           ]
         },
         {
-          "symbol": "ELECON",
-          "sector": "Capital Goods",
-          "entry_date": "2022-12-01",
-          "exit_date": "2024-08-30",
-          "net_multiple": 2.6575,
-          "exit_reason": "THESIS_BROKEN: Revenue contraction (-5.3% < -5.0%)",
+          "symbol": "CIEINDIA",
+          "sector": "Automobile and Auto Components",
+          "entry_date": "2022-06-06",
+          "exit_date": "2023-06-05",
+          "net_multiple": 2.3517,
+          "exit_reason": "THESIS_BROKEN: Revenue contraction (-5.7% < -5.0%)",
           "signals": [
             "INF_EARNINGS_ACCEL",
-            "INF_MARGIN_TURN"
+            "INF_OWNERSHIP_ACCUM"
+          ]
+        },
+        {
+          "symbol": "JAYNECOIND",
+          "sector": "Capital Goods",
+          "entry_date": "2025-06-05",
+          "exit_date": "2026-12-22",
+          "net_multiple": 2.2993,
+          "exit_reason": "WINDOW_END_MTM",
+          "signals": [
+            "INF_EARNINGS_ACCEL",
+            "INF_MARGIN_TURN",
+            "INF_ORDER_CAPEX_CATALYST",
+            "INF_DELEVERAGING"
           ]
         }
       ]

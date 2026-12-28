@@ -51,6 +51,8 @@ import type {
   OptionExpiriesResponse,
   OptionUnderlying,
 } from '../../types/options';
+import { EvolutionDomainBadge } from '../evolution/EvolutionDomainBadge';
+import type { EvoDomainId } from '../../lib/evolution-api';
 
 type OptionsSubTab =
   | 'overview'
@@ -247,7 +249,7 @@ const STRATEGIES = [
   { id: 'inverse_orb_version2_chart_reveals', name: 'OrbVersion2Strategy_ChartReveals (Inverse)' },
 ];
 
-export const OptionsLabWorkspace: React.FC = () => {
+export const OptionsLabWorkspace: React.FC<{ onOpenEvolution?: (domain: EvoDomainId) => void }> = ({ onOpenEvolution }) => {
   const [subTab, setSubTab] = useState<OptionsSubTab>('studio');
   const [bottomTab, setBottomTab] = useState<StudioBottomTab>('summary');
   const [periodViewMode, setPeriodViewMode] = useState<'annual' | 'monthly'>('monthly');
@@ -984,6 +986,7 @@ export const OptionsLabWorkspace: React.FC = () => {
 
         {/* Rightmost Inline Action: Run Options Backtest */}
         <div className="flex items-center gap-2">
+          <EvolutionDomainBadge domain="INDEX_FNO" onOpen={onOpenEvolution} compact />
           <button
             onClick={handleRunBacktest}
             disabled={isRunningBacktest}

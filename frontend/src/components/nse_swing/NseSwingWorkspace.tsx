@@ -77,6 +77,8 @@ import { QuantResearchLabPanel } from './QuantResearchLabPanel';
 import { RejectionFunnelPanel } from './RejectionFunnelPanel';
 import { ResearchFactoryPanel } from './ResearchFactoryPanel';
 import { MultibaggerLabWorkspace } from '../multibagger/MultibaggerLabWorkspace';
+import { EvolutionDomainBadge } from '../evolution/EvolutionDomainBadge';
+import type { EvoDomainId } from '../../lib/evolution-api';
 import './nse-swing.css';
 
 type SubView =
@@ -165,7 +167,7 @@ export interface NseSwingNotification {
 
 export type NseSwingNotifyFn = (n: NseSwingNotification) => void;
 
-export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ onNotify }) => {
+export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn; onOpenEvolution?: (domain: EvoDomainId) => void }> = ({ onNotify, onOpenEvolution }) => {
   const { codes: activeIndices, count: activeIndexCount, formatIndexLabel } = useActiveIndices();
   const [subView, setSubView] = useState<SubView>('dashboard');
   const [loading, setLoading] = useState(false);
@@ -2502,6 +2504,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <EvolutionDomainBadge domain="NSE_SWING_ENGINE" onOpen={onOpenEvolution} compact />
                 {utilityControls}
               </div>
             </div>
@@ -2694,7 +2697,7 @@ export const NseSwingWorkspace: React.FC<{ onNotify?: NseSwingNotifyFn }> = ({ o
             onNotify={notify}
           />
         )}
-        {subView === 'multibagger' && <MultibaggerLabWorkspace />}
+        {subView === 'multibagger' && <MultibaggerLabWorkspace onOpenEvolution={onOpenEvolution} />}
       </div>
 
       {/* Stock Detail Insight Modal */}

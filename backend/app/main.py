@@ -33,6 +33,8 @@ from app.pattern_event_intel.api import router as pattern_event_intel_router
 from app.quant_research.api import router as quant_research_router
 from app.research_factory.api import router as research_factory_router
 from app.multibagger.api import router as multibagger_router
+from app.strategy_evolution.api import router as strategy_evolution_router
+from app.strategy_evolution.live_shadow import evolution_orchestrator
 
 from app import config
 from app.providers.upstox import INTERVAL_TO_MINUTES, UpstoxClient, UpstoxProviderError
@@ -246,8 +248,10 @@ async def lifespan(app: FastAPI):
         app.state.database_status = "unavailable"
         logger.warning("PostgreSQL unavailable; continuing without persistence (%s)", type(exc).__name__)
     try:
+        evolution_orchestrator.start()
         yield
     finally:
+        await evolution_orchestrator.stop()
         await shutdown_market_data()
         aclose_fn = getattr(upstox_client, "aclose", None)
         if inspect.iscoroutinefunction(aclose_fn):
@@ -317,6 +321,7 @@ app.include_router(pattern_event_intel_router, prefix="/api/nse-swing/intel", ta
 app.include_router(quant_research_router, prefix="/api/nse-swing/quant-lab", tags=["Quantitative Research Lab & Forward Holdout"])
 app.include_router(research_factory_router, prefix="/api/nse-swing/research-factory", tags=["Quant Research Factory (Append-Only Paper Sandbox)"])
 app.include_router(multibagger_router, prefix="/api/multibagger", tags=["Multibagger Lab (NSE 5-Year Wealth Creation Research)"])
+app.include_router(strategy_evolution_router, tags=["Strategy Evolution Lab (4-Domain Autonomous Research & Shadow Paper Only)"])
 
 
 @app.exception_handler(UpstoxProviderError)

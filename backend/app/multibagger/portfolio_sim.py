@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
 from app.multibagger.ca_proofs import MB_ARTIFACT_DIR
@@ -396,14 +396,61 @@ def run_purged_2021_2026_portfolio_reality_check(
                     X[i, j] = float(v)
         return X, y
 
+    # Audit Fix #6 & #7: Ensure EXACT SAME stock pool for screener and 1,000 random baskets, INCLUDING delisted stocks!
+    # Populate real pre-2021 BhavCopy snapshots for delisted stocks (which lacked daily OHLCV bars) so they are scored fairly.
+    is_delist = lambda c: (c.status_code == "DELISTED_BEFORE_EXIT") or (c.company_id in co_map and co_map[c.company_id].status != "ACTIVE")
+    del_te = [c for c in test_cohs if is_delist(c)]
+    n5_pre_rows = session.execute(
+        select(MbDailyPrice.trade_date, MbDailyPrice.close)
+        .where(MbDailyPrice.company_id == "INDEX:NIFTY500", MbDailyPrice.trade_date >= date(2019, 12, 30), MbDailyPrice.trade_date <= date(2021, 1, 5))
+        .order_by(MbDailyPrice.trade_date.asc())
+    ).all()
+    n5_pre_1y_ret = ((float(n5_pre_rows[-1][1]) / float(n5_pre_rows[0][1])) - 1.0) * 100.0 if len(n5_pre_rows) >= 2 else 17.0
+
+    feats_te_incl_del = {k: dict(v) for k, v in feats_te.items()}
+    if del_te:
+        snap_rows = session.execute(
+            text("""
+                SELECT company_id, snapshot_date, close_raw, (close_raw * COALESCE(volume, 0)) / 10000000.0 AS tv_cr
+                FROM mb_universe_snapshots
+                WHERE company_id = ANY(:cids) AND snapshot_date <= '2021-01-05' AND close_raw IS NOT NULL
+                ORDER BY company_id, snapshot_date
+            """),
+            {"cids": [c.company_id for c in del_te]},
+        ).fetchall()
+        snaps_by_cid: dict[str, list[tuple[date, float, float | None]]] = defaultdict(list)
+        for cid, sd_, cp, tv in snap_rows:
+            snaps_by_cid[cid].append((sd_, float(cp), float(tv) if tv is not None else None))
+        for c in del_te:
+            fd = feats_te_incl_del[(c.company_id, c.entry_date)]
+            sn = snaps_by_cid.get(c.company_id, [])
+            if sn:
+                p_end = sn[-1][1]
+                p_1y = next((x[1] for x in reversed(sn[:-1]) if 240 <= (sn[-1][0] - x[0]).days <= 460), None)
+                if p_1y and p_1y > 0 and fd.get("pre_1y_return_pct") is None:
+                    r1y = ((p_end / p_1y) - 1.0) * 100.0
+                    fd["pre_1y_return_pct"] = r1y
+                    fd["pre_1y_rs_vs_nifty500_pct"] = r1y - n5_pre_1y_ret
+                win1y = [x[1] for x in sn if (sn[-1][0] - x[0]).days <= 420]
+                if len(win1y) >= 2:
+                    pk_w = max(win1y)
+                    if pk_w > 0:
+                        if fd.get("pre_1y_max_drawdown_pct") is None:
+                            fd["pre_1y_max_drawdown_pct"] = ((min(win1y) / pk_w) - 1.0) * 100.0
+                        if fd.get("dist_from_52w_high_pct") is None:
+                            fd["dist_from_52w_high_pct"] = ((p_end / pk_w) - 1.0) * 100.0
+                tvs = [x[2] for x in sn[-3:] if x[2] is not None and x[2] > 0]
+                if tvs and fd.get("log_avg_turnover_20d_cr") is None:
+                    fd["log_avg_turnover_20d_cr"] = math.log10(max(1e-4, float(np.mean(tvs))))
+
     X_tr, y_tr = _mat(train_cohs, feats_tr)
-    X_te, _ = _mat(test_cohs, feats_te)
+    X_te_aug, _ = _mat(test_cohs, feats_te_incl_del)
     for j in range(len(usable_keys)):
         v = X_tr[:, j][~np.isnan(X_tr[:, j])]
         if len(v) >= 10:
             lo, hi = float(np.percentile(v, 1)), float(np.percentile(v, 99))
             X_tr[:, j] = np.clip(X_tr[:, j], lo, hi)
-            X_te[:, j] = np.clip(X_te[:, j], lo, hi)
+            X_te_aug[:, j] = np.clip(X_te_aug[:, j], lo, hi)
 
     w_vec = np.zeros(len(usable_keys), dtype=float)
     common_rules = []
@@ -420,22 +467,34 @@ def run_purged_2021_2026_portfolio_reality_check(
 
     tr_meds = np.nanmedian(X_tr, axis=0)
     tr_iqrs = np.maximum(1e-3, np.nanpercentile(X_tr, 75, axis=0) - np.nanpercentile(X_tr, 25, axis=0))
-    common_scores = np.nan_to_num((X_te - tr_meds) / tr_iqrs, nan=0.0) @ w_vec
-    n_dec = max(10, int(round(len(test_cohs) * 0.10)))
-    top_dec_common = [test_cohs[i] for i in np.argsort(-common_scores)[:n_dec]]
+    Z_aug = (X_te_aug - tr_meds) / tr_iqrs
+    obs_w = (~np.isnan(X_te_aug)).astype(float) @ np.abs(w_vec)
+
+    # Same-Pool Incl. Delisted (>=3 observed features incl. BhavCopy-scored delisted stocks!)
+    pool_ge3_mask = np.sum(~np.isnan(X_te_aug), axis=1) >= 3
+    pool_ge3 = [test_cohs[i] for i in range(len(test_cohs)) if pool_ge3_mask[i]]
+    pool_ge3_del = sum(1 for c in pool_ge3 if is_delist(c))
+    raw_scores_ge3 = (np.nan_to_num(Z_aug, nan=0.0) @ w_vec)[pool_ge3_mask]
+    norm_scores_ge3 = ((np.nan_to_num(Z_aug, nan=0.0) @ w_vec) / np.maximum(1e-6, obs_w))[pool_ge3_mask]
+
+    n_dec_ge3 = max(10, int(round(len(pool_ge3) * 0.10)))
+    top_dec_common_raw = [pool_ge3[i] for i in np.argsort(-raw_scores_ge3)[:n_dec_ge3]]
+    top_dec_common_norm = [pool_ge3[i] for i in np.argsort(-norm_scores_ge3)[:n_dec_ge3]]
     bool_pass_common = [
-        c for c in test_cohs
-        if apply_editable_range_rules(feats_te[(c.company_id, c.entry_date)], common_rules, min_match_ratio=0.65)[0]
+        c for c in pool_ge3
+        if apply_editable_range_rules(feats_te_incl_del[(c.company_id, c.entry_date)], common_rules, min_match_ratio=0.65)[0]
     ]
 
-    # Sector-Only top-decile (for contrast)
+    # Audit Fix #7: Sector-Only baseline evaluated strictly on its EXACT SAME sector-known pool (no Not-Disclosed exclusion bias!)
+    sec_known_cohs = [c for c in test_cohs if c.company_id in co_map and co_map[c.company_id].sector and co_map[c.company_id].sector != "Not Disclosed"]
     sec_tr: dict[str, list[int]] = defaultdict(list)
     for c in train_cohs:
         sec = co_map[c.company_id].sector if c.company_id in co_map and co_map[c.company_id].sector else "Not Disclosed"
         sec_tr[sec].append(1 if c.qualifies_terminal_5x else 0)
     sec_r = {s: (sum(v) + 1.0) / (len(v) + 10.0) for s, v in sec_tr.items()}
-    sec_sc = np.array([sec_r.get(co_map[c.company_id].sector if c.company_id in co_map and co_map[c.company_id].sector else "Not Disclosed", 0.03) for c in test_cohs])
-    top_dec_sector = [test_cohs[i] for i in np.argsort(-sec_sc)[:n_dec]]
+    sec_sc = np.array([sec_r.get(co_map[c.company_id].sector, 0.03) for c in sec_known_cohs])
+    n_dec_sec = max(10, int(round(len(sec_known_cohs) * 0.10)))
+    top_dec_sector = [sec_known_cohs[i] for i in np.argsort(-sec_sc)[:n_dec_sec]]
 
     # Valuation-Only top-decile on PIT valuation-covered subset (for contrast)
     val_keys = ["pe_ratio", "pb_ratio", "ps_ratio"]
@@ -456,7 +515,7 @@ def run_purged_2021_2026_portfolio_reality_check(
     top_dec_val = [val_cohs[i] for i in np.argsort(-np.array(val_scores))[:n_dec_v]]
 
     # Pre-load daily prices ONLY for stocks in the simulated baskets + INDEX:NIFTY500 (fast!)
-    need_cids = sorted({c.company_id for c in (top_dec_common + bool_pass_common + top_dec_sector + top_dec_val)} | {"INDEX:NIFTY500"})
+    need_cids = sorted({c.company_id for c in (top_dec_common_raw + top_dec_common_norm + bool_pass_common + top_dec_sector + top_dec_val)} | {"INDEX:NIFTY500"})
     px_tmp: dict[str, list[tuple[date, float]]] = defaultdict(list)
     for cid, td, cl in session.execute(
         select(MbDailyPrice.company_id, MbDailyPrice.trade_date, MbDailyPrice.close)
@@ -485,34 +544,43 @@ def run_purged_2021_2026_portfolio_reality_check(
 
     baskets = [
         simulate_equal_weight_portfolio_vs_random_baskets(
-            name="COMMON_RULE_SCREENER_V1_TOP_DECILE (N=168)",
-            selected=top_dec_common,
-            universe=test_cohs,
+            name=f"COMMON_RULE_SCREENER_V1_TOP_DECILE_SAME_POOL_RAWSUM (N={len(top_dec_common_raw)} of {len(pool_ge3)} incl. {pool_ge3_del} delisted)",
+            selected=top_dec_common_raw,
+            universe=pool_ge3,
             px_series_by_cid=px_series,
             nifty500_price_mult=n5_mult,
             nifty500_max_dd_pct=n5_dd,
             co_map=co_map,
         ),
         simulate_equal_weight_portfolio_vs_random_baskets(
-            name=f"COMMON_RULE_SCREENER_V1_BOOLEAN_PASS (N={len(bool_pass_common)})",
+            name=f"COMMON_RULE_SCREENER_V1_TOP_DECILE_SAME_POOL_WTNORM (N={len(top_dec_common_norm)} of {len(pool_ge3)} incl. {pool_ge3_del} delisted)",
+            selected=top_dec_common_norm,
+            universe=pool_ge3,
+            px_series_by_cid=px_series,
+            nifty500_price_mult=n5_mult,
+            nifty500_max_dd_pct=n5_dd,
+            co_map=co_map,
+        ),
+        simulate_equal_weight_portfolio_vs_random_baskets(
+            name=f"COMMON_RULE_SCREENER_V1_BOOLEAN_PASS_SAME_POOL (N={len(bool_pass_common)} of {len(pool_ge3)} incl. {pool_ge3_del} delisted)",
             selected=bool_pass_common,
-            universe=test_cohs,
+            universe=pool_ge3,
             px_series_by_cid=px_series,
             nifty500_price_mult=n5_mult,
             nifty500_max_dd_pct=n5_dd,
             co_map=co_map,
         ),
         simulate_equal_weight_portfolio_vs_random_baskets(
-            name="BASELINE_SECTOR_ONLY_TOP_DECILE (N=168, Static Metadata Caveat)",
+            name=f"BASELINE_SECTOR_ONLY_SAME_POOL (N={len(top_dec_sector)} of {len(sec_known_cohs)} sector-known)",
             selected=top_dec_sector,
-            universe=test_cohs,
+            universe=sec_known_cohs,
             px_series_by_cid=px_series,
             nifty500_price_mult=n5_mult,
             nifty500_max_dd_pct=n5_dd,
             co_map=co_map,
         ),
         simulate_equal_weight_portfolio_vs_random_baskets(
-            name=f"BASELINE_VALUATION_ONLY_TOP_DECILE (N={len(top_dec_val)} of {len(val_cohs)} PIT-covered)",
+            name=f"BASELINE_VALUATION_ONLY_SAME_POOL (N={len(top_dec_val)} of {len(val_cohs)} PIT-covered)",
             selected=top_dec_val,
             universe=val_cohs,
             px_series_by_cid=px_series,

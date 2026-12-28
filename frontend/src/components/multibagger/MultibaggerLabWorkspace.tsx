@@ -44,6 +44,8 @@ import { MbAiWorkspaceSection, MbDataIntegritySection } from './MbAiWorkspaceAnd
 import { MbProspectiveTrackingSection } from './MbProspectiveTracking';
 import { MbV2ShortlistSection } from './MbV2Shortlist';
 import { MbV2ResearchLabSection } from './MbV2ResearchLab';
+import { EvolutionDomainBadge } from '../evolution/EvolutionDomainBadge';
+import type { EvoDomainId } from '../../lib/evolution-api';
 import './multibagger.css';
 
 type MbSection =
@@ -79,7 +81,7 @@ const MB_TABS: Array<{ id: MbSection; label: string; icon: React.FC<{ size?: num
   { id: 'model_validation', label: 'Model & Validation', icon: BarChart3 },
 ];
 
-export const MultibaggerLabWorkspace: React.FC = () => {
+export const MultibaggerLabWorkspace: React.FC<{ onOpenEvolution?: (domain: EvoDomainId) => void }> = ({ onOpenEvolution }) => {
   const [section, setSection] = useState<MbSection>('shortlist_v2');
   const [selectedSymbol, setSelectedSymbol] = useState<string>('CGPOWER');
   const [compareSymbols, setCompareSymbols] = useState<string[]>(['CGPOWER', 'MAZDOCK', 'GVT&D', 'JSL']);
@@ -197,6 +199,7 @@ export const MultibaggerLabWorkspace: React.FC = () => {
           </div>
 
           <div className="mb-action-group">
+            <EvolutionDomainBadge domain="MULTIBAGGER" onOpen={onOpenEvolution} compact />
             {(['DAILY', 'QUARTERLY', 'EVENT_DRIVEN'] as const).map((m) => (
               <button
                 key={m}

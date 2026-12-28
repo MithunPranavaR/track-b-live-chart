@@ -1,0 +1,628 @@
+/* ==========================================================================
+   STRATEGY EVOLUTION LAB — 4-DOMAIN AUTONOMOUS QUANT TERMINAL DESIGN SYSTEM
+   100% self-contained CSS (zero Tailwind dependency). Scoped under `.evo-root`
+   and `.evo-domain-badge` so it never collides with existing Market Lab tabs.
+   ========================================================================== */
+
+/* Compact Inline Evolution Badge embedded inside Backtesting, Options, NSE Swing & Multibagger */
+button.evo-domain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(139, 92, 246, 0.12));
+  color: #e2e8f0;
+  font-family: 'DM Sans', Inter, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+button.evo-domain-badge:hover {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(139, 92, 246, 0.2));
+  transform: translateY(-0.5px);
+}
+
+.evo-domain-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  flex-shrink: 0;
+}
+
+.evo-domain-badge-meta {
+  font-family: var(--mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 10.5px;
+  color: #93c5fd;
+  font-weight: 500;
+}
+
+.evo-domain-badge-hyp {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Main Workspace Root */
+.evo-root {
+  --evo-bg: #070b13;
+  --evo-surface: linear-gradient(180deg, rgba(15, 23, 39, 0.96) 0%, rgba(10, 16, 28, 0.98) 100%);
+  --evo-card: rgba(11, 18, 31, 0.92);
+  --evo-card-elev: rgba(16, 26, 44, 0.95);
+  --evo-border: rgba(148, 163, 184, 0.14);
+  --evo-border-strong: rgba(148, 163, 184, 0.28);
+  --evo-text: #e6edf6;
+  --evo-muted: #8fa3be;
+  --evo-subtle: #647892;
+  --evo-sky: #38bdf8;
+  --evo-emerald: #34d399;
+  --evo-amber: #fbbf24;
+  --evo-rose: #fb7185;
+  --evo-violet: #c084fc;
+  --evo-mono: var(--mono, 'DM Mono', 'JetBrains Mono', ui-monospace, monospace);
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 18px 28px;
+  min-height: 100%;
+  background: var(--evo-bg);
+  color: var(--evo-text);
+  font-family: 'DM Sans', 'Manrope', Inter, system-ui, -apple-system, sans-serif;
+}
+
+.evo-root *,
+.evo-root *::before,
+.evo-root *::after {
+  box-sizing: border-box;
+}
+
+/* Top Shell Header */
+.evo-shell-header {
+  background: var(--evo-surface);
+  border: 1px solid var(--evo-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.evo-shell-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.08) 0%, rgba(168, 85, 247, 0.06) 50%, transparent 100%);
+}
+
+.evo-title-block {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.evo-title-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.18));
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+  flex-shrink: 0;
+}
+
+.evo-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.evo-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.evo-subtitle {
+  font-size: 11.5px;
+  color: var(--evo-muted);
+  margin-top: 2px;
+}
+
+.evo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+/* 4-Domain Switcher Strip */
+.evo-domain-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(6, 10, 18, 0.72);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.evo-domain-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.evo-root button.evo-domain-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.65);
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.evo-root button.evo-domain-pill:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+  color: #e2e8f0;
+}
+
+.evo-root button.evo-domain-pill.is-active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.18));
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+  box-shadow: 0 0 16px rgba(14, 165, 233, 0.15);
+}
+
+.evo-domain-pill-count {
+  font-family: var(--evo-mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+.evo-domain-pill.is-active .evo-domain-pill-count {
+  background: rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+}
+
+/* Sub-Navigation Tabs */
+.evo-subnav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  background: rgba(7, 11, 19, 0.85);
+}
+
+.evo-root button.evo-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8b9eb8;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.evo-root button.evo-subtab:hover {
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.evo-root button.evo-subtab.is-active {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.34);
+  font-weight: 600;
+}
+
+/* Buttons & Badges */
+.evo-root button.evo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--evo-border-strong);
+  background: rgba(15, 23, 42, 0.82);
+  color: #e2e8f0;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.evo-root button.evo-btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(30, 41, 59, 0.92);
+}
+
+.evo-root button.evo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.evo-root button.evo-btn-primary {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(59, 130, 246, 0.22));
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+}
+
+.evo-root button.evo-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.4), rgba(59, 130, 246, 0.34));
+}
+
+.evo-root button.evo-btn-violet {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(99, 102, 241, 0.2));
+  border-color: rgba(192, 132, 252, 0.5);
+  color: #f3e8ff;
+}
+
+.evo-root button.evo-btn-emerald {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+}
+
+.evo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--evo-mono);
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.08);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.evo-badge-sky {
+  border-color: rgba(56, 189, 248, 0.36);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.evo-badge-emerald {
+  border-color: rgba(52, 211, 153, 0.38);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+}
+
+.evo-badge-amber {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+}
+
+.evo-badge-rose {
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+}
+
+.evo-badge-violet {
+  border-color: rgba(192, 132, 252, 0.4);
+  background: rgba(168, 85, 247, 0.14);
+  color: #d8b4fe;
+}
+
+/* Panels & Grids */
+.evo-panel {
+  background: var(--evo-card);
+  border: 1px solid var(--evo-border);
+  border-radius: 11px;
+  padding: 14px 16px;
+}
+
+.evo-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.evo-panel-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.evo-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.evo-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.evo-grid-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 1180px) {
+  .evo-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .evo-grid-4,
+  .evo-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.evo-kpi-card {
+  background: rgba(8, 13, 24, 0.85);
+  border: 1px solid var(--evo-border);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.evo-kpi-label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--evo-muted);
+}
+
+.evo-kpi-value {
+  font-family: var(--evo-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-top: 3px;
+}
+
+.evo-kpi-sub {
+  font-size: 10.5px;
+  color: var(--evo-subtle);
+  margin-top: 2px;
+}
+
+/* Domain Summary Cards on Overview */
+.evo-domain-card {
+  background: linear-gradient(180deg, rgba(15, 23, 40, 0.92), rgba(9, 14, 25, 0.96));
+  border: 1px solid var(--evo-border);
+  border-radius: 11px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+
+.evo-domain-card:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  transform: translateY(-1px);
+}
+
+.evo-domain-card.is-selected {
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+}
+
+.evo-domain-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.evo-mini-stat {
+  background: rgba(6, 10, 18, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+
+.evo-mini-stat-label {
+  font-size: 9.5px;
+  color: var(--evo-subtle);
+  text-transform: uppercase;
+}
+
+.evo-mini-stat-val {
+  font-family: var(--evo-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin-top: 1px;
+}
+
+/* Tables */
+.evo-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--evo-border);
+  border-radius: 9px;
+  background: rgba(6, 10, 18, 0.75);
+}
+
+.evo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.evo-table th {
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--evo-muted);
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid var(--evo-border);
+  white-space: nowrap;
+}
+
+.evo-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  color: #dbe6f4;
+  vertical-align: top;
+}
+
+.evo-table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.evo-mono {
+  font-family: var(--evo-mono);
+}
+
+.evo-pos {
+  color: #34d399;
+}
+
+.evo-neg {
+  color: #fb7185;
+}
+
+.evo-warn {
+  color: #fbbf24;
+}
+
+/* Form Controls */
+.evo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.evo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.evo-field label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--evo-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.evo-input,
+.evo-select {
+  background: rgba(7, 11, 20, 0.92);
+  border: 1px solid var(--evo-border-strong);
+  border-radius: 7px;
+  padding: 6px 9px;
+  color: #f1f5f9;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+
+.evo-input:focus,
+.evo-select:focus {
+  border-color: var(--evo-sky);
+}
+
+.evo-banner {
+  padding: 9px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.evo-banner-info {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+
+.evo-banner-err {
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  color: #fecdd3;
+}
+
+.evo-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.evo-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--evo-muted);
+}
+
+.evo-code-box {
+  background: rgba(4, 7, 14, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-family: var(--evo-mono);
+  font-size: 11px;
+  color: #cbd5e1;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

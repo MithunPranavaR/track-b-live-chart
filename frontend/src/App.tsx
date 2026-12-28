@@ -8,6 +8,9 @@ import {
 import MarketChart, { type SetupConfirmationState } from './components/MarketChart';
 import { OptionsLabWorkspace } from './components/options/OptionsLabWorkspace';
 import { NseSwingWorkspace } from './components/nse_swing/NseSwingWorkspace';
+import { StrategyEvolutionWorkspace } from './components/evolution/StrategyEvolutionWorkspace';
+import { EvolutionDomainBadge } from './components/evolution/EvolutionDomainBadge';
+import type { EvoDomainId } from './lib/evolution-api';
 import { getSwingStrategies, runSwingBacktest } from './lib/swing-api';
 import type { SwingStrategy } from './types/swing';
 import { FALLBACK_STRATEGIES } from './components/swing/SwingBacktestCockpit';
@@ -65,7 +68,7 @@ const INTERVAL_DETAILS: Record<Interval, { label: string; tag: string }> = {
   '1d': { label: '1 Day', tag: 'DAY' },
   '1w': { label: '1 Week', tag: 'WEEK' },
 };
-type WorkspaceTab = 'charts' | 'strategy_lab' | 'backtest' | 'results' | 'options_lab' | 'nse_swing' | 'diagnostics' | 'robustness';
+type WorkspaceTab = 'charts' | 'strategy_lab' | 'backtest' | 'results' | 'options_lab' | 'nse_swing' | 'strategy_evolution' | 'diagnostics' | 'robustness';
 type UiState = 'loading' | 'ready' | 'error';
 
 interface SystemNotification {
@@ -99,6 +102,7 @@ const TABS: TabDefinition[] = [
   { id: 'results', label: 'Results & Analytics', icon: TrendingUp },
   { id: 'options_lab', label: 'Options Lab', icon: Layers3 },
   { id: 'nse_swing', label: 'NSE Swing Engine', icon: Compass },
+  { id: 'strategy_evolution', label: 'Strategy Evolution Lab', icon: Zap },
   { id: 'robustness', label: 'Robustness Lab', icon: ShieldCheck },
   { id: 'diagnostics', label: 'Data & Diagnostics', icon: Database },
 ];
@@ -322,6 +326,11 @@ const LOSS_REASON_METADATA: Record<string, { fill: string; stroke: string; label
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('charts');
+  const [evoDomain, setEvoDomain] = useState<EvoDomainId>('INDEX_FNO');
+  const openEvolutionDomain = useCallback((dom: EvoDomainId) => {
+    setEvoDomain(dom);
+    setActiveTab('strategy_evolution');
+  }, []);
   const [instruments, setInstruments] = useState<Instrument[]>([]);
   const [instrumentKey, setInstrumentKey] = useState('DEMO:NIFTY50');
   const [interval, setInterval] = useState<Interval>('5m');
@@ -3646,6 +3655,11 @@ export default function App() {
 
                     {/* Rightmost: Smooth Domain Toggle directly beside Run Backtest */}
                     <div className="backtest-top-actions">
+                      <EvolutionDomainBadge
+                        domain={backtestDomain === 'index' ? 'INDEX_FNO' : 'EQUITY_SWING'}
+                        onOpen={openEvolutionDomain}
+                        compact
+                      />
                       <div
                         className="domain-toggle-pill compact morph"
                         data-active={backtestDomain}
@@ -7955,7 +7969,7 @@ export default function App() {
           {/* ============================================================== */}
           {activeTab === 'options_lab' && (
             <div className="workspace-tab-content scrollable" style={{ padding: 0 }}>
-              <OptionsLabWorkspace />
+              <OptionsLabWorkspace onOpenEvolution={openEvolutionDomain} />
             </div>
           )}
 
@@ -7964,7 +7978,16 @@ export default function App() {
           {/* ============================================================== */}
           {activeTab === 'nse_swing' && (
             <div className="workspace-tab-content scrollable" style={{ padding: 0 }}>
-              <NseSwingWorkspace onNotify={pushSystemNotification} />
+              <NseSwingWorkspace onNotify={pushSystemNotification} onOpenEvolution={openEvolutionDomain} />
+            </div>
+          )}
+
+          {/* ============================================================== */}
+          {/* WORKSPACE VIEW: STRATEGY EVOLUTION LAB (4 ISOLATED DOMAINS)    */}
+          {/* ============================================================== */}
+          {activeTab === 'strategy_evolution' && (
+            <div className="workspace-tab-content scrollable" style={{ padding: 0 }}>
+              <StrategyEvolutionWorkspace initialDomain={evoDomain} />
             </div>
           )}
 

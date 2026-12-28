@@ -22,7 +22,7 @@ from urllib.parse import quote
 
 import httpx
 import numpy as np
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -454,13 +454,20 @@ def _fast_pit_snapshot_from_mem(
     shp_rows: list[MbPitShareholding],
     px_dates: list[date],
     px_closes: list[float],
+    unadjusted_pit_px: float | None = None,
 ) -> dict[str, Any]:
-    """Ultra-fast strictly PIT financial & ownership snapshot from in-memory pre-loaded rows (`broadcast_date <= as_of`)."""
+    """Ultra-fast strictly PIT financial & ownership snapshot from in-memory pre-loaded rows (`broadcast_date <= as_of`).
+
+    Audit Fix #1: When computing historical PIT Market Cap / P/E / P/S against historical unadjusted XBRL
+    `total_shares`, always use `unadjusted_pit_px` (reconstructed via nearest BhavCopy raw snapshot <= as_of)
+    instead of 2026 split/bonus-adjusted Upstox prices so future multibagger splits never leak into past P/E!
+    """
     out: dict[str, Any] = {}
     # Latest price <= as_of
     i_px = bisect.bisect_right(px_dates, as_of) - 1
     pit_px = px_closes[i_px] if i_px >= 0 else None
     out["pit_price"] = pit_px
+    valuation_px = unadjusted_pit_px if (unadjusted_pit_px is not None and unadjusted_pit_px > 0) else pit_px
 
     # Filter PIT financials strictly broadcast_date <= as_of
     f_pit = [r for r in fin_rows if r.broadcast_date <= as_of]
@@ -557,8 +564,8 @@ def _fast_pit_snapshot_from_mem(
             inst_prev = (prev_s.fii_pct or 0.0) + (prev_s.dii_pct or 0.0) if (prev_s.fii_pct is not None or prev_s.dii_pct is not None) else None
             if inst_now is not None and inst_prev is not None:
                 out["institutional_1y_change_pct"] = round(inst_now - inst_prev, 2)
-        if ls.total_shares and ls.total_shares > 0 and pit_px and pit_px > 0:
-            mcap = (pit_px * ls.total_shares) / 1e7
+        if ls.total_shares and ls.total_shares > 0 and valuation_px and valuation_px > 0:
+            mcap = (valuation_px * ls.total_shares) / 1e7
             out["market_cap_cr"] = round(mcap, 2)
             if out.get("ttm_pat_cr") and out["ttm_pat_cr"] > 0.5:
                 out["pe_ratio"] = round(mcap / out["ttm_pat_cr"], 2)
@@ -608,12 +615,51 @@ def run_v2_walk_forward_backtest(
     ).all():
         ann_by_cid[cid].append((bd, cat, hl or ""))
 
+    # Load BhavCopy raw prices (`close_raw`) for exact PIT unadjusted Market Cap / P/E (Audit Fix #1 — zero split look-ahead!)
+    bhav_tmp: dict[str, list[tuple[date, float]]] = defaultdict(list)
+    for cid, sd_, cp in session.execute(
+        text("SELECT company_id, snapshot_date, close_raw FROM mb_universe_snapshots WHERE close_raw IS NOT NULL ORDER BY company_id, snapshot_date")
+    ).fetchall():
+        bhav_tmp[cid].append((sd_, float(cp)))
+    bhav_by_cid: dict[str, tuple[list[date], list[float]]] = {
+        cid: ([x[0] for x in lst], [x[1] for x in lst]) for cid, lst in bhav_tmp.items()
+    }
+
     def _px_on_or_before(cid: str, td: date) -> tuple[date | None, float | None]:
         t = px_data.get(cid)
         if not t:
             return None, None
         idx = bisect.bisect_right(t[0], td) - 1
         return (t[0][idx], t[1][idx]) if idx >= 0 else (None, None)
+
+    def _px_on_or_after(cid: str, td: date, max_days: int = 10) -> tuple[date | None, float | None]:
+        """Next available trading day >= td (Audit Fix #4 — avoids filling weekend/holiday decisions on prior Friday close)."""
+        t = px_data.get(cid)
+        if not t:
+            return None, None
+        idx = bisect.bisect_left(t[0], td)
+        if idx < len(t[0]) and (t[0][idx] - td).days <= max_days:
+            return t[0][idx], t[1][idx]
+        return None, None
+
+    def _pit_unadjusted_px(cid: str, as_of: date) -> float | None:
+        """Reconstruct unadjusted historical PIT price on `as_of` using nearest BhavCopy raw snapshot <= as_of."""
+        _, u_now = _px_on_or_before(cid, as_of)
+        if not u_now or u_now <= 0:
+            return None
+        b = bhav_by_cid.get(cid)
+        if not b:
+            return u_now
+        bi = bisect.bisect_right(b[0], as_of) - 1
+        if bi < 0:
+            return u_now
+        b_dt, b_raw = b[0][bi], b[1][bi]
+        _, u_at_b = _px_on_or_before(cid, b_dt)
+        if u_at_b and u_at_b > 0:
+            factor = b_raw / u_at_b
+            if 0.2 <= factor <= 500.0:
+                return u_now * factor
+        return b_raw
 
     def _fast_px_ctx(cid: str, as_of: date) -> dict[str, Any]:
         t = px_data.get(cid)
@@ -697,203 +743,231 @@ def run_v2_walk_forward_backtest(
         rand_fail_rate = round(float(np.mean(u_arr < 1.0) * 100.0), 2)
         rand_med_mult = round(float(np.median(u_arr)), 3)
 
-        # Quarterly Walk-Forward Portfolio Simulation!
-        cash = init_cap
-        open_pos: dict[str, dict[str, Any]] = {}  # cid -> position dict
-        closed_trades: list[dict[str, Any]] = []
-        total_charges = 0.0
-        total_tax_paid = 0.0
-        eligible_pit_cos_avg = []
+        # Quarterly Walk-Forward Portfolio Simulation helper (supports exact Ex-Top-3 re-simulation — Audit Fix #5!)
+        def _run_window_sim(exclude_cids: set[str] | None = None) -> dict[str, Any]:
+            excl = exclude_cids or set()
+            cash = init_cap
+            open_pos: dict[str, dict[str, Any]] = {}  # cid -> position dict
+            closed_trades: list[dict[str, Any]] = []
+            total_charges = 0.0
+            total_tax_paid = 0.0
+            eligible_pit_cos_avg = []
 
-        # Track daily equity at quarterly/monthly checkpoints + true daily curve from price series
-        for qd in q_dates:
-            # 1. Check existing open positions for DELISTING, 5Y MATURITY, or THESIS BROKEN!
-            to_close: list[tuple[str, str, date, float]] = []
-            for cid, pos in list(open_pos.items()):
-                co = co_map.get(cid)
-                t_px = px_data.get(cid)
-                last_avail_d = t_px[0][-1] if t_px else pos["entry_date"]
-                # Delisted check
-                if last_avail_d < qd - timedelta(days=30):
-                    to_close.append((cid, "EXIT_DELISTED", last_avail_d, t_px[1][-1]))
+            for qd in q_dates:
+                # 1. Check existing open positions for DELISTING, 5Y MATURITY, or THESIS BROKEN!
+                to_close: list[tuple[str, str, date, float]] = []
+                for cid, pos in list(open_pos.items()):
+                    co = co_map.get(cid)
+                    t_px = px_data.get(cid)
+                    last_avail_d = t_px[0][-1] if t_px else pos["entry_date"]
+                    if last_avail_d < qd - timedelta(days=30):
+                        to_close.append((cid, "EXIT_DELISTED", last_avail_d, t_px[1][-1]))
+                        continue
+                    d_now, p_now = _px_on_or_after(cid, qd)
+                    if not d_now or not p_now:
+                        d_now, p_now = _px_on_or_before(cid, qd)
+                    if not d_now or not p_now:
+                        continue
+                    if (qd - pos["entry_date"]).days >= int(365.25 * THESIS_BROKEN_EXIT_SPEC["max_holding_years"]):
+                        to_close.append((cid, "EXIT_5Y_MATURITY", d_now, p_now))
+                        continue
+                    snap = _fast_pit_snapshot_from_mem(
+                        cid=cid, as_of=qd, fin_rows=fin_by_cid.get(cid, []), shp_rows=shp_by_cid.get(cid, []),
+                        px_dates=t_px[0], px_closes=t_px[1], unadjusted_pit_px=_pit_unadjusted_px(cid, qd),
+                    )
+                    px_ctx = _fast_px_ctx(cid, qd)
+                    a24 = [a for a in ann_by_cid.get(cid, []) if (qd - timedelta(days=730)) < a[0] <= qd]
+                    a6 = [a for a in a24 if (qd - timedelta(days=185)) < a[0] <= qd]
+                    le = evaluate_six_loss_filters(company=co, snap=snap, avg_turnover_20d_cr=px_ctx.get("avg_daily_turnover_20d_cr"), anns_24m=a24)
+                    inf = evaluate_inflection_and_thesis(company=co, snap=snap, px_ctx=px_ctx, anns_6m=a6, loss_eval=le)
+                    if inf["thesis_broken"]:
+                        to_close.append((cid, "THESIS_BROKEN: " + "; ".join(inf["thesis_broken_reasons"]), d_now, p_now))
+
+                for cid, reason, x_d, raw_px in to_close:
+                    pos = open_pos.pop(cid)
+                    fill_px = raw_px * (1.0 - slip)
+                    gross_val = pos["shares"] * fill_px
+                    chg = _zerodha_leg_charge_inr(gross_val, side="SELL", trade_date=x_d)
+                    net_val = max(0.0, gross_val - chg)
+                    pnl = net_val - pos["entry_cost_total"]
+                    hy_exact = max(0.01, (x_d - pos["entry_date"]).days / 365.25)
+                    # Audit Fix #3: use exact unrounded hy_exact >= 1.0 (never round 364-day STCG up to LTCG!)
+                    tax = (pnl * (0.125 if hy_exact >= 1.0 else 0.20)) if pnl > 0 else 0.0
+                    cash += (net_val - tax)
+                    total_charges += chg
+                    total_tax_paid += tax
+                    closed_trades.append({
+                        **pos,
+                        "exit_date": x_d,
+                        "exit_price": round(fill_px, 2),
+                        "exit_reason": reason,
+                        "holding_years": round(hy_exact, 2),
+                        "holding_years_exact": hy_exact,
+                        "realized_tax_inr": tax,
+                        "post_tax_proceeds_inr": net_val - tax,
+                        "net_multiple": round(net_val / max(1.0, pos["entry_cost_total"]), 4),
+                        "post_tax_multiple": round((net_val - tax) / max(1.0, pos["entry_cost_total"]), 4),
+                        "is_delisted_exit": reason == "EXIT_DELISTED",
+                    })
+
+                # 2. Scan for new Inflection Entries if open slots < max_pos & cash available!
+                slots_free = max_pos - len(open_pos)
+                if slots_free <= 0 or cash < 15_000.0:
                     continue
-                d_now, p_now = _px_on_or_before(cid, qd)
-                if not d_now or not p_now:
-                    continue
-                if (qd - pos["entry_date"]).days >= int(365.25 * THESIS_BROKEN_EXIT_SPEC["max_holding_years"]):
-                    to_close.append((cid, "EXIT_5Y_MATURITY", d_now, p_now))
-                    continue
-                # Quarterly PIT re-score
-                snap = _fast_pit_snapshot_from_mem(
-                    cid=cid, as_of=qd, fin_rows=fin_by_cid.get(cid, []), shp_rows=shp_by_cid.get(cid, []),
-                    px_dates=t_px[0], px_closes=t_px[1],
+
+                sec_open: dict[str, int] = defaultdict(int)
+                for p in open_pos.values():
+                    sec_open[p["sector"]] += 1
+
+                candidates: list[tuple[float, str, dict[str, Any], float, date]] = []
+                pit_obs_cnt = 0
+                for cid, co in co_map.items():
+                    if cid in open_pos or cid in excl:
+                        continue
+                    t_px = px_data.get(cid)
+                    if not t_px:
+                        continue
+                    px_ctx = _fast_px_ctx(cid, qd)
+                    if not px_ctx:
+                        continue
+                    f_rows = fin_by_cid.get(cid, [])
+                    s_rows = shp_by_cid.get(cid, [])
+                    if not f_rows and not s_rows:
+                        continue
+                    snap = _fast_pit_snapshot_from_mem(
+                        cid=cid, as_of=qd, fin_rows=f_rows, shp_rows=s_rows,
+                        px_dates=t_px[0], px_closes=t_px[1], unadjusted_pit_px=_pit_unadjusted_px(cid, qd),
+                    )
+                    if snap.get("ttm_revenue_cr") is not None or snap.get("promoter_pct") is not None:
+                        pit_obs_cnt += 1
+                    a24 = [a for a in ann_by_cid.get(cid, []) if (qd - timedelta(days=730)) < a[0] <= qd]
+                    a6 = [a for a in a24 if (qd - timedelta(days=185)) < a[0] <= qd]
+                    le = evaluate_six_loss_filters(company=co, snap=snap, avg_turnover_20d_cr=px_ctx.get("avg_daily_turnover_20d_cr"), anns_24m=a24)
+                    if not le["passes_all_loss_filters"]:
+                        continue
+                    inf = evaluate_inflection_and_thesis(company=co, snap=snap, px_ctx=px_ctx, anns_6m=a6, loss_eval=le)
+                    if not inf["qualifies_inflection_entry"]:
+                        continue
+                    pe_v = snap.get("pe_ratio")
+                    val_bonus = (45.0 - pe_v) / 45.0 if (pe_v is not None and 0 < pe_v <= 45.0) else 0.0
+                    rs_bonus = min(1.0, max(-0.5, (px_ctx.get("rs_1y_vs_nifty500_pct") or 0.0) / 50.0))
+                    rank_sc = inf["inflection_signals_count"] * 10.0 + val_bonus * 2.0 + rs_bonus
+                    f_dt, f_px = _px_on_or_after(cid, qd)
+                    if not f_dt or not f_px:
+                        continue
+                    candidates.append((rank_sc, cid, inf, float(f_px), f_dt))
+
+                eligible_pit_cos_avg.append(pit_obs_cnt)
+                candidates.sort(key=lambda x: x[0], reverse=True)
+
+                port_val_now = cash + sum(
+                    p["shares"] * (_px_on_or_before(cid, qd)[1] or p["entry_price"])
+                    for cid, p in open_pos.items()
                 )
-                px_ctx = _fast_px_ctx(cid, qd)
-                a24 = [a for a in ann_by_cid.get(cid, []) if (qd - timedelta(days=730)) < a[0] <= qd]
-                a6 = [a for a in a24 if (qd - timedelta(days=185)) < a[0] <= qd]
-                le = evaluate_six_loss_filters(company=co, snap=snap, avg_turnover_20d_cr=px_ctx.get("avg_daily_turnover_20d_cr"), anns_24m=a24)
-                inf = evaluate_inflection_and_thesis(company=co, snap=snap, px_ctx=px_ctx, anns_6m=a6, loss_eval=le)
-                if inf["thesis_broken"]:
-                    to_close.append((cid, "THESIS_BROKEN: " + "; ".join(inf["thesis_broken_reasons"]), d_now, p_now))
+                target_slot = min(port_val_now / max_pos, cash / max(1, slots_free))
 
-            for cid, reason, x_d, raw_px in to_close:
-                pos = open_pos.pop(cid)
-                fill_px = raw_px * (1.0 - slip)
-                gross_val = pos["shares"] * fill_px
-                chg = _zerodha_leg_charge_inr(gross_val, side="SELL", trade_date=x_d)
-                net_val = max(0.0, gross_val - chg)
-                pnl = net_val - pos["entry_cost_total"]
-                hy = max(0.01, (x_d - pos["entry_date"]).days / 365.25)
-                # Realized tax on closed trade (conservative 12.5% LTCG / 20% STCG if positive!)
-                tax = (pnl * (0.125 if hy >= 1.0 else 0.20)) if pnl > 0 else 0.0
-                cash += (net_val - tax)
-                total_charges += chg
-                total_tax_paid += tax
-                closed_trades.append({
-                    **pos,
-                    "exit_date": x_d,
-                    "exit_price": round(fill_px, 2),
-                    "exit_reason": reason,
-                    "holding_years": round(hy, 2),
-                    "net_multiple": round(net_val / max(1.0, pos["entry_cost_total"]), 4),
-                    "post_tax_multiple": round((net_val - tax) / max(1.0, pos["entry_cost_total"]), 4),
-                    "is_delisted_exit": reason == "EXIT_DELISTED",
-                })
-
-            # 2. Scan for new Inflection Entries if open slots < max_pos & cash available!
-            slots_free = max_pos - len(open_pos)
-            if slots_free <= 0 or cash < 15_000.0:
-                continue
-
-            sec_open: dict[str, int] = defaultdict(int)
-            for p in open_pos.values():
-                sec_open[p["sector"]] += 1
-
-            candidates: list[tuple[float, str, dict[str, Any], float]] = []
-            pit_obs_cnt = 0
-            for cid, co in co_map.items():
-                if cid in open_pos:
-                    continue
-                t_px = px_data.get(cid)
-                if not t_px:
-                    continue
-                px_ctx = _fast_px_ctx(cid, qd)
-                if not px_ctx:
-                    continue
-                f_rows = fin_by_cid.get(cid, [])
-                s_rows = shp_by_cid.get(cid, [])
-                if not f_rows and not s_rows:
-                    continue
-                snap = _fast_pit_snapshot_from_mem(cid=cid, as_of=qd, fin_rows=f_rows, shp_rows=s_rows, px_dates=t_px[0], px_closes=t_px[1])
-                if snap.get("ttm_revenue_cr") is not None or snap.get("promoter_pct") is not None:
-                    pit_obs_cnt += 1
-                a24 = [a for a in ann_by_cid.get(cid, []) if (qd - timedelta(days=730)) < a[0] <= qd]
-                a6 = [a for a in a24 if (qd - timedelta(days=185)) < a[0] <= qd]
-                le = evaluate_six_loss_filters(company=co, snap=snap, avg_turnover_20d_cr=px_ctx.get("avg_daily_turnover_20d_cr"), anns_24m=a24)
-                if not le["passes_all_loss_filters"]:
-                    continue
-                inf = evaluate_inflection_and_thesis(company=co, snap=snap, px_ctx=px_ctx, anns_6m=a6, loss_eval=le)
-                if not inf["qualifies_inflection_entry"]:
-                    continue
-                # Deterministic pre-registered ranking: more inflection signals -> lower P/E -> positive 1Y RS
-                pe_v = snap.get("pe_ratio")
-                val_bonus = (45.0 - pe_v) / 45.0 if (pe_v is not None and 0 < pe_v <= 45.0) else 0.0
-                rs_bonus = min(1.0, max(-0.5, (px_ctx.get("rs_1y_vs_nifty500_pct") or 0.0) / 50.0))
-                rank_sc = inf["inflection_signals_count"] * 10.0 + val_bonus * 2.0 + rs_bonus
-                candidates.append((rank_sc, cid, inf, float(px_ctx["latest_close"])))
-
-            eligible_pit_cos_avg.append(pit_obs_cnt)
-            candidates.sort(key=lambda x: x[0], reverse=True)
-
-            # Allocate equal target slot (~5% of current portfolio value or available cash / slots_free)
-            port_val_now = cash + sum(
-                p["shares"] * (_px_on_or_before(cid, qd)[1] or p["entry_price"])
-                for cid, p in open_pos.items()
-            )
-            target_slot = min(port_val_now / max_pos, cash / max(1, slots_free))
-
-            for _, cid, inf, raw_px in candidates:
-                if len(open_pos) >= max_pos or cash < max(10_000.0, target_slot * 0.5):
-                    break
-                co = co_map[cid]
-                sec = co.sector or "Not Disclosed"
-                if sec_open[sec] >= max_sec_pos:
-                    continue
-                fill_px = raw_px * (1.0 + slip)
-                alloc_amt = min(target_slot, cash * 0.98)
-                shares = int(alloc_amt // fill_px)
-                if shares <= 0:
-                    continue
-                gross_cost = shares * fill_px
-                chg = _zerodha_leg_charge_inr(gross_cost, side="BUY", trade_date=qd)
-                if gross_cost + chg > cash:
-                    shares = max(0, int((cash - chg - 50.0) // fill_px))
+                for _, cid, inf, raw_px, f_dt in candidates:
+                    if len(open_pos) >= max_pos or cash < max(10_000.0, target_slot * 0.5):
+                        break
+                    co = co_map[cid]
+                    sec = co.sector or "Not Disclosed"
+                    if sec_open[sec] >= max_sec_pos:
+                        continue
+                    fill_px = raw_px * (1.0 + slip)
+                    alloc_amt = min(target_slot, cash * 0.98)
+                    shares = int(alloc_amt // fill_px)
                     if shares <= 0:
                         continue
                     gross_cost = shares * fill_px
-                    chg = _zerodha_leg_charge_inr(gross_cost, side="BUY", trade_date=qd)
-                cash -= (gross_cost + chg)
+                    chg = _zerodha_leg_charge_inr(gross_cost, side="BUY", trade_date=f_dt)
+                    if gross_cost + chg > cash:
+                        shares = max(0, int((cash - chg - 50.0) // fill_px))
+                        if shares <= 0:
+                            continue
+                        gross_cost = shares * fill_px
+                        chg = _zerodha_leg_charge_inr(gross_cost, side="BUY", trade_date=f_dt)
+                    cash -= (gross_cost + chg)
+                    total_charges += chg
+                    sec_open[sec] += 1
+                    open_pos[cid] = {
+                        "company_id": cid,
+                        "symbol": co.current_symbol,
+                        "sector": sec,
+                        "entry_date": f_dt,
+                        "entry_price": round(fill_px, 2),
+                        "shares": shares,
+                        "entry_cost_total": round(gross_cost + chg, 2),
+                        "signals": [s["code"] for s in inf["inflection_signals"]],
+                    }
+
+            # Liquidate remaining open positions at window `ed` for exact post-cost/post-tax terminal evaluation!
+            for cid, pos in list(open_pos.items()):
+                dx, raw_px = _px_on_or_before(cid, ed)
+                if not dx or not raw_px:
+                    dx, raw_px = pos["entry_date"], pos["entry_price"]
+                fill_px = raw_px * (1.0 - slip)
+                gross_val = pos["shares"] * fill_px
+                chg = _zerodha_leg_charge_inr(gross_val, side="SELL", trade_date=dx)
+                net_val = max(0.0, gross_val - chg)
+                hy_exact = max(0.01, (dx - pos["entry_date"]).days / 365.25)
+                closed_trades.append({
+                    **pos,
+                    "exit_date": dx,
+                    "exit_price": round(fill_px, 2),
+                    "exit_reason": "WINDOW_END_MTM",
+                    "holding_years": round(hy_exact, 2),
+                    "holding_years_exact": hy_exact,
+                    "realized_tax_inr": 0.0,
+                    "post_tax_proceeds_inr": net_val,
+                    "net_multiple": round(net_val / max(1.0, pos["entry_cost_total"]), 4),
+                    "net_value_inr": net_val,
+                    "is_delisted_exit": False,
+                })
+                cash += net_val
                 total_charges += chg
-                sec_open[sec] += 1
-                open_pos[cid] = {
-                    "company_id": cid,
-                    "symbol": co.current_symbol,
-                    "sector": sec,
-                    "entry_date": qd,
-                    "entry_price": round(fill_px, 2),
-                    "shares": shares,
-                    "entry_cost_total": round(gross_cost + chg, 2),
-                    "signals": [s["code"] for s in inf["inflection_signals"]],
-                }
 
-        # Liquidate remaining open positions at window `ed` for exact post-cost/post-tax terminal evaluation!
-        for cid, pos in list(open_pos.items()):
-            dx, raw_px = _px_on_or_before(cid, ed)
-            if not dx or not raw_px:
-                dx, raw_px = pos["entry_date"], pos["entry_price"]
-            fill_px = raw_px * (1.0 - slip)
-            gross_val = pos["shares"] * fill_px
-            chg = _zerodha_leg_charge_inr(gross_val, side="SELL", trade_date=dx)
-            net_val = max(0.0, gross_val - chg)
-            pnl = net_val - pos["entry_cost_total"]
-            hy = max(0.01, (dx - pos["entry_date"]).days / 365.25)
-            closed_trades.append({
-                **pos,
-                "exit_date": dx,
-                "exit_price": round(fill_px, 2),
-                "exit_reason": "WINDOW_END_MTM",
-                "holding_years": round(hy, 2),
-                "net_multiple": round(net_val / max(1.0, pos["entry_cost_total"]), 4),
-                "net_value_inr": net_val,
-                "is_delisted_exit": False,
-            })
-            cash += net_val
-            total_charges += chg
+            # Apply terminal LTCG/STCG tax using exact unrounded holding_years_exact (Audit Fix #3!)
+            win_end_trades = [t for t in closed_trades if t["exit_reason"] == "WINDOW_END_MTM"]
+            end_lt_pnl = sum((t["net_value_inr"] - t["entry_cost_total"]) for t in win_end_trades if t["holding_years_exact"] >= 1.0)
+            end_st_pnl = sum((t["net_value_inr"] - t["entry_cost_total"]) for t in win_end_trades if t["holding_years_exact"] < 1.0)
+            end_tax = max(0.0, end_st_pnl) * 0.20 + max(0.0, end_lt_pnl - 125_000.0) * 0.125
+            total_tax_paid += end_tax
+            post_tax_end = max(0.0, cash - end_tax)
+            post_tax_mult = post_tax_end / init_cap
+            post_tax_cagr = ((post_tax_mult ** (1.0 / max(0.5, hold_yrs))) - 1.0) * 100.0 if post_tax_mult > 0 else -100.0
+            return {
+                "closed_trades": closed_trades,
+                "total_charges": total_charges,
+                "total_tax_paid": total_tax_paid,
+                "end_tax": end_tax,
+                "post_tax_end": post_tax_end,
+                "post_tax_mult": post_tax_mult,
+                "post_tax_cagr": post_tax_cagr,
+                "eligible_pit_cos_avg": eligible_pit_cos_avg,
+            }
 
-        # Apply terminal LTCG tax on positive unrealized gains at window end (with ₹1.25L exemption!)
-        win_end_trades = [t for t in closed_trades if t["exit_reason"] == "WINDOW_END_MTM"]
-        end_lt_pnl = sum((t["net_value_inr"] - t["entry_cost_total"]) for t in win_end_trades if t["holding_years"] >= 1.0)
-        end_st_pnl = sum((t["net_value_inr"] - t["entry_cost_total"]) for t in win_end_trades if t["holding_years"] < 1.0)
-        end_tax = max(0.0, end_st_pnl) * 0.20 + max(0.0, end_lt_pnl - 125_000.0) * 0.125
-        total_tax_paid += end_tax
-        post_tax_end = max(0.0, cash - end_tax)
-        post_tax_mult = post_tax_end / init_cap
-        post_tax_cagr = ((post_tax_mult ** (1.0 / max(0.5, hold_yrs))) - 1.0) * 100.0 if post_tax_mult > 0 else -100.0
+        sim = _run_window_sim()
+        closed_trades = sim["closed_trades"]
+        total_charges = sim["total_charges"]
+        total_tax_paid = sim["total_tax_paid"]
+        end_tax = sim["end_tax"]
+        post_tax_end = sim["post_tax_end"]
+        post_tax_mult = sim["post_tax_mult"]
+        post_tax_cagr = sim["post_tax_cagr"]
+        eligible_pit_cos_avg = sim["eligible_pit_cos_avg"]
 
-        # Build TRUE daily portfolio equity curve across [sd, ed] from actual closed_trades timelines!
+        # Build TRUE POST-TAX daily portfolio equity curve across [sd, ed] (Audit Fix #2 — subtracts realized & terminal taxes!)
         eval_dates = [d for d in n5_ds if sd <= d <= ed]
         port_dd = 0.0
         if eval_dates and closed_trades:
-            # Approximate cash+holdings mark-to-market daily using exact trade entry/exit dates & daily prices
             cur_eq = np.full(len(eval_dates), init_cap, dtype=float)
-            # Reconstruct exact daily P&L delta relative to initial capital across every trade's active life!
             for tr in closed_trades:
                 cid = tr["company_id"]
                 t_px = px_data.get(cid)
                 cost = tr["entry_cost_total"]
                 sh = tr["shares"]
                 e_d, x_d = tr["entry_date"], tr["exit_date"]
-                final_pnl = (cost * tr["net_multiple"]) - cost
+                final_pnl_post_tax = tr["post_tax_proceeds_inr"] - cost
                 ds_c, cs_c = (t_px[0], t_px[1]) if t_px else ([], [])
                 ci = 0
                 nc = len(ds_c)
@@ -901,12 +975,13 @@ def run_v2_walk_forward_backtest(
                     if td < e_d:
                         continue
                     elif td >= x_d:
-                        cur_eq[ti] += final_pnl
+                        cur_eq[ti] += final_pnl_post_tax
                     else:
                         while ci + 1 < nc and ds_c[ci + 1] <= td:
                             ci += 1
                         p_t = cs_c[ci] if (ci < nc and ds_c[ci] <= td) else tr["entry_price"]
                         cur_eq[ti] += (sh * p_t - cost)
+            cur_eq[-1] -= end_tax
             pk_e = cur_eq[0]
             for val in cur_eq:
                 if val > pk_e:
@@ -915,7 +990,7 @@ def run_v2_walk_forward_backtest(
                     port_dd = min(port_dd, ((val - pk_e) / pk_e) * 100.0)
         port_dd = round(float(port_dd), 2)
 
-        # Position-level stats & Ex-Top-3 sensitivity
+        # Position-level stats & TRUE re-simulated Ex-Top-3 sensitivity (Audit Fix #5!)
         n_tr = len(closed_trades)
         tr_mults = np.array([t["net_multiple"] for t in closed_trades], dtype=float) if n_tr else np.array([])
         win_rate = round(float(np.mean(tr_mults >= win_thresh) * 100.0), 2) if n_tr else 0.0
@@ -925,15 +1000,14 @@ def run_v2_walk_forward_backtest(
         thesis_exits = sum(1 for t in closed_trades if str(t["exit_reason"]).startswith("THESIS_BROKEN"))
         delist_exits = sum(1 for t in closed_trades if t["is_delisted_exit"])
 
-        # Ex-Top-3 post-tax portfolio estimate
         ex3_end = None
         ex3_cagr = None
         if n_tr > 3:
-            sorted_tr = sorted(closed_trades, key=lambda t: (t["entry_cost_total"] * (t["net_multiple"] - 1.0)), reverse=True)
-            top3_pnl = sum(t["entry_cost_total"] * (t["net_multiple"] - 1.0) for t in sorted_tr[:3])
-            ex3_end = max(0.0, post_tax_end - top3_pnl * 0.875)
-            ex3_m = ex3_end / init_cap
-            ex3_cagr = round(((ex3_m ** (1.0 / max(0.5, hold_yrs))) - 1.0) * 100.0, 2) if ex3_m > 0 else -100.0
+            sorted_tr = sorted(closed_trades, key=lambda t: (t["post_tax_proceeds_inr"] - t["entry_cost_total"]), reverse=True)
+            top3_cids = {t["company_id"] for t in sorted_tr[:3]}
+            sim_ex3 = _run_window_sim(exclude_cids=top3_cids)
+            ex3_end = sim_ex3["post_tax_end"]
+            ex3_cagr = round(sim_ex3["post_tax_cagr"], 2)
 
         # Evaluate ALL 4 PRE-REGISTERED PASS CRITERIA (C1..C4)!
         c1_pass = bool(n_tr >= 10 and win_rate > rand_win_rate and lift_win >= V2_PASS_CRITERIA["C1_MORE_WINNERS_THAN_RANDOM"]["min_lift_vs_random"])
