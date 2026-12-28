@@ -16,8 +16,24 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-EVO_ENGINE_VERSION = "STRATEGY_EVOLUTION_LAB_V1.0"
-MIN_CLUSTER_SAMPLE = 30  # Never propose rule mutations from tiny samples like 12/18!
+EVO_ENGINE_VERSION = "STRATEGY_EVOLUTION_LAB_V1.1_PHASE1"
+PIT_FEATURE_VERSION = "PIT_VEC_V2.0_STRICT_TS"
+ATTRIBUTION_RULES_VERSION = "ATTR_RULES_V2.0_MULTICAUSE"
+MIN_CLUSTER_SAMPLE = 30  # Raw trade floor; ALSO requires MIN_INDEPENDENT_EPISODES & MIN_EFFECTIVE_SAMPLE_SIZE!
+MIN_INDEPENDENT_EPISODES = 10  # Clustered trades within +/-5 calendar days count as 1 market episode
+MIN_EFFECTIVE_SAMPLE_SIZE = 20  # Kish effective sample size across episodes
+EPISODE_GAP_DAYS = 5
+
+OPERATIONAL_STATES: tuple[str, ...] = (
+    "RUNNING",
+    "IDLE",
+    "MARKET_CLOSED",
+    "CONNECTING",
+    "DATA_STALE",
+    "DEGRADED",
+    "ERROR",
+    "STOPPED",
+)
 
 VALID_DOMAINS: tuple[str, ...] = (
     "INDEX_FNO",
@@ -230,6 +246,11 @@ FAILURE_TAXONOMY: dict[str, dict[str, str]] = {
         "category": "VARIANCE",
         "description": "Market context, structure, volume, and costs were normal; residual loss is expected trading variance.",
     },
+    "UNKNOWN_OR_AMBIGUOUS": {
+        "label": "Unknown / Ambiguous Contributing Evidence",
+        "category": "AMBIGUOUS",
+        "description": "Available point-in-time signals were missing, contradictory, or weak; observational rules cannot assign a confident single primary cause.",
+    },
     "CLEAN_ALPHA_WIN": {
         "label": "Clean Rule-Aligned Winner",
         "category": "SUCCESS",
@@ -238,29 +259,36 @@ FAILURE_TAXONOMY: dict[str, dict[str, str]] = {
 }
 
 # Canonical 24-D Point-in-Time Context Feature Schema (used for k-NN Pattern Memory & Failure Slicing!)
-PIT_CONTEXT_VECTOR_KEYS: tuple[str, ...] = (
-    "nifty_trend_score",            # -1 bearish .. +1 bullish
-    "nifty_ret_5d_pct",             # NIFTY 5D return %
-    "nifty_ret_20d_pct",            # NIFTY 20D return %
-    "india_vix_level",              # India VIX at entry
-    "market_breadth_pct",           # % universe above trend / advancing
-    "sector_rs_20d_pct",            # Sector/stock 20D relative strength vs index
-    "stock_rs_5d_pct",              # Stock 5D RS vs index
-    "volume_ratio_20d",             # Entry bar volume / 20-bar avg volume
-    "delivery_pct",                 # Latest NSE delivery % (equities)
-    "dist_from_52w_high_pct",       # Distance from 52W high %
-    "dist_from_sr_resistance_pct",  # Distance to nearest overhead resistance %
-    "entry_hour_ist",               # Intraday entry hour in IST (9.25..15.5)
-    "direction_sign",               # +1 LONG, -1 SHORT
-    "active_bull_patterns_count",   # Confirmed bullish chart patterns <= entry
-    "active_bear_patterns_count",   # Confirmed bearish chart patterns <= entry
-    "days_to_nearest_event",        # Abs trading days to nearest corporate event (capped at 30)
-    "event_historical_abn_ret_pct", # Same-stock learned T0..T+5 abnormal return for nearby event
-    "fii_net_index_fut_zscore",     # FII derivatives positioning z-score
-    "in_mwpl_ban",                  # 1.0 if F&O MWPL ban else 0.0
-    "pit_pe_ratio",                 # BhavCopy-exact unadjusted PIT P/E (capped 0..100)
-    "pit_rev_yoy_pct",              # PIT YoY revenue growth %
-    "pit_opm_yoy_bps",              # PIT YoY operating margin change bps
-    "pit_debt_to_equity",           # PIT Debt/Equity
-    "pit_promoter_1y_delta_pct",    # PIT 1Y promoter stake change %
+# Every feature carries explicit dtype, normalization, missing fallback, weight, source_id, and
+# strict IST availability rule (`feature_available_at <= decision_timestamp`).
+PIT_FEATURE_SCHEMA: tuple[dict[str, Any], ...] = (
+    {"key": "nifty_trend_score", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.25, "source_id": "mb_daily_prices:INDEX_NIFTY500", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "nifty_ret_5d_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.0, "source_id": "mb_daily_prices:INDEX_NIFTY500", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "nifty_ret_20d_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.0, "source_id": "mb_daily_prices:INDEX_NIFTY500", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "india_vix_level", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 14.5, "weight": 1.25, "source_id": "rf_macro_series_daily:INDIA_VIX", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "market_breadth_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 50.0, "weight": 1.15, "source_id": "market_breadth_snapshots", "availability_rule": "EOD session_date 15:45 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "sector_rs_20d_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.1, "source_id": "nse_swing_daily_stock_bars", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "stock_rs_5d_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.0, "source_id": "nse_swing_daily_stock_bars", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "volume_ratio_20d", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 1.0, "weight": 1.1, "source_id": "nse_swing_daily_stock_bars", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "delivery_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 45.0, "weight": 1.15, "source_id": "nse_swing_daily_delivery", "availability_rule": "Post-close NSE MTO trade_date 18:30 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "dist_from_52w_high_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": -15.0, "weight": 0.9, "source_id": "nse_swing_daily_stock_bars", "availability_rule": "EOD trade_date 15:35 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "dist_from_sr_resistance_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 5.0, "weight": 0.9, "source_id": "support_resistance_reference_levels", "availability_rule": "EOD known_from_session 15:45 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "entry_hour_ist", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 10.5, "weight": 0.85, "source_id": "decision_timestamp_ist", "availability_rule": "Exact decision_timestamp", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "direction_sign", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 1.0, "weight": 0.8, "source_id": "signal_direction", "availability_rule": "Exact decision_timestamp", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "active_bull_patterns_count", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 0.9, "source_id": "chart_pattern_detections", "availability_rule": "confirmed_at <= decision_timestamp (EOD 15:35 IST if date-only; FORMING excluded)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "active_bear_patterns_count", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.0, "source_id": "chart_pattern_detections", "availability_rule": "confirmed_at <= decision_timestamp (EOD 15:35 IST if date-only; FORMING excluded)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "days_to_nearest_event", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 30.0, "weight": 1.0, "source_id": "stock_event_records", "availability_rule": "announcement_timestamp <= decision_timestamp (18:00 IST fallback)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "event_historical_abn_ret_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 0.85, "source_id": "stock_event_signatures", "availability_rule": "computed_at/announcement_timestamp <= decision_timestamp", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "fii_net_index_fut_zscore", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 1.1, "source_id": "research_participant_derivatives_context", "availability_rule": "published_at or session_date 19:30 IST", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "in_mwpl_ban", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 0.8, "source_id": "research_mwpl_ban_snapshots", "availability_rule": "effective_session 08:30 IST (prior-evening NSE ban list)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "pit_pe_ratio", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 25.0, "weight": 0.95, "source_id": "mb_pit_financials+mb_universe_snapshots", "availability_rule": "broadcast_timestamp_utc & BhavCopy 18:00 IST <= decision_timestamp", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "pit_rev_yoy_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 12.0, "weight": 0.95, "source_id": "mb_pit_financials", "availability_rule": "broadcast_timestamp_utc <= decision_timestamp (18:00 IST fallback)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "pit_opm_yoy_bps", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 0.9, "source_id": "mb_pit_financials", "availability_rule": "broadcast_timestamp_utc <= decision_timestamp (18:00 IST fallback)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "pit_debt_to_equity", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.5, "weight": 0.9, "source_id": "mb_pit_financials", "availability_rule": "broadcast_timestamp_utc <= decision_timestamp (18:00 IST fallback)", "feature_version": PIT_FEATURE_VERSION},
+    {"key": "pit_promoter_1y_delta_pct", "dtype": "float32", "normalization": "zscore_l2", "missing_value": 0.0, "weight": 0.9, "source_id": "mb_pit_shareholding", "availability_rule": "broadcast_date 18:00 IST <= decision_timestamp", "feature_version": PIT_FEATURE_VERSION},
 )
+
+PIT_CONTEXT_VECTOR_KEYS: tuple[str, ...] = tuple(f["key"] for f in PIT_FEATURE_SCHEMA)
+PIT_FEATURE_WEIGHTS: tuple[float, ...] = tuple(float(f["weight"]) for f in PIT_FEATURE_SCHEMA)
+PIT_FEATURE_DEFAULTS: dict[str, float] = {f["key"]: float(f["missing_value"]) for f in PIT_FEATURE_SCHEMA}
+PIT_FEATURE_BY_KEY: dict[str, dict[str, Any]] = {f["key"]: f for f in PIT_FEATURE_SCHEMA}

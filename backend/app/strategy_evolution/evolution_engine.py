@@ -35,6 +35,62 @@ from app.strategy_evolution.models import (
 from app.strategy_evolution.spec import DOMAIN_SPECS, VALID_DOMAINS
 
 
+class SealedHoldoutViolationError(PermissionError):
+    """Raised on any unauthorized attempt to read, optimize, or evaluate on sealed holdout dates."""
+
+
+class CrossDomainIsolationError(PermissionError):
+    """Raised on any attempt to promote or cross-apply a version across isolated domains."""
+
+
+class BaselineImmutabilityError(PermissionError):
+    """Raised on any attempt to mutate an immutable v1 baseline strategy."""
+
+
+def assert_no_sealed_holdout_access(gov: EvoDomainGovernance, requested_end_date: date | None) -> None:
+    if requested_end_date is not None and requested_end_date >= gov.sealed_holdout_start:
+        raise SealedHoldoutViolationError(
+            f"Unauthorized sealed holdout access blocked on domain {gov.domain}: "
+            f"requested_end_date={requested_end_date.isoformat()} >= sealed_holdout_start={gov.sealed_holdout_start.isoformat()}"
+        )
+
+
+def assert_v1_immutable(version: EvoStrategyVersion) -> None:
+    if version.version_num == 1:
+        raise BaselineImmutabilityError(
+            f"Baseline strategy v1 '{version.strategy_key}' in domain '{version.domain}' is immutable and cannot be modified."
+        )
+
+
+def promote_version_guarded(session: Session, *, domain: str, version_id: str) -> dict[str, Any]:
+    """Strict promotion guard enforcing domain boundary & passed-gates invariant."""
+    if domain not in VALID_DOMAINS:
+        raise ValueError(f"Unknown domain: {domain}")
+    ver = session.get(EvoStrategyVersion, version_id)
+    if ver is None:
+        raise ValueError(f"Version {version_id} not found")
+    if ver.domain != domain:
+        raise CrossDomainIsolationError(
+            f"Cross-domain champion promotion forbidden: version '{version_id}' belongs to '{ver.domain}', not '{domain}'."
+        )
+    exp = session.scalar(
+        select(EvoExperiment)
+        .where(EvoExperiment.version_id == version_id, EvoExperiment.domain == domain)
+        .order_by(desc(EvoExperiment.created_at))
+        .limit(1)
+    )
+    if exp is None or exp.verdict != "PROMOTED_CHAMPION":
+        raise PermissionError(
+            f"Cannot promote version '{version_id}' in '{domain}': latest verdict is '{exp.verdict if exp else 'NONE'}' (must pass all strict OOS/DSR/FDR/PBO gates)."
+        )
+    gov = session.get(EvoDomainGovernance, domain)
+    assert gov is not None
+    gov.active_champion_version_id = ver.version_id
+    ver.status = "ACTIVE_CHAMPION"
+    session.commit()
+    return {"domain": domain, "promoted_version_id": ver.version_id, "verdict": exp.verdict}
+
+
 # =============================================================================
 # Reproducible Statistical Multiple-Testing & Walk-Forward Validation Math
 # =============================================================================
@@ -265,6 +321,7 @@ def evaluate_challenger_walk_forward(
     hypothesis_id: str | None = None,
     run_kind: str = "CHALLENGER_TEST",
     extra_trials_burned: int = 1,
+    requested_end_date: date | None = None,
 ) -> dict[str, Any]:
     """Evaluate a Challenger candidate strictly out-of-sample across chronological Walk-Forward folds,
     Cost x 2 stress, DSR, BH-FDR, and PBO — NEVER touching Sealed Holdout dates!"""
@@ -274,6 +331,7 @@ def evaluate_challenger_walk_forward(
     spec = DOMAIN_SPECS[domain]
     gov = session.get(EvoDomainGovernance, domain)
     assert gov is not None, f"Domain governance missing for {domain}; run bootstrap first."
+    assert_no_sealed_holdout_access(gov, requested_end_date)
     gates = json.loads(gov.gates_json or "{}") if gov.gates_json else spec["gates"]
 
     fp = compute_fingerprint(domain, strategy_key, patch)
@@ -530,6 +588,7 @@ def run_optuna_parameter_search(
     domain: str,
     strategy_key: str,
     n_trials: int = 12,
+    requested_end_date: date | None = None,
 ) -> dict[str, Any]:
     """Constrained Optuna TPE search strictly on In-Sample data, then ONE out-of-sample Walk-Forward verification!
     Every explored Optuna trial is counted honestly in `total_trials_logged` so DSR/BH-FDR adjust properly."""
@@ -538,6 +597,9 @@ def run_optuna_parameter_search(
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     gov = session.get(EvoDomainGovernance, domain)
     assert gov is not None
+    assert_no_sealed_holdout_access(gov, requested_end_date)
+    # Extra explicit guard: IS data MUST strictly precede sealed holdout start!
+    assert gov.is_end < gov.sealed_holdout_start, "IS window overlaps sealed holdout!"
     is_trades = list(
         session.scalars(
             select(EvoTradeMemory)

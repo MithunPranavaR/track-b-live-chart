@@ -43,7 +43,7 @@ from app.strategy_evolution.spec import (
 
 def test_four_isolated_domains_and_taxonomy_spec():
     assert VALID_DOMAINS == ("INDEX_FNO", "EQUITY_SWING", "NSE_SWING_ENGINE", "MULTIBAGGER")
-    assert len(FAILURE_TAXONOMY) == 19  # 18 failure/diagnostic causes + CLEAN_ALPHA_WIN
+    assert len(FAILURE_TAXONOMY) == 20  # 18 failure/diagnostic causes + UNKNOWN_OR_AMBIGUOUS + CLEAN_ALPHA_WIN
     assert len(PIT_CONTEXT_VECTOR_KEYS) == 24
     assert MIN_CLUSTER_SAMPLE == 30
 

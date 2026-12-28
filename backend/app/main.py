@@ -34,7 +34,9 @@ from app.quant_research.api import router as quant_research_router
 from app.research_factory.api import router as research_factory_router
 from app.multibagger.api import router as multibagger_router
 from app.strategy_evolution.api import router as strategy_evolution_router
-from app.strategy_evolution.live_shadow import evolution_orchestrator
+# Note: Strategy Evolution background worker runs as an independent DB-fenced standalone process
+# (`backend/scripts/run_evolution_worker.py --mode daemon`), NOT inside Uvicorn/FastAPI workers,
+# so API restarts never kill the worker and multiple API workers never spawn duplicate schedulers.
 
 from app import config
 from app.providers.upstox import INTERVAL_TO_MINUTES, UpstoxClient, UpstoxProviderError
@@ -248,10 +250,8 @@ async def lifespan(app: FastAPI):
         app.state.database_status = "unavailable"
         logger.warning("PostgreSQL unavailable; continuing without persistence (%s)", type(exc).__name__)
     try:
-        evolution_orchestrator.start()
         yield
     finally:
-        await evolution_orchestrator.stop()
         await shutdown_market_data()
         aclose_fn = getattr(upstox_client, "aclose", None)
         if inspect.iscoroutinefunction(aclose_fn):

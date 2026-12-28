@@ -34,10 +34,16 @@ from app.strategy_evolution.models import (
     EvoTradeMemory,
 )
 from app.strategy_evolution.spec import (
+    ATTRIBUTION_RULES_VERSION,
     DOMAIN_SPECS,
+    EPISODE_GAP_DAYS,
     FAILURE_TAXONOMY,
     MIN_CLUSTER_SAMPLE,
+    MIN_EFFECTIVE_SAMPLE_SIZE,
+    MIN_INDEPENDENT_EPISODES,
     PIT_CONTEXT_VECTOR_KEYS,
+    PIT_FEATURE_VERSION,
+    PIT_FEATURE_WEIGHTS,
     VALID_DOMAINS,
 )
 
@@ -92,7 +98,8 @@ def wilson_ci(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def classify_trade_attribution(trade: EvoTradeMemory) -> tuple[str, list[str], dict[str, Any]]:
-    """Deterministic mutually-exclusive primary root-cause attribution + secondary tags + evidence."""
+    """Deterministic multi-cause observational attribution with per-cause evidence, confidence,
+    UNKNOWN_OR_AMBIGUOUS fallback (never forces fake certainty!), and versioned rules tag."""
     try:
         ctx = json.loads(trade.pit_context_json or "{}")
     except Exception:
@@ -104,8 +111,22 @@ def classify_trade_attribution(trade: EvoTradeMemory) -> tuple[str, list[str], d
     is_long = direction not in ("SHORT", "SELL", "PE")
     exit_u = (trade.exit_reason or "").upper()
 
+    # Check how many core PIT context fields were genuinely present vs missing
+    core_keys = ("nifty_trend_score", "india_vix_level", "market_breadth_pct", "volume_ratio_20d", "delivery_pct", "sector_rs_20d_pct")
+    present_core = sum(1 for k in core_keys if ctx.get(k) is not None)
+    context_completeness = round(present_core / len(core_keys), 2)
+
+    cause_evidence: dict[str, dict[str, Any]] = {}
     secondary: list[str] = []
-    evidence: dict[str, Any] = {
+
+    def _add_cause(code: str, metric: str, observation: str, weight: float) -> None:
+        secondary.append(code)
+        cause_evidence[code] = {"metric": metric, "observation": observation, "signal_strength": round(weight, 2)}
+
+    base_evidence: dict[str, Any] = {
+        "rules_version": ATTRIBUTION_RULES_VERSION,
+        "epistemic_note": "Observational suspected contributors based on PIT context; not proven causation.",
+        "context_completeness_ratio": context_completeness,
         "gross_pnl_inr": round(trade.gross_pnl_inr, 2),
         "charges_and_slippage_inr": round(trade.charges_and_slippage_inr, 2),
         "net_pnl_inr": round(trade.net_pnl_inr, 2),
@@ -122,10 +143,13 @@ def classify_trade_attribution(trade: EvoTradeMemory) -> tuple[str, list[str], d
 
     if is_win:
         if "THESIS_BROKEN" in exit_u and trade.domain == "MULTIBAGGER" and (trade.holding_bars or 0) < 730:
-            secondary.append("OVER_TURNOVER_EARLY_EXIT")
-        return "CLEAN_ALPHA_WIN", secondary, evidence
+            _add_cause("OVER_TURNOVER_EARLY_EXIT", "holding_bars", f"Exited early after {trade.holding_bars}d on single-quarter rule", 0.65)
+        conf = round(0.70 + 0.25 * context_completeness, 2)
+        base_evidence["cause_evidence"] = cause_evidence
+        base_evidence["attribution_confidence"] = conf
+        base_evidence["confidence_tier"] = "HIGH" if conf >= 0.75 else "MEDIUM"
+        return "CLEAN_ALPHA_WIN", list(dict.fromkeys(secondary)), base_evidence
 
-    # Collect all triggered loss/breakeven hazard conditions in strict priority order
     n_trend = ctx.get("nifty_trend_score")
     vix = ctx.get("india_vix_level")
     breadth = ctx.get("market_breadth_pct")
@@ -140,53 +164,124 @@ def classify_trade_attribution(trade: EvoTradeMemory) -> tuple[str, list[str], d
     entry_hr = ctx.get("entry_hour_ist")
 
     if is_loss and trade.gross_pnl_inr > 0 and trade.net_pnl_inr < 0:
-        secondary.append("COST_FRICTION_DRAG")
+        _add_cause("COST_FRICTION_DRAG", "gross_vs_net_pnl", f"Gross +₹{trade.gross_pnl_inr:.1f} flipped to Net ₹{trade.net_pnl_inr:.1f} after ₹{trade.charges_and_slippage_inr:.1f} friction", 0.92)
     if "THESIS_BROKEN" in exit_u:
-        secondary.append("FUNDAMENTAL_THESIS_BROKEN")
+        _add_cause("FUNDAMENTAL_THESIS_BROKEN", "exit_reason", f"Triggered fundamental thesis exit ({trade.exit_reason})", 0.85)
     if "GAP" in exit_u or "CIRCUIT" in exit_u:
-        secondary.append("GAP_THROUGH_STOP")
+        _add_cause("GAP_THROUGH_STOP", "exit_reason", f"Gap/circuit stop breach ({trade.exit_reason})", 0.88)
     if ev_days is not None and float(ev_days) <= 3.0:
-        secondary.append("CORPORATE_EVENT_SHOCK")
-    if (trade.mfe_r is not None and trade.mfe_r >= 1.0 and is_loss):
-        secondary.append("GAVE_BACK_LARGE_MFE")
+        _add_cause("CORPORATE_EVENT_SHOCK", "days_to_nearest_event", f"Corporate event within {ev_days}d ({ctx.get('nearest_event_key')})", 0.78)
+    if trade.mfe_r is not None and trade.mfe_r >= 1.0 and is_loss:
+        _add_cause("GAVE_BACK_LARGE_MFE", "mfe_r", f"Reached +{trade.mfe_r:.2f}R favorable excursion before reversing into loss", 0.82)
     if "NO_FOLLOW" in exit_u or "TIME" in exit_u or "SQUAREOFF" in exit_u or "EOD" in exit_u:
-        secondary.append("NO_FOLLOW_THROUGH_DECAY")
+        _add_cause("NO_FOLLOW_THROUGH_DECAY", "exit_reason", f"Exited via time/square-off without target follow-through ({trade.exit_reason})", 0.65)
     if vix is not None and float(vix) >= 18.0:
-        secondary.append("HIGH_VIX_VOLATILITY_SHOCK")
+        _add_cause("HIGH_VIX_VOLATILITY_SHOCK", "india_vix_level", f"Elevated India VIX {vix} (>= 18.0)", 0.72)
     if is_long and n_trend is not None and float(n_trend) <= -0.5:
-        secondary.append("ADVERSE_INDEX_REGIME")
+        _add_cause("ADVERSE_INDEX_REGIME", "nifty_trend_score", f"Long entry into bearish NIFTY regime (score={n_trend})", 0.76)
     elif (not is_long) and n_trend is not None and float(n_trend) >= 0.5:
-        secondary.append("ADVERSE_INDEX_REGIME")
+        _add_cause("ADVERSE_INDEX_REGIME", "nifty_trend_score", f"Short entry into bullish NIFTY regime (score={n_trend})", 0.76)
     if is_long and breadth is not None and float(breadth) < 40.0:
-        secondary.append("WEAK_MARKET_BREADTH")
+        _add_cause("WEAK_MARKET_BREADTH", "market_breadth_pct", f"Weak broad market breadth ({breadth}% < 40%)", 0.70)
     if is_long and ((rs20 is not None and float(rs20) < -3.0) or (rs5 is not None and float(rs5) < -2.0)):
-        secondary.append("WEAK_SECTOR_RS")
+        _add_cause("WEAK_SECTOR_RS", "rs_20d/5d", f"Negative stock relative strength (20D={rs20}%, 5D={rs5}%)", 0.68)
     if is_long and bear_pats > 0 and bear_pats >= bull_pats:
-        secondary.append("BEARISH_CHART_PATTERN_CONFLICT")
+        _add_cause("BEARISH_CHART_PATTERN_CONFLICT", "active_bear_patterns", f"{bear_pats} confirmed bearish vs {bull_pats} bullish chart patterns", 0.62)
     if (vol_r is not None and float(vol_r) < 0.8) or ("FAILED_BREAKOUT" in exit_u) or ("FALSE" in exit_u):
-        secondary.append("LOW_VOLUME_FAKE_BREAKOUT")
+        _add_cause("LOW_VOLUME_FAKE_BREAKOUT", "volume_ratio_20d", f"Low volume ({vol_r}) or failed-breakout exit ({trade.exit_reason})", 0.70)
     if is_long and fii_z is not None and float(fii_z) <= -1.2:
-        secondary.append("INSTITUTIONAL_FII_DISTRIBUTION")
+        _add_cause("INSTITUTIONAL_FII_DISTRIBUTION", "fii_net_index_fut_zscore", f"FII index futures z-score bearish ({fii_z})", 0.64)
     elif is_long and deliv is not None and float(deliv) < 30.0:
-        secondary.append("INSTITUTIONAL_FII_DISTRIBUTION")
+        _add_cause("INSTITUTIONAL_FII_DISTRIBUTION", "delivery_pct", f"Weak delivery participation ({deliv}% < 30%)", 0.60)
     if entry_hr is not None and trade.domain == "INDEX_FNO" and float(entry_hr) >= 13.75:
-        secondary.append("LATE_EXTENDED_ENTRY")
+        _add_cause("LATE_EXTENDED_ENTRY", "entry_hour_ist", f"Late intraday entry at {entry_hr:.2f} IST", 0.60)
     if "STOP" in exit_u and (trade.mfe_r is not None and trade.mfe_r >= 0.35):
-        secondary.append("STOP_TOO_TIGHT_REBOUNDED")
+        _add_cause("STOP_TOO_TIGHT_REBOUNDED", "mfe_r", f"Hit stop after +{trade.mfe_r:.2f}R move", 0.58)
 
-    # Deduplicate while preserving priority order
     ordered = list(dict.fromkeys(secondary))
-    primary = ordered[0] if ordered else "NORMAL_VARIANCE_LOSS"
-    rest = [c for c in ordered if c != primary]
-    return primary, rest, evidence
+    if not ordered:
+        # Honest epistemic humility: if context is sparse (<50% fields present), mark UNKNOWN_OR_AMBIGUOUS!
+        if context_completeness < 0.50:
+            primary = "UNKNOWN_OR_AMBIGUOUS"
+            conf = round(0.20 + 0.30 * context_completeness, 2)
+            cause_evidence["UNKNOWN_OR_AMBIGUOUS"] = {
+                "metric": "context_completeness",
+                "observation": f"Only {present_core}/{len(core_keys)} PIT context signals available; cannot assign confident cause.",
+                "signal_strength": 0.25,
+            }
+        else:
+            primary = "NORMAL_VARIANCE_LOSS"
+            conf = round(0.45 + 0.20 * context_completeness, 2)
+            cause_evidence["NORMAL_VARIANCE_LOSS"] = {
+                "metric": "all_checks_normal",
+                "observation": "No strong adverse regime, event, cost, or microstructure anomaly flagged; residual trading variance.",
+                "signal_strength": 0.50,
+            }
+        rest = []
+    else:
+        primary = ordered[0]
+        rest = [c for c in ordered if c != primary]
+        top_w = float(cause_evidence.get(primary, {}).get("signal_strength", 0.60))
+        # Multi-cause overlap lowers single-cause certainty honestly!
+        overlap_penalty = min(0.22, 0.06 * len(rest))
+        conf = round(max(0.25, min(0.95, top_w * (0.75 + 0.25 * context_completeness) - overlap_penalty)), 2)
+
+    base_evidence["cause_evidence"] = cause_evidence
+    base_evidence["attribution_confidence"] = conf
+    base_evidence["confidence_tier"] = "HIGH" if conf >= 0.72 else ("MEDIUM" if conf >= 0.48 else "LOW")
+    return primary, rest, base_evidence
+
+
+def _cluster_market_episodes(dates: list[date], gap_days: int = EPISODE_GAP_DAYS) -> list[list[int]]:
+    """Group trade indices into independent market episodes separated by > `gap_days` calendar days."""
+    if not dates:
+        return []
+    indexed = sorted(enumerate(dates), key=lambda x: x[1])
+    episodes: list[list[int]] = [[indexed[0][0]]]
+    prev_d = indexed[0][1]
+    for idx, d in indexed[1:]:
+        if (d - prev_d).days <= gap_days:
+            episodes[-1].append(idx)
+        else:
+            episodes.append([idx])
+        prev_d = d
+    return episodes
+
+
+def _time_blocked_bootstrap_loss_ci(
+    losses_flags: list[int],
+    episodes: list[list[int]],
+    *,
+    n_boot: int = 400,
+    seed: int = 20261229,
+) -> list[float]:
+    """Time-blocked bootstrap 95% CI resampling whole market episodes (prevents correlated trades from faking narrow CIs)."""
+    if not episodes or not losses_flags:
+        return [0.0, 0.0]
+    if len(episodes) == 1:
+        # Single episode: honest maximally wide uncertainty!
+        return [0.0, 100.0]
+    rng = np.random.default_rng(seed)
+    ep_losses = np.array([sum(losses_flags[i] for i in ep) for ep in episodes], dtype=float)
+    ep_sizes = np.array([len(ep) for ep in episodes], dtype=float)
+    m = len(episodes)
+    boot_rates = np.empty(n_boot, dtype=float)
+    for b in range(n_boot):
+        pick = rng.integers(0, m, size=m)
+        tot_n = float(np.sum(ep_sizes[pick]))
+        boot_rates[b] = (float(np.sum(ep_losses[pick])) / tot_n * 100.0) if tot_n > 0 else 0.0
+    lo, hi = np.percentile(boot_rates, [2.5, 97.5])
+    return [round(float(lo), 1), round(float(hi), 1)]
 
 
 class PatternMemoryEngine:
-    """Fast vectorized k-NN cosine similarity search over standardized 24-D PIT context vectors."""
+    """Weighted 24-D standardized cosine k-NN Pattern Memory with correlated-episode clustering protection."""
 
     def __init__(self, session: Session, domain: str) -> None:
         self.session = session
         self.domain = domain
+        self.feature_version = PIT_FEATURE_VERSION
+        self.weights = np.array(PIT_FEATURE_WEIGHTS, dtype=float)
         self.records: list[EvoTradeMemory] = []
         self.X_norm: np.ndarray | None = None
         self.mu: np.ndarray | None = None
@@ -216,7 +311,7 @@ class PatternMemoryEngine:
         self.mu = np.mean(mat, axis=0)
         self.sd = np.std(mat, axis=0)
         self.sd = np.where(self.sd < 1e-6, 1.0, self.sd)
-        Z = (mat - self.mu) / self.sd
+        Z = ((mat - self.mu) / self.sd) * self.weights
         norms = np.linalg.norm(Z, axis=1, keepdims=True)
         norms = np.where(norms < 1e-6, 1.0, norms)
         self.X_norm = Z / norms
@@ -230,23 +325,32 @@ class PatternMemoryEngine:
         top_k: int = 35,
         min_cosine: float = 0.55,
     ) -> dict[str, Any]:
+        empty_res = {
+            "feature_version": self.feature_version,
+            "similar_count": 0,
+            "unique_instruments": 0,
+            "unique_dates": 0,
+            "independent_episodes": 0,
+            "effective_sample_size": 0.0,
+            "wins": 0,
+            "losses": 0,
+            "breakevens": 0,
+            "loss_rate_pct": None,
+            "win_rate_pct": None,
+            "wilson_loss_ci_pct": [0.0, 0.0],
+            "time_blocked_bootstrap_ci_pct": [0.0, 0.0],
+            "avg_net_return_pct": None,
+            "is_vs_oos_breakdown": {"is_n": 0, "is_loss_rate_pct": None, "oos_n": 0, "oos_loss_rate_pct": None},
+            "sample_reliability": "SMALL_SAMPLE_UNRELIABLE",
+            "reliability_note": "Insufficient historical neighbors; exploratory only, not proof of predictive validity.",
+            "nearest_scenarios": [],
+        }
         if self.X_norm is None or self.mu is None or self.sd is None or len(self.records) < 5:
-            return {
-                "similar_count": 0,
-                "wins": 0,
-                "losses": 0,
-                "breakevens": 0,
-                "loss_rate_pct": None,
-                "win_rate_pct": None,
-                "wilson_loss_ci_pct": [0.0, 0.0],
-                "avg_net_return_pct": None,
-                "sample_reliability": "SMALL_SAMPLE_UNRELIABLE",
-                "nearest_scenarios": [],
-            }
+            return empty_res
         q = np.array(vector, dtype=float)
         if len(q) != len(self.mu):
-            return {"similar_count": 0, "sample_reliability": "SMALL_SAMPLE_UNRELIABLE", "nearest_scenarios": []}
-        qz = (q - self.mu) / self.sd
+            return empty_res
+        qz = ((q - self.mu) / self.sd) * self.weights
         qnorm = float(np.linalg.norm(qz)) or 1.0
         sims = self.X_norm @ (qz / qnorm)
 
@@ -264,25 +368,80 @@ class PatternMemoryEngine:
                 break
 
         n = len(matched)
-        wins = sum(1 for _, r in matched if r.outcome_label == "WIN")
-        losses = sum(1 for _, r in matched if r.outcome_label == "LOSS")
+        if n == 0:
+            return empty_res
+
+        recs = [r for _, r in matched]
+        wins = sum(1 for r in recs if r.outcome_label == "WIN")
+        losses = sum(1 for r in recs if r.outcome_label == "LOSS")
         be = n - wins - losses
-        loss_pct = round(losses / n * 100.0, 1) if n > 0 else None
-        win_pct = round(wins / n * 100.0, 1) if n > 0 else None
-        avg_ret = round(float(np.mean([r.net_return_pct for _, r in matched])), 2) if n > 0 else None
+        loss_pct = round(losses / n * 100.0, 1)
+        win_pct = round(wins / n * 100.0, 1)
+        avg_ret = round(float(np.mean([r.net_return_pct for r in recs])), 2)
+
+        # Anti-correlation diagnostics: unique symbols, unique dates, independent episodes & Kish N_eff
+        uniq_syms = len({r.symbol for r in recs})
+        uniq_dates = len({r.entry_date for r in recs})
+        episodes = _cluster_market_episodes([r.entry_date for r in recs], gap_days=EPISODE_GAP_DAYS)
+        indep_ep = len(episodes)
+        ep_sizes = [len(ep) for ep in episodes]
+        denom_sq = sum(sz * sz for sz in ep_sizes)
+        n_eff = round((n * n) / max(1, denom_sq), 2)
+
         ci_lo, ci_hi = wilson_ci(losses, n)
-        reliability = "STATISTICALLY_ADEQUATE" if n >= MIN_CLUSTER_SAMPLE else "SMALL_SAMPLE_UNRELIABLE"
+        loss_flags = [1 if r.outcome_label == "LOSS" else 0 for r in recs]
+        block_ci = _time_blocked_bootstrap_loss_ci(loss_flags, episodes)
+
+        # Separate IS vs OOS evidence strictly using domain boundaries (never counting sealed holdout!)
+        spec = DOMAIN_SPECS.get(self.domain, {})
+        is_end = spec.get("is_end")
+        oos_start = spec.get("oos_start")
+        oos_end = spec.get("oos_end")
+        is_recs = [r for r in recs if is_end and r.entry_date <= is_end]
+        oos_recs = [r for r in recs if oos_start and oos_end and oos_start <= r.entry_date <= oos_end]
+        is_vs_oos = {
+            "is_n": len(is_recs),
+            "is_loss_rate_pct": round(sum(1 for r in is_recs if r.outcome_label == "LOSS") / len(is_recs) * 100.0, 1) if is_recs else None,
+            "is_avg_ret_pct": round(float(np.mean([r.net_return_pct for r in is_recs])), 2) if is_recs else None,
+            "oos_n": len(oos_recs),
+            "oos_loss_rate_pct": round(sum(1 for r in oos_recs if r.outcome_label == "LOSS") / len(oos_recs) * 100.0, 1) if oos_recs else None,
+            "oos_avg_ret_pct": round(float(np.mean([r.net_return_pct for r in oos_recs])), 2) if oos_recs else None,
+        }
+
+        if n < MIN_CLUSTER_SAMPLE:
+            reliability = "SMALL_SAMPLE_UNRELIABLE"
+            note = f"Raw n={n} < {MIN_CLUSTER_SAMPLE}; exploratory only."
+        elif indep_ep < MIN_INDEPENDENT_EPISODES or n_eff < MIN_EFFECTIVE_SAMPLE_SIZE:
+            reliability = "CLUSTERED_CORRELATED_LOW_NEFF"
+            note = (
+                f"Raw n={n} trades come from only {indep_ep} independent episodes (N_eff={n_eff:.1f}); "
+                f"correlated observations cannot be treated as independent evidence."
+            )
+        else:
+            reliability = "CLUSTER_ADEQUATE_EXPLORATORY"
+            note = (
+                f"n={n} across {indep_ep} episodes (N_eff={n_eff:.1f}, {uniq_syms} symbols). "
+                f"Exploratory scenario reference — still requires full Walk-Forward OOS + DSR validation."
+            )
 
         return {
+            "feature_version": self.feature_version,
             "similar_count": n,
+            "unique_instruments": uniq_syms,
+            "unique_dates": uniq_dates,
+            "independent_episodes": indep_ep,
+            "effective_sample_size": n_eff,
             "wins": wins,
             "losses": losses,
             "breakevens": be,
             "loss_rate_pct": loss_pct,
             "win_rate_pct": win_pct,
             "wilson_loss_ci_pct": [ci_lo, ci_hi],
+            "time_blocked_bootstrap_ci_pct": block_ci,
             "avg_net_return_pct": avg_ret,
+            "is_vs_oos_breakdown": is_vs_oos,
             "sample_reliability": reliability,
+            "reliability_note": note,
             "nearest_scenarios": [
                 {
                     "memory_id": r.memory_id,
@@ -363,6 +522,11 @@ def run_attribution_and_hypotheses(
                     similar_count=int(sim.get("similar_count") or 0),
                     similar_loss_rate_pct=sim.get("loss_rate_pct"),
                     sample_reliability=sim.get("sample_reliability") or "SMALL_SAMPLE_UNRELIABLE",
+                    attribution_confidence=float(ev.get("attribution_confidence") or 0.5),
+                    confidence_tier=str(ev.get("confidence_tier") or "MEDIUM"),
+                    rules_version=ATTRIBUTION_RULES_VERSION,
+                    independent_episodes=int(sim.get("independent_episodes") or 0),
+                    effective_sample_size=float(sim.get("effective_sample_size") or 0.0),
                     ai_explanation=ai_note,
                     ai_model_used=ai_mod,
                 )

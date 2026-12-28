@@ -38,8 +38,18 @@ from app.strategy_evolution.models import (
     EvoStrategyVersion,
     EvoSystemHeartbeat,
     EvoTradeMemory,
+    EvoWorkerLease,
 )
-from app.strategy_evolution.spec import DOMAIN_SPECS, EVO_ENGINE_VERSION, FAILURE_TAXONOMY, VALID_DOMAINS
+from app.strategy_evolution.spec import (
+    ATTRIBUTION_RULES_VERSION,
+    DOMAIN_SPECS,
+    EVO_ENGINE_VERSION,
+    FAILURE_TAXONOMY,
+    OPERATIONAL_STATES,
+    PIT_FEATURE_SCHEMA,
+    PIT_FEATURE_VERSION,
+    VALID_DOMAINS,
+)
 
 router = APIRouter(prefix="/api/evolution", tags=["strategy-evolution"])
 
@@ -168,6 +178,20 @@ def get_evolution_overview() -> dict[str, Any]:
             {
                 "component": h.component,
                 "status": h.status,
+                "execution_state": getattr(h, "execution_state", h.status),
+                "worker_id": getattr(h, "worker_id", None),
+                "pid": getattr(h, "pid", None),
+                "hostname": getattr(h, "hostname", None),
+                "software_version": getattr(h, "software_version", EVO_ENGINE_VERSION),
+                "current_job": getattr(h, "current_job", None),
+                "current_domain": getattr(h, "current_domain", None),
+                "last_successful_experiment_id": getattr(h, "last_successful_experiment_id", None),
+                "last_error": getattr(h, "last_error", None),
+                "consecutive_failures": getattr(h, "consecutive_failures", 0),
+                "ws_connection_state": getattr(h, "ws_connection_state", "DISCONNECTED"),
+                "last_received_tick_utc": h.last_received_tick_utc.isoformat() if getattr(h, "last_received_tick_utc", None) else None,
+                "last_market_data_utc": h.last_market_data_utc.isoformat() if getattr(h, "last_market_data_utc", None) else None,
+                "fencing_token": getattr(h, "fencing_token", None),
                 "uptime_started_at": h.uptime_started_at.isoformat(),
                 "last_heartbeat_at": h.last_heartbeat_at.isoformat(),
                 "metrics": _safe_json(h.metrics_json, {}),
@@ -221,6 +245,69 @@ def get_evolution_overview() -> dict[str, Any]:
             "heartbeats": hbs,
             "recent_jobs": recent_jobs,
             "cross_app_intelligence_sources": intel_sources,
+        }
+
+
+@router.get("/health")
+def get_evolution_operational_health() -> dict[str, Any]:
+    """Honest operational health API for the standalone Strategy Evolution worker & read-only shadow feed.
+
+    NEVER labels engine LIVE unless fresh ticks are actively flowing during NSE market hours.
+    Distinguishes: RUNNING | IDLE | MARKET_CLOSED | CONNECTING | DATA_STALE | DEGRADED | ERROR | STOPPED.
+    """
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as s:
+        lease = s.get(EvoWorkerLease, "evolution_daemon")
+        hb = s.get(EvoSystemHeartbeat, "evolution_worker")
+        sh = s.get(EvoSystemHeartbeat, "upstox_ws_shadow")
+
+        hb_age_s: float | None = None
+        if hb and hb.last_heartbeat_at:
+            lt = hb.last_heartbeat_at.astimezone(timezone.utc) if hb.last_heartbeat_at.tzinfo else hb.last_heartbeat_at.replace(tzinfo=timezone.utc)
+            hb_age_s = round((now - lt).total_seconds(), 1)
+
+        lease_active = False
+        lease_exp_iso = None
+        if lease and lease.lease_expires_at:
+            le = lease.lease_expires_at.astimezone(timezone.utc) if lease.lease_expires_at.tzinfo else lease.lease_expires_at.replace(tzinfo=timezone.utc)
+            lease_exp_iso = le.isoformat()
+            lease_active = (lease.status == "ACTIVE" and le > now)
+
+        raw_state = (hb.execution_state if hb else "STOPPED") or "STOPPED"
+        if not lease_active or (hb_age_s is not None and hb_age_s > 120):
+            honest_state = "STOPPED" if (lease is None or lease.status == "RELEASED") else "DEGRADED"
+        else:
+            honest_state = raw_state if raw_state in OPERATIONAL_STATES else "IDLE"
+
+        return {
+            "paper_only_enforced": True,
+            "live_broker_order_routes": 0,
+            "worker_alive": bool(lease_active and hb_age_s is not None and hb_age_s <= 120),
+            "execution_state": honest_state,
+            "valid_states": list(OPERATIONAL_STATES),
+            "market_hours_ist_now": is_nse_market_hours(now),
+            "worker_id": lease.worker_id if lease else (hb.worker_id if hb else None),
+            "pid": lease.pid if lease else (hb.pid if hb else None),
+            "hostname": lease.hostname if lease else (hb.hostname if hb else None),
+            "software_version": (hb.software_version if hb and hb.software_version else EVO_ENGINE_VERSION),
+            "fencing_token": lease.fencing_token if lease else (hb.fencing_token if hb else None),
+            "lease_status": lease.status if lease else "NONE",
+            "lease_expires_at": lease_exp_iso,
+            "started_at": hb.uptime_started_at.isoformat() if hb else None,
+            "last_heartbeat_at": hb.last_heartbeat_at.isoformat() if hb else None,
+            "heartbeat_age_seconds": hb_age_s,
+            "current_job": hb.current_job if hb else None,
+            "current_domain": hb.current_domain if hb else None,
+            "last_successful_experiment_id": hb.last_successful_experiment_id if hb else None,
+            "last_error": hb.last_error if hb else None,
+            "consecutive_failures": hb.consecutive_failures if hb else 0,
+            "ws_connection_state": (sh.ws_connection_state if sh else (hb.ws_connection_state if hb else "DISCONNECTED")),
+            "last_received_tick_utc": (sh.last_received_tick_utc.isoformat() if sh and sh.last_received_tick_utc else None),
+            "last_market_data_utc": (sh.last_market_data_utc.isoformat() if sh and sh.last_market_data_utc else None),
+            "alert_message": (hb.alert_message if hb else "Standalone worker not started yet."),
+            "pit_feature_version": PIT_FEATURE_VERSION,
+            "attribution_rules_version": ATTRIBUTION_RULES_VERSION,
+            "pit_feature_schema": list(PIT_FEATURE_SCHEMA),
         }
 
 
@@ -371,7 +458,13 @@ def list_strategy_memory(
                 "exit_reason": r.exit_reason,
                 "primary_cause": r.primary_attribution_code,
                 "secondary_causes": _safe_json(a.secondary_causes_json, []) if a else [],
+                "cause_evidence": _safe_json(a.evidence_json, {}).get("cause_evidence", {}) if a else {},
+                "attribution_confidence": getattr(a, "attribution_confidence", 0.5) if a else 0.5,
+                "confidence_tier": getattr(a, "confidence_tier", "MEDIUM") if a else "MEDIUM",
+                "rules_version": getattr(a, "rules_version", ATTRIBUTION_RULES_VERSION) if a else ATTRIBUTION_RULES_VERSION,
                 "similar_count": a.similar_count if a else 0,
+                "independent_episodes": getattr(a, "independent_episodes", 0) if a else 0,
+                "effective_sample_size": getattr(a, "effective_sample_size", 0.0) if a else 0.0,
                 "similar_loss_rate_pct": a.similar_loss_rate_pct if a else None,
                 "sample_reliability": a.sample_reliability if a else "SMALL_SAMPLE_UNRELIABLE",
                 "ai_explanation": a.ai_explanation if a else None,

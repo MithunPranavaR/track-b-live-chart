@@ -232,6 +232,11 @@ class EvoFailureAttribution(Base):
     similar_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     similar_loss_rate_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     sample_reliability: Mapped[str] = mapped_column(String(32), nullable=False, default="SMALL_SAMPLE_UNRELIABLE")
+    attribution_confidence: Mapped[float] = mapped_column(Float, default=0.5, nullable=False)
+    confidence_tier: Mapped[str] = mapped_column(String(16), nullable=False, default="MEDIUM")
+    rules_version: Mapped[str] = mapped_column(String(48), nullable=False, default="ATTR_RULES_V2.0_MULTICAUSE")
+    independent_episodes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    effective_sample_size: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     ai_explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_model_used: Mapped[str | None] = mapped_column(String(48), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
@@ -365,7 +370,11 @@ class EvoSchedulerJob(Base):
     trigger_source: Mapped[str] = mapped_column(String(32), nullable=False, default="ON_DEMAND")
     # ON_DEMAND | NIGHTLY_SCHEDULE | MARKET_HOURS
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="QUEUED")
-    # QUEUED | RUNNING | COMPLETED | FAILED
+    # QUEUED | RUNNING | COMPLETED | FAILED | ABANDONED_RECOVERED
+    worker_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    fencing_token: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    checkpoint_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     result_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -375,14 +384,48 @@ class EvoSchedulerJob(Base):
 
 
 class EvoSystemHeartbeat(Base):
-    """Autonomous Operations health telemetry & watchdog alerts."""
+    """Autonomous Operations health telemetry & watchdog alerts (honest live/stale/closed status)."""
 
     __tablename__ = "evo_system_heartbeats"
 
     component: Mapped[str] = mapped_column(String(64), primary_key=True)
-    status: Mapped[str] = mapped_column(String(24), nullable=False, default="HEALTHY")
-    # HEALTHY | DEGRADED | STALE | STOPPED | ERROR
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="IDLE")
+    # RUNNING | IDLE | MARKET_CLOSED | CONNECTING | DATA_STALE | DEGRADED | ERROR | STOPPED | HEALTHY
+    execution_state: Mapped[str] = mapped_column(String(32), nullable=False, default="IDLE")
+    worker_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    pid: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hostname: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    software_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    current_job: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    current_domain: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    last_successful_experiment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ws_connection_state: Mapped[str] = mapped_column(String(32), nullable=False, default="DISCONNECTED")
+    last_received_tick_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_market_data_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    fencing_token: Mapped[int | None] = mapped_column(Integer, nullable=True)
     uptime_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     last_heartbeat_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     metrics_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     alert_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class EvoWorkerLease(Base):
+    """Database-backed singleton lease + monotonic fencing token preventing duplicate workers/jobs."""
+
+    __tablename__ = "evo_worker_leases"
+
+    lease_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    worker_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    pid: Mapped[int] = mapped_column(Integer, nullable=False)
+    hostname: Mapped[str] = mapped_column(String(128), nullable=False)
+    software_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    fencing_token: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="ACTIVE")
+    # ACTIVE | RELEASED | EXPIRED_RECOVERED
+    current_job_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    current_domain: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    acquired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    last_renewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    lease_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

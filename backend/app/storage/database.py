@@ -1479,6 +1479,46 @@ def _run_schema_migrations(active_engine) -> None:
             evo_tbl.create(active_engine, checkfirst=True)
         _record_migration_version(active_engine, 32, "032_strategy_evolution_lab_4domains")
 
+        # Migration v33: Strategy Evolution Lab Phase 1 (Standalone Worker Lease/Fencing Token,
+        # Honest Operational Health Telemetry, Multi-Cause Attribution Confidence & Clustered Stats)
+        evo_models.EvoWorkerLease.__table__.create(active_engine, checkfirst=True)
+        v33_alters = [
+            ("evo_failure_attributions", "attribution_confidence", "DOUBLE PRECISION NOT NULL DEFAULT 0.5"),
+            ("evo_failure_attributions", "confidence_tier", "VARCHAR(16) NOT NULL DEFAULT 'MEDIUM'"),
+            ("evo_failure_attributions", "rules_version", "VARCHAR(48) NOT NULL DEFAULT 'ATTR_RULES_V2.0_MULTICAUSE'"),
+            ("evo_failure_attributions", "independent_episodes", "INTEGER NOT NULL DEFAULT 0"),
+            ("evo_failure_attributions", "effective_sample_size", "DOUBLE PRECISION NOT NULL DEFAULT 0.0"),
+            ("evo_scheduler_jobs", "worker_id", "VARCHAR(128)"),
+            ("evo_scheduler_jobs", "fencing_token", "INTEGER"),
+            ("evo_scheduler_jobs", "checkpoint_json", "TEXT NOT NULL DEFAULT '{}'"),
+            ("evo_scheduler_jobs", "heartbeat_at", "TIMESTAMPTZ"),
+            ("evo_system_heartbeats", "execution_state", "VARCHAR(32) NOT NULL DEFAULT 'IDLE'"),
+            ("evo_system_heartbeats", "worker_id", "VARCHAR(128)"),
+            ("evo_system_heartbeats", "pid", "INTEGER"),
+            ("evo_system_heartbeats", "hostname", "VARCHAR(128)"),
+            ("evo_system_heartbeats", "software_version", "VARCHAR(64)"),
+            ("evo_system_heartbeats", "current_job", "VARCHAR(128)"),
+            ("evo_system_heartbeats", "current_domain", "VARCHAR(32)"),
+            ("evo_system_heartbeats", "last_successful_experiment_id", "VARCHAR(64)"),
+            ("evo_system_heartbeats", "last_error", "TEXT"),
+            ("evo_system_heartbeats", "consecutive_failures", "INTEGER NOT NULL DEFAULT 0"),
+            ("evo_system_heartbeats", "ws_connection_state", "VARCHAR(32) NOT NULL DEFAULT 'DISCONNECTED'"),
+            ("evo_system_heartbeats", "last_received_tick_utc", "TIMESTAMPTZ"),
+            ("evo_system_heartbeats", "last_market_data_utc", "TIMESTAMPTZ"),
+            ("evo_system_heartbeats", "fencing_token", "INTEGER"),
+        ]
+        inspector_v33 = inspect(active_engine)
+        is_pg = active_engine.dialect.name == "postgresql"
+        with active_engine.begin() as conn_v33:
+            for tbl_name, col_name, col_ddl in v33_alters:
+                if not inspector_v33.has_table(tbl_name):
+                    continue
+                existing_cols = {c["name"] for c in inspector_v33.get_columns(tbl_name)}
+                if col_name not in existing_cols:
+                    ddl_clean = col_ddl if is_pg else col_ddl.replace("DOUBLE PRECISION", "REAL").replace("TIMESTAMPTZ", "TIMESTAMP")
+                    conn_v33.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {ddl_clean}"))
+        _record_migration_version(active_engine, 33, "033_strategy_evolution_phase1_ops_pit_multicause")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

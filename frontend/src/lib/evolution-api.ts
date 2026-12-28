@@ -40,10 +40,55 @@ export interface EvoDomainCard {
 export interface EvoHeartbeat {
   component: string;
   status: string;
+  execution_state?: string;
+  worker_id?: string | null;
+  pid?: number | null;
+  hostname?: string | null;
+  software_version?: string | null;
+  current_job?: string | null;
+  current_domain?: string | null;
+  last_successful_experiment_id?: string | null;
+  last_error?: string | null;
+  consecutive_failures?: number;
+  ws_connection_state?: string;
+  last_received_tick_utc?: string | null;
+  last_market_data_utc?: string | null;
+  fencing_token?: number | null;
   uptime_started_at: string;
   last_heartbeat_at: string;
   metrics: Record<string, any>;
   alert_message: string | null;
+}
+
+export interface EvoOperationalHealthResponse {
+  paper_only_enforced: boolean;
+  live_broker_order_routes: number;
+  worker_alive: boolean;
+  execution_state: string;
+  valid_states: string[];
+  market_hours_ist_now: boolean;
+  worker_id: string | null;
+  pid: number | null;
+  hostname: string | null;
+  software_version: string;
+  fencing_token: number | null;
+  lease_status: string;
+  lease_expires_at: string | null;
+  started_at: string | null;
+  last_heartbeat_at: string | null;
+  heartbeat_age_seconds: number | null;
+  current_job: string | null;
+  current_domain: string | null;
+  last_successful_experiment_id: string | null;
+  last_error: string | null;
+  consecutive_failures: number;
+  ws_connection_state: string;
+  last_received_tick_utc: string | null;
+  last_market_data_utc: string | null;
+  alert_message: string | null;
+  pit_feature_version: string;
+  attribution_rules_version: string;
+  pit_feature_schema: Array<Record<string, any>>;
 }
 
 export interface EvoSchedulerJobItem {
@@ -166,7 +211,13 @@ export interface EvoTradeMemoryItem {
   exit_reason: string | null;
   primary_cause: string | null;
   secondary_causes: string[];
+  cause_evidence?: Record<string, { metric: string; observation: string; signal_strength: number }>;
+  attribution_confidence?: number;
+  confidence_tier?: string;
+  rules_version?: string;
   similar_count: number;
+  independent_episodes?: number;
+  effective_sample_size?: number;
   similar_loss_rate_pct: number | null;
   sample_reliability: string;
   ai_explanation: string | null;
@@ -203,15 +254,31 @@ export interface EvoSimilarResponse {
   net_return_pct: number;
   pit_context: Record<string, any>;
   pattern_memory: {
+    feature_version?: string;
     similar_count: number;
-    loss_count: number;
-    win_count: number;
+    unique_instruments?: number;
+    unique_dates?: number;
+    independent_episodes?: number;
+    effective_sample_size?: number;
+    wins?: number;
+    losses?: number;
+    breakevens?: number;
     loss_rate_pct: number | null;
-    wilson_ci_low_pct: number | null;
-    wilson_ci_high_pct: number | null;
+    win_rate_pct?: number | null;
+    wilson_loss_ci_pct?: [number, number];
+    time_blocked_bootstrap_ci_pct?: [number, number];
     avg_net_return_pct: number | null;
+    is_vs_oos_breakdown?: {
+      is_n: number;
+      is_loss_rate_pct: number | null;
+      is_avg_ret_pct?: number | null;
+      oos_n: number;
+      oos_loss_rate_pct: number | null;
+      oos_avg_ret_pct?: number | null;
+    };
     sample_reliability: string;
-    neighbors: Array<{
+    reliability_note?: string;
+    nearest_scenarios: Array<{
       memory_id: string;
       symbol: string;
       strategy_key: string;
@@ -219,6 +286,7 @@ export interface EvoSimilarResponse {
       outcome_label: string;
       net_return_pct: number;
       primary_cause: string | null;
+      exit_reason?: string | null;
       similarity: number;
     }>;
   };
@@ -378,6 +446,8 @@ export async function getEvoBadgeSummary(force = false): Promise<Record<EvoDomai
 }
 
 export const getEvoOverview = () => fetchJson<EvoOverviewResponse>('/api/evolution/overview');
+
+export const getEvoHealth = () => fetchJson<EvoOperationalHealthResponse>('/api/evolution/health');
 
 export function getEvoExperiments(params: {
   domain: EvoDomainId;

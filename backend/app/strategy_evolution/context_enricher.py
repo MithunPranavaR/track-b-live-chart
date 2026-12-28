@@ -47,10 +47,39 @@ from app.strategy_evolution.spec import (
     DOMAIN_SPECS,
     EVO_ENGINE_VERSION,
     PIT_CONTEXT_VECTOR_KEYS,
+    PIT_FEATURE_BY_KEY,
+    PIT_FEATURE_DEFAULTS,
+    PIT_FEATURE_VERSION,
     VALID_DOMAINS,
 )
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+class PitLeakageError(RuntimeError):
+    """Raised immediately if any feature's availability timestamp exceeds decision_timestamp."""
+
+
+def ist_publication_utc(d: date, hour: int, minute: int) -> datetime:
+    """Convert an NSE session calendar date + conservative IST publication cutoff to UTC datetime."""
+    return datetime(d.year, d.month, d.day, hour, minute, 0, tzinfo=IST).astimezone(timezone.utc)
+
+
+def resolve_decision_timestamp_utc(
+    entry_date: date,
+    entry_time_utc: datetime | None = None,
+    decision_timestamp_utc: datetime | None = None,
+) -> datetime:
+    """Resolve exact decision timestamp in UTC.
+
+    If an explicit decision/entry timestamp is provided (e.g. intraday 10:15 IST), use it directly.
+    Otherwise, default conservatively to 09:15 IST (market open) on `entry_date`, so daily/swing
+    entries NEVER see same-day closing prices, same-day EOD delivery %, or same-day evening FII/DII!
+    """
+    ts = decision_timestamp_utc or entry_time_utc
+    if ts is not None:
+        return ts.astimezone(timezone.utc) if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+    return ist_publication_utc(entry_date, 9, 15)
 
 
 def compute_fingerprint(*parts: Any) -> str:
@@ -118,42 +147,61 @@ def _parse_date(val: Any) -> date | None:
 
 
 class CrossAppPitContextEnricher:
-    """Fast, strictly point-in-time cross-app context builder (`timestamp/broadcast_date <= entry_date`)."""
+    """Strictly timestamp-enforced Point-in-Time cross-app context builder (`feature_available_at <= decision_timestamp`).
+
+    Every market, microstructure, event, pattern, and fundamental feature is indexed by its exact
+    UTC availability timestamp (`published_at`, `confirmed_at`, `announcement_timestamp`,
+    `broadcast_timestamp_utc`, or conservative post-close IST exchange publication cutoffs).
+    """
 
     def __init__(self, session: Session) -> None:
         self.session = session
         self._loaded = False
 
-        # Market-level PIT maps
+        # Market-level PIT maps: (avail_ts_utc[], source_dates[], values[])
+        self.nifty_avail_ts: list[datetime] = []
         self.nifty_dates: list[date] = []
         self.nifty_closes: list[float] = []
+
+        self.vix_avail_ts: list[datetime] = []
         self.vix_dates: list[date] = []
         self.vix_closes: list[float] = []
+
+        self.breadth_avail_ts: list[datetime] = []
         self.breadth_dates: list[date] = []
         self.breadth_pcts: list[float] = []
+
+        self.fii_avail_ts: list[datetime] = []
         self.fii_dates: list[date] = []
         self.fii_zscores: list[float] = []
 
         # Symbol-level PIT maps
         self.sym_to_cid: dict[str, str] = {}
         self.sym_sector: dict[str, str] = {}
-        self.delivery_by_sym: dict[str, tuple[list[date], list[float]]] = {}
-        self.mwpl_ban_set: set[tuple[str, date]] = set()
-        self.patterns_by_sym: dict[str, list[tuple[date, str, str]]] = defaultdict(list)  # (as_of_date, direction, pattern_name)
-        self.events_by_sym: dict[str, list[tuple[date, date, str]]] = defaultdict(list)    # (ann_date, t0_date, event_key)
-        self.event_sig_abn: dict[tuple[str, str], float] = {}
-        self.sr_res_by_sym: dict[str, list[tuple[date, float]]] = defaultdict(list)       # (known_from_session, dist_pct)
-        self.stock_px_by_sym: dict[str, tuple[list[date], list[float], list[float]]] = {}  # (dates, closes, vols)
-        self.fin_by_sym: dict[str, list[tuple[date, date, float | None, float | None, float | None, float | None, float | None]]] = defaultdict(list)
-        self.shp_by_sym: dict[str, list[tuple[date, date, float | None, float | None]]] = defaultdict(list)
-        self.bhav_by_sym: dict[str, tuple[list[date], list[float]]] = {}
+        self.delivery_by_sym: dict[str, tuple[list[datetime], list[date], list[float]]] = {}
+        self.mwpl_ban_map: dict[tuple[str, date], datetime] = {}  # (sym, effective_session) -> avail_ts (08:30 IST)
+        # (avail_ts_utc, as_of_date, direction, pattern_name, source_ts_iso)
+        self.patterns_by_sym: dict[str, list[tuple[datetime, date, str, str, str]]] = defaultdict(list)
+        # (avail_ts_utc, ann_date, t0_date, event_key, source_ts_iso)
+        self.events_by_sym: dict[str, list[tuple[datetime, date, date, str, str]]] = defaultdict(list)
+        self.event_sig_abn: dict[tuple[str, str], tuple[float, datetime | None]] = {}
+        # (avail_ts_utc, known_from_session, dist_pct)
+        self.sr_res_by_sym: dict[str, list[tuple[datetime, date, float]]] = defaultdict(list)
+        # (avail_ts_utc[], trade_dates[], closes[], vols[])
+        self.stock_px_by_sym: dict[str, tuple[list[datetime], list[date], list[float], list[float]]] = {}
+        # (avail_ts_utc, broadcast_date, period_end_date, rev, pat, opm, d_e, nw, source_ts_iso)
+        self.fin_by_sym: dict[str, list[tuple[datetime, date, date, float | None, float | None, float | None, float | None, float | None, str]]] = defaultdict(list)
+        # (avail_ts_utc, broadcast_date, period_end_date, promoter_pct, total_shares)
+        self.shp_by_sym: dict[str, list[tuple[datetime, date, date, float | None, float | None]]] = defaultdict(list)
+        # (avail_ts_utc[], snapshot_dates[], close_raw[])
+        self.bhav_by_sym: dict[str, tuple[list[datetime], list[date], list[float]]] = {}
 
     def load(self) -> "CrossAppPitContextEnricher":
         if self._loaded:
             return self
         s = self.session
 
-        # 1. Broad Index Daily Series (NIFTY 500 from mb_daily_prices; fallback nse_swing_daily_index_bars)
+        # 1. Broad Index Daily Series (available EOD 15:35 IST on trade_date)
         n_rows = s.execute(
             text("SELECT trade_date, close FROM mb_daily_prices WHERE company_id = 'INDEX:NIFTY500' AND trade_date >= '2015-01-01' ORDER BY trade_date")
         ).fetchall()
@@ -168,16 +216,18 @@ class CrossAppPitContextEnricher:
                 """)
             ).fetchall()
         self.nifty_dates = [r[0] for r in n_rows]
+        self.nifty_avail_ts = [ist_publication_utc(r[0], 15, 35) for r in n_rows]
         self.nifty_closes = [float(r[1]) for r in n_rows]
 
-        # 2. India VIX (`rf_macro_series_daily`)
+        # 2. India VIX (available EOD 15:35 IST on trade_date)
         v_rows = s.execute(
             text("SELECT trade_date, close FROM rf_macro_series_daily WHERE series_code ILIKE '%VIX%' ORDER BY trade_date")
         ).fetchall()
         self.vix_dates = [r[0] for r in v_rows]
+        self.vix_avail_ts = [ist_publication_utc(r[0], 15, 35) for r in v_rows]
         self.vix_closes = [float(r[1]) for r in v_rows]
 
-        # 3. Market Breadth (`market_breadth_snapshots`)
+        # 3. Market Breadth (available EOD 15:45 IST on session_date)
         b_rows = s.execute(
             text("""
                 SELECT session_date, COALESCE(pct_above_ema20, CASE WHEN (advances + declines) > 0 THEN 100.0 * advances / (advances + declines) ELSE NULL END)
@@ -191,12 +241,13 @@ class CrossAppPitContextEnricher:
             if d and val is not None:
                 dedup_b[d] = float(val)
         self.breadth_dates = sorted(dedup_b)
+        self.breadth_avail_ts = [ist_publication_utc(d, 15, 45) for d in self.breadth_dates]
         self.breadth_pcts = [dedup_b[d] for d in self.breadth_dates]
 
-        # 4. FII Derivatives Net Positioning (`research_participant_derivatives_context`)
+        # 4. FII Derivatives Net Positioning (available evening 19:30 IST or published_at, whichever is later!)
         fii_rows = s.execute(
             text("""
-                SELECT session_date, SUM(COALESCE(net_contracts, 0))
+                SELECT session_date, SUM(COALESCE(net_contracts, 0)), MAX(published_at)
                 FROM research_participant_derivatives_context
                 WHERE participant_category ILIKE '%FII%' AND product_family ILIKE '%INDEX%FUT%'
                 GROUP BY session_date
@@ -208,6 +259,10 @@ class CrossAppPitContextEnricher:
             mu = float(np.mean(vals))
             sd = float(np.std(vals)) or 1.0
             self.fii_dates = [r[0] for r in fii_rows]
+            self.fii_avail_ts = [
+                max(ist_publication_utc(r[0], 19, 30), _parse_dt(r[2]) or ist_publication_utc(r[0], 19, 30))
+                for r in fii_rows
+            ]
             self.fii_zscores = [round(float((v - mu) / sd), 3) for v in vals]
 
         # 5. Company Master Symbol -> Sector & Company ID
@@ -219,8 +274,8 @@ class CrossAppPitContextEnricher:
                 self.sym_to_cid[u] = cid
                 self.sym_sector[u] = sec or "Not Disclosed"
 
-        # 6. NSE Delivery % (`nse_swing_daily_delivery` joined with `nse_swing_instruments`)
-        del_tmp: dict[str, list[tuple[date, float]]] = defaultdict(list)
+        # 6. NSE Delivery % (published post-close 18:30 IST on trade_date — NEVER available intraday!)
+        del_tmp: dict[str, list[tuple[datetime, date, float]]] = defaultdict(list)
         for sym, td, dp in s.execute(
             text("""
                 SELECT UPPER(i.trading_symbol), d.trade_date, COALESCE(d.delivery_pct, d.published_delivery_pct, d.calculated_delivery_pct)
@@ -230,51 +285,63 @@ class CrossAppPitContextEnricher:
                 ORDER BY 1, 2
             """)
         ).fetchall():
-            del_tmp[sym].append((td, float(dp)))
-        self.delivery_by_sym = {k: ([x[0] for x in v], [x[1] for x in v]) for k, v in del_tmp.items()}
+            del_tmp[sym].append((ist_publication_utc(td, 18, 30), td, float(dp)))
+        self.delivery_by_sym = {
+            k: ([x[0] for x in v], [x[1] for x in v], [x[2] for x in v]) for k, v in del_tmp.items()
+        }
 
-        # 7. MWPL F&O Ban Snapshots
+        # 7. MWPL F&O Ban Snapshots (published evening prior, active at 08:30 IST on effective_session)
         for sym, eff_d in s.execute(
             text("SELECT UPPER(symbol), effective_session FROM research_mwpl_ban_snapshots WHERE in_fno_ban = true")
         ).fetchall():
             if sym and eff_d:
-                self.mwpl_ban_set.add((sym, eff_d))
+                self.mwpl_ban_map[(sym, eff_d)] = ist_publication_utc(eff_d, 8, 30)
 
-        # 8. Confirmed / Active 72 Chart Pattern Detections (strictly keyed by `as_of_date`)
-        for sym, ad, dr, pn in s.execute(
+        # 8. Confirmed Chart Pattern Detections (EXCLUDES unconfirmed 'FORMING' patterns; enforces confirmed_at <= decision_ts!)
+        for sym, ad, dr, pn, tf, conf_at in s.execute(
             text("""
-                SELECT UPPER(symbol), as_of_date, direction, pattern_name
+                SELECT UPPER(symbol), as_of_date, direction, pattern_name, timeframe, confirmed_at
                 FROM chart_pattern_detections
-                WHERE state IN ('CONFIRMED', 'FORMING', 'ACTIVE', 'BREAKOUT') AND is_primary_in_cluster = true
+                WHERE state IN ('CONFIRMED', 'ACTIVE', 'BREAKOUT')
+                  AND is_primary_in_cluster = true
                 ORDER BY 1, 2
             """)
         ).fetchall():
             if sym and ad:
-                self.patterns_by_sym[sym].append((ad, str(dr or "NEUTRAL").upper(), str(pn or "")))
+                conf_dt = _parse_dt(conf_at)
+                eod_dt = ist_publication_utc(ad, 15, 35)
+                tf_u = str(tf or "1D").upper()
+                if tf_u in ("15M", "1H") and conf_dt is not None:
+                    avail_dt = conf_dt
+                else:
+                    avail_dt = max(eod_dt, conf_dt) if conf_dt else eod_dt
+                self.patterns_by_sym[sym].append((avail_dt, ad, str(dr or "NEUTRAL").upper(), str(pn or ""), (conf_dt or eod_dt).isoformat()))
 
-        # 9. Corporate Events (`stock_event_records` strictly by `announcement_date`) & Learned Signatures
-        for sym, ad, t0d, ekey in s.execute(
+        # 9. Corporate Events (strictly `announcement_timestamp <= decision_timestamp`, fallback 18:00 IST)
+        for sym, ad, ann_ts, t0d, ekey in s.execute(
             text("""
-                SELECT UPPER(symbol), announcement_date, reaction_session_date, canonical_event_key
+                SELECT UPPER(symbol), announcement_date, announcement_timestamp, reaction_session_date, canonical_event_key
                 FROM stock_event_records
                 WHERE announcement_date IS NOT NULL AND reaction_session_date IS NOT NULL
                 ORDER BY 1, 2
             """)
         ).fetchall():
             if sym and ad and t0d:
-                self.events_by_sym[sym].append((ad, t0d, str(ekey or "")))
+                src_dt = _parse_dt(ann_ts)
+                avail_dt = src_dt if src_dt is not None else ist_publication_utc(ad, 18, 0)
+                self.events_by_sym[sym].append((avail_dt, ad, t0d, str(ekey or ""), avail_dt.isoformat()))
 
-        for skey, ekey, abn in s.execute(
+        for skey, ekey, abn, comp_at in s.execute(
             text("""
-                SELECT UPPER(scope_key), canonical_event_key, COALESCE(shrunk_abn_return_pct, median_abn_nifty_pct)
+                SELECT UPPER(scope_key), canonical_event_key, COALESCE(shrunk_abn_return_pct, median_abn_nifty_pct), computed_at
                 FROM stock_event_signatures
                 WHERE scope_level = 'STOCK' AND COALESCE(shrunk_abn_return_pct, median_abn_nifty_pct) IS NOT NULL
             """)
         ).fetchall():
             if skey and ekey and abn is not None:
-                self.event_sig_abn[(skey, ekey)] = float(abn)
+                self.event_sig_abn[(skey, ekey)] = (float(abn), _parse_dt(comp_at))
 
-        # 10. Support & Resistance Overhead Resistance Distance (`known_from_session <= entry_date`)
+        # 10. Support & Resistance Overhead Resistance (available EOD 15:45 IST on known_from_session)
         for sym, kf, dpct in s.execute(
             text("""
                 SELECT UPPER(symbol), known_from_session, distance_pct
@@ -284,10 +351,10 @@ class CrossAppPitContextEnricher:
             """)
         ).fetchall():
             if sym and kf and dpct is not None:
-                self.sr_res_by_sym[sym].append((kf, float(dpct)))
+                self.sr_res_by_sym[sym].append((ist_publication_utc(kf, 15, 45), kf, float(dpct)))
 
-        # 11. Equity Daily Bars (`nse_swing_daily_stock_bars` for 501 swing universe)
-        spx_tmp: dict[str, list[tuple[date, float, float]]] = defaultdict(list)
+        # 11. Equity Daily Bars (available EOD 15:35 IST on trade_date)
+        spx_tmp: dict[str, list[tuple[datetime, date, float, float]]] = defaultdict(list)
         for sym, td, cl, vol in s.execute(
             text("""
                 SELECT UPPER(i.trading_symbol), b.trade_date, b.close, COALESCE(b.volume, 0)
@@ -296,24 +363,25 @@ class CrossAppPitContextEnricher:
                 ORDER BY 1, 2
             """)
         ).fetchall():
-            spx_tmp[sym].append((td, float(cl), float(vol or 0)))
+            spx_tmp[sym].append((ist_publication_utc(td, 15, 35), td, float(cl), float(vol or 0)))
         self.stock_px_by_sym = {
-            k: ([x[0] for x in v], [x[1] for x in v], [x[2] for x in v]) for k, v in spx_tmp.items()
+            k: ([x[0] for x in v], [x[1] for x in v], [x[2] for x in v], [x[3] for x in v]) for k, v in spx_tmp.items()
         }
 
-        # 12. PIT Financials, Shareholding & BhavCopy Raw Prices (strictly `broadcast_date <= entry_date`)
-        for sym, bd, ped, rev, pat, op, debt, nw in s.execute(
+        # 12. PIT Financials, Shareholding & BhavCopy Raw Prices (strictly `broadcast_timestamp_utc <= decision_ts`)
+        for sym, bd, bts, ped, rev, pat, op, debt, nw in s.execute(
             text("""
-                SELECT UPPER(symbol), broadcast_date, period_end_date, revenue_cr, pat_cr, operating_profit_cr, total_debt_cr, net_worth_cr
+                SELECT UPPER(symbol), broadcast_date, broadcast_timestamp_utc, period_end_date, revenue_cr, pat_cr, operating_profit_cr, total_debt_cr, net_worth_cr
                 FROM mb_pit_financials
                 WHERE broadcast_date IS NOT NULL
                 ORDER BY 1, 2, 3
             """)
         ).fetchall():
             if sym and bd and ped:
+                avail_dt = _parse_dt(bts) or ist_publication_utc(bd, 18, 0)
                 d_e = (float(debt) / float(nw)) if (debt is not None and nw is not None and float(nw) > 1.0) else None
                 opm = (float(op) / float(rev) * 100.0) if (op is not None and rev is not None and float(rev) > 1.0) else None
-                self.fin_by_sym[sym].append((bd, ped, _safe_float(rev), _safe_float(pat), opm, d_e, _safe_float(nw)))
+                self.fin_by_sym[sym].append((avail_dt, bd, ped, _safe_float(rev), _safe_float(pat), opm, d_e, _safe_float(nw), avail_dt.isoformat()))
 
         for sym, bd, ped, prom, shs in s.execute(
             text("""
@@ -324,15 +392,18 @@ class CrossAppPitContextEnricher:
             """)
         ).fetchall():
             if sym and bd and ped:
-                self.shp_by_sym[sym].append((bd, ped, _safe_float(prom), _safe_float(shs)))
+                avail_dt = ist_publication_utc(bd, 18, 0)
+                self.shp_by_sym[sym].append((avail_dt, bd, ped, _safe_float(prom), _safe_float(shs)))
 
-        bh_tmp: dict[str, list[tuple[date, float]]] = defaultdict(list)
+        bh_tmp: dict[str, list[tuple[datetime, date, float]]] = defaultdict(list)
         for sym, sd_, cr in s.execute(
             text("SELECT UPPER(symbol), snapshot_date, close_raw FROM mb_universe_snapshots WHERE close_raw IS NOT NULL ORDER BY 1, 2")
         ).fetchall():
             if sym and sd_:
-                bh_tmp[sym].append((sd_, float(cr)))
-        self.bhav_by_sym = {k: ([x[0] for x in v], [x[1] for x in v]) for k, v in bh_tmp.items()}
+                bh_tmp[sym].append((ist_publication_utc(sd_, 18, 0), sd_, float(cr)))
+        self.bhav_by_sym = {
+            k: ([x[0] for x in v], [x[1] for x in v], [x[2] for x in v]) for k, v in bh_tmp.items()
+        }
 
         self._loaded = True
         return self
@@ -344,25 +415,53 @@ class CrossAppPitContextEnricher:
         entry_date: date,
         direction: str = "LONG",
         entry_time_utc: datetime | None = None,
+        decision_timestamp_utc: datetime | None = None,
     ) -> tuple[dict[str, Any], list[float]]:
-        """Build strictly point-in-time (`<= entry_date`) context dict + canonical 24-D vector."""
+        """Build strictly timestamp-gated PIT (`feature_available_at <= decision_timestamp`) context + 24-D vector."""
         if not self._loaded:
             self.load()
 
+        calc_now = datetime.now(timezone.utc)
+        decision_ts = resolve_decision_timestamp_utc(entry_date, entry_time_utc, decision_timestamp_utc)
+        decision_ist = decision_ts.astimezone(IST)
         sym = (symbol or "").upper().replace("NSE_EQ|", "").replace("NSE_INDEX|", "").strip()
+
+        provenance: dict[str, dict[str, Any]] = {}
+
+        def _record_prov(key: str, *, val: Any, avail_ts: datetime | None, source_ts: datetime | None = None) -> None:
+            meta = PIT_FEATURE_BY_KEY.get(key, {})
+            if avail_ts is not None and avail_ts > decision_ts:
+                raise PitLeakageError(
+                    f"PIT LEAKAGE VIOLATION on feature '{key}' for {sym}: "
+                    f"feature_available_at={avail_ts.isoformat()} > decision_timestamp={decision_ts.isoformat()}"
+                )
+            provenance[key] = {
+                "source_timestamp": (source_ts or avail_ts).isoformat() if (source_ts or avail_ts) else None,
+                "feature_available_at": avail_ts.isoformat() if avail_ts else None,
+                "calculated_at": calc_now.isoformat(),
+                "source_id": meta.get("source_id", "unknown"),
+                "feature_version": PIT_FEATURE_VERSION,
+                "missing_status": "PRESENT" if val is not None else "MISSING_FALLBACK",
+            }
+
         ctx: dict[str, Any] = {
             "symbol": sym,
             "sector": self.sym_sector.get(sym, "Index / F&O" if "NIFTY" in sym else "Not Disclosed"),
             "entry_date": entry_date.isoformat(),
+            "decision_timestamp_utc": decision_ts.isoformat(),
+            "decision_timestamp_ist": decision_ist.isoformat(),
+            "feature_version": PIT_FEATURE_VERSION,
             "direction": direction.upper(),
         }
 
-        # 1. NIFTY Trend & Returns
-        ni = bisect.bisect_right(self.nifty_dates, entry_date) - 1
+        # 1. NIFTY Trend & Returns (`avail_ts <= decision_ts`)
+        ni = bisect.bisect_right(self.nifty_avail_ts, decision_ts) - 1
         n_5d: float | None = None
         n_20d: float | None = None
-        n_trend: float = 0.0
+        n_trend: float | None = None
+        n_avail: datetime | None = None
         if ni >= 20:
+            n_avail = self.nifty_avail_ts[ni]
             c0 = self.nifty_closes[ni]
             c5 = self.nifty_closes[max(0, ni - 5)]
             c20 = self.nifty_closes[max(0, ni - 20)]
@@ -377,30 +476,45 @@ class CrossAppPitContextEnricher:
             else:
                 n_trend = round(float(np.clip((c0 / max(1e-6, sma20) - 1.0) * 20.0, -0.8, 0.8)), 2)
         ctx["nifty_trend_score"] = n_trend
-        ctx["nifty_regime_label"] = "BULLISH" if n_trend >= 0.5 else ("BEARISH" if n_trend <= -0.5 else "SIDEWAYS")
+        ctx["nifty_regime_label"] = "BULLISH" if (n_trend is not None and n_trend >= 0.5) else ("BEARISH" if (n_trend is not None and n_trend <= -0.5) else ("SIDEWAYS" if n_trend is not None else "UNKNOWN"))
         ctx["nifty_ret_5d_pct"] = n_5d
         ctx["nifty_ret_20d_pct"] = n_20d
+        _record_prov("nifty_trend_score", val=n_trend, avail_ts=n_avail)
+        _record_prov("nifty_ret_5d_pct", val=n_5d, avail_ts=n_avail)
+        _record_prov("nifty_ret_20d_pct", val=n_20d, avail_ts=n_avail)
 
-        # 2. India VIX
-        vi = bisect.bisect_right(self.vix_dates, entry_date) - 1
-        vix_val = round(self.vix_closes[vi], 2) if (vi >= 0 and (entry_date - self.vix_dates[vi]).days <= 10) else None
+        # 2. India VIX (`avail_ts <= decision_ts`)
+        vi = bisect.bisect_right(self.vix_avail_ts, decision_ts) - 1
+        vix_val: float | None = None
+        vix_avail: datetime | None = None
+        if vi >= 0 and (decision_ts - self.vix_avail_ts[vi]).days <= 10:
+            vix_val = round(self.vix_closes[vi], 2)
+            vix_avail = self.vix_avail_ts[vi]
         ctx["india_vix_level"] = vix_val
+        _record_prov("india_vix_level", val=vix_val, avail_ts=vix_avail)
 
-        # 3. Market Breadth
-        bi = bisect.bisect_right(self.breadth_dates, entry_date) - 1
-        breadth_val = round(self.breadth_pcts[bi], 2) if (bi >= 0 and (entry_date - self.breadth_dates[bi]).days <= 15) else None
+        # 3. Market Breadth (`avail_ts <= decision_ts`)
+        bi = bisect.bisect_right(self.breadth_avail_ts, decision_ts) - 1
+        breadth_val: float | None = None
+        b_avail: datetime | None = None
+        if bi >= 0 and (decision_ts - self.breadth_avail_ts[bi]).days <= 15:
+            breadth_val = round(self.breadth_pcts[bi], 2)
+            b_avail = self.breadth_avail_ts[bi]
         ctx["market_breadth_pct"] = breadth_val
+        _record_prov("market_breadth_pct", val=breadth_val, avail_ts=b_avail)
 
-        # 4. Stock RS, Volume Ratio & 52W High Distance
+        # 4. Stock RS, Volume Ratio & 52W High Distance (`avail_ts <= decision_ts`)
         s_rs5: float | None = None
         s_rs20: float | None = None
         vol_ratio: float | None = None
         dist_52w: float | None = None
+        spx_avail: datetime | None = None
         spx = self.stock_px_by_sym.get(sym)
         if spx:
-            sds, scs, svs = spx
-            si = bisect.bisect_right(sds, entry_date) - 1
-            if si >= 20 and (entry_date - sds[si]).days <= 10:
+            s_avails, sds, scs, svs = spx
+            si = bisect.bisect_right(s_avails, decision_ts) - 1
+            if si >= 20 and (decision_ts - s_avails[si]).days <= 10:
+                spx_avail = s_avails[si]
                 sc0 = scs[si]
                 r5 = ((sc0 / scs[si - 5]) - 1.0) * 100.0 if scs[si - 5] > 0 else None
                 r20 = ((sc0 / scs[si - 20]) - 1.0) * 100.0 if scs[si - 20] > 0 else None
@@ -418,41 +532,54 @@ class CrossAppPitContextEnricher:
         ctx["sector_rs_20d_pct"] = s_rs20
         ctx["volume_ratio_20d"] = vol_ratio
         ctx["dist_from_52w_high_pct"] = dist_52w
+        rs_avail = max(spx_avail, n_avail) if (spx_avail and n_avail) else spx_avail
+        _record_prov("stock_rs_5d_pct", val=s_rs5, avail_ts=rs_avail if s_rs5 is not None else None)
+        _record_prov("sector_rs_20d_pct", val=s_rs20, avail_ts=rs_avail if s_rs20 is not None else None)
+        _record_prov("volume_ratio_20d", val=vol_ratio, avail_ts=spx_avail if vol_ratio is not None else None)
+        _record_prov("dist_from_52w_high_pct", val=dist_52w, avail_ts=spx_avail if dist_52w is not None else None)
 
-        # 5. Delivery %
+        # 5. Delivery % (published 18:30 IST — strictly <= decision_ts!)
         deliv_val: float | None = None
-        d_pair = self.delivery_by_sym.get(sym)
-        if d_pair:
-            di = bisect.bisect_right(d_pair[0], entry_date) - 1
-            if di >= 0 and (entry_date - d_pair[0][di]).days <= 10:
-                deliv_val = round(d_pair[1][di], 2)
+        deliv_avail: datetime | None = None
+        d_trip = self.delivery_by_sym.get(sym)
+        if d_trip:
+            d_avails, d_dates, d_vals = d_trip
+            di = bisect.bisect_right(d_avails, decision_ts) - 1
+            if di >= 0 and (decision_ts - d_avails[di]).days <= 10:
+                deliv_val = round(d_vals[di], 2)
+                deliv_avail = d_avails[di]
         ctx["delivery_pct"] = deliv_val
+        _record_prov("delivery_pct", val=deliv_val, avail_ts=deliv_avail)
 
-        # 6. Overhead Resistance S/R Distance
+        # 6. Overhead Resistance S/R Distance (`avail_ts <= decision_ts`)
         sr_dist: float | None = None
+        sr_avail: datetime | None = None
         sr_list = self.sr_res_by_sym.get(sym)
         if sr_list:
-            cand_sr = [dp for kf, dp in sr_list if kf <= entry_date and (entry_date - kf).days <= 20 and dp >= 0]
+            cand_sr = [(av, dp) for av, kf, dp in sr_list if av <= decision_ts and (decision_ts - av).days <= 20 and dp >= 0]
             if cand_sr:
-                sr_dist = round(min(cand_sr), 2)
+                best_sr = min(cand_sr, key=lambda x: x[1])
+                sr_avail, sr_dist = best_sr[0], round(best_sr[1], 2)
         ctx["dist_from_sr_resistance_pct"] = sr_dist
+        _record_prov("dist_from_sr_resistance_pct", val=sr_dist, avail_ts=sr_avail)
 
-        # 7. Intraday Entry Hour IST
-        entry_hr = 10.5
-        if entry_time_utc is not None:
-            dt_ist = entry_time_utc.astimezone(IST) if entry_time_utc.tzinfo else entry_time_utc.replace(tzinfo=timezone.utc).astimezone(IST)
-            entry_hr = round(dt_ist.hour + dt_ist.minute / 60.0, 2)
+        # 7. Intraday Entry Hour IST & Direction Sign (known at exact decision_ts)
+        entry_hr = round(decision_ist.hour + decision_ist.minute / 60.0, 2)
         ctx["entry_hour_ist"] = entry_hr
         dir_sign = -1.0 if direction.upper() in ("SHORT", "SELL", "PE") else 1.0
         ctx["direction_sign"] = dir_sign
+        _record_prov("entry_hour_ist", val=entry_hr, avail_ts=decision_ts)
+        _record_prov("direction_sign", val=dir_sign, avail_ts=decision_ts)
 
-        # 8. Active 72 Chart Patterns (<= entry_date, within 14 days)
+        # 8. Active Confirmed 72 Chart Patterns (`confirmed_at <= decision_ts`, within 14 days)
         bull_pats = 0
         bear_pats = 0
         pat_names: list[str] = []
-        for ad, dr, pn in self.patterns_by_sym.get(sym, []):
-            delta = (entry_date - ad).days
-            if 0 <= delta <= 14:
+        pat_latest_avail: datetime | None = None
+        for av_dt, ad, dr, pn, _ in self.patterns_by_sym.get(sym, []):
+            if av_dt <= decision_ts and (decision_ts - av_dt).days <= 14:
+                if pat_latest_avail is None or av_dt > pat_latest_avail:
+                    pat_latest_avail = av_dt
                 if "BULL" in dr:
                     bull_pats += 1
                 elif "BEAR" in dr:
@@ -462,100 +589,105 @@ class CrossAppPitContextEnricher:
         ctx["active_bull_patterns_count"] = bull_pats
         ctx["active_bear_patterns_count"] = bear_pats
         ctx["active_patterns"] = pat_names
+        _record_prov("active_bull_patterns_count", val=bull_pats, avail_ts=pat_latest_avail or decision_ts)
+        _record_prov("active_bear_patterns_count", val=bear_pats, avail_ts=pat_latest_avail or decision_ts)
 
-        # 9. Nearby 412 Corporate Events (strictly announced <= entry_date!)
+        # 9. Nearby 412 Corporate Events (strictly `announcement_timestamp <= decision_ts`)
         nearest_days = 30.0
         nearest_key: str | None = None
+        ev_avail: datetime | None = None
         sig_abn: float | None = None
-        for ad, t0d, ekey in self.events_by_sym.get(sym, []):
-            if ad <= entry_date:
-                diff = abs((entry_date - t0d).days)
+        sig_avail: datetime | None = None
+        for av_dt, ad, t0d, ekey, _ in self.events_by_sym.get(sym, []):
+            if av_dt <= decision_ts:
+                diff = abs((decision_ist.date() - t0d).days)
                 if diff < nearest_days:
                     nearest_days = float(diff)
                     nearest_key = ekey
+                    ev_avail = av_dt
         if nearest_key and nearest_days <= 7:
-            sig_abn = self.event_sig_abn.get((sym, nearest_key))
+            sig_rec = self.event_sig_abn.get((sym, nearest_key))
+            if sig_rec is not None:
+                val_abn, comp_dt = sig_rec
+                if comp_dt is None or comp_dt <= decision_ts:
+                    sig_abn = round(val_abn, 2)
+                    sig_avail = comp_dt or ev_avail
         ctx["days_to_nearest_event"] = nearest_days
         ctx["nearest_event_key"] = nearest_key
-        ctx["event_historical_abn_ret_pct"] = round(sig_abn, 2) if sig_abn is not None else None
+        ctx["event_historical_abn_ret_pct"] = sig_abn
+        _record_prov("days_to_nearest_event", val=nearest_days, avail_ts=ev_avail or decision_ts)
+        _record_prov("event_historical_abn_ret_pct", val=sig_abn, avail_ts=sig_avail)
 
-        # 10. FII Derivatives Positioning & MWPL Ban
-        fi = bisect.bisect_right(self.fii_dates, entry_date) - 1
-        fii_z = self.fii_zscores[fi] if (fi >= 0 and (entry_date - self.fii_dates[fi]).days <= 10) else None
+        # 10. FII Derivatives Positioning (`avail_ts <= decision_ts`) & MWPL Ban (`08:30 IST <= decision_ts`)
+        fi = bisect.bisect_right(self.fii_avail_ts, decision_ts) - 1
+        fii_z: float | None = None
+        fii_avail: datetime | None = None
+        if fi >= 0 and (decision_ts - self.fii_avail_ts[fi]).days <= 10:
+            fii_z = self.fii_zscores[fi]
+            fii_avail = self.fii_avail_ts[fi]
         ctx["fii_net_index_fut_zscore"] = fii_z
-        in_ban = 1.0 if (sym, entry_date) in self.mwpl_ban_set else 0.0
-        ctx["in_mwpl_ban"] = in_ban
+        _record_prov("fii_net_index_fut_zscore", val=fii_z, avail_ts=fii_avail)
 
-        # 11. PIT Fundamentals & Ownership (strictly broadcast_date <= entry_date, BhavCopy unadjusted P/E!)
+        ban_ts = self.mwpl_ban_map.get((sym, decision_ist.date()))
+        in_ban = 1.0 if (ban_ts is not None and ban_ts <= decision_ts) else 0.0
+        ctx["in_mwpl_ban"] = in_ban
+        _record_prov("in_mwpl_ban", val=in_ban, avail_ts=ban_ts if in_ban == 1.0 else decision_ts)
+
+        # 11. PIT Fundamentals & Ownership (strictly `broadcast_timestamp_utc <= decision_ts` + BhavCopy `<= decision_ts`)
         pit_pe: float | None = None
         pit_rev_yoy: float | None = None
         pit_opm_bps: float | None = None
         pit_de: float | None = None
         pit_prom_1y: float | None = None
-        f_rows = [r for r in self.fin_by_sym.get(sym, []) if r[0] <= entry_date]
+        fin_avail: datetime | None = None
+        shp_avail: datetime | None = None
+        pe_avail: datetime | None = None
+
+        f_rows = [r for r in self.fin_by_sym.get(sym, []) if r[0] <= decision_ts]
         if f_rows:
-            f_rows.sort(key=lambda r: (r[1], r[0]))
+            f_rows.sort(key=lambda r: (r[2], r[0]))
             lf = f_rows[-1]
-            pit_de = round(lf[5], 2) if lf[5] is not None else None
-            prev_f = next((p for p in reversed(f_rows[:-1]) if 300 <= (lf[1] - p[1]).days <= 430), None)
+            fin_avail = lf[0]
+            pit_de = round(lf[6], 2) if lf[6] is not None else None
+            prev_f = next((p for p in reversed(f_rows[:-1]) if 300 <= (lf[2] - p[2]).days <= 430), None)
             if prev_f:
-                if lf[2] and prev_f[2] and prev_f[2] > 2.0:
-                    pit_rev_yoy = round(((lf[2] / prev_f[2]) - 1.0) * 100.0, 2)
-                if lf[4] is not None and prev_f[4] is not None:
-                    pit_opm_bps = round((lf[4] - prev_f[4]) * 100.0, 1)
-            # BhavCopy raw P/E if shares & recent TTM/annual PAT available
-            s_rows = [r for r in self.shp_by_sym.get(sym, []) if r[0] <= entry_date]
+                if lf[3] and prev_f[3] and prev_f[3] > 2.0:
+                    pit_rev_yoy = round(((lf[3] / prev_f[3]) - 1.0) * 100.0, 2)
+                if lf[5] is not None and prev_f[5] is not None:
+                    pit_opm_bps = round((lf[5] - prev_f[5]) * 100.0, 1)
+            s_rows = [r for r in self.shp_by_sym.get(sym, []) if r[0] <= decision_ts]
             if s_rows:
-                s_rows.sort(key=lambda r: (r[1], r[0]))
+                s_rows.sort(key=lambda r: (r[2], r[0]))
                 ls = s_rows[-1]
-                prev_s = next((p for p in reversed(s_rows[:-1]) if 290 <= (ls[1] - p[1]).days <= 430), None)
-                if prev_s and ls[2] is not None and prev_s[2] is not None:
-                    pit_prom_1y = round(ls[2] - prev_s[2], 2)
+                shp_avail = ls[0]
+                prev_s = next((p for p in reversed(s_rows[:-1]) if 290 <= (ls[2] - p[2]).days <= 430), None)
+                if prev_s and ls[3] is not None and prev_s[3] is not None:
+                    pit_prom_1y = round(ls[3] - prev_s[3], 2)
                 bh = self.bhav_by_sym.get(sym)
-                if bh and ls[3] and ls[3] > 0 and lf[3] and lf[3] > 0.5:
-                    bhi = bisect.bisect_right(bh[0], entry_date) - 1
-                    if bhi >= 0 and (entry_date - bh[0][bhi]).days <= 210:
-                        mcap_cr = (bh[1][bhi] * ls[3]) / 1e7
-                        # Annualize if quarterly PAT
-                        pat_ann = lf[3] * 4.0 if len(f_rows) >= 4 else lf[3]
+                if bh and ls[4] and ls[4] > 0 and lf[4] and lf[4] > 0.5:
+                    bhi = bisect.bisect_right(bh[0], decision_ts) - 1
+                    if bhi >= 0 and (decision_ts - bh[0][bhi]).days <= 210:
+                        mcap_cr = (bh[2][bhi] * ls[4]) / 1e7
+                        pat_ann = lf[4] * 4.0 if len(f_rows) >= 4 else lf[4]
                         if pat_ann > 0.5:
                             pit_pe = round(min(150.0, max(0.0, mcap_cr / pat_ann)), 2)
+                            pe_avail = max(fin_avail, shp_avail, bh[0][bhi])
 
         ctx["pit_pe_ratio"] = pit_pe
         ctx["pit_rev_yoy_pct"] = pit_rev_yoy
         ctx["pit_opm_yoy_bps"] = pit_opm_bps
         ctx["pit_debt_to_equity"] = pit_de
         ctx["pit_promoter_1y_delta_pct"] = pit_prom_1y
+        _record_prov("pit_pe_ratio", val=pit_pe, avail_ts=pe_avail)
+        _record_prov("pit_rev_yoy_pct", val=pit_rev_yoy, avail_ts=fin_avail if pit_rev_yoy is not None else None)
+        _record_prov("pit_opm_yoy_bps", val=pit_opm_bps, avail_ts=fin_avail if pit_opm_bps is not None else None)
+        _record_prov("pit_debt_to_equity", val=pit_de, avail_ts=fin_avail if pit_de is not None else None)
+        _record_prov("pit_promoter_1y_delta_pct", val=pit_prom_1y, avail_ts=shp_avail if pit_prom_1y is not None else None)
 
-        # Pack canonical 24-D numeric vector (None -> 0.0 neutral after centering in k-NN!)
-        defaults: dict[str, float] = {
-            "nifty_trend_score": 0.0,
-            "nifty_ret_5d_pct": 0.0,
-            "nifty_ret_20d_pct": 0.0,
-            "india_vix_level": 14.5,
-            "market_breadth_pct": 50.0,
-            "sector_rs_20d_pct": 0.0,
-            "stock_rs_5d_pct": 0.0,
-            "volume_ratio_20d": 1.0,
-            "delivery_pct": 45.0,
-            "dist_from_52w_high_pct": -15.0,
-            "dist_from_sr_resistance_pct": 5.0,
-            "entry_hour_ist": 10.5,
-            "direction_sign": dir_sign,
-            "active_bull_patterns_count": 0.0,
-            "active_bear_patterns_count": 0.0,
-            "days_to_nearest_event": 30.0,
-            "event_historical_abn_ret_pct": 0.0,
-            "fii_net_index_fut_zscore": 0.0,
-            "in_mwpl_ban": 0.0,
-            "pit_pe_ratio": 25.0,
-            "pit_rev_yoy_pct": 12.0,
-            "pit_opm_yoy_bps": 0.0,
-            "pit_debt_to_equity": 0.5,
-            "pit_promoter_1y_delta_pct": 0.0,
-        }
+        ctx["_pit_provenance"] = provenance
+
         vec = [
-            round(float(ctx.get(k)) if ctx.get(k) is not None else defaults[k], 4)
+            round(float(ctx.get(k)) if ctx.get(k) is not None else PIT_FEATURE_DEFAULTS[k], 4)
             for k in PIT_CONTEXT_VECTOR_KEYS
         ]
         return ctx, vec

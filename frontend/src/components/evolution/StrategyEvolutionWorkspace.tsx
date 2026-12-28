@@ -23,6 +23,7 @@ import {
   createEvoShadowSignal,
   getEvoExperiments,
   getEvoFailureIntelligence,
+  getEvoHealth,
   getEvoLineage,
   getEvoMemory,
   getEvoOverview,
@@ -39,6 +40,7 @@ import {
   type EvoFailureIntelResponse,
   type EvoLineageResponse,
   type EvoMemoryResponse,
+  type EvoOperationalHealthResponse,
   type EvoOverviewResponse,
   type EvoShadowResponse,
   type EvoSimilarResponse,
@@ -110,6 +112,7 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
 
   // Core state
   const [overview, setOverview] = useState<EvoOverviewResponse | null>(null);
+  const [health, setHealth] = useState<EvoOperationalHealthResponse | null>(null);
   const [experiments, setExperiments] = useState<EvoExperimentsResponse | null>(null);
   const [failureIntel, setFailureIntel] = useState<EvoFailureIntelResponse | null>(null);
   const [memory, setMemory] = useState<EvoMemoryResponse | null>(null);
@@ -162,8 +165,12 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
     setLoading(true);
     setError(null);
     try {
-      const ov = await getEvoOverview();
+      const [ov, hl] = await Promise.all([
+        getEvoOverview(),
+        getEvoHealth().catch(() => null),
+      ]);
       setOverview(ov);
+      if (hl) setHealth(hl);
 
       if (subTab === 'studio') {
         const res = await getEvoExperiments({ domain, page: expPage, page_size: 15, verdict: expVerdict });
@@ -373,6 +380,22 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
                 <h2 className="evo-title">Strategy Evolution Lab</h2>
                 <span className="evo-badge evo-badge-sky">4 ISOLATED DOMAINS</span>
                 <span className="evo-badge evo-badge-emerald">PAPER-ONLY · 0 LIVE ORDER ROUTES</span>
+                {health && (
+                  <span
+                    className={
+                      health.execution_state === 'RUNNING'
+                        ? 'evo-badge evo-badge-emerald'
+                        : health.execution_state === 'ERROR' || health.execution_state === 'STOPPED'
+                          ? 'evo-badge evo-badge-rose'
+                          : 'evo-badge evo-badge-amber'
+                    }
+                    title={`Standalone Worker ${health.worker_id || 'offline'} | Lease: ${health.lease_status} | Fencing Token: ${health.fencing_token ?? '—'} | WS: ${health.ws_connection_state}`}
+                  >
+                    Worker: {health.execution_state}
+                    {health.pid ? ` · PID ${health.pid}` : ''}
+                    {health.fencing_token != null ? ` · Token #${health.fencing_token}` : ''}
+                  </span>
+                )}
                 <span className="evo-badge evo-badge-violet">
                   {overview?.cadence_mode || 'MARKET_SHADOW_AND_NIGHTLY'}
                 </span>
@@ -620,22 +643,38 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
               <div className="evo-panel-header">
                 <h3 className="evo-panel-title">
                   <Activity size={14} style={{ color: '#34d399' }} />
-                  System Heartbeats &amp; Recent Autonomous Jobs
+                  Standalone Worker Operational Health &amp; Recent Autonomous Jobs
                 </h3>
+                {health && (
+                  <span className={health.worker_alive ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-rose'}>
+                    {health.worker_alive ? `Lease ACTIVE · Age ${health.heartbeat_age_seconds ?? 0}s` : `Worker ${health.execution_state}`}
+                  </span>
+                )}
               </div>
+              {health && (
+                <div className="evo-chip-wrap" style={{ marginBottom: 10 }}>
+                  <span className="evo-badge evo-badge-sky">State: {health.execution_state}</span>
+                  <span className="evo-badge">Host: {health.hostname || '—'} · PID: {health.pid ?? '—'}</span>
+                  <span className="evo-badge evo-badge-violet">Fencing Token: #{health.fencing_token ?? '—'}</span>
+                  <span className="evo-badge evo-badge-amber">WS: {health.ws_connection_state}</span>
+                  <span className="evo-badge">Last Tick: {health.last_received_tick_utc ? health.last_received_tick_utc.slice(0, 19) + 'Z' : 'None (Market Closed / Idle)'}</span>
+                  <span className="evo-badge">PIT: {health.pit_feature_version}</span>
+                  <span className="evo-badge">Failures: {health.consecutive_failures}</span>
+                </div>
+              )}
               <div className="evo-chip-wrap" style={{ marginBottom: 10 }}>
                 {overview.heartbeats.map((h) => (
                   <span
                     key={h.component}
                     className={
-                      h.status === 'HEALTHY'
+                      (h.execution_state || h.status) === 'RUNNING' || h.status === 'HEALTHY'
                         ? 'evo-badge evo-badge-emerald'
-                        : h.status === 'ERROR'
+                        : (h.execution_state || h.status) === 'ERROR' || (h.execution_state || h.status) === 'STOPPED'
                           ? 'evo-badge evo-badge-rose'
                           : 'evo-badge evo-badge-amber'
                     }
                   >
-                    {h.component}: {h.status}
+                    {h.component}: {h.execution_state || h.status}
                   </span>
                 ))}
               </div>
@@ -1027,6 +1066,7 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
                   <option value="CORPORATE_EVENT_SHOCK">Corporate Event Shock</option>
                   <option value="GAVE_BACK_LARGE_MFE">Profit Giveback (MFE → Loss)</option>
                   <option value="OVER_TURNOVER_EARLY_EXIT">Premature Early Exit</option>
+                  <option value="UNKNOWN_OR_AMBIGUOUS">Unknown / Ambiguous</option>
                   <option value="CLEAN_ALPHA_WIN">Clean Alpha Win</option>
                 </select>
               </div>
@@ -1071,6 +1111,16 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
                           <td className="evo-mono" style={{ fontSize: 11 }}>{fmtInr(-Math.abs(t.charges_and_slippage_inr))}</td>
                           <td>
                             <span className="evo-badge evo-badge-sky">{t.primary_cause || 'UNATTRIBUTED'}</span>
+                            {t.confidence_tier && (
+                              <span className="evo-badge" style={{ marginLeft: 4 }}>
+                                {t.confidence_tier} ({Math.round((t.attribution_confidence ?? 0.5) * 100)}%)
+                              </span>
+                            )}
+                            {t.secondary_causes?.length > 0 && (
+                              <div style={{ fontSize: 9.5, color: 'var(--evo-muted)', marginTop: 2 }}>
+                                +{t.secondary_causes.slice(0, 2).join(', ')}
+                              </div>
+                            )}
                             <div style={{ fontSize: 10, color: 'var(--evo-subtle)', marginTop: 2 }}>{t.exit_reason}</div>
                           </td>
                           <td className="evo-mono" style={{ fontSize: 10.5 }}>
@@ -1158,15 +1208,28 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
                       Anchor: {similarDrawer.symbol} ({similarDrawer.entry_date}) · {similarDrawer.outcome_label} ({fmtSigned(similarDrawer.net_return_pct, 2, '%')})
                     </span>
                     <span className="evo-badge evo-badge-amber">
-                      Similar n = {similarDrawer.pattern_memory.similar_count}
+                      Raw n = {similarDrawer.pattern_memory.similar_count} · Episodes = {similarDrawer.pattern_memory.independent_episodes ?? '—'} · N_eff = {fmtNum(similarDrawer.pattern_memory.effective_sample_size, 1)}
+                    </span>
+                    <span className="evo-badge">
+                      Symbols: {similarDrawer.pattern_memory.unique_instruments ?? '—'} · Dates: {similarDrawer.pattern_memory.unique_dates ?? '—'}
                     </span>
                     <span className="evo-badge evo-badge-rose">
-                      Loss Rate: {fmtNum(similarDrawer.pattern_memory.loss_rate_pct, 1, '%')} [Wilson 95% CI: {fmtNum(similarDrawer.pattern_memory.wilson_ci_low_pct, 1, '%')}–{fmtNum(similarDrawer.pattern_memory.wilson_ci_high_pct, 1, '%')}]
+                      Loss: {fmtNum(similarDrawer.pattern_memory.loss_rate_pct, 1, '%')} · Block-Boot 95% CI: [{fmtNum(similarDrawer.pattern_memory.time_blocked_bootstrap_ci_pct?.[0], 1, '%')}–{fmtNum(similarDrawer.pattern_memory.time_blocked_bootstrap_ci_pct?.[1], 1, '%')}]
                     </span>
-                    <span className={similarDrawer.pattern_memory.sample_reliability === 'SUFFICIENT_SAMPLE' ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-amber'}>
+                    {similarDrawer.pattern_memory.is_vs_oos_breakdown && (
+                      <span className="evo-badge evo-badge-violet">
+                        IS: n={similarDrawer.pattern_memory.is_vs_oos_breakdown.is_n} ({fmtNum(similarDrawer.pattern_memory.is_vs_oos_breakdown.is_loss_rate_pct, 0, '%')}L) · OOS: n={similarDrawer.pattern_memory.is_vs_oos_breakdown.oos_n} ({fmtNum(similarDrawer.pattern_memory.is_vs_oos_breakdown.oos_loss_rate_pct, 0, '%')}L)
+                      </span>
+                    )}
+                    <span className={similarDrawer.pattern_memory.sample_reliability === 'CLUSTER_ADEQUATE_EXPLORATORY' ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-amber'}>
                       {similarDrawer.pattern_memory.sample_reliability}
                     </span>
                   </div>
+                  {similarDrawer.pattern_memory.reliability_note && (
+                    <div style={{ fontSize: 11, color: 'var(--evo-muted)', marginBottom: 8 }}>
+                      {similarDrawer.pattern_memory.reliability_note}
+                    </div>
+                  )}
                   <div className="evo-table-wrap">
                     <table className="evo-table">
                       <thead>
@@ -1181,7 +1244,7 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
                         </tr>
                       </thead>
                       <tbody>
-                        {(similarDrawer.pattern_memory.neighbors || []).slice(0, 12).map((nb) => (
+                        {(similarDrawer.pattern_memory.nearest_scenarios || []).slice(0, 12).map((nb) => (
                           <tr key={nb.memory_id}>
                             <td style={{ fontWeight: 600 }}>{nb.symbol}</td>
                             <td style={{ fontSize: 11 }}>{nb.strategy_key}</td>

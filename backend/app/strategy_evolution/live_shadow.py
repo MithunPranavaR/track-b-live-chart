@@ -1,49 +1,49 @@
-"""Strategy Evolution Lab — Live Read-Only Upstox Shadow Engine & Nightly Background Orchestrator.
+"""Strategy Evolution Lab — Live Read-Only Upstox Shadow Engine, Feed Watchdog & Fenced Nightly Runner.
 
-STRICT SAFETY & CADENCE INVARIANTS:
+STRICT SAFETY, HONESTY & CADENCE INVARIANTS:
 - Read-only Upstox V3 market data ONLY — ZERO live order placement, modification, or cancellation!
-- Default cadence (`MARKET_SHADOW_AND_NIGHTLY`):
-  * During NSE Market Hours (Mon–Fri 09:15–15:30 IST): live read-only shadow observation, quote slippage
-    & MTM tracking, stale-feed watchdog (NO heavy historical parameter sweeps during live sessions!).
-  * Nightly Post-Close (after 16:00 IST, once per trading session): 1 disciplined incremental ingestion +
-    attribution + hypothesis refresh + top non-graveyard challenger verification.
-  * On-Demand Studio: runs immediately when triggered from the UI or API.
-- Browser-independent: every job, shadow position, and heartbeat is persisted in PostgreSQL.
+- NEVER labels engine LIVE when no fresh live market ticks are being received.
+  Uses exact operational states: RUNNING | IDLE | MARKET_CLOSED | CONNECTING | DATA_STALE | DEGRADED | ERROR | STOPPED.
+- Exponential backoff reconnection, missing-tick / stale-feed detection, subscription restoration,
+  and safe evaluation pause when data becomes stale.
+- Standalone worker owns scheduling via DB-backed singleton lease + monotonic fencing token (`worker_lease.py`).
+  FastAPI/Uvicorn does NOT spawn duplicate schedulers.
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
-from datetime import date, datetime, time as dt_time, timezone
+from datetime import date, datetime, time as dt_time, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import desc, func, select, text
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
 from app.strategy_evolution.context_enricher import (
     CrossAppPitContextEnricher,
     bootstrap_historical_memory,
-    compute_fingerprint,
-    seed_domain_governance_and_baselines,
 )
-from app.strategy_evolution.evolution_engine import evaluate_challenger_walk_forward, run_optuna_parameter_search
+from app.strategy_evolution.evolution_engine import evaluate_challenger_walk_forward
 from app.strategy_evolution.intelligence import check_ollama_status, run_attribution_and_hypotheses
 from app.strategy_evolution.models import (
-    EvoDomainGovernance,
     EvoHypothesis,
     EvoSchedulerJob,
     EvoShadowPosition,
     EvoShadowSession,
-    EvoStrategyVersion,
     EvoSystemHeartbeat,
     EvoTradeMemory,
 )
-from app.strategy_evolution.spec import VALID_DOMAINS
+from app.strategy_evolution.spec import EVO_ENGINE_VERSION, VALID_DOMAINS
+from app.strategy_evolution.worker_lease import (
+    acquire_or_renew_lease,
+    record_operational_heartbeat,
+    verify_fencing_token,
+)
 
 logger = logging.getLogger("market_lab.strategy_evolution")
 IST = ZoneInfo("Asia/Kolkata")
+STALE_TICK_THRESHOLD_SECONDS = 90
 
 
 def is_nse_market_hours(now_utc: datetime | None = None) -> bool:
@@ -54,6 +54,128 @@ def is_nse_market_hours(now_utc: datetime | None = None) -> bool:
     return dt_time(9, 15) <= t <= dt_time(15, 30)
 
 
+def compute_backoff_seconds(attempt: int, *, base_seconds: float = 2.0, max_seconds: float = 120.0) -> float:
+    """Deterministic capped exponential backoff for Upstox WebSocket / DB reconnects."""
+    return round(min(max_seconds, base_seconds * (2 ** max(0, int(attempt)))), 2)
+
+
+def determine_honest_execution_state(
+    *,
+    now_utc: datetime,
+    ws_connected: bool,
+    last_tick_utc: datetime | None,
+    has_active_job: bool = False,
+    last_error: str | None = None,
+    consecutive_failures: int = 0,
+) -> str:
+    """Honest operational state machine — NEVER claims LIVE/RUNNING without fresh ticks during market hours."""
+    if consecutive_failures >= 3 and last_error:
+        return "ERROR"
+    if has_active_job:
+        return "RUNNING"
+    if not is_nse_market_hours(now_utc):
+        return "MARKET_CLOSED"
+    if not ws_connected:
+        return "CONNECTING" if consecutive_failures == 0 else "DEGRADED"
+    if last_tick_utc is None:
+        return "DATA_STALE"
+    lt = last_tick_utc.astimezone(timezone.utc) if last_tick_utc.tzinfo else last_tick_utc.replace(tzinfo=timezone.utc)
+    if (now_utc - lt).total_seconds() > STALE_TICK_THRESHOLD_SECONDS:
+        return "DATA_STALE"
+    return "RUNNING"
+
+
+class ShadowFeedMonitor:
+    """Read-only live market-feed watchdog: tracks subscriptions, freshness, stale pauses & backoff reconnects."""
+
+    def __init__(self, stale_threshold_seconds: int = STALE_TICK_THRESHOLD_SECONDS) -> None:
+        self.stale_threshold_seconds = stale_threshold_seconds
+        self.ws_state: str = "DISCONNECTED"
+        self.reconnect_attempts: int = 0
+        self.subscribed_instruments: set[str] = set()
+        self.last_tick_utc: datetime | None = None
+        self.last_market_data_utc: datetime | None = None
+        self.paused_due_to_stale: bool = False
+        self.ticks_received: int = 0
+        self.disconnect_count: int = 0
+
+    def register_subscriptions(self, instrument_keys: list[str]) -> list[str]:
+        for ik in instrument_keys:
+            if ik:
+                self.subscribed_instruments.add(ik)
+        return sorted(self.subscribed_instruments)
+
+    def on_connect_success(self) -> list[str]:
+        """Mark connected and return full instrument list to restore subscriptions cleanly."""
+        self.ws_state = "CONNECTED"
+        self.reconnect_attempts = 0
+        self.paused_due_to_stale = False
+        return sorted(self.subscribed_instruments)
+
+    def on_disconnect(self, reason: str = "transport_closed") -> float:
+        self.ws_state = "RECONNECTING"
+        self.disconnect_count += 1
+        delay = compute_backoff_seconds(self.reconnect_attempts)
+        self.reconnect_attempts += 1
+        self.paused_due_to_stale = True
+        logger.warning("Shadow feed disconnected (%s); backoff=%.1fs (attempt=%d)", reason, delay, self.reconnect_attempts)
+        return delay
+
+    def on_tick(self, *, tick_time_utc: datetime, received_at_utc: datetime | None = None) -> dict[str, Any]:
+        rx = received_at_utc or datetime.now(timezone.utc)
+        tt = tick_time_utc.astimezone(timezone.utc) if tick_time_utc.tzinfo else tick_time_utc.replace(tzinfo=timezone.utc)
+        lag_s = max(0.0, (rx - tt).total_seconds())
+        self.last_received_tick_check = rx
+        self.last_tick_utc = rx
+        self.last_market_data_utc = tt
+        self.ticks_received += 1
+        self.ws_state = "CONNECTED"
+        self.paused_due_to_stale = lag_s > self.stale_threshold_seconds
+        return {"fresh": not self.paused_due_to_stale, "lag_seconds": round(lag_s, 2)}
+
+    def check_freshness(self, now_utc: datetime | None = None) -> tuple[bool, str]:
+        now = now_utc or datetime.now(timezone.utc)
+        if not is_nse_market_hours(now):
+            self.paused_due_to_stale = False
+            return False, "MARKET_CLOSED"
+        if self.ws_state != "CONNECTED":
+            self.paused_due_to_stale = True
+            return False, "CONNECTING"
+        if self.last_tick_utc is None or (now - self.last_tick_utc).total_seconds() > self.stale_threshold_seconds:
+            self.paused_due_to_stale = True
+            return False, "DATA_STALE"
+        self.paused_due_to_stale = False
+        return True, "RUNNING"
+
+
+def probe_upstox_readonly_availability() -> dict[str, Any]:
+    """Read-only diagnostic check of Upstox V3 market-data authorization (NEVER places orders)."""
+    from app import config as app_cfg
+
+    has_token = bool(getattr(app_cfg, "UPSTOX_ACCESS_TOKEN", None))
+    in_mkt = is_nse_market_hours()
+    if not has_token:
+        return {
+            "configured": False,
+            "market_hours_ist": in_mkt,
+            "ws_state": "TOKEN_MISSING",
+            "note": "UPSTOX_ACCESS_TOKEN not configured; shadow feed cannot connect live.",
+        }
+    if not in_mkt:
+        return {
+            "configured": True,
+            "market_hours_ist": False,
+            "ws_state": "MARKET_CLOSED",
+            "note": "Upstox token configured; NSE exchange closed (09:15–15:30 IST). Live WebSocket observation resumes at next session open.",
+        }
+    return {
+        "configured": True,
+        "market_hours_ist": True,
+        "ws_state": "READY_READONLY",
+        "note": "Upstox read-only token present during NSE session.",
+    }
+
+
 def update_heartbeat(
     session: Session,
     component: str,
@@ -61,33 +183,33 @@ def update_heartbeat(
     metrics: dict[str, Any] | None = None,
     alert_message: str | None = None,
 ) -> None:
-    now = datetime.now(timezone.utc)
-    hb = session.get(EvoSystemHeartbeat, component)
-    if hb is None:
-        hb = EvoSystemHeartbeat(
-            component=component,
-            status=status,
-            uptime_started_at=now,
-            last_heartbeat_at=now,
-            metrics_json=json.dumps(metrics or {}),
-            alert_message=alert_message,
-        )
-        session.add(hb)
-    else:
-        hb.status = status
-        hb.last_heartbeat_at = now
-        if metrics is not None:
-            hb.metrics_json = json.dumps(metrics)
-        hb.alert_message = alert_message
+    """Backwards-compatible heartbeat helper delegating to structured operational heartbeat."""
+    record_operational_heartbeat(
+        session,
+        component=component,
+        execution_state=status if status in ("RUNNING", "IDLE", "MARKET_CLOSED", "CONNECTING", "DATA_STALE", "DEGRADED", "ERROR", "STOPPED") else "IDLE",
+        metrics=metrics,
+        alert_message=alert_message,
+    )
 
 
-def run_shadow_observation_tick(session: Session) -> dict[str, Any]:
+def run_shadow_observation_tick(
+    session: Session,
+    *,
+    injected_prices: dict[str, tuple[float, datetime]] | None = None,
+    worker_id: str | None = None,
+    pid: int | None = None,
+    hostname: str | None = None,
+    fencing_token: int | None = None,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
     """Read-only Live Shadow evaluation cycle:
-    - Marks all OPEN shadow positions against latest available prices (`chart_candles` / `nse_swing_daily_stock_bars` / `mb_daily_prices`).
+    - Evaluates freshness & marks OPEN shadow positions against injected live ticks or latest verified DB prices.
+    - Pauses new signal generation if market is closed or data is stale (`DATA_STALE` / `MARKET_CLOSED`).
     - Closes positions hitting stop_loss or target_price and writes completed shadow trades directly into `evo_trade_memory`!
-    - Updates `evo_shadow_sessions` and `evo_system_heartbeats` (strictly ZERO live broker orders!).
+    - Strictly ZERO live broker orders!
     """
-    now = datetime.now(timezone.utc)
+    now = now_utc or datetime.now(timezone.utc)
     today_ist = now.astimezone(IST).date()
     in_mkt = is_nse_market_hours(now)
 
@@ -101,42 +223,64 @@ def run_shadow_observation_tick(session: Session) -> dict[str, Any]:
         sess = EvoShadowSession(
             session_date=today_ist,
             feed_mode="UPSTOX_WS_V3_READONLY",
-            status="LIVE_OBSERVING" if in_mkt else "MARKET_CLOSED",
+            status="CONNECTING" if in_mkt else "MARKET_CLOSED",
             subscribed_instruments_count=0,
             notes="Strictly read-only paper shadow session; zero broker order routes.",
         )
         session.add(sess)
         session.flush()
-    else:
-        sess.status = "LIVE_OBSERVING" if in_mkt else "MARKET_CLOSED"
-        sess.updated_at = now
 
     open_pos = list(
         session.scalars(select(EvoShadowPosition).where(EvoShadowPosition.status == "OPEN")).all()
     )
     updated_cnt = 0
     closed_cnt = 0
+    newest_market_ts: datetime | None = None
+    stale_paused = False
 
     for pos in open_pos:
-        # Lookup latest price cleanly from local PostgreSQL price stores
-        ltp = None
-        if pos.domain == "INDEX_FNO":
-            ltp = session.execute(
-                text("SELECT close FROM chart_candles WHERE instrument_key = :ik ORDER BY candle_time DESC LIMIT 1"),
-                {"ik": pos.instrument_key},
-            ).scalar()
-        if ltp is None:
-            ltp = session.execute(
-                text("""
-                    SELECT p.close FROM mb_daily_prices p
-                    JOIN mb_company_master m ON m.company_id = p.company_id
-                    WHERE UPPER(m.current_symbol) = UPPER(:sym)
-                    ORDER BY p.trade_date DESC LIMIT 1
-                """),
-                {"sym": pos.symbol},
-            ).scalar()
+        ltp: float | None = None
+        price_ts: datetime | None = None
+
+        if injected_prices and pos.instrument_key in injected_prices:
+            ltp, price_ts = injected_prices[pos.instrument_key]
+        elif injected_prices and pos.symbol in injected_prices:
+            ltp, price_ts = injected_prices[pos.symbol]
+        else:
+            if pos.domain == "INDEX_FNO":
+                row = session.execute(
+                    text("SELECT close, candle_time FROM chart_candles WHERE instrument_key = :ik ORDER BY candle_time DESC LIMIT 1"),
+                    {"ik": pos.instrument_key},
+                ).fetchone()
+                if row and row[0] is not None:
+                    ltp = float(row[0])
+                    if row[1] is not None:
+                        ct = row[1]
+                        price_ts = datetime.fromtimestamp(float(ct), tz=timezone.utc) if isinstance(ct, (int, float)) else ct
+            if ltp is None:
+                row = session.execute(
+                    text("""
+                        SELECT p.close, p.trade_date FROM mb_daily_prices p
+                        JOIN mb_company_master m ON m.company_id = p.company_id
+                        WHERE UPPER(m.current_symbol) = UPPER(:sym)
+                        ORDER BY p.trade_date DESC LIMIT 1
+                    """),
+                    {"sym": pos.symbol},
+                ).fetchone()
+                if row and row[0] is not None:
+                    ltp = float(row[0])
+                    if row[1] is not None:
+                        price_ts = datetime(row[1].year, row[1].month, row[1].day, 15, 30, tzinfo=IST).astimezone(timezone.utc)
+
         if ltp is None:
             continue
+
+        if price_ts is not None:
+            pt_utc = price_ts.astimezone(timezone.utc) if price_ts.tzinfo else price_ts.replace(tzinfo=timezone.utc)
+            if newest_market_ts is None or pt_utc > newest_market_ts:
+                newest_market_ts = pt_utc
+            if in_mkt and (now - pt_utc).total_seconds() > STALE_TICK_THRESHOLD_SECONDS:
+                stale_paused = True
 
         ltp_f = float(ltp)
         pos.latest_ltp = round(ltp_f, 2)
@@ -163,9 +307,18 @@ def run_shadow_observation_tick(session: Session) -> dict[str, Any]:
             pos.closed_at = now
             sess.positions_closed += 1
             closed_cnt += 1
-            # Feed completed shadow trade directly into permanent Strategy Memory!
-            enricher = CrossAppPitContextEnricher(session).load()
-            ctx, vec = enricher.build_context(symbol=pos.symbol, entry_date=pos.signal_time_utc.date(), direction=pos.direction, entry_time_utc=pos.signal_time_utc)
+            # Feed completed shadow trade directly into permanent Strategy Memory with strict decision timestamp!
+            try:
+                enricher = CrossAppPitContextEnricher(session).load()
+                ctx, vec = enricher.build_context(
+                    symbol=pos.symbol,
+                    entry_date=pos.signal_time_utc.astimezone(IST).date() if pos.signal_time_utc.tzinfo else pos.signal_time_utc.date(),
+                    direction=pos.direction,
+                    decision_timestamp_utc=pos.signal_time_utc,
+                )
+            except Exception:
+                ctx, vec = {"symbol": pos.symbol, "direction": pos.direction}, [0.0] * 24
+
             mem = EvoTradeMemory(
                 domain=pos.domain,
                 version_id=pos.version_id,
@@ -198,20 +351,58 @@ def run_shadow_observation_tick(session: Session) -> dict[str, Any]:
             session.flush()
             pos.linked_memory_id = mem.memory_id
 
+    # Honest shadow session state — NEVER label LIVE when no fresh ticks arrived!
+    has_fresh_live_tick = bool(injected_prices and newest_market_ts and not stale_paused and in_mkt)
+    if not in_mkt:
+        honest_state = "MARKET_CLOSED"
+        ws_state = "MARKET_CLOSED"
+        alert = "NSE exchange closed (09:15–15:30 IST). Live shadow feed waiting for next trading session."
+    elif has_fresh_live_tick:
+        honest_state = "RUNNING"
+        ws_state = "CONNECTED"
+        alert = None
+    else:
+        honest_state = "DATA_STALE"
+        ws_state = "STALE_AWAITING_TICKS"
+        alert = "Market hours active, but no fresh live WebSocket ticks within 90s; signal generation safely paused."
+
+    sess.status = honest_state
     sess.subscribed_instruments_count = len(open_pos)
     sess.ticks_received += updated_cnt
-    if updated_cnt > 0:
+    if has_fresh_live_tick:
         sess.last_tick_utc = now
+    sess.updated_at = now
 
-    update_heartbeat(
+    record_operational_heartbeat(
         session,
-        "upstox_ws_shadow",
-        "HEALTHY" if in_mkt else "IDLE",
-        {"session_date": today_ist.isoformat(), "market_hours": in_mkt, "open_positions": len(open_pos) - closed_cnt, "updated": updated_cnt, "closed": closed_cnt},
-        alert_message=None if in_mkt else "NSE exchange session closed — live shadow waiting for 09:15 IST open.",
+        component="upstox_ws_shadow",
+        execution_state=honest_state,
+        worker_id=worker_id,
+        pid=pid,
+        hostname=hostname,
+        fencing_token=fencing_token,
+        ws_connection_state=ws_state,
+        last_received_tick_utc=now if has_fresh_live_tick else None,
+        last_market_data_utc=newest_market_ts,
+        metrics={
+            "session_date": today_ist.isoformat(),
+            "market_hours": in_mkt,
+            "open_positions": len(open_pos) - closed_cnt,
+            "positions_updated": updated_cnt,
+            "positions_closed": closed_cnt,
+            "stale_paused": stale_paused,
+        },
+        alert_message=alert,
     )
     session.commit()
-    return {"session_id": sess.session_id, "status": sess.status, "updated": updated_cnt, "closed": closed_cnt}
+    return {
+        "session_id": sess.session_id,
+        "status": honest_state,
+        "ws_connection_state": ws_state,
+        "positions_updated": updated_cnt,
+        "positions_closed": closed_cnt,
+        "stale_paused": stale_paused,
+    }
 
 
 def open_shadow_paper_signal(
@@ -227,13 +418,14 @@ def open_shadow_paper_signal(
     target_price: float | None = None,
     quantity: float = 1.0,
     version_id: str | None = None,
+    now_utc: datetime | None = None,
 ) -> EvoShadowPosition:
     """Record a hypothetical live shadow paper position (strictly paper-only, zero broker orders)."""
-    now = datetime.now(timezone.utc)
+    now = now_utc or datetime.now(timezone.utc)
     today_ist = now.astimezone(IST).date()
     sess = session.scalar(select(EvoShadowSession).where(EvoShadowSession.session_date == today_ist).limit(1))
     if sess is None:
-        sess = EvoShadowSession(session_date=today_ist, status="LIVE_OBSERVING" if is_nse_market_hours(now) else "MARKET_CLOSED")
+        sess = EvoShadowSession(session_date=today_ist, status="RUNNING" if is_nse_market_hours(now) else "MARKET_CLOSED")
         session.add(sess)
         session.flush()
 
@@ -242,11 +434,13 @@ def open_shadow_paper_signal(
     fill_px = round(signal_price * (1.0 + slip_bps / 10_000.0 if is_long else 1.0 - slip_bps / 10_000.0), 2)
     notional = abs(fill_px * quantity)
     est_slip = round(abs(fill_px - signal_price) * quantity, 2)
-    # Realistic Indian round-trip statutory cost preview
     est_chg = round((40.0 + notional * 0.0004) if domain == "INDEX_FNO" else (notional * 0.0024 + 15.93), 2)
 
-    enricher = CrossAppPitContextEnricher(session).load()
-    ctx, _ = enricher.build_context(symbol=symbol, entry_date=today_ist, direction=direction, entry_time_utc=now)
+    try:
+        enricher = CrossAppPitContextEnricher(session).load()
+        ctx, _ = enricher.build_context(symbol=symbol, entry_date=today_ist, direction=direction, decision_timestamp_utc=now)
+    except Exception:
+        ctx = {"symbol": symbol.upper(), "direction": direction.upper(), "decision_timestamp_utc": now.isoformat()}
 
     pos = EvoShadowPosition(
         session_id=sess.session_id,
@@ -275,26 +469,61 @@ def open_shadow_paper_signal(
     return pos
 
 
+def has_completed_nightly_for_ist_date(session: Session, ist_date: date) -> bool:
+    """Prevent duplicate NIGHTLY_SCHEDULE cycles on the same IST trading date after worker restarts."""
+    recent = list(
+        session.scalars(
+            select(EvoSchedulerJob)
+            .where(
+                EvoSchedulerJob.job_type == "NIGHTLY_FULL_CYCLE",
+                EvoSchedulerJob.trigger_source == "NIGHTLY_SCHEDULE",
+                EvoSchedulerJob.status == "COMPLETED",
+            )
+            .order_by(desc(EvoSchedulerJob.completed_at))
+            .limit(10)
+        ).all()
+    )
+    for j in recent:
+        ts = j.completed_at or j.started_at or j.created_at
+        if ts is not None:
+            dt_ist = (ts.astimezone(IST) if ts.tzinfo else ts.replace(tzinfo=timezone.utc).astimezone(IST)).date()
+            if dt_ist == ist_date:
+                return True
+    return False
+
+
 def run_nightly_evolution_cycle(
     session: Session,
     *,
     domains: list[str] | None = None,
     trigger_source: str = "ON_DEMAND",
     use_ollama: bool = False,
+    worker_id: str | None = None,
+    pid: int | None = None,
+    hostname: str | None = None,
+    fencing_token: int | None = None,
 ) -> dict[str, Any]:
-    """Disciplined post-close evolution cycle across requested domains:
-    1. Ingest any new historical/shadow runs into Strategy Memory.
-    2. Attribute unattributed trades & mine strictly IS hypotheses (n >= 30).
-    3. Test top 1 non-graveyard PROPOSED hypothesis per domain on Walk-Forward OOS + Cost x 2.
-    4. Update system heartbeats & job log cleanly.
-    """
+    """Disciplined post-close evolution cycle with fencing-token protection & per-domain checkpointing."""
     target_domains = [d for d in (domains or list(VALID_DOMAINS)) if d in VALID_DOMAINS]
     now = datetime.now(timezone.utc)
+    today_ist = now.astimezone(IST).date()
+
+    if trigger_source == "NIGHTLY_SCHEDULE" and has_completed_nightly_for_ist_date(session, today_ist):
+        return {"status": "SKIPPED_ALREADY_COMPLETED_TODAY", "ist_date": today_ist.isoformat()}
+
+    if worker_id and fencing_token is not None:
+        if not verify_fencing_token(session, worker_id=worker_id, fencing_token=fencing_token):
+            return {"status": "ABORTED_STALE_FENCING_TOKEN", "worker_id": worker_id, "fencing_token": fencing_token}
+
     job = EvoSchedulerJob(
         domain="ALL" if len(target_domains) > 1 else target_domains[0],
         job_type="NIGHTLY_FULL_CYCLE",
         trigger_source=trigger_source,
         status="RUNNING",
+        worker_id=worker_id,
+        fencing_token=fencing_token,
+        checkpoint_json=json.dumps({"completed_domains": [], "pending_domains": target_domains}),
+        heartbeat_at=now,
         payload_json=json.dumps({"domains": target_domains, "use_ollama": use_ollama}),
         started_at=now,
     )
@@ -302,11 +531,38 @@ def run_nightly_evolution_cycle(
     session.commit()
 
     results: dict[str, Any] = {}
+    completed_doms: list[str] = []
     try:
         ingest_res = bootstrap_historical_memory(session, domains=target_domains, max_trades_per_domain=1200)
         for dom in target_domains:
+            # Verify fencing token & renew lease before every domain slice so stale workers abort cleanly!
+            if worker_id and fencing_token is not None:
+                if not verify_fencing_token(session, worker_id=worker_id, fencing_token=fencing_token):
+                    raise RuntimeError(f"Lost worker lease / stale fencing_token={fencing_token} before domain {dom}")
+                acquire_or_renew_lease(
+                    session,
+                    worker_id=worker_id,
+                    pid=pid or 0,
+                    hostname=hostname or "unknown",
+                    current_job_id=job.job_id,
+                    current_domain=dom,
+                )
+
+            job.heartbeat_at = datetime.now(timezone.utc)
+            record_operational_heartbeat(
+                session,
+                component="evolution_worker",
+                execution_state="RUNNING",
+                worker_id=worker_id,
+                pid=pid,
+                hostname=hostname,
+                fencing_token=fencing_token,
+                current_job=f"NIGHTLY_FULL_CYCLE:{job.job_id[:8]}",
+                current_domain=dom,
+                metrics={"completed_domains": completed_doms, "active_domain": dom},
+            )
+
             attr_res = run_attribution_and_hypotheses(session, domain=dom, use_ollama=use_ollama)
-            # Test top 1 PROPOSED hypothesis per domain (strict budget discipline — never brute-force overnight!)
             top_hyp = session.scalar(
                 select(EvoHypothesis)
                 .where(EvoHypothesis.domain == dom, EvoHypothesis.status == "PROPOSED")
@@ -332,95 +588,71 @@ def run_nightly_evolution_cycle(
                 "attribution": attr_res,
                 "challenger_tested": challenger_res,
             }
+            completed_doms.append(dom)
+            job.checkpoint_json = json.dumps({
+                "completed_domains": completed_doms,
+                "pending_domains": [d for d in target_domains if d not in completed_doms],
+            })
+            job.heartbeat_at = datetime.now(timezone.utc)
+            session.commit()
 
-        shadow_res = run_shadow_observation_tick(session)
+        shadow_res = run_shadow_observation_tick(
+            session, worker_id=worker_id, pid=pid, hostname=hostname, fencing_token=fencing_token
+        )
         results["shadow_tick"] = shadow_res
 
         job.status = "COMPLETED"
         job.completed_at = datetime.now(timezone.utc)
         job.result_json = json.dumps(results, default=str)
-        update_heartbeat(session, "evolution_worker", "HEALTHY", {"last_cycle_domains": target_domains, "last_job_id": job.job_id})
-        update_heartbeat(session, "postgres_memory", "HEALTHY", {"connected": True})
+        record_operational_heartbeat(
+            session,
+            component="evolution_worker",
+            execution_state="IDLE" if is_nse_market_hours() else "MARKET_CLOSED",
+            worker_id=worker_id,
+            pid=pid,
+            hostname=hostname,
+            fencing_token=fencing_token,
+            current_job=None,
+            current_domain=None,
+            metrics={"last_cycle_domains": target_domains, "last_job_id": job.job_id, "ollama": check_ollama_status(timeout=0.8)},
+        )
+        record_operational_heartbeat(
+            session,
+            component="postgres_memory",
+            execution_state="RUNNING",
+            metrics={"connected": True},
+        )
         session.commit()
-        return {"job_id": job.job_id, "status": "COMPLETED", "results": results}
+        return {"job_id": job.job_id, "status": "COMPLETED", "results": results, "domains": results}
     except Exception as exc:
         job.status = "FAILED"
         job.completed_at = datetime.now(timezone.utc)
         job.error_message = str(exc)[:1000]
-        update_heartbeat(session, "evolution_worker", "ERROR", {"last_job_id": job.job_id}, alert_message=str(exc)[:300])
+        record_operational_heartbeat(
+            session,
+            component="evolution_worker",
+            execution_state="ERROR",
+            worker_id=worker_id,
+            pid=pid,
+            hostname=hostname,
+            fencing_token=fencing_token,
+            last_error=str(exc)[:500],
+            consecutive_failures=1,
+            metrics={"last_job_id": job.job_id, "completed_domains": completed_doms},
+            alert_message=str(exc)[:300],
+        )
         session.commit()
         raise
 
 
-class EvolutionBackgroundOrchestrator:
-    """Lightweight asyncio background loop running inside FastAPI lifespan (browser-independent!)."""
-
-    def __init__(self) -> None:
-        self._task: asyncio.Task | None = None
-        self._stop_event = asyncio.Event()
-        self._last_nightly_date: date | None = None
+class _LegacyNoOpOrchestrator:
+    """Deprecated no-op stub. Scheduling now runs exclusively in standalone `run_evolution_worker.py --mode daemon`."""
 
     def start(self) -> None:
-        if self._task is None or self._task.done():
-            self._stop_event.clear()
-            self._task = asyncio.create_task(self._loop(), name="strategy_evolution_orchestrator")
+        logger.info("Strategy Evolution scheduler runs in standalone worker process (not inside FastAPI).")
 
     async def stop(self) -> None:
-        self._stop_event.set()
-        if self._task is not None:
-            self._task.cancel()
-            try:
-                await self._task
-            except BaseException:
-                pass
-            self._task = None
-
-    async def _loop(self) -> None:
-        from app.storage.database import SessionLocal
-
-        while not self._stop_event.is_set():
-            try:
-                now_utc = datetime.now(timezone.utc)
-                now_ist = now_utc.astimezone(IST)
-                in_mkt = is_nse_market_hours(now_utc)
-
-                def _tick_sync() -> None:
-                    with SessionLocal() as s:
-                        update_heartbeat(
-                            s,
-                            "evolution_worker",
-                            "HEALTHY",
-                            {
-                                "cadence_mode": "MARKET_SHADOW_AND_NIGHTLY",
-                                "market_hours_ist": in_mkt,
-                                "ist_time": now_ist.strftime("%Y-%m-%d %H:%M IST"),
-                                "ollama": check_ollama_status(timeout=0.8),
-                            },
-                        )
-                        s.commit()
-                        if in_mkt:
-                            run_shadow_observation_tick(s)
-
-                await asyncio.to_thread(_tick_sync)
-
-                # Trigger 1 nightly post-close evolution cycle after 16:05 IST on weekdays
-                if now_ist.weekday() < 5 and now_ist.time() >= dt_time(16, 5) and self._last_nightly_date != now_ist.date():
-                    self._last_nightly_date = now_ist.date()
-
-                    def _nightly_sync() -> None:
-                        with SessionLocal() as s:
-                            run_nightly_evolution_cycle(s, trigger_source="NIGHTLY_SCHEDULE", use_ollama=False)
-
-                    await asyncio.to_thread(_nightly_sync)
-            except asyncio.CancelledError:
-                break
-            except Exception as exc:
-                logger.warning("Strategy Evolution orchestrator heartbeat note: %s", exc)
-
-            try:
-                await asyncio.wait_for(self._stop_event.wait(), timeout=300.0)
-            except asyncio.TimeoutError:
-                continue
+        return None
 
 
-evolution_orchestrator = EvolutionBackgroundOrchestrator()
+evolution_orchestrator = _LegacyNoOpOrchestrator()
