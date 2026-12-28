@@ -49,28 +49,29 @@ function Start-EvoWorker {
         Write-Host "[ALREADY_RUNNING] Strategy Evolution Worker PID=$($existing.Id) Started=$($existing.StartTime)"
         return
     }
-    $env:PYTHONPATH = $BackendDir
-    $argsList = @($WorkerScript, "--mode", "daemon", "--poll-seconds", "30")
-    $proc = Start-Process -FilePath $PythonExe `
-        -ArgumentList $argsList `
-        -WorkingDirectory $BackendDir `
-        -RedirectStandardOutput $StdoutLog `
-        -RedirectStandardError $StderrLog `
-        -WindowStyle Hidden `
-        -PassThru
+    # Launch via Win32_Process.Create (WMI) so the standalone worker runs completely detached from
+    # any parent PowerShell/IDE Job Object and survives terminal exit cleanly!
+    $cmdLine = "cmd.exe /c `"set PYTHONPATH=$BackendDir && `"$PythonExe`" `"$WorkerScript`" --mode daemon --poll-seconds 30 >> `"$StdoutLog`" 2>> `"$StderrLog`"`""
+    $res = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+        CommandLine      = $cmdLine
+        CurrentDirectory = $BackendDir
+    }
+    if ($res.ReturnValue -ne 0) {
+        Write-Host "[FAILED] Win32_Process.Create returned code $($res.ReturnValue)."
+        exit 1
+    }
 
-    Start-Sleep -Seconds 4
-    $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-    if ($null -eq $alive) {
-        Write-Host "[FAILED] Worker exited immediately. Last stderr:"
+    Start-Sleep -Seconds 5
+    $realPid = $null
+    if (Test-Path $PidFile) {
+        $realPid = (Get-Content $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1).Trim()
+    }
+    if (-not $realPid -or -not (Get-Process -Id ([int]$realPid) -ErrorAction SilentlyContinue)) {
+        Write-Host "[FAILED] Detached worker did not acquire lease/PID. Last stderr:"
         if (Test-Path $StderrLog) { Get-Content $StderrLog -Tail 30 }
         exit 1
     }
-    if (-not (Test-Path $PidFile)) {
-        Set-Content -Path $PidFile -Value $proc.Id -Encoding ASCII
-    }
-    $realPid = (Get-Content $PidFile | Select-Object -First 1).Trim()
-    Write-Host "[STARTED] Standalone Strategy Evolution Worker PID=$realPid (launcher=$($proc.Id))"
+    Write-Host "[STARTED] Detached Standalone Strategy Evolution Worker PID=$realPid (survives terminal exit)"
     Show-EvoStatus
 }
 
