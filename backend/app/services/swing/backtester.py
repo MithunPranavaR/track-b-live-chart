@@ -168,6 +168,7 @@ class SwingBacktestResult:
     stop_loss_pct: float | None = None
     breakeven_win_rate: float | None = None
     matrix: list[dict[str, Any]] = field(default_factory=list)
+    skipped_candidates: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -207,6 +208,7 @@ class SwingBacktestResult:
             "ambiguous_collision_count": self.ambiguous_collision_count,
             "gap_rejected_orders_count": self.gap_rejected_orders_count,
             "gap_rejection_audit": self.gap_rejection_audit,
+            "skipped_candidates": self.skipped_candidates,
             "config_snapshot": self.config_snapshot,
             "parameter_hash": self.parameter_hash,
             "execution_time_ms": round(self.execution_time_ms, 1),
@@ -445,6 +447,7 @@ class SwingBacktester:
         completed_trades: list[SwingTradeRecord] = []
         equity_curve: list[dict[str, Any]] = []
         gap_rejection_audit: list[dict[str, Any]] = []
+        skipped_candidates: list[dict[str, Any]] = []
 
         total_costs_agg = {
             "brokerage": 0.0,
@@ -701,6 +704,17 @@ class SwingBacktester:
 
                 candidates.sort(key=lambda s: s.score, reverse=True)
 
+                for cand in candidates[available_slots:]:
+                    if len(skipped_candidates) < 500:
+                        skipped_candidates.append({
+                            "symbol": cand.symbol,
+                            "session_date": cur_date,
+                            "direction": "LONG",
+                            "trigger_price": round(float(cand.entry_price), 2),
+                            "skip_reason": "PORTFOLIO_MAX_SLOTS_EXCEEDED",
+                            "score": round(float(cand.score), 2),
+                        })
+
                 for cand in candidates[:available_slots]:
                     _, c_bar = stock_data[cand.symbol]["by_date"][cur_date]
                     day_t_close = float(c_bar["close"])
@@ -858,6 +872,20 @@ class SwingBacktester:
             ambiguous_collision_count=ambiguous_collision_count,
             gap_rejected_orders_count=gap_rejected_orders_count,
             gap_rejection_audit=gap_rejection_audit[:50],
+            skipped_candidates=(
+                [
+                    {
+                        "symbol": g.get("symbol"),
+                        "session_date": g.get("date") or g.get("session_date"),
+                        "direction": "LONG",
+                        "trigger_price": g.get("open_price") or g.get("prev_close"),
+                        "skip_reason": g.get("rejection_code") or "ENTRY_GAP_EXCEEDED",
+                        "gap_pct": g.get("gap_pct"),
+                    }
+                    for g in gap_rejection_audit[:250]
+                ]
+                + skipped_candidates[:250]
+            ),
             config_snapshot=config_snapshot,
             parameter_hash=param_hash,
             execution_time_ms=duration_ms,

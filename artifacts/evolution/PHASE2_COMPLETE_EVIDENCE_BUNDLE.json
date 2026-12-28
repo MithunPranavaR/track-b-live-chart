@@ -1,0 +1,544 @@
+{
+  "generated_at_utc": "2026-12-28T19:57:49.087689+00:00",
+  "measured_continuous_uptime_minutes": 51.6,
+  "certification_24x7_honest_status": "NOT_YET_72H_CERTIFIED_MONITORING_IN_PROGRESS",
+  "live_market_hours_session_status": "NOT_YET_CAPTURED_NSE_CLOSED_01_27_IST",
+  "worker_health": {
+    "paper_only_enforced": true,
+    "live_broker_order_routes": 0,
+    "worker_alive": false,
+    "execution_state": "DEGRADED",
+    "valid_states": [
+      "RUNNING",
+      "IDLE",
+      "MARKET_CLOSED",
+      "CONNECTING",
+      "DATA_STALE",
+      "DEGRADED",
+      "ERROR",
+      "STOPPED"
+    ],
+    "market_hours_ist_now": false,
+    "worker_id": "evo-worker@MithunDesktop:24304",
+    "pid": 24304,
+    "hostname": "MithunDesktop",
+    "software_version": "STRATEGY_EVOLUTION_LAB_V1.1_PHASE1",
+    "fencing_token": 3,
+    "lease_status": "ACTIVE",
+    "lease_expires_at": "2026-12-28T19:55:52.297407+00:00",
+    "started_at": "2026-12-28T19:06:12.122068+00:00",
+    "last_heartbeat_at": "2026-12-28T19:54:22.708836+00:00",
+    "heartbeat_age_seconds": 206.0,
+    "current_job": null,
+    "current_domain": null,
+    "last_successful_experiment_id": "d87a44c72f31470da0778005a12ce2a4",
+    "last_error": null,
+    "consecutive_failures": 0,
+    "ws_connection_state": "MARKET_CLOSED",
+    "last_received_tick_utc": null,
+    "last_market_data_utc": null,
+    "alert_message": "Upstox token configured; NSE exchange closed (09:15\u201315:30 IST). Live WebSocket observation resumes at next session open.",
+    "pit_feature_version": "PIT_VEC_V2.0_STRICT_TS",
+    "attribution_rules_version": "ATTR_RULES_V2.0_MULTICAUSE"
+  },
+  "domain_governance": [
+    {
+      "domain": "EQUITY_SWING",
+      "total_trials": 26,
+      "sealed_holdout_uses": 0
+    },
+    {
+      "domain": "INDEX_FNO",
+      "total_trials": 1718,
+      "sealed_holdout_uses": 0
+    },
+    {
+      "domain": "MULTIBAGGER",
+      "total_trials": 371,
+      "sealed_holdout_uses": 0
+    },
+    {
+      "domain": "NSE_SWING_ENGINE",
+      "total_trials": 740,
+      "sealed_holdout_uses": 0
+    }
+  ],
+  "rf_global_ledger": {
+    "total_trials": 738,
+    "sealed_holdout_uses": 0
+  },
+  "reconciliation_matrix": [
+    {
+      "reconciliation_id": "c957f1983f0345a6a4bfe127bf79ed9d",
+      "domain": "EQUITY_SWING",
+      "source_name": "swing_backtest_runs.skipped_candidates",
+      "record_kind": "SKIPS",
+      "source_row_count": 0,
+      "deduplicated_available_count": 0,
+      "ingested_count": 0,
+      "skipped_count": 0,
+      "duplicate_count": 0,
+      "missing_data_count": 26,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": null,
+      "latest_ts": null,
+      "last_successful_ingestion_utc": "2026-12-28T19:42:06.820247+00:00",
+      "checkpoint_cursor": "legacy_omitted_runs=26",
+      "source_provenance": "PostgreSQL swing_backtest_runs.metrics_json['skipped_candidates']",
+      "notes": "26 historical swing runs predated individual skip capture (never fabricated). Future runs persist ENTRY_GAP_EXCEEDED & PORTFOLIO_MAX_SLOTS_EXCEEDED skips automatically."
+    },
+    {
+      "reconciliation_id": "cf6304279db648a68f56bf31f00d6742",
+      "domain": "EQUITY_SWING",
+      "source_name": "swing_backtest_runs",
+      "record_kind": "TRADES",
+      "source_row_count": 665,
+      "deduplicated_available_count": 446,
+      "ingested_count": 446,
+      "skipped_count": 0,
+      "duplicate_count": 219,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2022-11-07",
+      "latest_ts": "2026-10-23",
+      "last_successful_ingestion_utc": "2026-12-28T19:42:06.818493+00:00",
+      "checkpoint_cursor": "complete_100pct_dedup:446",
+      "source_provenance": "PostgreSQL swing_backtest_runs.trades_json (40-Strategy Equity Swing Registry)",
+      "notes": null
+    },
+    {
+      "reconciliation_id": "39748e3090784b128607c40398ca6d15",
+      "domain": "INDEX_FNO",
+      "source_name": "backtest_candidate_diagnostics+option_skips",
+      "record_kind": "SKIPS",
+      "source_row_count": 509230,
+      "deduplicated_available_count": 119602,
+      "ingested_count": 4129,
+      "skipped_count": 115473,
+      "duplicate_count": 382393,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2022-01-03",
+      "latest_ts": "2026-12-28",
+      "last_successful_ingestion_utc": "2026-12-28T19:42:06.555260+00:00",
+      "checkpoint_cursor": "stratified_skips:4129",
+      "source_provenance": "PostgreSQL backtest_candidate_diagnostics + option_backtest_runs.skipped_signals_json",
+      "notes": null
+    },
+    {
+      "reconciliation_id": "75ea7c9d8a2b461d805e192eb832a744",
+      "domain": "INDEX_FNO",
+      "source_name": "backtest_trades",
+      "record_kind": "TRADES",
+      "source_row_count": 299361,
+      "deduplicated_available_count": 76967,
+      "ingested_count": 8000,
+      "skipped_count": 68967,
+      "duplicate_count": 222394,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2022-01-03",
+      "latest_ts": "2026-12-28",
+      "last_successful_ingestion_utc": "2026-12-28T19:41:54.402299+00:00",
+      "checkpoint_cursor": "stratified_30strats_full_range:8000/76967",
+      "source_provenance": "PostgreSQL backtest_trades JOIN backtest_runs (DISTINCT ON strategy/symbol/dir/entry/exit/px)",
+      "notes": "Stratified evenly across ALL 30 strategies and full date range 2022-01-03..2026-12-28 (no latest-first bias)."
+    },
+    {
+      "reconciliation_id": "176d8b50088d43c9bb144ae9611dd2a1",
+      "domain": "INDEX_FNO",
+      "source_name": "option_backtest_trades",
+      "record_kind": "TRADES",
+      "source_row_count": 724,
+      "deduplicated_available_count": 322,
+      "ingested_count": 322,
+      "skipped_count": 0,
+      "duplicate_count": 402,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2026-10-14",
+      "latest_ts": "2026-11-20",
+      "last_successful_ingestion_utc": "2026-12-28T19:41:54.932209+00:00",
+      "checkpoint_cursor": "complete_100pct_dedup:322/322",
+      "source_provenance": "PostgreSQL option_backtest_trades JOIN option_backtest_runs (all distinct option fills + contract/greeks)",
+      "notes": "100% of distinct option backtest trades ingested with contract metadata and strict PIT v2 context."
+    },
+    {
+      "reconciliation_id": "63f38402151f4d1db81bbe9a59ba90a3",
+      "domain": "MULTIBAGGER",
+      "source_name": "mb_candidate_snapshots",
+      "record_kind": "SKIPS",
+      "source_row_count": 4173,
+      "deduplicated_available_count": 1582,
+      "ingested_count": 1582,
+      "skipped_count": 0,
+      "duplicate_count": 2591,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2026-12-24",
+      "latest_ts": "2026-12-24",
+      "last_successful_ingestion_utc": "2026-12-28T19:42:14.236141+00:00",
+      "checkpoint_cursor": "stratified_mb_skips:1582/1582",
+      "source_provenance": "PostgreSQL mb_candidate_snapshots (REJECTED / HIGH_RISK / INSUFFICIENT_DATA)",
+      "notes": null
+    },
+    {
+      "reconciliation_id": "951015dc1a0843eb936d87e7ea01106b",
+      "domain": "MULTIBAGGER",
+      "source_name": "V2_WALK_FORWARD_INFLECTION_REPORT.all_trades",
+      "record_kind": "TRADES",
+      "source_row_count": 390,
+      "deduplicated_available_count": 390,
+      "ingested_count": 390,
+      "skipped_count": 0,
+      "duplicate_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2018-06-05",
+      "latest_ts": "2026-12-01",
+      "last_successful_ingestion_utc": "2026-12-28T19:42:13.943970+00:00",
+      "checkpoint_cursor": "complete_100pct_wf_ledger:390",
+      "source_provenance": "Multibagger V2 Walk-Forward full closed_trades ledger (WF1..WF5, winners + losers + delisted)",
+      "notes": "Ingested 100% of closed walk-forward positions (262 wins, 110 losses, 0 delisted exits)."
+    },
+    {
+      "reconciliation_id": "a7cd6511cf5a47748f33f07f714c0069",
+      "domain": "NSE_SWING_ENGINE",
+      "source_name": "stock_screening_results",
+      "record_kind": "SKIPS",
+      "source_row_count": 19397,
+      "deduplicated_available_count": 5781,
+      "ingested_count": 3000,
+      "skipped_count": 2781,
+      "duplicate_count": 13616,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2026-11-30",
+      "latest_ts": "2026-12-28",
+      "last_successful_ingestion_utc": "2026-12-28T19:42:13.738953+00:00",
+      "checkpoint_cursor": "stratified_screen_rejections:3000/5781",
+      "source_provenance": "PostgreSQL stock_screening_results (REJECTED / BLOCKED / DATA_INCOMPLETE candidates)",
+      "notes": null
+    },
+    {
+      "reconciliation_id": "0832a3936a544ecdb81843489dbe0a3d",
+      "domain": "NSE_SWING_ENGINE",
+      "source_name": "rf_experiment_trades",
+      "record_kind": "TRADES",
+      "source_row_count": 43834,
+      "deduplicated_available_count": 34098,
+      "ingested_count": 8000,
+      "skipped_count": 26098,
+      "duplicate_count": 9736,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "earliest_ts": "2023-12-13",
+      "latest_ts": "2026-06-29",
+      "last_successful_ingestion_utc": "2026-12-28T19:42:13.009583+00:00",
+      "checkpoint_cursor": "stratified_all_families:8000/34098",
+      "source_provenance": "PostgreSQL rf_experiment_trades JOIN rf_experiment_registry (strictly < 2026-07-01 sealed holdout)",
+      "notes": "Stratified across ALL 40 strategy families over full pre-holdout window 2023-12-13..2026-06-29."
+    }
+  ],
+  "pit_100pct_row_audit": {
+    "pit_feature_version_required": "PIT_VEC_V2.0_STRICT_TS",
+    "total_rows_audited": 17158,
+    "total_pit_v2_rows": 17158,
+    "total_leak_violations": 0,
+    "zero_leaks_verified": true,
+    "per_domain": {
+      "INDEX_FNO": {
+        "rows_checked": 8322,
+        "pit_v2_rows": 8322,
+        "feature_checks": 199728,
+        "leak_violations": 0,
+        "earliest_date": "2022-01-03",
+        "latest_date": "2026-12-28"
+      },
+      "NSE_SWING_ENGINE": {
+        "rows_checked": 8000,
+        "pit_v2_rows": 8000,
+        "feature_checks": 192000,
+        "leak_violations": 0,
+        "earliest_date": "2023-12-13",
+        "latest_date": "2026-06-29"
+      },
+      "MULTIBAGGER": {
+        "rows_checked": 390,
+        "pit_v2_rows": 390,
+        "feature_checks": 9360,
+        "leak_violations": 0,
+        "earliest_date": "2018-06-05",
+        "latest_date": "2026-12-01"
+      },
+      "EQUITY_SWING": {
+        "rows_checked": 446,
+        "pit_v2_rows": 446,
+        "feature_checks": 10704,
+        "leak_violations": 0,
+        "earliest_date": "2022-11-07",
+        "latest_date": "2026-10-23"
+      }
+    },
+    "leak_samples": []
+  },
+  "scientific_controls_summary": {
+    "optuna_shuffled_noise": {
+      "name": "Full Optuna Search + Promotion Gate on Shuffled/Noise Features",
+      "runs": 100,
+      "optuna_is_trials_per_run": 6,
+      "total_optuna_trials_explored": 600,
+      "false_promotions": 0,
+      "false_promotion_rate_pct": 0.0,
+      "clopper_pearson_95_ci_pct": [
+        0.0,
+        3.622
+      ],
+      "rejection_rate_pct": 100.0,
+      "mean_oos_net_expectancy_pct": -0.1909,
+      "mean_wf_positive_folds_pct": 25.25,
+      "verdict_counts": {
+        "REJECTED_OVERFIT": 100
+      },
+      "elapsed_s": 11.3
+    },
+    "thousand_nulls": {
+      "name": "1,000 Independent Null Strategies Across 4 Distributions",
+      "total_runs": 1000,
+      "total_false_promotions": 0,
+      "overall_fpr_pct": 0.0,
+      "clopper_pearson_95_ci_pct": [
+        0.0,
+        0.368
+      ],
+      "overall_rejection_rate_pct": 100.0,
+      "by_distribution": {
+        "GAUSSIAN_ZERO_EDGE": {
+          "runs": 250,
+          "false_promotions": 0,
+          "false_promotion_rate_pct": 0.0,
+          "clopper_pearson_95_ci_pct": [
+            0.0,
+            1.465
+          ],
+          "mean_oos_net_expectancy_pct": -0.2445,
+          "verdict_counts": {
+            "REJECTED_OVERFIT": 250
+          }
+        },
+        "FAT_TAILED_STUDENT_T3": {
+          "runs": 250,
+          "false_promotions": 0,
+          "false_promotion_rate_pct": 0.0,
+          "clopper_pearson_95_ci_pct": [
+            0.0,
+            1.465
+          ],
+          "mean_oos_net_expectancy_pct": -0.2414,
+          "verdict_counts": {
+            "REJECTED_OVERFIT": 250
+          }
+        },
+        "CORRELATED_AR1_NOISE": {
+          "runs": 250,
+          "false_promotions": 0,
+          "false_promotion_rate_pct": 0.0,
+          "clopper_pearson_95_ci_pct": [
+            0.0,
+            1.465
+          ],
+          "mean_oos_net_expectancy_pct": -0.2427,
+          "verdict_counts": {
+            "REJECTED_OVERFIT": 250
+          }
+        },
+        "GROSS_POS_COST_EATEN": {
+          "runs": 250,
+          "false_promotions": 0,
+          "false_promotion_rate_pct": 0.0,
+          "clopper_pearson_95_ci_pct": [
+            0.0,
+            1.465
+          ],
+          "mean_oos_net_expectancy_pct": -0.1318,
+          "verdict_counts": {
+            "REJECTED_OVERFIT": 250
+          }
+        }
+      },
+      "elapsed_s": 70.9
+    },
+    "planted_edge_power": {
+      "name": "Planted-Edge Detection Power Curve (Fixed Promotion Gates, Unchanged)",
+      "seeds_per_level": 25,
+      "levels": {
+        "+0.05%_net": {
+          "planted_net_edge_pct": 0.05,
+          "planted_gross_edge_pct": 0.25,
+          "cost_pct": 0.2,
+          "seeds": 25,
+          "passed": 0,
+          "detection_power_pct": 0.0,
+          "clopper_pearson_95_ci_pct": [
+            0.0,
+            13.719
+          ],
+          "mean_oos_net_exp_pct": 0.0525,
+          "mean_cost_2x_exp_pct": -0.1475,
+          "mean_dsr": 0.4792,
+          "mean_bh_fdr_q": 0.9057,
+          "mean_wf_positive_folds_pct": 71.0,
+          "top_gate_failures": {
+            "BH_FDR_Q_FAIL": 24,
+            "FAILS_COST_2X_STRESS": 23,
+            "DSR_BELOW_GATE": 16,
+            "PBO_TOO_HIGH": 16
+          }
+        },
+        "+0.10%_net": {
+          "planted_net_edge_pct": 0.1,
+          "planted_gross_edge_pct": 0.3,
+          "cost_pct": 0.2,
+          "seeds": 25,
+          "passed": 3,
+          "detection_power_pct": 12.0,
+          "clopper_pearson_95_ci_pct": [
+            2.547,
+            31.219
+          ],
+          "mean_oos_net_exp_pct": 0.1072,
+          "mean_cost_2x_exp_pct": -0.0928,
+          "mean_dsr": 0.5473,
+          "mean_bh_fdr_q": 0.7475,
+          "mean_wf_positive_folds_pct": 81.0,
+          "top_gate_failures": {
+            "BH_FDR_Q_FAIL": 21,
+            "FAILS_COST_2X_STRESS": 18,
+            "UNSTABLE_OOS_IS_RATIO": 15,
+            "DSR_BELOW_GATE": 13
+          }
+        },
+        "+0.20%_net": {
+          "planted_net_edge_pct": 0.2,
+          "planted_gross_edge_pct": 0.4,
+          "cost_pct": 0.2,
+          "seeds": 25,
+          "passed": 2,
+          "detection_power_pct": 8.0,
+          "clopper_pearson_95_ci_pct": [
+            0.984,
+            26.031
+          ],
+          "mean_oos_net_exp_pct": 0.194,
+          "mean_cost_2x_exp_pct": -0.006,
+          "mean_dsr": 0.9507,
+          "mean_bh_fdr_q": 0.6127,
+          "mean_wf_positive_folds_pct": 97.0,
+          "top_gate_failures": {
+            "BH_FDR_Q_FAIL": 21,
+            "FAILS_COST_2X_STRESS": 14,
+            "UNSTABLE_OOS_IS_RATIO": 4,
+            "PBO_TOO_HIGH": 3
+          }
+        },
+        "+0.40%_net": {
+          "planted_net_edge_pct": 0.4,
+          "planted_gross_edge_pct": 0.6,
+          "cost_pct": 0.2,
+          "seeds": 25,
+          "passed": 21,
+          "detection_power_pct": 84.0,
+          "clopper_pearson_95_ci_pct": [
+            63.917,
+            95.462
+          ],
+          "mean_oos_net_exp_pct": 0.3646,
+          "mean_cost_2x_exp_pct": 0.1646,
+          "mean_dsr": 0.9994,
+          "mean_bh_fdr_q": 0.108,
+          "mean_wf_positive_folds_pct": 100.0,
+          "top_gate_failures": {
+            "BH_FDR_Q_FAIL": 4,
+            "UNSTABLE_OOS_IS_RATIO": 3,
+            "FAILS_COST_2X_STRESS": 3
+          }
+        },
+        "+0.60%_net": {
+          "planted_net_edge_pct": 0.6,
+          "planted_gross_edge_pct": 0.8,
+          "cost_pct": 0.2,
+          "seeds": 25,
+          "passed": 24,
+          "detection_power_pct": 96.0,
+          "clopper_pearson_95_ci_pct": [
+            79.648,
+            99.899
+          ],
+          "mean_oos_net_exp_pct": 0.6038,
+          "mean_cost_2x_exp_pct": 0.4038,
+          "mean_dsr": 1.0,
+          "mean_bh_fdr_q": 0.0049,
+          "mean_wf_positive_folds_pct": 100.0,
+          "top_gate_failures": {
+            "UNSTABLE_OOS_IS_RATIO": 1,
+            "BH_FDR_Q_FAIL": 1
+          }
+        }
+      },
+      "elapsed_s": 10.0
+    },
+    "adversarial_illusions": {
+      "name": "Adversarial Quant Illusion Rejection Suite",
+      "seeds_per_case": 20,
+      "cases": {
+        "DISAPPEARING_EDGE_OOS": {
+          "seeds": 20,
+          "false_promotions": 0,
+          "rejection_rate_pct": 100.0,
+          "mean_oos_net_exp_pct": -0.2415
+        },
+        "REGIME_TRANSITION_FAILURE": {
+          "seeds": 20,
+          "false_promotions": 0,
+          "rejection_rate_pct": 100.0,
+          "mean_oos_net_exp_pct": -0.6897
+        },
+        "PRE_COST_ONLY_COST2X_FAIL": {
+          "seeds": 20,
+          "false_promotions": 0,
+          "rejection_rate_pct": 100.0,
+          "mean_oos_net_exp_pct": 0.0968
+        },
+        "DELAYED_FILL_SLIPPAGE_STRESS": {
+          "seeds": 20,
+          "false_promotions": 0,
+          "rejection_rate_pct": 100.0,
+          "mean_oos_net_exp_pct": -0.0005
+        },
+        "SURVIVORSHIP_IS_SELECTION_MIRAGE": {
+          "seeds": 20,
+          "false_promotions": 0,
+          "rejection_rate_pct": 100.0,
+          "mean_oos_net_exp_pct": -0.2995
+        }
+      },
+      "elapsed_s": 8.0
+    }
+  },
+  "pre_cda76b0_worktree_verification": {
+    "parent_commit_tested": "ae7ffa7",
+    "all_4_failures_predated_strategy_evolution": true,
+    "resolved_full_backend_suite": {
+      "files": 55,
+      "passed": 577,
+      "failed": 0,
+      "exit_code": 0,
+      "duration_seconds": 724.27
+    },
+    "frontend_production_build": {
+      "tsc_and_vite": "PASSED",
+      "exit_code": 0,
+      "duration_seconds": 5.69
+    }
+  }
+}

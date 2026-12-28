@@ -1,0 +1,121 @@
+{
+  "status": "REBUILT_PIT_V2_COMPLETE",
+  "elapsed_s": 103.0,
+  "invalidated_pre_pit_v2_hypotheses": 9,
+  "invalidated_pre_pit_v2_challenger_experiments": 6,
+  "trials_preserved_check": true,
+  "trials_after": {
+    "INDEX_FNO": [
+      1718,
+      0
+    ],
+    "MULTIBAGGER": [
+      371,
+      0
+    ],
+    "EQUITY_SWING": [
+      26,
+      0
+    ],
+    "NSE_SWING_ENGINE": [
+      740,
+      0
+    ]
+  },
+  "domains": {
+    "INDEX_FNO": {
+      "index_trades": 8000,
+      "option_trades": 322,
+      "skips": 4129
+    },
+    "EQUITY_SWING": {
+      "trades": 446,
+      "skips": 0,
+      "legacy_runs_missing_skips": 26
+    },
+    "NSE_SWING_ENGINE": {
+      "trades": 8000,
+      "skips": 3000
+    },
+    "MULTIBAGGER": {
+      "trades": 390,
+      "skips": 1582
+    }
+  },
+  "pit_100pct_row_audit": {
+    "pit_feature_version_required": "PIT_VEC_V2.0_STRICT_TS",
+    "total_rows_audited": 17158,
+    "total_pit_v2_rows": 17158,
+    "total_leak_violations": 0,
+    "zero_leaks_verified": true,
+    "per_domain": {
+      "INDEX_FNO": {
+        "rows_checked": 8322,
+        "pit_v2_rows": 8322,
+        "feature_checks": 199728,
+        "leak_violations": 0,
+        "earliest_date": "2022-01-03",
+        "latest_date": "2026-12-28"
+      },
+      "NSE_SWING_ENGINE": {
+        "rows_checked": 8000,
+        "pit_v2_rows": 8000,
+        "feature_checks": 192000,
+        "leak_violations": 0,
+        "earliest_date": "2023-12-13",
+        "latest_date": "2026-06-29"
+      },
+      "MULTIBAGGER": {
+        "rows_checked": 390,
+        "pit_v2_rows": 390,
+        "feature_checks": 9360,
+        "leak_violations": 0,
+        "earliest_date": "2018-06-05",
+        "latest_date": "2026-12-01"
+      },
+      "EQUITY_SWING": {
+        "rows_checked": 446,
+        "pit_v2_rows": 446,
+        "feature_checks": 10704,
+        "leak_violations": 0,
+        "earliest_date": "2022-11-07",
+        "latest_date": "2026-10-23"
+      }
+    },
+    "leak_samples": []
+  },
+  "intelligence_refreshed": {
+    "INDEX_FNO": {
+      "domain": "INDEX_FNO",
+      "trades_attributed": 4000,
+      "hypotheses_created": 39,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 24,
+      "ollama_used_calls": 0
+    },
+    "EQUITY_SWING": {
+      "domain": "EQUITY_SWING",
+      "trades_attributed": 446,
+      "hypotheses_created": 0,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 0,
+      "ollama_used_calls": 0
+    },
+    "NSE_SWING_ENGINE": {
+      "domain": "NSE_SWING_ENGINE",
+      "trades_attributed": 4000,
+      "hypotheses_created": 26,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 20,
+      "ollama_used_calls": 0
+    },
+    "MULTIBAGGER": {
+      "domain": "MULTIBAGGER",
+      "trades_attributed": 390,
+      "hypotheses_created": 1,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 1,
+      "ollama_used_calls": 0
+    }
+  }
+}

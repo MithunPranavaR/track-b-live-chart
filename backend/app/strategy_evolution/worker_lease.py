@@ -198,6 +198,27 @@ def recover_abandoned_jobs(
     return recovered
 
 
+def record_job_failure_or_dead_letter(
+    session: Session,
+    job: EvoSchedulerJob,
+    *,
+    error_message: str,
+) -> str:
+    """Increment job retry counter and route repeatedly failing tasks to DEAD_LETTER cleanly."""
+    now = datetime.now(timezone.utc)
+    job.retry_count = int(getattr(job, "retry_count", 0) or 0) + 1
+    max_r = max(1, int(getattr(job, "max_retries", 3) or 3))
+    job.error_message = error_message[:1000]
+    job.completed_at = now
+    if job.retry_count >= max_r:
+        job.status = "DEAD_LETTER"
+        job.dead_letter_reason = f"Exceeded max_retries={max_r} (retries={job.retry_count}): {error_message[:400]}"
+    else:
+        job.status = "FAILED"
+    session.commit()
+    return job.status
+
+
 def record_operational_heartbeat(
     session: Session,
     *,

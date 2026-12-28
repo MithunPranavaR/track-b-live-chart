@@ -30,6 +30,7 @@ from app.strategy_evolution.models import (
     EvoExperiment,
     EvoFailureAttribution,
     EvoHypothesis,
+    EvoIngestionReconciliation,
     EvoRejectedGraveyard,
     EvoSchedulerJob,
     EvoShadowPosition,
@@ -308,6 +309,41 @@ def get_evolution_operational_health() -> dict[str, Any]:
             "pit_feature_version": PIT_FEATURE_VERSION,
             "attribution_rules_version": ATTRIBUTION_RULES_VERSION,
             "pit_feature_schema": list(PIT_FEATURE_SCHEMA),
+        }
+
+
+@router.get("/reconciliation")
+def get_ingestion_reconciliation(domain: str | None = Query(None)) -> dict[str, Any]:
+    """Per-domain & per-source ingestion reconciliation, provenance, deduplication & PIT zero-leak accounting."""
+    with SessionLocal() as s:
+        stmt = select(EvoIngestionReconciliation)
+        if domain and domain != "ALL":
+            stmt = stmt.where(EvoIngestionReconciliation.domain == _validate_domain(domain))
+        rows = list(s.scalars(stmt.order_by(EvoIngestionReconciliation.domain, EvoIngestionReconciliation.record_kind, EvoIngestionReconciliation.source_name)).all())
+        return {
+            "total_sources": len(rows),
+            "items": [
+                {
+                    "reconciliation_id": r.reconciliation_id,
+                    "domain": r.domain,
+                    "source_name": r.source_name,
+                    "record_kind": r.record_kind,
+                    "source_row_count": r.source_row_count,
+                    "deduplicated_available_count": r.deduplicated_available_count,
+                    "ingested_count": r.ingested_count,
+                    "skipped_count": r.skipped_count,
+                    "duplicate_count": r.duplicate_count,
+                    "missing_data_count": r.missing_data_count,
+                    "pit_leak_violations_count": r.pit_leak_violations_count,
+                    "earliest_ts": r.earliest_ts,
+                    "latest_ts": r.latest_ts,
+                    "last_successful_ingestion_utc": r.last_successful_ingestion_utc.isoformat() if r.last_successful_ingestion_utc else None,
+                    "checkpoint_cursor": r.checkpoint_cursor,
+                    "source_provenance": r.source_provenance,
+                    "notes": r.notes,
+                }
+                for r in rows
+            ],
         }
 
 

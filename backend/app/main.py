@@ -295,6 +295,12 @@ async def api_access_guard_middleware(request: Request, call_next):
             return JSONResponse(status_code=401, content={"detail": "Valid bearer or X-API-Token required."})
         return await call_next(request)
 
+    # Diagnostics routes enforce their own admin-token & loopback gate (`_require_diagnostics_access`).
+    # When DIAGNOSTICS_ADMIN_TOKEN is configured, delegate `/api/diagnostics/*` auth to that dependency
+    # so valid `X-Diagnostics-Token` requests succeed over reverse proxies while invalid/missing ones return 401.
+    if request.url.path.startswith("/api/diagnostics/") and (config.DIAGNOSTICS_ADMIN_TOKEN or "").strip():
+        return await call_next(request)
+
     client_host = (request.client.host if request.client else "").strip().lower()
     if client_host not in _LOOPBACK_HOSTS:
         return JSONResponse(

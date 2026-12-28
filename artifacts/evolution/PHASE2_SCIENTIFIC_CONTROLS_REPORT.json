@@ -1,0 +1,247 @@
+{
+  "generated_at_utc": "2026-12-28T19:34:23.312431+00:00",
+  "database_isolation": "IN_MEMORY_SCRATCH_SQLITE_ONLY (0 production rows/trials/holdouts touched)",
+  "gate_thresholds_modified": false,
+  "control_1_optuna_shuffled_noise": {
+    "name": "Full Optuna Search + Promotion Gate on Shuffled/Noise Features",
+    "runs": 100,
+    "optuna_is_trials_per_run": 6,
+    "total_optuna_trials_explored": 600,
+    "false_promotions": 0,
+    "false_promotion_rate_pct": 0.0,
+    "clopper_pearson_95_ci_pct": [
+      0.0,
+      3.622
+    ],
+    "rejection_rate_pct": 100.0,
+    "mean_oos_net_expectancy_pct": -0.1909,
+    "mean_wf_positive_folds_pct": 25.25,
+    "verdict_counts": {
+      "REJECTED_OVERFIT": 100
+    },
+    "elapsed_s": 11.3
+  },
+  "control_2_thousand_nulls": {
+    "name": "1,000 Independent Null Strategies Across 4 Distributions",
+    "total_runs": 1000,
+    "total_false_promotions": 0,
+    "overall_fpr_pct": 0.0,
+    "clopper_pearson_95_ci_pct": [
+      0.0,
+      0.368
+    ],
+    "overall_rejection_rate_pct": 100.0,
+    "by_distribution": {
+      "GAUSSIAN_ZERO_EDGE": {
+        "runs": 250,
+        "false_promotions": 0,
+        "false_promotion_rate_pct": 0.0,
+        "clopper_pearson_95_ci_pct": [
+          0.0,
+          1.465
+        ],
+        "mean_oos_net_expectancy_pct": -0.2445,
+        "verdict_counts": {
+          "REJECTED_OVERFIT": 250
+        }
+      },
+      "FAT_TAILED_STUDENT_T3": {
+        "runs": 250,
+        "false_promotions": 0,
+        "false_promotion_rate_pct": 0.0,
+        "clopper_pearson_95_ci_pct": [
+          0.0,
+          1.465
+        ],
+        "mean_oos_net_expectancy_pct": -0.2414,
+        "verdict_counts": {
+          "REJECTED_OVERFIT": 250
+        }
+      },
+      "CORRELATED_AR1_NOISE": {
+        "runs": 250,
+        "false_promotions": 0,
+        "false_promotion_rate_pct": 0.0,
+        "clopper_pearson_95_ci_pct": [
+          0.0,
+          1.465
+        ],
+        "mean_oos_net_expectancy_pct": -0.2427,
+        "verdict_counts": {
+          "REJECTED_OVERFIT": 250
+        }
+      },
+      "GROSS_POS_COST_EATEN": {
+        "runs": 250,
+        "false_promotions": 0,
+        "false_promotion_rate_pct": 0.0,
+        "clopper_pearson_95_ci_pct": [
+          0.0,
+          1.465
+        ],
+        "mean_oos_net_expectancy_pct": -0.1318,
+        "verdict_counts": {
+          "REJECTED_OVERFIT": 250
+        }
+      }
+    },
+    "elapsed_s": 70.9
+  },
+  "control_3_planted_edge_power_curve": {
+    "name": "Planted-Edge Detection Power Curve (Fixed Promotion Gates, Unchanged)",
+    "seeds_per_level": 25,
+    "levels": {
+      "+0.05%_net": {
+        "planted_net_edge_pct": 0.05,
+        "planted_gross_edge_pct": 0.25,
+        "cost_pct": 0.2,
+        "seeds": 25,
+        "passed": 0,
+        "detection_power_pct": 0.0,
+        "clopper_pearson_95_ci_pct": [
+          0.0,
+          13.719
+        ],
+        "mean_oos_net_exp_pct": 0.0525,
+        "mean_cost_2x_exp_pct": -0.1475,
+        "mean_dsr": 0.4792,
+        "mean_bh_fdr_q": 0.9057,
+        "mean_wf_positive_folds_pct": 71.0,
+        "top_gate_failures": {
+          "BH_FDR_Q_FAIL": 24,
+          "FAILS_COST_2X_STRESS": 23,
+          "DSR_BELOW_GATE": 16,
+          "PBO_TOO_HIGH": 16
+        }
+      },
+      "+0.10%_net": {
+        "planted_net_edge_pct": 0.1,
+        "planted_gross_edge_pct": 0.3,
+        "cost_pct": 0.2,
+        "seeds": 25,
+        "passed": 3,
+        "detection_power_pct": 12.0,
+        "clopper_pearson_95_ci_pct": [
+          2.547,
+          31.219
+        ],
+        "mean_oos_net_exp_pct": 0.1072,
+        "mean_cost_2x_exp_pct": -0.0928,
+        "mean_dsr": 0.5473,
+        "mean_bh_fdr_q": 0.7475,
+        "mean_wf_positive_folds_pct": 81.0,
+        "top_gate_failures": {
+          "BH_FDR_Q_FAIL": 21,
+          "FAILS_COST_2X_STRESS": 18,
+          "UNSTABLE_OOS_IS_RATIO": 15,
+          "DSR_BELOW_GATE": 13
+        }
+      },
+      "+0.20%_net": {
+        "planted_net_edge_pct": 0.2,
+        "planted_gross_edge_pct": 0.4,
+        "cost_pct": 0.2,
+        "seeds": 25,
+        "passed": 2,
+        "detection_power_pct": 8.0,
+        "clopper_pearson_95_ci_pct": [
+          0.984,
+          26.031
+        ],
+        "mean_oos_net_exp_pct": 0.194,
+        "mean_cost_2x_exp_pct": -0.006,
+        "mean_dsr": 0.9507,
+        "mean_bh_fdr_q": 0.6127,
+        "mean_wf_positive_folds_pct": 97.0,
+        "top_gate_failures": {
+          "BH_FDR_Q_FAIL": 21,
+          "FAILS_COST_2X_STRESS": 14,
+          "UNSTABLE_OOS_IS_RATIO": 4,
+          "PBO_TOO_HIGH": 3
+        }
+      },
+      "+0.40%_net": {
+        "planted_net_edge_pct": 0.4,
+        "planted_gross_edge_pct": 0.6,
+        "cost_pct": 0.2,
+        "seeds": 25,
+        "passed": 21,
+        "detection_power_pct": 84.0,
+        "clopper_pearson_95_ci_pct": [
+          63.917,
+          95.462
+        ],
+        "mean_oos_net_exp_pct": 0.3646,
+        "mean_cost_2x_exp_pct": 0.1646,
+        "mean_dsr": 0.9994,
+        "mean_bh_fdr_q": 0.108,
+        "mean_wf_positive_folds_pct": 100.0,
+        "top_gate_failures": {
+          "BH_FDR_Q_FAIL": 4,
+          "UNSTABLE_OOS_IS_RATIO": 3,
+          "FAILS_COST_2X_STRESS": 3
+        }
+      },
+      "+0.60%_net": {
+        "planted_net_edge_pct": 0.6,
+        "planted_gross_edge_pct": 0.8,
+        "cost_pct": 0.2,
+        "seeds": 25,
+        "passed": 24,
+        "detection_power_pct": 96.0,
+        "clopper_pearson_95_ci_pct": [
+          79.648,
+          99.899
+        ],
+        "mean_oos_net_exp_pct": 0.6038,
+        "mean_cost_2x_exp_pct": 0.4038,
+        "mean_dsr": 1.0,
+        "mean_bh_fdr_q": 0.0049,
+        "mean_wf_positive_folds_pct": 100.0,
+        "top_gate_failures": {
+          "UNSTABLE_OOS_IS_RATIO": 1,
+          "BH_FDR_Q_FAIL": 1
+        }
+      }
+    },
+    "elapsed_s": 10.0
+  },
+  "control_4_adversarial_illusions": {
+    "name": "Adversarial Quant Illusion Rejection Suite",
+    "seeds_per_case": 20,
+    "cases": {
+      "DISAPPEARING_EDGE_OOS": {
+        "seeds": 20,
+        "false_promotions": 0,
+        "rejection_rate_pct": 100.0,
+        "mean_oos_net_exp_pct": -0.2415
+      },
+      "REGIME_TRANSITION_FAILURE": {
+        "seeds": 20,
+        "false_promotions": 0,
+        "rejection_rate_pct": 100.0,
+        "mean_oos_net_exp_pct": -0.6897
+      },
+      "PRE_COST_ONLY_COST2X_FAIL": {
+        "seeds": 20,
+        "false_promotions": 0,
+        "rejection_rate_pct": 100.0,
+        "mean_oos_net_exp_pct": 0.0968
+      },
+      "DELAYED_FILL_SLIPPAGE_STRESS": {
+        "seeds": 20,
+        "false_promotions": 0,
+        "rejection_rate_pct": 100.0,
+        "mean_oos_net_exp_pct": -0.0005
+      },
+      "SURVIVORSHIP_IS_SELECTION_MIRAGE": {
+        "seeds": 20,
+        "false_promotions": 0,
+        "rejection_rate_pct": 100.0,
+        "mean_oos_net_exp_pct": -0.2995
+      }
+    },
+    "elapsed_s": 8.0
+  },
+  "total_elapsed_s": 100.3
+}

@@ -406,6 +406,26 @@ export interface EvoShadowPositionItem {
   linked_memory_id: string | null;
 }
 
+export interface EvoReconciliationItem {
+  reconciliation_id: string;
+  domain: EvoDomainId;
+  source_name: string;
+  record_kind: string;
+  source_row_count: number;
+  deduplicated_available_count: number;
+  ingested_count: number;
+  skipped_count: number;
+  duplicate_count: number;
+  missing_data_count: number;
+  pit_leak_violations_count: number;
+  earliest_ts: string | null;
+  latest_ts: string | null;
+  last_successful_ingestion_utc: string | null;
+  checkpoint_cursor: string | null;
+  source_provenance: string;
+  notes: string | null;
+}
+
 export interface EvoShadowResponse {
   paper_only_enforced: boolean;
   market_hours_ist_now: boolean;
@@ -448,6 +468,11 @@ export async function getEvoBadgeSummary(force = false): Promise<Record<EvoDomai
 export const getEvoOverview = () => fetchJson<EvoOverviewResponse>('/api/evolution/overview');
 
 export const getEvoHealth = () => fetchJson<EvoOperationalHealthResponse>('/api/evolution/health');
+
+export const getEvoReconciliation = (domain?: EvoDomainId | 'ALL') => {
+  const q = domain && domain !== 'ALL' ? `?domain=${encodeURIComponent(domain)}` : '';
+  return fetchJson<{ total_sources: number; items: EvoReconciliationItem[] }>(`/api/evolution/reconciliation${q}`);
+};
 
 export function getEvoExperiments(params: {
   domain: EvoDomainId;

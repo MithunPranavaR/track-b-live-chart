@@ -37,6 +37,7 @@ from app.strategy_evolution.models import (
 from app.strategy_evolution.spec import EVO_ENGINE_VERSION, VALID_DOMAINS
 from app.strategy_evolution.worker_lease import (
     acquire_or_renew_lease,
+    record_job_failure_or_dead_letter,
     record_operational_heartbeat,
     verify_fencing_token,
 )
@@ -625,9 +626,7 @@ def run_nightly_evolution_cycle(
         session.commit()
         return {"job_id": job.job_id, "status": "COMPLETED", "results": results, "domains": results}
     except Exception as exc:
-        job.status = "FAILED"
-        job.completed_at = datetime.now(timezone.utc)
-        job.error_message = str(exc)[:1000]
+        final_status = record_job_failure_or_dead_letter(session, job, error_message=str(exc))
         record_operational_heartbeat(
             session,
             component="evolution_worker",
@@ -637,8 +636,8 @@ def run_nightly_evolution_cycle(
             hostname=hostname,
             fencing_token=fencing_token,
             last_error=str(exc)[:500],
-            consecutive_failures=1,
-            metrics={"last_job_id": job.job_id, "completed_domains": completed_doms},
+            consecutive_failures=int(job.retry_count or 1),
+            metrics={"last_job_id": job.job_id, "job_status": final_status, "completed_domains": completed_doms},
             alert_message=str(exc)[:300],
         )
         session.commit()

@@ -1519,6 +1519,23 @@ def _run_schema_migrations(active_engine) -> None:
                     conn_v33.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {ddl_clean}"))
         _record_migration_version(active_engine, 33, "033_strategy_evolution_phase1_ops_pit_multicause")
 
+        # Migration v34: Strategy Evolution Lab Phase 2 (Ingestion Reconciliation Accounting & Dead-Letter Queue)
+        evo_models.EvoIngestionReconciliation.__table__.create(active_engine, checkfirst=True)
+        v34_alters = [
+            ("evo_scheduler_jobs", "retry_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("evo_scheduler_jobs", "max_retries", "INTEGER NOT NULL DEFAULT 3"),
+            ("evo_scheduler_jobs", "dead_letter_reason", "TEXT"),
+        ]
+        inspector_v34 = inspect(active_engine)
+        with active_engine.begin() as conn_v34:
+            for tbl_name, col_name, col_ddl in v34_alters:
+                if not inspector_v34.has_table(tbl_name):
+                    continue
+                existing_cols = {c["name"] for c in inspector_v34.get_columns(tbl_name)}
+                if col_name not in existing_cols:
+                    conn_v34.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {col_ddl}"))
+        _record_migration_version(active_engine, 34, "034_strategy_evolution_phase2_reconciliation_dlq")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 
@@ -3729,6 +3746,8 @@ def save_swing_backtest_run(run_result: dict[str, Any]) -> None:
             "avg_holding_days": run_result.get("avg_holding_days", 0.0),
             "costs_breakdown": run_result.get("costs_breakdown", {}),
             "execution_time_ms": run_result.get("execution_time_ms", 0.0),
+            "gap_rejected_orders_count": int(run_result.get("gap_rejected_orders_count", 0) or 0),
+            "skipped_candidates": (run_result.get("skipped_candidates") or [])[:500],
         }
         run_id = run_result.get("run_id") or f"SWING_{uuid.uuid4().hex[:8]}"
         record = SwingBacktestRunRecord(

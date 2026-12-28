@@ -16,8 +16,9 @@
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("start", "stop", "restart", "status", "install-task", "uninstall-task")]
-    [string]$Action = "status"
+    [ValidateSet("start", "stop", "restart", "status", "install-startup-task", "install-logon-task", "uninstall-task", "export-task-xml")]
+    [string]$Action = "status",
+    [string]$ServiceAccount = "$env:USERDOMAIN\$env:USERNAME"
 )
 
 $ErrorActionPreference = "Stop"
@@ -121,9 +122,95 @@ function Show-EvoStatus {
         Write-Host "`nPostgreSQL Podman Container:"
         & podman ps --filter "name=postgres" --format "  {{.Names}} | {{.Status}} | {{.Ports}}" 2>$null
     }
+    $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+    if ($null -ne $task) {
+        $trigTypes = ($task.Triggers | ForEach-Object { $_.CimClass.CimClassName }) -join ", "
+        Write-Host "`nScheduled Task: REGISTERED ($TaskName | State=$($task.State) | Triggers=$trigTypes)"
+    } else {
+        Write-Host "`nScheduled Task: NOT REGISTERED (run 'install-startup-task' from an elevated PowerShell for unattended AtStartup boot launch)"
+    }
 }
 
-function Install-ScheduledTask {
+function Export-StartupTaskXml {
+    $xmlPath = Join-Path $ArtifactsDir "MarketLab-StrategyEvolutionWorker.xml"
+    $xml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Market Lab 4-Domain Strategy Evolution Standalone Worker (Paper-Only, DB-Fenced Singleton, Unattended AtStartup). Reads broker/DB config from backend\.env at runtime; zero credentials stored in task XML.</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <BootTrigger>
+      <Enabled>true</Enabled>
+      <Delay>PT30S</Delay>
+    </BootTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>$ServiceAccount</UserId>
+      <LogonType>S4U</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <RestartOnFailure>
+      <Interval>PT1M</Interval>
+      <Count>999</Count>
+    </RestartOnFailure>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Enabled>true</Enabled>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>$PythonExe</Command>
+      <Arguments>"$WorkerScript" --mode daemon --poll-seconds 30</Arguments>
+      <WorkingDirectory>$BackendDir</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+"@
+    Set-Content -Path $xmlPath -Value $xml -Encoding Unicode
+    return $xmlPath
+}
+
+function Install-StartupTask {
+    $xmlPath = Export-StartupTaskXml
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (-not $isAdmin) {
+        Write-Host "[ELEVATION_REQUIRED] True Windows AtStartup (BootTrigger + S4U unattended) requires Administrator privileges."
+        Write-Host "Exported ready-to-import Task Scheduler XML (ZERO hardcoded credentials) to: $xmlPath"
+        Write-Host "Run this ONE command in an elevated (Run as Administrator) PowerShell:"
+        Write-Host "  schtasks /Create /TN `"$TaskName`" /XML `"$xmlPath`" /F"
+        Write-Host "  (Or: .\backend\scripts\evo_worker_ctl.ps1 install-startup-task)"
+        exit 0
+    }
+    $action = New-ScheduledTaskAction -Execute $PythonExe `
+        -Argument "`"$WorkerScript`" --mode daemon --poll-seconds 30" `
+        -WorkingDirectory $BackendDir
+    $triggerBoot = New-ScheduledTaskTrigger -AtStartup
+    $triggerBoot.Delay = "PT30S"
+    $principal = New-ScheduledTaskPrincipal -UserId $ServiceAccount -LogonType S4U -RunLevel Limited
+    $settings = New-ScheduledTaskSettingsSet `
+        -AllowStartIfOnBatteries `
+        -DontStopIfGoingOnBatteries `
+        -StartWhenAvailable `
+        -RestartInterval (New-TimeSpan -Minutes 1) `
+        -RestartCount 999 `
+        -ExecutionTimeLimit (New-TimeSpan -Days 0) `
+        -MultipleInstances IgnoreNew
+
+    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggerBoot -Principal $principal -Settings $settings `
+        -Description "Market Lab 4-Domain Strategy Evolution Standalone Worker (Unattended AtStartup, Paper-Only, DB-Fenced Singleton)" -Force | Out-Null
+    Write-Host "[INSTALLED_AT_STARTUP] Windows Scheduled Task '$TaskName' registered (BootTrigger + 30s delay, S4U unattended under $ServiceAccount, auto-restart every 1m up to 999x, MultipleInstances=IgnoreNew)."
+}
+
+function Install-LogonFallbackTask {
     $action = New-ScheduledTaskAction -Execute $PythonExe `
         -Argument "`"$WorkerScript`" --mode daemon --poll-seconds 30" `
         -WorkingDirectory $BackendDir
@@ -137,10 +224,9 @@ function Install-ScheduledTask {
         -ExecutionTimeLimit (New-TimeSpan -Days 0) `
         -MultipleInstances IgnoreNew
 
-    # Note: Registering for current user requires NO Administrator elevation!
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggerLogon -Settings $settings `
-        -Description "Market Lab 4-Domain Strategy Evolution Standalone Worker (Paper-Only, DB-Fenced Singleton)" -Force | Out-Null
-    Write-Host "[INSTALLED] Windows Scheduled Task '$TaskName' configured (AtLogOn + auto-restart every 1m up to 999x on failure, MultipleInstances=IgnoreNew)."
+        -Description "Market Lab 4-Domain Strategy Evolution Standalone Worker (AtLogOn fallback - requires user sign-in or Windows autologon)" -Force | Out-Null
+    Write-Host "[INSTALLED_AT_LOGON_FALLBACK] Registered '$TaskName' with AtLogOn trigger (NOTE: requires user sign-in; use 'install-startup-task' as Administrator for unattended boot launch)."
 }
 
 function Uninstall-ScheduledTask {
@@ -149,10 +235,12 @@ function Uninstall-ScheduledTask {
 }
 
 switch ($Action) {
-    "start"          { Start-EvoWorker }
-    "stop"           { Stop-EvoWorker }
-    "restart"        { Stop-EvoWorker; Start-EvoWorker }
-    "status"         { Show-EvoStatus }
-    "install-task"   { Install-ScheduledTask }
-    "uninstall-task" { Uninstall-ScheduledTask }
+    "start"                { Start-EvoWorker }
+    "stop"                 { Stop-EvoWorker }
+    "restart"              { Stop-EvoWorker; Start-EvoWorker }
+    "status"               { Show-EvoStatus }
+    "install-startup-task" { Install-StartupTask }
+    "install-logon-task"   { Install-LogonFallbackTask }
+    "export-task-xml"      { $p = Export-StartupTaskXml; Write-Host "[EXPORTED] $p" }
+    "uninstall-task"       { Uninstall-ScheduledTask }
 }

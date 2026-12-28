@@ -320,7 +320,9 @@ def test_versioned_migrations_and_full_schema_verification() -> None:
     schema_info = verify_database_schema(engine)
 
     assert schema_info["healthy"] is True
-    assert schema_info["migrations"]["applied_versions"] == [1, 2, 3, 4]
+    applied_versions = schema_info["migrations"]["applied_versions"]
+    assert {1, 2, 3, 4}.issubset(set(applied_versions))
+    assert applied_versions == list(range(1, max(applied_versions) + 1))
     assert schema_info["column_mismatches"] == {}
     assert schema_info["constraints"]["uq_chart_candle_key_interval_time"] is True
     assert schema_info["constraints"]["uq_candle_cache_ranges_key_int_dates"] is True

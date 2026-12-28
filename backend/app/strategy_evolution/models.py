@@ -370,9 +370,12 @@ class EvoSchedulerJob(Base):
     trigger_source: Mapped[str] = mapped_column(String(32), nullable=False, default="ON_DEMAND")
     # ON_DEMAND | NIGHTLY_SCHEDULE | MARKET_HOURS
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="QUEUED")
-    # QUEUED | RUNNING | COMPLETED | FAILED | ABANDONED_RECOVERED
+    # QUEUED | RUNNING | COMPLETED | FAILED | ABANDONED_RECOVERED | DEAD_LETTER
     worker_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     fencing_token: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    dead_letter_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     checkpoint_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
@@ -429,3 +432,31 @@ class EvoWorkerLease(Base):
     acquired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     last_renewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
     lease_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class EvoIngestionReconciliation(Base):
+    """Per-domain & per-source ingestion accounting, provenance, deduplication & PIT zero-leak audit."""
+
+    __tablename__ = "evo_ingestion_reconciliation"
+    __table_args__ = (
+        UniqueConstraint("domain", "source_name", "record_kind", name="uq_evo_recon_dom_src_kind"),
+    )
+
+    reconciliation_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    domain: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    source_name: Mapped[str] = mapped_column(String(96), nullable=False)
+    record_kind: Mapped[str] = mapped_column(String(24), nullable=False, default="TRADES")
+    # TRADES | SKIPS
+    source_row_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    deduplicated_available_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ingested_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    skipped_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duplicate_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    missing_data_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    pit_leak_violations_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    earliest_ts: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    latest_ts: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_successful_ingestion_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    checkpoint_cursor: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    source_provenance: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)

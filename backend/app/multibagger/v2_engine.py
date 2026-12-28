@@ -1064,6 +1064,25 @@ def run_v2_walk_forward_backtest(
                 }
                 for t in sorted(closed_trades, key=lambda x: x["net_multiple"], reverse=True)[:12]
             ],
+            "all_trades": [
+                {
+                    "company_id": t["company_id"],
+                    "symbol": t["symbol"],
+                    "sector": t["sector"],
+                    "entry_date": t["entry_date"].isoformat(),
+                    "exit_date": t["exit_date"].isoformat(),
+                    "entry_price": round(float(t.get("entry_price") or 0.0), 2),
+                    "exit_price": round(float(t.get("exit_price") or 0.0), 2),
+                    "shares": float(t.get("shares") or 0.0),
+                    "entry_cost_total": round(float(t.get("entry_cost_total") or 0.0), 2),
+                    "post_tax_proceeds_inr": round(float(t.get("post_tax_proceeds_inr") or 0.0), 2),
+                    "net_multiple": t["net_multiple"],
+                    "exit_reason": t["exit_reason"],
+                    "is_delisted_exit": bool(t.get("is_delisted_exit", False)),
+                    "signals": t["signals"],
+                }
+                for t in closed_trades
+            ],
         })
 
     non_seen_passing = sum(1 for w in window_reports if (not w["already_seen_warning"]) and w["criteria_checks"]["ALL_4_PASSED"])

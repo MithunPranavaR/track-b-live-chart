@@ -27,6 +27,7 @@ import {
   getEvoLineage,
   getEvoMemory,
   getEvoOverview,
+  getEvoReconciliation,
   getEvoShadowState,
   getEvoSimilarScenarios,
   triggerEvoBootstrap,
@@ -42,6 +43,7 @@ import {
   type EvoMemoryResponse,
   type EvoOperationalHealthResponse,
   type EvoOverviewResponse,
+  type EvoReconciliationItem,
   type EvoShadowResponse,
   type EvoSimilarResponse,
 } from '../../lib/evolution-api';
@@ -113,6 +115,7 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
   // Core state
   const [overview, setOverview] = useState<EvoOverviewResponse | null>(null);
   const [health, setHealth] = useState<EvoOperationalHealthResponse | null>(null);
+  const [reconciliation, setReconciliation] = useState<EvoReconciliationItem[]>([]);
   const [experiments, setExperiments] = useState<EvoExperimentsResponse | null>(null);
   const [failureIntel, setFailureIntel] = useState<EvoFailureIntelResponse | null>(null);
   const [memory, setMemory] = useState<EvoMemoryResponse | null>(null);
@@ -165,12 +168,14 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
     setLoading(true);
     setError(null);
     try {
-      const [ov, hl] = await Promise.all([
+      const [ov, hl, rc] = await Promise.all([
         getEvoOverview(),
         getEvoHealth().catch(() => null),
+        getEvoReconciliation('ALL').catch(() => null),
       ]);
       setOverview(ov);
       if (hl) setHealth(hl);
+      if (rc) setReconciliation(rc.items || []);
 
       if (subTab === 'studio') {
         const res = await getEvoExperiments({ domain, page: expPage, page_size: 15, verdict: expVerdict });
@@ -706,6 +711,59 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
               </div>
             </div>
           </div>
+          {/* Ingestion Reconciliation & 100% Row-Level PIT Zero-Leak Audit Table */}
+          {reconciliation.length > 0 && (
+            <div className="evo-panel">
+              <div className="evo-panel-header">
+                <h3 className="evo-panel-title">
+                  <ShieldCheck size={14} style={{ color: '#34d399' }} />
+                  4-Domain Ingestion Reconciliation, Deduplication &amp; 100% Row-Level PIT Zero-Leak Audit
+                </h3>
+                <span className="evo-badge evo-badge-emerald">
+                  PIT Leaks: {reconciliation.reduce((acc, r) => acc + (r.pit_leak_violations_count || 0), 0)}
+                </span>
+              </div>
+              <div className="evo-table-wrap">
+                <table className="evo-table">
+                  <thead>
+                    <tr>
+                      <th>Domain</th>
+                      <th>Source &amp; Kind</th>
+                      <th>Raw Source</th>
+                      <th>Dedup Avail</th>
+                      <th>Ingested</th>
+                      <th>Duplicates</th>
+                      <th>Missing</th>
+                      <th>Date Span</th>
+                      <th>PIT Leaks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reconciliation.map((r) => (
+                      <tr key={r.reconciliation_id}>
+                        <td className="evo-mono" style={{ fontWeight: 700 }}>{r.domain}</td>
+                        <td>
+                          <div>{r.source_name}</div>
+                          <div style={{ fontSize: 10, color: 'var(--evo-subtle)' }}>{r.record_kind} · {r.checkpoint_cursor || '—'}</div>
+                        </td>
+                        <td className="evo-mono">{r.source_row_count.toLocaleString()}</td>
+                        <td className="evo-mono">{r.deduplicated_available_count.toLocaleString()}</td>
+                        <td className="evo-mono evo-pos">{r.ingested_count.toLocaleString()}</td>
+                        <td className="evo-mono">{r.duplicate_count.toLocaleString()}</td>
+                        <td className="evo-mono">{r.missing_data_count.toLocaleString()}</td>
+                        <td className="evo-mono" style={{ fontSize: 10.5 }}>{r.earliest_ts || '—'} → {r.latest_ts || '—'}</td>
+                        <td>
+                          <span className={r.pit_leak_violations_count === 0 ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-rose'}>
+                            {r.pit_leak_violations_count}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
 
