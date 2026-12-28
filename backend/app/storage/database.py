@@ -1536,6 +1536,22 @@ def _run_schema_migrations(active_engine) -> None:
                     conn_v34.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {col_ddl}"))
         _record_migration_version(active_engine, 34, "034_strategy_evolution_phase2_reconciliation_dlq")
 
+        # Migration v35: Phase 2.1 Exact Reconciliation Accounting (`raw = dup + ingested + excluded + pending`)
+        v35_alters = [
+            ("evo_ingestion_reconciliation", "explicitly_excluded_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("evo_ingestion_reconciliation", "pending_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("evo_ingestion_reconciliation", "exclusion_reason", "TEXT"),
+        ]
+        inspector_v35 = inspect(active_engine)
+        with active_engine.begin() as conn_v35:
+            for tbl_name, col_name, col_ddl in v35_alters:
+                if not inspector_v35.has_table(tbl_name):
+                    continue
+                existing_cols = {c["name"] for c in inspector_v35.get_columns(tbl_name)}
+                if col_name not in existing_cols:
+                    conn_v35.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {col_ddl}"))
+        _record_migration_version(active_engine, 35, "035_strategy_evolution_phase21_exact_reconciliation")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

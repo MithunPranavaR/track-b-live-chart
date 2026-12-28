@@ -288,12 +288,14 @@ class PatternMemoryEngine:
         self.sd: np.ndarray | None = None
 
     def fit(self, *, max_records: int = 4000) -> "PatternMemoryEngine":
+        spec = DOMAIN_SPECS.get(self.domain, {})
+        sealed_start = spec.get("sealed_holdout_start")
+        stmt = select(EvoTradeMemory).where(EvoTradeMemory.domain == self.domain)
+        if sealed_start is not None:
+            stmt = stmt.where(EvoTradeMemory.entry_date < sealed_start)
         rows = list(
             self.session.scalars(
-                select(EvoTradeMemory)
-                .where(EvoTradeMemory.domain == self.domain)
-                .order_by(desc(EvoTradeMemory.entry_date))
-                .limit(max_records)
+                stmt.order_by(desc(EvoTradeMemory.entry_date)).limit(max_records)
             ).all()
         )
         self.records = rows

@@ -1,0 +1,38 @@
+{
+  "checked_at_utc": "2026-12-28T20:15:33.155813+00:00",
+  "identity": {
+    "os_user": "Mithun Pranava",
+    "userdomain": "MITHUNDESKTOP",
+    "hostname": "MithunDesktop",
+    "pid": 20856,
+    "python_executable": "D:\\Repository\\track-b-live-chart\\backend\\.venv\\Scripts\\python.exe",
+    "python_version": "3.14.3",
+    "software_version": "STRATEGY_EVOLUTION_LAB_V1.1_PHASE1"
+  },
+  "config_and_secrets_presence_only": {
+    "env_file_exists": true,
+    "database_url_configured": true,
+    "upstox_access_token_configured": true,
+    "upstox_api_key_configured": false
+  },
+  "postgresql": {
+    "connected": true,
+    "max_schema_version": 35,
+    "error": null
+  },
+  "filesystem_logging": {
+    "writable": true,
+    "log_dir": "D:\\Repository\\track-b-live-chart\\artifacts\\evolution\\logs",
+    "error": null
+  },
+  "upstox_readonly_network": {
+    "token_present": true,
+    "https_endpoint": "https://api.upstox.com/v3/feed/market-data-feed/authorize",
+    "https_status_code": 200,
+    "https_authorize_ok": true,
+    "https_error": null,
+    "ws_handshake_ok": true,
+    "ws_error": null,
+    "live_order_routes_called": 0
+  }
+}

@@ -1,0 +1,288 @@
+{
+  "phase": "STRATEGY_EVOLUTION_LAB_PHASE_2.1",
+  "generated_at_utc": "2026-12-28T20:26:17.887341+00:00",
+  "migration_version": 35,
+  "audit_item_1_skip_and_trade_pit_audit": {
+    "trade_rows_audited": 103420,
+    "trade_pit_v2_rows": 103420,
+    "trade_feature_checks_total": 1314851,
+    "trade_leak_violations": 0,
+    "trade_holdout_violations": 0,
+    "trade_zero_leaks_verified": true,
+    "skip_rows_audited": 110134,
+    "skip_leak_violations": 0,
+    "skip_zero_leaks_verified": true,
+    "pre_phase21_holdout_leaks_remediated": {
+      "trades_removed_from_discovery": {
+        "INDEX_FNO": 1115,
+        "EQUITY_SWING": 40,
+        "NSE_SWING_ENGINE": 0,
+        "MULTIBAGGER": 0
+      },
+      "skips_removed_from_discovery": {
+        "INDEX_FNO": 692,
+        "NSE_SWING_ENGINE": 2211,
+        "MULTIBAGGER": 1582,
+        "EQUITY_SWING": 0
+      }
+    }
+  },
+  "audit_item_2_index_fno_7235_skip_gap_root_cause": {
+    "commit_97ab317_bug": "backtest_candidate_diagnostics (500,866 raw -> 118,473 dedup, dup=382,393) and option_backtest_runs.skipped_signals_json (8,364 raw -> 1,129 after slist[:100] truncation & dedup, delta=7,235) were summed into source_row_count=509,230 and dedup=119,602, while duplicate_count only counted 382,393, dropping 7,235 option skip rows.",
+    "phase21_remediation": "Removed slist[:100] truncation, split candidate diagnostics and option skips into separate reconciliation rows, and enforced mandatory raw == dup + ing + excl + pend conservation check (raises ValueError on any discrepancy).",
+    "all_reconciliation_rows_exact": true,
+    "reconciliation_table": [
+      {
+        "domain": "EQUITY_SWING",
+        "record_kind": "SKIPS",
+        "source_name": "swing_backtest_runs.skipped_candidates",
+        "source_row_count": 0,
+        "duplicate_count": 0,
+        "ingested_count": 0,
+        "explicitly_excluded_count": 0,
+        "pending_count": 0,
+        "missing_data_count": 26,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": null,
+        "latest_ts": null,
+        "exclusion_reason": null
+      },
+      {
+        "domain": "EQUITY_SWING",
+        "record_kind": "TRADES",
+        "source_name": "swing_backtest_runs",
+        "source_row_count": 665,
+        "duplicate_count": 219,
+        "ingested_count": 406,
+        "explicitly_excluded_count": 40,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": "2022-11-07",
+        "latest_ts": "2026-06-10",
+        "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 40 distinct trades dated >= 2026-07-01 excluded."
+      },
+      {
+        "domain": "INDEX_FNO",
+        "record_kind": "SKIPS",
+        "source_name": "backtest_candidate_diagnostics",
+        "source_row_count": 500879,
+        "duplicate_count": 382406,
+        "ingested_count": 107530,
+        "explicitly_excluded_count": 10943,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": "2022-01-03",
+        "latest_ts": "2026-06-30",
+        "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 10943 distinct skips dated >= 2026-07-01 (or null date) excluded."
+      },
+      {
+        "domain": "INDEX_FNO",
+        "record_kind": "SKIPS",
+        "source_name": "option_backtest_runs.skipped_signals_json",
+        "source_row_count": 8384,
+        "duplicate_count": 5124,
+        "ingested_count": 2604,
+        "explicitly_excluded_count": 656,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": "2023-01-02",
+        "latest_ts": "2026-06-30",
+        "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 656 distinct option skips dated >= 2026-07-01 (or null date) excluded."
+      },
+      {
+        "domain": "INDEX_FNO",
+        "record_kind": "TRADES",
+        "source_name": "backtest_trades",
+        "source_row_count": 299432,
+        "duplicate_count": 222465,
+        "ingested_count": 68526,
+        "explicitly_excluded_count": 8441,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": "2022-01-03",
+        "latest_ts": "2026-06-30",
+        "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 8441 deduplicated trades with entry_date >= 2026-07-01 excluded from discovery memory."
+      },
+      {
+        "domain": "INDEX_FNO",
+        "record_kind": "TRADES",
+        "source_name": "option_backtest_trades",
+        "source_row_count": 741,
+        "duplicate_count": 419,
+        "ingested_count": 0,
+        "explicitly_excluded_count": 322,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": null,
+        "latest_ts": null,
+        "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 322 distinct option trades dated >= 2026-07-01 (2026-10-14..2026-11-20) quarantined from discovery memory to preserve sealed holdout."
+      },
+      {
+        "domain": "MULTIBAGGER",
+        "record_kind": "SKIPS",
+        "source_name": "mb_candidate_snapshots",
+        "source_row_count": 4173,
+        "duplicate_count": 2591,
+        "ingested_count": 0,
+        "explicitly_excluded_count": 1582,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": null,
+        "latest_ts": null,
+        "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 1582 distinct snapshots dated >= 2026-12-24 (2026-12-24 prospective cohort) quarantined from discovery memory."
+      },
+      {
+        "domain": "MULTIBAGGER",
+        "record_kind": "TRADES",
+        "source_name": "V2_WALK_FORWARD_INFLECTION_REPORT.all_trades",
+        "source_row_count": 390,
+        "duplicate_count": 0,
+        "ingested_count": 390,
+        "explicitly_excluded_count": 0,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": "2018-06-05",
+        "latest_ts": "2026-12-01",
+        "exclusion_reason": null
+      },
+      {
+        "domain": "NSE_SWING_ENGINE",
+        "record_kind": "SKIPS",
+        "source_name": "stock_screening_results",
+        "source_row_count": 19397,
+        "duplicate_count": 13616,
+        "ingested_count": 0,
+        "explicitly_excluded_count": 5781,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": null,
+        "latest_ts": null,
+        "exclusion_reason": "SEALED_HOLDOUT_AND_FORWARD_QUARANTINE: 5781 distinct screening rejections dated >= 2026-07-01 (2026-11-30..2026-12-28) quarantined from pre-holdout discovery memory."
+      },
+      {
+        "domain": "NSE_SWING_ENGINE",
+        "record_kind": "TRADES",
+        "source_name": "rf_experiment_trades",
+        "source_row_count": 43834,
+        "duplicate_count": 9736,
+        "ingested_count": 34098,
+        "explicitly_excluded_count": 0,
+        "pending_count": 0,
+        "missing_data_count": 0,
+        "pit_leak_violations_count": 0,
+        "arithmetic_exact_check": true,
+        "earliest_ts": "2023-12-13",
+        "latest_ts": "2026-06-29",
+        "exclusion_reason": null
+      }
+    ]
+  },
+  "audit_item_3_deterministic_pattern_fixture_test": {
+    "file": "backend/tests/test_two_week_and_event_reactions_ui.py",
+    "replaced_live_test": "test_live_72_patterns_and_multi_range_chart_1m_to_max",
+    "new_deterministic_test": "test_deterministic_fixed_fixture_patterns_lifecycle_geometry_and_timeframes",
+    "verified_invariants": [
+      "unique_detector_and_formation_identities",
+      "single_primary_per_overlap_cluster",
+      "valid_lifecycle_states_excluding_FAILED_and_EXPIRED_from_active",
+      "actual_geometry_trigger_invalidation_target_and_non_crossing_overlays",
+      "exact_1M_1W_1D_timeframe_assignment",
+      "historical_vs_current_detection_separation_and_zero_duplicate_persisted_rows"
+    ]
+  },
+  "audit_item_4_diagnostics_proxied_token_matrix": {
+    "file": "backend/tests/test_reliability_and_performance.py",
+    "test_name": "test_diagnostics_security_loopback_proxy_prod_and_admin_token",
+    "commit_97ab317_main_py_diff_lines": "backend/app/main.py:298-303",
+    "proxied_headers_tested": [
+      "X-Forwarded-For",
+      "Forwarded",
+      "both_combined"
+    ],
+    "verified_matrix": {
+      "missing_token_proxied": 401,
+      "wrong_token_proxied": 401,
+      "diagnostics_disabled_with_valid_token_proxied": 403,
+      "valid_token_proxied": 200,
+      "non_diagnostics_api_with_diagnostics_token_proxied": 403
+    }
+  },
+  "worker_s4u_to_password_and_network_proof": {
+    "task_xml_logon_type": "Password",
+    "s4u_removed": true,
+    "hardcoded_credentials": false,
+    "worker_env_diagnostic": {
+      "checked_at_utc": "2026-12-28T20:15:33.155813+00:00",
+      "identity": {
+        "os_user": "Mithun Pranava",
+        "userdomain": "MITHUNDESKTOP",
+        "hostname": "MithunDesktop",
+        "pid": 20856,
+        "python_executable": "D:\\Repository\\track-b-live-chart\\backend\\.venv\\Scripts\\python.exe",
+        "python_version": "3.14.3",
+        "software_version": "STRATEGY_EVOLUTION_LAB_V1.1_PHASE1"
+      },
+      "config_and_secrets_presence_only": {
+        "env_file_exists": true,
+        "database_url_configured": true,
+        "upstox_access_token_configured": true,
+        "upstox_api_key_configured": false
+      },
+      "postgresql": {
+        "connected": true,
+        "max_schema_version": 35,
+        "error": null
+      },
+      "filesystem_logging": {
+        "writable": true,
+        "log_dir": "D:\\Repository\\track-b-live-chart\\artifacts\\evolution\\logs",
+        "error": null
+      },
+      "upstox_readonly_network": {
+        "token_present": true,
+        "https_endpoint": "https://api.upstox.com/v3/feed/market-data-feed/authorize",
+        "https_status_code": 200,
+        "https_authorize_ok": true,
+        "https_error": null,
+        "ws_handshake_ok": true,
+        "ws_error": null,
+        "live_order_routes_called": 0
+      }
+    }
+  },
+  "verification_summary": {
+    "backend_pytest": "578 passed, 0 failed, 1 warning (exit code 0, 533.69s)",
+    "frontend_build": "tsc -b && vite build passed (exit code 0, 5.11s)",
+    "live_evolution_api_checks": "20/20 HTTP 200 (10/10 reconciliation rows arithmetic_exact_check=true)",
+    "frozen_files_diff_bytes": 0,
+    "sealed_holdout_uses_all_4_domains": 0,
+    "rf_global_ledger_sealed_holdout_used_count": 0,
+    "live_broker_order_routes": 0
+  },
+  "operational_certification_status": {
+    "24x7_certified": false,
+    "pending_gates": [
+      "Elevated Admin PowerShell registration of MarketLab-StrategyEvolutionWorker.xml with LogonType=Password (/RP *)",
+      "Actual Windows reboot recovery test verifying AtStartup launch + outbound Upstox network under scheduled task",
+      "Live NSE market-hours (09:15-15:30 IST) WebSocket V3 tick ingestion verification",
+      "72-hour continuous unattended uptime proof"
+    ]
+  }
+}

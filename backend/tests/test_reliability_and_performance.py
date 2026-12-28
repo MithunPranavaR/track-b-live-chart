@@ -890,16 +890,39 @@ def test_diagnostics_security_loopback_proxy_prod_and_admin_token(monkeypatch) -
         for p in diag_paths:
             assert tc.get(p).status_code == 403
 
-        # E. Production environment WITH admin token -> 401 without/wrong token, 200 with valid X-Diagnostics-Token
+        # E. Production environment WITH admin token ->
+        #    explicitly verify missing token (401), wrong token (401), disabled diagnostics (403),
+        #    and valid token (200) from BOTH loopback AND PROXIED external requests (X-Forwarded-For & Forwarded).
         monkeypatch.setattr(config, "DIAGNOSTICS_ADMIN_TOKEN", "admin-diag-secret-token")
+        proxied_variants = (
+            {"X-Forwarded-For": "203.0.113.42"},
+            {"Forwarded": "for=198.51.100.12;proto=https"},
+            {"X-Forwarded-For": "203.0.113.42", "Forwarded": "for=198.51.100.12;proto=https"},
+        )
         for p in diag_paths:
+            # Loopback missing / wrong token -> 401
             assert tc.get(p).status_code == 401
             assert tc.get(p, headers={"X-Diagnostics-Token": "wrong-token"}).status_code == 401
-            ok_res = tc.get(
-                p,
-                headers={"X-Diagnostics-Token": "admin-diag-secret-token", "X-Forwarded-For": "203.0.113.42"},
-            )
-            assert ok_res.status_code == 200
+
+            # Proxied external requests: missing -> 401, wrong -> 401, valid -> 200
+            for proxy_hdrs in proxied_variants:
+                assert tc.get(p, headers=dict(proxy_hdrs)).status_code == 401
+                assert tc.get(p, headers={**proxy_hdrs, "X-Diagnostics-Token": "wrong-token"}).status_code == 401
+                ok_res = tc.get(p, headers={**proxy_hdrs, "X-Diagnostics-Token": "admin-diag-secret-token"})
+                assert ok_res.status_code == 200
+
+        # F. Explicitly disabled diagnostics -> 403 even from proxied external request WITH valid admin token
+        monkeypatch.setattr(config, "DIAGNOSTICS_ENABLED", False)
+        for p in diag_paths:
+            for proxy_hdrs in proxied_variants:
+                assert tc.get(p, headers={**proxy_hdrs, "X-Diagnostics-Token": "admin-diag-secret-token"}).status_code == 403
+
+        # G. Verify DIAGNOSTICS_ADMIN_TOKEN NEVER opens non-diagnostics /api/* routes to proxied external requests
+        monkeypatch.setattr(config, "DIAGNOSTICS_ENABLED", True)
+        assert tc.get(
+            "/api/evolution/health",
+            headers={"X-Forwarded-For": "203.0.113.42", "X-Diagnostics-Token": "admin-diag-secret-token"},
+        ).status_code == 403
 
 
 # -----------------------------------------------------------------------------

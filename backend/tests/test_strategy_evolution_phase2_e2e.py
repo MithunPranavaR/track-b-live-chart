@@ -12,7 +12,11 @@ from sqlalchemy.orm import sessionmaker
 
 from app.storage.database import SessionLocal
 from app.strategy_evolution.live_shadow import run_nightly_evolution_cycle
-from app.strategy_evolution.memory_rebuilder import audit_every_stored_row_pit_integrity
+from app.strategy_evolution.memory_rebuilder import (
+    _upsert_reconciliation,
+    audit_every_skip_row_pit_integrity,
+    audit_every_stored_row_pit_integrity,
+)
 from app.strategy_evolution.models import (
     EvoDomainGovernance,
     EvoExperiment,
@@ -133,35 +137,96 @@ def test_dead_letter_queue_after_repeated_job_failures():
         assert job.dead_letter_reason is not None and "max_retries=3" in job.dead_letter_reason
 
 
+def test_reconciliation_conservation_rejects_arithmetic_gap_and_skip_audit_catches_holdout_leak():
+    """Phase 2.1 Unit Proof:
+    1. `_upsert_reconciliation` raises ValueError immediately if raw != dup + ing + excl + pend.
+    2. `audit_every_skip_row_pit_integrity` catches any skip row inside sealed holdout (`session_date >= sealed_holdout_start`).
+    """
+    eng, SL = _make_clean_sqlite()
+    with SL() as s:
+        with pytest.raises(ValueError, match="RECONCILIATION ARITHMETIC MISMATCH"):
+            _upsert_reconciliation(
+                s,
+                domain="INDEX_FNO",
+                source_name="unit_gap_test",
+                record_kind="SKIPS",
+                source_row_count=100,
+                duplicate_count=20,
+                ingested_count=50,
+                explicitly_excluded_count=10,
+                pending_count=0,  # 20 + 50 + 10 + 0 = 80 != 100
+                missing_data_count=0,
+                pit_leak_violations_count=0,
+                earliest_ts=None,
+                latest_ts=None,
+                checkpoint_cursor="test",
+                source_provenance="test",
+            )
+
+        # Plant 1 valid pre-holdout skip + 1 holdout-leaking skip in INDEX_FNO (holdout starts 2026-07-01)
+        s.add(
+            EvoSignalSkipMemory(
+                domain="INDEX_FNO",
+                strategy_key="TEST_STRAT",
+                source_skip_key="clean-1",
+                symbol="NIFTY 50",
+                session_date=date(2026, 6, 30),
+                direction="LONG",
+                skip_reason="OK_PRE_HOLDOUT",
+            )
+        )
+        s.add(
+            EvoSignalSkipMemory(
+                domain="INDEX_FNO",
+                strategy_key="TEST_STRAT",
+                source_skip_key="leak-1",
+                symbol="NIFTY 50",
+                session_date=date(2026, 7, 1),
+                direction="LONG",
+                skip_reason="LEAK_IN_HOLDOUT",
+            )
+        )
+        s.commit()
+
+        sk_audit = audit_every_skip_row_pit_integrity(s)
+        assert sk_audit["total_skip_rows_audited"] == 2
+        assert sk_audit["total_skip_leak_violations"] == 1
+        assert sk_audit["zero_skip_leaks_verified"] is False
+        assert sk_audit["leak_samples"][0]["reason"] == "SKIP_IN_SEALED_HOLDOUT_OR_FORWARD_WINDOW"
+
+
 def test_live_all_4_domains_pit_v2_zero_leaks_and_complete_reconciliation():
-    """End-to-End Live PostgreSQL Proof across ALL 4 domains:
-    - 100% of stored `evo_trade_memory` rows carry PIT_VEC_V2.0_STRICT_TS with ZERO timestamp leaks!
-    - All 4 domains populated with deduplicated full-range memory, option trades, Multibagger full ledger & skips.
-    - All 4 domains have sealed_holdout_uses == 0 and complete reconciliation rows!"""
+    """End-to-End Live PostgreSQL Proof across ALL 4 domains (Phase 2.1):
+    - 100% of stored `evo_trade_memory` rows carry PIT_VEC_V2.0_STRICT_TS with ZERO timestamp & ZERO holdout leaks!
+    - 100% of stored `evo_signal_skips_memory` rows pass PIT & sealed-holdout audit with ZERO leaks!
+    - 100% of eligible pre-holdout rows ingested (`pending_count == 0`) across all 4 domains.
+    - Exact mathematical conservation `raw == dup + ing + excl + pend` holds on EVERY reconciliation source.
+    - All 4 domains have `sealed_holdout_uses == 0`.
+    """
     with SessionLocal() as s:
-        audit = audit_every_stored_row_pit_integrity(s)
-        assert audit["total_rows_audited"] > 5000, f"Expected full rebuilt memory >5000 rows, got {audit['total_rows_audited']}"
-        assert audit["zero_leaks_verified"] is True, f"PIT leak detected: {audit['leak_samples']}"
-        assert audit["total_leak_violations"] == 0
-        assert audit["total_pit_v2_rows"] == audit["total_rows_audited"]
+        trade_audit = audit_every_stored_row_pit_integrity(s)
+        assert trade_audit["total_rows_audited"] > 50_000, (
+            f"Expected 100%-eligible rebuilt trade memory (>50,000 rows), got {trade_audit['total_rows_audited']}"
+        )
+        assert trade_audit["zero_leaks_verified"] is True, f"Trade PIT leak detected: {trade_audit['leak_samples']}"
+        assert trade_audit["total_leak_violations"] == 0
+        assert trade_audit["total_holdout_violations"] == 0
+        assert trade_audit["total_pit_v2_rows"] == trade_audit["total_rows_audited"]
+
+        skip_audit = audit_every_skip_row_pit_integrity(s)
+        assert skip_audit["total_skip_rows_audited"] > 50_000, (
+            f"Expected 100%-eligible rebuilt skip memory (>50,000 rows), got {skip_audit['total_skip_rows_audited']}"
+        )
+        assert skip_audit["zero_skip_leaks_verified"] is True, f"Skip PIT leak detected: {skip_audit['leak_samples']}"
+        assert skip_audit["total_skip_leak_violations"] == 0
 
         # Verify all 4 isolated domains present + sealed holdouts untouched!
         for dom in VALID_DOMAINS:
             gov = s.get(EvoDomainGovernance, dom)
             assert gov is not None
             assert gov.sealed_holdout_uses == 0, f"Sealed holdout violated on {dom}!"
-            assert dom in audit["per_domain"]
-            assert audit["per_domain"][dom]["rows_checked"] > 0
-
-        # Verify option_backtest_trades (all deduplicated rows) are ingested in INDEX_FNO!
-        opt_cnt = int(
-            s.scalar(
-                select(func.count())
-                .select_from(EvoTradeMemory)
-                .where(EvoTradeMemory.domain == "INDEX_FNO", EvoTradeMemory.timeframe == "OPTIONS")
-            ) or 0
-        )
-        assert opt_cnt >= 200, f"Expected deduplicated option trades ingested in INDEX_FNO, got {opt_cnt}"
+            assert dom in trade_audit["per_domain"]
+            assert trade_audit["per_domain"][dom]["rows_checked"] > 0
 
         # Verify Multibagger includes BOTH winners AND losers (not just top-12 sample winners!)
         mb_losses = int(
@@ -173,15 +238,28 @@ def test_live_all_4_domains_pit_v2_zero_leaks_and_complete_reconciliation():
         )
         assert mb_losses > 0, "Expected losing Multibagger trades from full quarterly WF ledger!"
 
-        # Verify real skips persisted across INDEX_FNO, NSE_SWING_ENGINE, and MULTIBAGGER
-        for dom_sk in ("INDEX_FNO", "NSE_SWING_ENGINE", "MULTIBAGGER"):
-            sk_cnt = int(
-                s.scalar(select(func.count()).select_from(EvoSignalSkipMemory).where(EvoSignalSkipMemory.domain == dom_sk)) or 0
-            )
-            assert sk_cnt > 0, f"Expected real skipped candidates persisted in {dom_sk}"
-
-        # Verify reconciliation table populated for all 4 domains with 0 PIT leaks
+        # Verify reconciliation table populated for all 4 domains with EXACT conservation & 0 pending & 0 PIT leaks
         recons = list(s.scalars(select(EvoIngestionReconciliation)).all())
-        assert len(recons) >= 8
+        assert len(recons) >= 9
         assert {r.domain for r in recons} == set(VALID_DOMAINS)
-        assert all(r.pit_leak_violations_count == 0 for r in recons)
+        by_src = {(r.domain, r.source_name, r.record_kind): r for r in recons}
+
+        # Verify separate exact reconciliation rows exist for option trades & option skips (no 7,235-row gap!)
+        assert ("INDEX_FNO", "option_backtest_trades", "TRADES") in by_src
+        assert ("INDEX_FNO", "backtest_candidate_diagnostics", "SKIPS") in by_src
+        assert ("INDEX_FNO", "option_backtest_runs.skipped_signals_json", "SKIPS") in by_src
+
+        for r in recons:
+            lhs = int(r.source_row_count)
+            rhs = (
+                int(r.duplicate_count)
+                + int(r.ingested_count)
+                + int(r.explicitly_excluded_count)
+                + int(r.pending_count)
+            )
+            assert lhs == rhs, (
+                f"Conservation failed on {r.domain}/{r.source_name}/{r.record_kind}: "
+                f"{lhs} != {r.duplicate_count}+{r.ingested_count}+{r.explicitly_excluded_count}+{r.pending_count}"
+            )
+            assert r.pending_count == 0, f"Expected 0 pending rows on {r.domain}/{r.source_name}, got {r.pending_count}"
+            assert r.pit_leak_violations_count == 0, f"PIT violations on {r.domain}/{r.source_name}: {r.pit_leak_violations_count}"

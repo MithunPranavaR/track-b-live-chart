@@ -730,26 +730,28 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
                       <th>Domain</th>
                       <th>Source &amp; Kind</th>
                       <th>Raw Source</th>
-                      <th>Dedup Avail</th>
-                      <th>Ingested</th>
                       <th>Duplicates</th>
-                      <th>Missing</th>
+                      <th>Ingested</th>
+                      <th>Excluded (Holdout)</th>
+                      <th>Pending</th>
+                      <th>Unrecoverable</th>
                       <th>Date Span</th>
                       <th>PIT Leaks</th>
                     </tr>
                   </thead>
                   <tbody>
                     {reconciliation.map((r) => (
-                      <tr key={r.reconciliation_id}>
+                      <tr key={r.reconciliation_id} title={r.exclusion_reason || r.notes || ''}>
                         <td className="evo-mono" style={{ fontWeight: 700 }}>{r.domain}</td>
                         <td>
                           <div>{r.source_name}</div>
                           <div style={{ fontSize: 10, color: 'var(--evo-subtle)' }}>{r.record_kind} · {r.checkpoint_cursor || '—'}</div>
                         </td>
                         <td className="evo-mono">{r.source_row_count.toLocaleString()}</td>
-                        <td className="evo-mono">{r.deduplicated_available_count.toLocaleString()}</td>
-                        <td className="evo-mono evo-pos">{r.ingested_count.toLocaleString()}</td>
                         <td className="evo-mono">{r.duplicate_count.toLocaleString()}</td>
+                        <td className="evo-mono evo-pos">{r.ingested_count.toLocaleString()}</td>
+                        <td className="evo-mono evo-warn">{(r.explicitly_excluded_count ?? 0).toLocaleString()}</td>
+                        <td className="evo-mono">{(r.pending_count ?? 0).toLocaleString()}</td>
                         <td className="evo-mono">{r.missing_data_count.toLocaleString()}</td>
                         <td className="evo-mono" style={{ fontSize: 10.5 }}>{r.earliest_ts || '—'} → {r.latest_ts || '—'}</td>
                         <td>

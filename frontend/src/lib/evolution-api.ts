@@ -415,9 +415,13 @@ export interface EvoReconciliationItem {
   deduplicated_available_count: number;
   ingested_count: number;
   skipped_count: number;
+  explicitly_excluded_count?: number;
+  pending_count?: number;
   duplicate_count: number;
   missing_data_count: number;
   pit_leak_violations_count: number;
+  exclusion_reason?: string | null;
+  arithmetic_exact_check?: boolean;
   earliest_ts: string | null;
   latest_ts: string | null;
   last_successful_ingestion_utc: string | null;

@@ -332,9 +332,19 @@ def get_ingestion_reconciliation(domain: str | None = Query(None)) -> dict[str, 
                     "deduplicated_available_count": r.deduplicated_available_count,
                     "ingested_count": r.ingested_count,
                     "skipped_count": r.skipped_count,
+                    "explicitly_excluded_count": getattr(r, "explicitly_excluded_count", 0),
+                    "pending_count": getattr(r, "pending_count", 0),
                     "duplicate_count": r.duplicate_count,
                     "missing_data_count": r.missing_data_count,
                     "pit_leak_violations_count": r.pit_leak_violations_count,
+                    "exclusion_reason": getattr(r, "exclusion_reason", None),
+                    "arithmetic_exact_check": (
+                        r.source_row_count
+                        == r.duplicate_count
+                        + r.ingested_count
+                        + getattr(r, "explicitly_excluded_count", 0)
+                        + getattr(r, "pending_count", 0)
+                    ),
                     "earliest_ts": r.earliest_ts,
                     "latest_ts": r.latest_ts,
                     "last_successful_ingestion_utc": r.last_successful_ingestion_utc.isoformat() if r.last_successful_ingestion_utc else None,

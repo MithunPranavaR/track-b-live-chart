@@ -1,0 +1,305 @@
+{
+  "status": "REBUILT_PHASE21_100PCT_ELIGIBLE_COMPLETE",
+  "elapsed_s": 433.8,
+  "invalidated_hypotheses": 66,
+  "trials_preserved_check": true,
+  "trials_after": {
+    "EQUITY_SWING": [
+      26,
+      0
+    ],
+    "INDEX_FNO": [
+      1724,
+      0
+    ],
+    "MULTIBAGGER": [
+      371,
+      0
+    ],
+    "NSE_SWING_ENGINE": [
+      740,
+      0
+    ]
+  },
+  "domains": {
+    "INDEX_FNO": {
+      "index_trades": 68526,
+      "option_trades": 0,
+      "option_trades_holdout_excluded": 322,
+      "index_skips": 107530,
+      "option_skips": 2604
+    },
+    "EQUITY_SWING": {
+      "trades": 406,
+      "excluded_holdout": 40,
+      "skips": 0
+    },
+    "NSE_SWING_ENGINE": {
+      "trades": 34098,
+      "skips": 0,
+      "skips_holdout_excluded": 5781
+    },
+    "MULTIBAGGER": {
+      "trades": 390,
+      "skips": 0,
+      "skips_holdout_excluded": 1582
+    }
+  },
+  "trade_pit_100pct_audit": {
+    "pit_feature_version_required": "PIT_VEC_V2.0_STRICT_TS",
+    "total_rows_audited": 103420,
+    "total_pit_v2_rows": 103420,
+    "total_leak_violations": 0,
+    "total_holdout_violations": 0,
+    "zero_leaks_verified": true,
+    "per_domain": {
+      "INDEX_FNO": {
+        "rows_checked": 68526,
+        "pit_v2_rows": 68526,
+        "feature_checks": 740642,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2022-01-03",
+        "latest_date": "2026-06-30"
+      },
+      "EQUITY_SWING": {
+        "rows_checked": 406,
+        "pit_v2_rows": 406,
+        "feature_checks": 6069,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2022-11-07",
+        "latest_date": "2026-06-10"
+      },
+      "NSE_SWING_ENGINE": {
+        "rows_checked": 34098,
+        "pit_v2_rows": 34098,
+        "feature_checks": 562642,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2023-12-13",
+        "latest_date": "2026-06-29"
+      },
+      "MULTIBAGGER": {
+        "rows_checked": 390,
+        "pit_v2_rows": 390,
+        "feature_checks": 5498,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2018-06-05",
+        "latest_date": "2026-12-01"
+      }
+    },
+    "leak_samples": []
+  },
+  "skip_pit_100pct_audit": {
+    "total_skip_rows_audited": 110134,
+    "total_skip_leak_violations": 0,
+    "zero_skip_leaks_verified": true,
+    "per_domain": {
+      "INDEX_FNO": {
+        "rows_checked": 110134,
+        "leak_violations": 0,
+        "earliest_date": "2022-01-03",
+        "latest_date": "2026-06-30"
+      }
+    },
+    "leak_samples": []
+  },
+  "intelligence_refreshed": {
+    "INDEX_FNO": {
+      "domain": "INDEX_FNO",
+      "trades_attributed": 4000,
+      "hypotheses_created": 10,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 9,
+      "ollama_used_calls": 0
+    },
+    "EQUITY_SWING": {
+      "domain": "EQUITY_SWING",
+      "trades_attributed": 406,
+      "hypotheses_created": 0,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 0,
+      "ollama_used_calls": 0
+    },
+    "NSE_SWING_ENGINE": {
+      "domain": "NSE_SWING_ENGINE",
+      "trades_attributed": 4000,
+      "hypotheses_created": 19,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 14,
+      "ollama_used_calls": 0
+    },
+    "MULTIBAGGER": {
+      "domain": "MULTIBAGGER",
+      "trades_attributed": 390,
+      "hypotheses_created": 0,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 0,
+      "ollama_used_calls": 0
+    }
+  },
+  "reconciliation_table": [
+    {
+      "domain": "EQUITY_SWING",
+      "record_kind": "SKIPS",
+      "source_name": "swing_backtest_runs.skipped_candidates",
+      "source_row_count": 0,
+      "duplicate_count": 0,
+      "ingested_count": 0,
+      "explicitly_excluded_count": 0,
+      "pending_count": 0,
+      "missing_data_count": 26,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": null,
+      "latest_ts": null,
+      "exclusion_reason": null
+    },
+    {
+      "domain": "EQUITY_SWING",
+      "record_kind": "TRADES",
+      "source_name": "swing_backtest_runs",
+      "source_row_count": 665,
+      "duplicate_count": 219,
+      "ingested_count": 406,
+      "explicitly_excluded_count": 40,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": "2022-11-07",
+      "latest_ts": "2026-06-10",
+      "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 40 distinct trades dated >= 2026-07-01 excluded."
+    },
+    {
+      "domain": "INDEX_FNO",
+      "record_kind": "SKIPS",
+      "source_name": "backtest_candidate_diagnostics",
+      "source_row_count": 500879,
+      "duplicate_count": 382406,
+      "ingested_count": 107530,
+      "explicitly_excluded_count": 10943,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": "2022-01-03",
+      "latest_ts": "2026-06-30",
+      "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 10943 distinct skips dated >= 2026-07-01 (or null date) excluded."
+    },
+    {
+      "domain": "INDEX_FNO",
+      "record_kind": "SKIPS",
+      "source_name": "option_backtest_runs.skipped_signals_json",
+      "source_row_count": 8384,
+      "duplicate_count": 5124,
+      "ingested_count": 2604,
+      "explicitly_excluded_count": 656,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": "2023-01-02",
+      "latest_ts": "2026-06-30",
+      "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 656 distinct option skips dated >= 2026-07-01 (or null date) excluded."
+    },
+    {
+      "domain": "INDEX_FNO",
+      "record_kind": "TRADES",
+      "source_name": "backtest_trades",
+      "source_row_count": 299432,
+      "duplicate_count": 222465,
+      "ingested_count": 68526,
+      "explicitly_excluded_count": 8441,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": "2022-01-03",
+      "latest_ts": "2026-06-30",
+      "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 8441 deduplicated trades with entry_date >= 2026-07-01 excluded from discovery memory."
+    },
+    {
+      "domain": "INDEX_FNO",
+      "record_kind": "TRADES",
+      "source_name": "option_backtest_trades",
+      "source_row_count": 741,
+      "duplicate_count": 419,
+      "ingested_count": 0,
+      "explicitly_excluded_count": 322,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": null,
+      "latest_ts": null,
+      "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 322 distinct option trades dated >= 2026-07-01 (2026-10-14..2026-11-20) quarantined from discovery memory to preserve sealed holdout."
+    },
+    {
+      "domain": "MULTIBAGGER",
+      "record_kind": "SKIPS",
+      "source_name": "mb_candidate_snapshots",
+      "source_row_count": 4173,
+      "duplicate_count": 2591,
+      "ingested_count": 0,
+      "explicitly_excluded_count": 1582,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": null,
+      "latest_ts": null,
+      "exclusion_reason": "SEALED_HOLDOUT_QUARANTINE: 1582 distinct snapshots dated >= 2026-12-24 (2026-12-24 prospective cohort) quarantined from discovery memory."
+    },
+    {
+      "domain": "MULTIBAGGER",
+      "record_kind": "TRADES",
+      "source_name": "V2_WALK_FORWARD_INFLECTION_REPORT.all_trades",
+      "source_row_count": 390,
+      "duplicate_count": 0,
+      "ingested_count": 390,
+      "explicitly_excluded_count": 0,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": "2018-06-05",
+      "latest_ts": "2026-12-01",
+      "exclusion_reason": null
+    },
+    {
+      "domain": "NSE_SWING_ENGINE",
+      "record_kind": "SKIPS",
+      "source_name": "stock_screening_results",
+      "source_row_count": 19397,
+      "duplicate_count": 13616,
+      "ingested_count": 0,
+      "explicitly_excluded_count": 5781,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": null,
+      "latest_ts": null,
+      "exclusion_reason": "SEALED_HOLDOUT_AND_FORWARD_QUARANTINE: 5781 distinct screening rejections dated >= 2026-07-01 (2026-11-30..2026-12-28) quarantined from pre-holdout discovery memory."
+    },
+    {
+      "domain": "NSE_SWING_ENGINE",
+      "record_kind": "TRADES",
+      "source_name": "rf_experiment_trades",
+      "source_row_count": 43834,
+      "duplicate_count": 9736,
+      "ingested_count": 34098,
+      "explicitly_excluded_count": 0,
+      "pending_count": 0,
+      "missing_data_count": 0,
+      "pit_leak_violations_count": 0,
+      "arithmetic_exact_check": true,
+      "earliest_ts": "2023-12-13",
+      "latest_ts": "2026-06-29",
+      "exclusion_reason": null
+    }
+  ]
+}

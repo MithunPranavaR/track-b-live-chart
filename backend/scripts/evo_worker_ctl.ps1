@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   24/7 Operational Control & Windows Task Scheduler Supervisor for Market Lab's
   Standalone Strategy Evolution Worker (independent of FastAPI :8000 and Vite :5173).
@@ -133,11 +133,14 @@ function Show-EvoStatus {
 
 function Export-StartupTaskXml {
     $xmlPath = Join-Path $ArtifactsDir "MarketLab-StrategyEvolutionWorker.xml"
+    # IMPORTANT: Uses LogonType=Password (NOT S4U!) because Microsoft documents that S4U tasks have
+    # NO outbound network access and cannot reach Upstox HTTPS/WebSocket or encrypted secrets.
+    # Zero passwords or broker tokens are stored in this XML; Windows prompts securely at registration time.
     $xml = @"
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Market Lab 4-Domain Strategy Evolution Standalone Worker (Paper-Only, DB-Fenced Singleton, Unattended AtStartup). Reads broker/DB config from backend\.env at runtime; zero credentials stored in task XML.</Description>
+    <Description>Market Lab 4-Domain Strategy Evolution Standalone Worker (Paper-Only, DB-Fenced Singleton, Unattended AtStartup with Network Access via LogonType=Password). Reads DB/Upstox config from backend\.env at runtime; zero credentials hardcoded.</Description>
   </RegistrationInfo>
   <Triggers>
     <BootTrigger>
@@ -148,7 +151,7 @@ function Export-StartupTaskXml {
   <Principals>
     <Principal id="Author">
       <UserId>$ServiceAccount</UserId>
-      <LogonType>S4U</LogonType>
+      <LogonType>Password</LogonType>
       <RunLevel>LeastPrivilege</RunLevel>
     </Principal>
   </Principals>
@@ -183,31 +186,42 @@ function Install-StartupTask {
     $xmlPath = Export-StartupTaskXml
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $isAdmin) {
-        Write-Host "[ELEVATION_REQUIRED] True Windows AtStartup (BootTrigger + S4U unattended) requires Administrator privileges."
-        Write-Host "Exported ready-to-import Task Scheduler XML (ZERO hardcoded credentials) to: $xmlPath"
-        Write-Host "Run this ONE command in an elevated (Run as Administrator) PowerShell:"
-        Write-Host "  schtasks /Create /TN `"$TaskName`" /XML `"$xmlPath`" /F"
-        Write-Host "  (Or: .\backend\scripts\evo_worker_ctl.ps1 install-startup-task)"
+        Write-Host "[ELEVATION_REQUIRED] True Windows AtStartup (BootTrigger + LogonType=Password with full network access) requires Administrator privileges."
+        Write-Host "Exported ready-to-import Task Scheduler XML (LogonType=Password, ZERO hardcoded credentials) to: $xmlPath"
+        Write-Host "Run these TWO steps in an elevated (Run as Administrator) PowerShell:"
+        Write-Host "  1) Verify environment & Upstox HTTPS/WebSocket access first:"
+        Write-Host "       `$env:PYTHONPATH='$BackendDir'; & '$PythonExe' '$BackendDir\scripts\verify_worker_env.py'"
+        Write-Host "  2) Register unattended AtStartup task (Windows will securely prompt for account password — never hardcoded):"
+        Write-Host "       schtasks /Create /TN `"$TaskName`" /XML `"$xmlPath`" /RU `"$ServiceAccount`" /RP * /F"
         exit 0
     }
-    $action = New-ScheduledTaskAction -Execute $PythonExe `
-        -Argument "`"$WorkerScript`" --mode daemon --poll-seconds 30" `
-        -WorkingDirectory $BackendDir
-    $triggerBoot = New-ScheduledTaskTrigger -AtStartup
-    $triggerBoot.Delay = "PT30S"
-    $principal = New-ScheduledTaskPrincipal -UserId $ServiceAccount -LogonType S4U -RunLevel Limited
-    $settings = New-ScheduledTaskSettingsSet `
-        -AllowStartIfOnBatteries `
-        -DontStopIfGoingOnBatteries `
-        -StartWhenAvailable `
-        -RestartInterval (New-TimeSpan -Minutes 1) `
-        -RestartCount 999 `
-        -ExecutionTimeLimit (New-TimeSpan -Days 0) `
-        -MultipleInstances IgnoreNew
+    $cred = Get-Credential -UserName $ServiceAccount -Message "Enter password for least-privileged service account '$ServiceAccount' (required for Windows LogonType=Password with outbound network access to Upstox; never stored in repo)"
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($cred.Password)
+    try {
+        $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+        $action = New-ScheduledTaskAction -Execute $PythonExe `
+            -Argument "`"$WorkerScript`" --mode daemon --poll-seconds 30" `
+            -WorkingDirectory $BackendDir
+        $triggerBoot = New-ScheduledTaskTrigger -AtStartup
+        $triggerBoot.Delay = "PT30S"
+        $principal = New-ScheduledTaskPrincipal -UserId $ServiceAccount -LogonType Password -RunLevel Limited
+        $settings = New-ScheduledTaskSettingsSet `
+            -AllowStartIfOnBatteries `
+            -DontStopIfGoingOnBatteries `
+            -StartWhenAvailable `
+            -RestartInterval (New-TimeSpan -Minutes 1) `
+            -RestartCount 999 `
+            -ExecutionTimeLimit (New-TimeSpan -Days 0) `
+            -MultipleInstances IgnoreNew
 
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggerBoot -Principal $principal -Settings $settings `
-        -Description "Market Lab 4-Domain Strategy Evolution Standalone Worker (Unattended AtStartup, Paper-Only, DB-Fenced Singleton)" -Force | Out-Null
-    Write-Host "[INSTALLED_AT_STARTUP] Windows Scheduled Task '$TaskName' registered (BootTrigger + 30s delay, S4U unattended under $ServiceAccount, auto-restart every 1m up to 999x, MultipleInstances=IgnoreNew)."
+        Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggerBoot -Principal $principal -Settings $settings `
+            -User $ServiceAccount -Password $plain `
+            -Description "Market Lab 4-Domain Strategy Evolution Standalone Worker (Unattended AtStartup, LogonType=Password with Network Access, Paper-Only)" -Force | Out-Null
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+        $plain = $null
+    }
+    Write-Host "[INSTALLED_AT_STARTUP_PASSWORD] Windows Scheduled Task '$TaskName' registered (BootTrigger + 30s delay, LogonType=Password under $ServiceAccount, auto-restart every 1m x 999, MultipleInstances=IgnoreNew)."
 }
 
 function Install-LogonFallbackTask {
