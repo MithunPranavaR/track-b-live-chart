@@ -1,0 +1,398 @@
+{
+  "report_kind": "WEEKLY",
+  "period_key": "2026-W53",
+  "generated_at_utc": "2026-12-29T16:43:31.907373+00:00",
+  "generated_at_ist": "2026-12-29 22:13:31 IST",
+  "snapshot": {
+    "generated_at_utc": "2026-12-29T16:43:31.907373+00:00",
+    "generated_at_ist": "2026-12-29 22:13:31 IST",
+    "engine_version": "STRATEGY_EVOLUTION_LAB_V1.1_PHASE1",
+    "pit_feature_version": "PIT_VEC_V2.0_STRICT_TS",
+    "attribution_rules_version": "ATTR_RULES_V2.0_MULTICAUSE",
+    "paper_only_enforced": true,
+    "live_broker_order_routes": 0,
+    "metrics": {
+      "1_worker_uptime_and_restarts": {
+        "worker_alive": false,
+        "execution_state": "STOPPED",
+        "worker_id": "evo-worker@MithunDesktop:18904",
+        "pid": 18904,
+        "hostname": "MithunDesktop",
+        "fencing_token": 5,
+        "lease_status": "RELEASED",
+        "lease_expires_at": "2026-12-29T16:42:15.162588+00:00",
+        "uptime_started_at": "2026-12-29T16:40:22.681905+00:00",
+        "last_heartbeat_at": "2026-12-29T16:42:15.162626+00:00",
+        "heartbeat_age_seconds": 76.7,
+        "current_uptime_seconds": 0.0,
+        "current_uptime_hours": 0.0,
+        "restart_count_24h": 1,
+        "restart_count_7d": 1,
+        "total_restarts_logged": 1,
+        "heartbeat_gaps_24h": 1,
+        "heartbeat_gaps_7d": 1,
+        "downtime_seconds_24h": 65225.3,
+        "estimated_uptime_pct_24h": 24.51,
+        "estimated_uptime_pct_7d": 89.22,
+        "consecutive_failures": 0,
+        "last_error": null
+      },
+      "2_experiment_executions": {
+        "total_experiments": 433,
+        "succeeded_total": 424,
+        "failed_total": 0,
+        "invalidated_total": 9,
+        "last_24h_succeeded": 424,
+        "last_24h_failed": 0,
+        "last_7d_succeeded": 424,
+        "last_7d_failed": 0,
+        "by_domain": {
+          "INDEX_FNO": {
+            "total": 217,
+            "succeeded": 213,
+            "failed": 0,
+            "invalidated": 4
+          },
+          "EQUITY_SWING": {
+            "total": 26,
+            "succeeded": 26,
+            "failed": 0,
+            "invalidated": 0
+          },
+          "NSE_SWING_ENGINE": {
+            "total": 183,
+            "succeeded": 180,
+            "failed": 0,
+            "invalidated": 3
+          },
+          "MULTIBAGGER": {
+            "total": 7,
+            "succeeded": 5,
+            "failed": 0,
+            "invalidated": 2
+          }
+        },
+        "scheduler_jobs_by_status": {
+          "ABANDONED_RECOVERED": 1,
+          "FAILED": 2,
+          "COMPLETED": 5
+        },
+        "promotions_total": 0
+      },
+      "3_source_data_ingestion_coverage": {
+        "total_sources": 10,
+        "exact_conservation_sources": 10,
+        "all_sources_exact": true,
+        "ingested_trades_total": 103409,
+        "ingested_skips_total": 110134,
+        "excluded_holdout_total": 27776,
+        "pending_eligible_total": 0,
+        "unrecoverable_legacy_runs": 26,
+        "empty_by_design_sources": [
+          {
+            "domain": "EQUITY_SWING",
+            "record_kind": "SKIPS",
+            "source_name": "swing_backtest_runs.skipped_candidates",
+            "excluded_holdout": 0,
+            "unrecoverable": 26,
+            "reason": "26 legacy runs omitted per-signal skips (unrecoverable, never fabricated). Future runs capture ENTRY_GAP_EXCEEDED & PORTFOLIO_MAX_SLOTS_EXCEEDED automatically."
+          },
+          {
+            "domain": "INDEX_FNO",
+            "record_kind": "TRADES",
+            "source_name": "option_backtest_trades",
+            "excluded_holdout": 322,
+            "unrecoverable": 0,
+            "reason": "SEALED_HOLDOUT_QUARANTINE: 322 distinct option trades dated >= 2026-07-01 (2026-10-14..2026-11-20) quarantined from discovery memory to preserve sealed holdout."
+          },
+          {
+            "domain": "MULTIBAGGER",
+            "record_kind": "SKIPS",
+            "source_name": "mb_candidate_snapshots",
+            "excluded_holdout": 1582,
+            "unrecoverable": 0,
+            "reason": "SEALED_HOLDOUT_QUARANTINE: 1582 distinct snapshots dated >= 2026-12-24 (2026-12-24 prospective cohort) quarantined from discovery memory."
+          },
+          {
+            "domain": "NSE_SWING_ENGINE",
+            "record_kind": "SKIPS",
+            "source_name": "stock_screening_results",
+            "excluded_holdout": 5781,
+            "unrecoverable": 0,
+            "reason": "SEALED_HOLDOUT_AND_FORWARD_QUARANTINE: 5781 distinct screening rejections dated >= 2026-07-01 (2026-11-30..2026-12-28) quarantined from pre-holdout discovery memory."
+          }
+        ]
+      },
+      "4_last_genuine_market_tick": {
+        "market_hours_ist_now": false,
+        "honest_feed_status": "MARKET_CLOSED",
+        "last_received_tick_utc": null,
+        "last_market_data_utc": null,
+        "tick_age_seconds": null,
+        "genuine_ticks_24h": 0,
+        "genuine_ticks_7d": 0,
+        "genuine_ticks_total": 0
+      },
+      "5_websocket_connection_duration": {
+        "ws_connection_state": "MARKET_CLOSED",
+        "connected_seconds_24h": 0.0,
+        "connected_seconds_7d": 0.0,
+        "connected_seconds_total": 0.0,
+        "connected_minutes_7d": 0.0,
+        "disconnect_count_24h": 0,
+        "disconnect_count_7d": 0,
+        "reconnect_count_total": 0
+      },
+      "6_strategy_evaluation_frequency": {
+        "signals_evaluated_24h": 0,
+        "signals_evaluated_7d": 0,
+        "shadow_sessions_7d": 2,
+        "nightly_cycles_completed_7d": 5,
+        "experiments_per_day_7d": 60.57,
+        "active_proposed_hypotheses": 16
+      },
+      "7_paper_trades_created_and_completed": {
+        "paper_only_enforced": true,
+        "live_broker_order_routes": 0,
+        "created_24h": 0,
+        "created_7d": 0,
+        "created_total": 0,
+        "open_now": 0,
+        "completed_24h": 0,
+        "completed_7d": 0,
+        "completed_total": 0,
+        "realized_net_pnl_inr": 0.0
+      },
+      "8_database_health": {
+        "healthy": true,
+        "dialect": "postgresql",
+        "latency_ms": 5.43,
+        "max_schema_version": 36,
+        "db_size_mb": 8625.05,
+        "active_connections": 4,
+        "error": null
+      },
+      "9_stale_jobs_and_recovery_events": {
+        "abandoned_recovered_total": 1,
+        "abandoned_recovered_7d": 1,
+        "dead_letter_total": 0,
+        "stale_lease_recoveries_total": 1,
+        "heartbeat_gaps_total": 1,
+        "recent_events": [
+          {
+            "event_id": "5c47e19f02ea441a9d1e93b2cf5adbba",
+            "event_type": "DAILY_REPORT_GENERATED",
+            "severity": "INFO",
+            "component": "ops_monitor",
+            "worker_id": "phase22_clean_verify",
+            "fencing_token": null,
+            "duration_seconds": null,
+            "numeric_value": null,
+            "message": "Generated DAILY Ops & Research report for 2026-12-29 (integrity_clean=True).",
+            "event_time_utc": "2026-12-29T16:43:31.512412+00:00"
+          },
+          {
+            "event_id": "e26c7614c4c24e9ebb2041febd3c0414",
+            "event_type": "INTEGRITY_VIOLATION",
+            "severity": "CRITICAL",
+            "component": "integrity_guard",
+            "worker_id": null,
+            "fencing_token": null,
+            "duration_seconds": null,
+            "numeric_value": 968.0,
+            "message": "Unexpected integrity violations detected: total=968 (entry_holdout=366, exit_holdout=379, skip_holdout=223, recon_pit=0, recon_arith=0, holdout_uses=0+0).",
+            "event_time_utc": "2026-12-29T16:41:20.822219+00:00"
+          },
+          {
+            "event_id": "65dd5c288dbc49fb9ac0a1b7d105624a",
+            "event_type": "WEEKLY_REPORT_GENERATED",
+            "severity": "CRITICAL",
+            "component": "ops_monitor",
+            "worker_id": "cli",
+            "fencing_token": null,
+            "duration_seconds": null,
+            "numeric_value": null,
+            "message": "Generated WEEKLY Ops & Research report for 2026-W53 (integrity_clean=False).",
+            "event_time_utc": "2026-12-29T16:40:57.664901+00:00"
+          },
+          {
+            "event_id": "af6e5b6b18c04a9f83965a7c1a72e637",
+            "event_type": "DAILY_REPORT_GENERATED",
+            "severity": "CRITICAL",
+            "component": "ops_monitor",
+            "worker_id": "cli",
+            "fencing_token": null,
+            "duration_seconds": null,
+            "numeric_value": null,
+            "message": "Generated DAILY Ops & Research report for 2026-12-29 (integrity_clean=False).",
+            "event_time_utc": "2026-12-29T16:40:52.981390+00:00"
+          },
+          {
+            "event_id": "8484bbfc7fdb4bc092f19fb21426d67a",
+            "event_type": "HEARTBEAT_GAP_DETECTED",
+            "severity": "CRITICAL",
+            "component": "evolution_worker",
+            "worker_id": "evo-worker@MithunDesktop:18904",
+            "fencing_token": 5,
+            "duration_seconds": 65148.63,
+            "numeric_value": null,
+            "message": "Worker heartbeat gap detected: 65148.6s (1085.8m) between 2026-12-28T22:34:34.055272+00:00 and 2026-12-29T16:40:22.681905+00:00.",
+            "event_time_utc": "2026-12-29T16:40:22.681905+00:00"
+          },
+          {
+            "event_id": "90cad68b8fb14bd685bc9a4596a9e9d2",
+            "event_type": "LEASE_RECOVERY",
+            "severity": "WARN",
+            "component": "evolution_worker",
+            "worker_id": "evo-worker@MithunDesktop:18904",
+            "fencing_token": 5,
+            "duration_seconds": 65148.63,
+            "numeric_value": null,
+            "message": "Standalone worker started (reason=RECOVERED_STALE_LEASE, recovered_jobs=0, prior_gap_s=65148.63).",
+            "event_time_utc": "2026-12-29T16:40:22.681905+00:00"
+          }
+        ]
+      },
+      "10_holdout_and_pit_integrity": {
+        "integrity_clean": true,
+        "total_violations": 0,
+        "trade_entry_in_holdout": 0,
+        "trade_exit_in_holdout": 0,
+        "skip_in_holdout": 0,
+        "reconciliation_pit_violations": 0,
+        "reconciliation_arithmetic_mismatches": 0,
+        "domain_sealed_holdout_uses_total": 0,
+        "rf_global_ledger_holdout_uses": 0,
+        "boundary_overlap_errors": 0,
+        "per_domain": {
+          "INDEX_FNO": {
+            "is_window": "2022-01-03..2025-06-30",
+            "oos_window": "2025-07-01..2026-06-30",
+            "sealed_holdout_window": "2026-07-01..2026-12-28",
+            "sealed_holdout_uses": 0,
+            "trade_entry_in_holdout": 0,
+            "trade_exit_in_holdout": 0,
+            "skip_in_holdout": 0,
+            "boundary_overlap_error": false
+          },
+          "EQUITY_SWING": {
+            "is_window": "2022-01-03..2025-06-30",
+            "oos_window": "2025-07-01..2026-06-30",
+            "sealed_holdout_window": "2026-07-01..2026-12-28",
+            "sealed_holdout_uses": 0,
+            "trade_entry_in_holdout": 0,
+            "trade_exit_in_holdout": 0,
+            "skip_in_holdout": 0,
+            "boundary_overlap_error": false
+          },
+          "NSE_SWING_ENGINE": {
+            "is_window": "2023-11-10..2025-09-30",
+            "oos_window": "2025-10-01..2026-06-30",
+            "sealed_holdout_window": "2026-07-01..2026-12-18",
+            "sealed_holdout_uses": 0,
+            "trade_entry_in_holdout": 0,
+            "trade_exit_in_holdout": 0,
+            "skip_in_holdout": 0,
+            "boundary_overlap_error": false
+          },
+          "MULTIBAGGER": {
+            "is_window": "2016-01-01..2021-01-01",
+            "oos_window": "2021-01-02..2026-12-22",
+            "sealed_holdout_window": "2026-12-24..2031-12-24",
+            "sealed_holdout_uses": 0,
+            "trade_entry_in_holdout": 0,
+            "trade_exit_in_holdout": 0,
+            "skip_in_holdout": 0,
+            "boundary_overlap_error": false
+          }
+        }
+      }
+    },
+    "certification_progress": {
+      "certified_24x7": false,
+      "continuous_uptime_hours": 0.0,
+      "target_uptime_hours": 72.0,
+      "uptime_progress_pct": 0.0,
+      "reboot_recovery_verified": false,
+      "live_nse_tick_capture_verified": false,
+      "integrity_clean_verified": true,
+      "honest_status_note": "24/7 operational certification requires: (1) Windows AtStartup LogonType=Password registration & reboot recovery, (2) genuine live NSE market-hours (09:15\u201315:30 IST) Upstox ticks, and (3) 72h continuous monitored uptime."
+    },
+    "recent_reports": [
+      {
+        "report_id": "191d6eec24884f4b9e94b638d94059fd",
+        "report_kind": "DAILY",
+        "period_key": "2026-12-29",
+        "title": "Daily Research & Operations Report \u2014 2026-12-29 (IST)",
+        "integrity_clean": true,
+        "uptime_pct": 24.51,
+        "restart_count": 1,
+        "genuine_ticks_count": 0,
+        "experiments_succeeded": 424,
+        "experiments_failed": 0,
+        "artifact_md_path": "D:\\Repository\\track-b-live-chart\\artifacts\\evolution\\reports\\daily\\2026-12-29.md",
+        "generated_at_utc": "2026-12-29T16:43:31.512412+00:00"
+      },
+      {
+        "report_id": "073b78ab8f504e3bbbe10f3d14c09205",
+        "report_kind": "WEEKLY",
+        "period_key": "2026-W53",
+        "title": "Weekly Strategy-Evolution & Operations Report \u2014 2026-W53",
+        "integrity_clean": false,
+        "uptime_pct": 89.23,
+        "restart_count": 1,
+        "genuine_ticks_count": 0,
+        "experiments_succeeded": 425,
+        "experiments_failed": 0,
+        "artifact_md_path": "D:\\Repository\\track-b-live-chart\\artifacts\\evolution\\reports\\weekly\\2026-W53.md",
+        "generated_at_utc": "2026-12-29T16:40:57.664901+00:00"
+      }
+    ]
+  },
+  "domain_summaries": [
+    {
+      "domain": "INDEX_FNO",
+      "is_window": "2022-01-03..2025-06-30",
+      "oos_window": "2025-07-01..2026-06-30",
+      "sealed_holdout_window": "2026-07-01..2026-12-28",
+      "sealed_holdout_uses": 0,
+      "total_trials_logged": 1731,
+      "trades_count": 68521,
+      "skips_count": 110134,
+      "proposed_hypotheses": 7
+    },
+    {
+      "domain": "EQUITY_SWING",
+      "is_window": "2022-01-03..2025-06-30",
+      "oos_window": "2025-07-01..2026-06-30",
+      "sealed_holdout_window": "2026-07-01..2026-12-28",
+      "sealed_holdout_uses": 0,
+      "total_trials_logged": 26,
+      "trades_count": 400,
+      "skips_count": 0,
+      "proposed_hypotheses": 0
+    },
+    {
+      "domain": "NSE_SWING_ENGINE",
+      "is_window": "2023-11-10..2025-09-30",
+      "oos_window": "2025-10-01..2026-06-30",
+      "sealed_holdout_window": "2026-07-01..2026-12-18",
+      "sealed_holdout_uses": 0,
+      "total_trials_logged": 741,
+      "trades_count": 34098,
+      "skips_count": 0,
+      "proposed_hypotheses": 8
+    },
+    {
+      "domain": "MULTIBAGGER",
+      "is_window": "2016-01-01..2021-01-01",
+      "oos_window": "2021-01-02..2026-12-22",
+      "sealed_holdout_window": "2026-12-24..2031-12-24",
+      "sealed_holdout_uses": 0,
+      "total_trials_logged": 372,
+      "trades_count": 390,
+      "skips_count": 0,
+      "proposed_hypotheses": 1
+    }
+  ]
+}

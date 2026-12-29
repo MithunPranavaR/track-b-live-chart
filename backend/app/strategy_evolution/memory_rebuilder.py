@@ -42,6 +42,7 @@ from app.strategy_evolution.models import (
     EvoFailureAttribution,
     EvoHypothesis,
     EvoIngestionReconciliation,
+    EvoRejectedGraveyard,
     EvoSignalSkipMemory,
     EvoStrategyVersion,
     EvoTradeMemory,
@@ -139,13 +140,15 @@ def _upsert_reconciliation(
 
 
 def audit_every_stored_row_pit_integrity(session: Session) -> dict[str, Any]:
-    """Verify ZERO PIT timestamp leaks AND ZERO sealed-holdout rows across 100% of `evo_trade_memory`."""
+    """Verify ZERO PIT timestamp leaks AND ZERO sealed-holdout rows (BOTH entry_date AND exit_date < sealed_holdout_start)
+    across 100% of `evo_trade_memory`."""
     rows = session.execute(
         select(
             EvoTradeMemory.memory_id,
             EvoTradeMemory.domain,
             EvoTradeMemory.symbol,
             EvoTradeMemory.entry_date,
+            EvoTradeMemory.exit_date,
             EvoTradeMemory.pit_context_json,
         )
     ).yield_per(5000)
@@ -157,7 +160,7 @@ def audit_every_stored_row_pit_integrity(session: Session) -> dict[str, Any]:
     total_holdout_violations = 0
     leak_samples: list[dict[str, Any]] = []
 
-    for mid, dom, sym, ed, raw_ctx in rows:
+    for mid, dom, sym, ed, xd, raw_ctx in rows:
         total_checked += 1
         dstat = per_domain.setdefault(
             dom,
@@ -169,26 +172,36 @@ def audit_every_stored_row_pit_integrity(session: Session) -> dict[str, Any]:
                 "holdout_violations": 0,
                 "earliest_date": None,
                 "latest_date": None,
+                "latest_exit_date": None,
             },
         )
         dstat["rows_checked"] += 1
         ed_iso = ed.isoformat() if ed else None
+        xd_iso = xd.isoformat() if xd else None
         if ed_iso:
             if dstat["earliest_date"] is None or ed_iso < dstat["earliest_date"]:
                 dstat["earliest_date"] = ed_iso
             if dstat["latest_date"] is None or ed_iso > dstat["latest_date"]:
                 dstat["latest_date"] = ed_iso
+        if xd_iso:
+            if dstat["latest_exit_date"] is None or xd_iso > dstat["latest_exit_date"]:
+                dstat["latest_exit_date"] = xd_iso
 
-        # 1. Strict Sealed Holdout Boundary Check
+        # 1. Strict Sealed Holdout Boundary Check on BOTH entry_date AND exit_date
         spec = DOMAIN_SPECS.get(dom, {})
         sh_start = spec.get("sealed_holdout_start")
-        if ed and sh_start and ed >= sh_start:
+        if sh_start and ((ed and ed >= sh_start) or (xd and xd >= sh_start)):
             total_holdout_violations += 1
             total_leaks += 1
             dstat["holdout_violations"] += 1
             dstat["leak_violations"] += 1
             if len(leak_samples) < 10:
-                leak_samples.append({"memory_id": mid, "domain": dom, "reason": f"SEALED_HOLDOUT_VIOLATION:{ed} >= {sh_start}"})
+                leak_samples.append({
+                    "memory_id": mid,
+                    "domain": dom,
+                    "symbol": sym,
+                    "reason": f"SEALED_HOLDOUT_VIOLATION:entry={ed},exit={xd} >= {sh_start}",
+                })
 
         # 2. Strict Per-Feature Availability Timestamp Check (`feature_available_at <= decision_timestamp_utc`)
         try:
@@ -388,10 +401,10 @@ def rebuild_all_domains_pit_v2_memory(
     for tr in dedup_idx_rows:
         tid, rid, sid, sym, direc, tf, sdate, etime, xtime, epx, xpx, qty, gpnl, costs, slip_i, npnl, rpct, rr, mfer, maer, ereas, hbars = tr
         ed = _parse_date(sdate) or _parse_date(etime) or date(2024, 1, 1)
-        if ed >= sh_idx:
+        xd = _parse_date(xtime) or ed
+        if ed >= sh_idx or xd >= sh_idx:
             idx_excl += 1
             continue
-        xd = _parse_date(xtime) or ed
         etime_dt = _parse_dt(etime)
         xtime_dt = _parse_dt(xtime)
         ctx, vec = enricher.build_context(
@@ -496,10 +509,10 @@ def rebuild_all_domains_pit_v2_memory(
         etime_dt = _parse_dt(etime)
         xtime_dt = _parse_dt(xtime)
         ed = _parse_date(etime_dt) or date(2025, 1, 1)
-        if ed >= sh_idx:
+        xd = _parse_date(xtime_dt) or ed
+        if ed >= sh_idx or xd >= sh_idx:
             opt_excl += 1
             continue
-        xd = _parse_date(xtime_dt) or ed
         ctx, vec = enricher.build_context(
             symbol=usym or "NIFTY 50",
             entry_date=ed,
@@ -785,7 +798,7 @@ def rebuild_all_domains_pit_v2_memory(
                 dup_sw_trades += 1
                 continue
             seen_sw.add(dedup_k)
-            if ed_t >= sh_sw:
+            if ed_t >= sh_sw or xd_t >= sh_sw:
                 excl_sw_trades += 1
                 continue
 
@@ -938,10 +951,10 @@ def rebuild_all_domains_pit_v2_memory(
     for tr in dedup_rf_rows:
         tid, rfid, sfam, sym, sec, ed, xd, epx_raw, epx_fill, xpx, qty, hsess, ereas, gpnl, tcost, npnl, nret = tr
         ed_d = _parse_date(ed)
-        if ed_d is None or ed_d >= sh_nse:
+        xd_d = _parse_date(xd) or ed_d
+        if ed_d is None or ed_d >= sh_nse or (xd_d is not None and xd_d >= sh_nse):
             rf_excl += 1
             continue
-        xd_d = _parse_date(xd) or ed_d
         dec_ts = ist_publication_utc(ed_d, 9, 15)
         ctx, vec = enricher.build_context(symbol=sym, entry_date=ed_d, direction="LONG", decision_timestamp_utc=dec_ts)
         ctx = _compact_pit_context(ctx)
@@ -1109,7 +1122,7 @@ def rebuild_all_domains_pit_v2_memory(
                     dup_mb += 1
                     continue
                 seen_mb.add(skey)
-                if ed_d >= sh_mb:
+                if ed_d >= sh_mb or xd_d >= sh_mb:
                     excl_mb += 1
                     continue
                 dec_ts = ist_publication_utc(ed_d, 9, 15)
@@ -1289,4 +1302,244 @@ def rebuild_all_domains_pit_v2_memory(
         "trade_pit_100pct_audit": trade_pit_audit,
         "skip_pit_100pct_audit": skip_pit_audit,
         "intelligence_refreshed": intel_res,
+    }
+
+
+def invalidate_holdout_tainted_artifacts_and_regenerate_clean(session: Session) -> dict[str, Any]:
+    """Full scientific decontamination & clean regeneration:
+    1. Synchronizes `MULTIBAGGER.oos_start = 2021-01-02` so ALL 4 domains have strictly disjoint IS < OOS < Holdout.
+    2. Quarantines every boundary-straddling trade in `evo_trade_memory` whose `entry_date >= sealed_holdout_start`
+       OR `exit_date >= sealed_holdout_start`, updating `evo_ingestion_reconciliation` to preserve exact conservation
+       (`source_row_count == duplicate_count + ingested_count + explicitly_excluded_count + pending_count`).
+    3. Invalidates EVERY `EvoHypothesis`, `EvoFailureAttribution`, non-baseline `EvoStrategyVersion` (v2+),
+       evolution `EvoExperiment` (`CHALLENGER_TEST` / `OPTUNA_SEARCH`), and experiment-linked `EvoRejectedGraveyard`
+       created while holdout rows (including boundary-straddling `exit_date >= holdout` rows) sat in discovery memory.
+       NEVER decrements `total_trials_logged` or touches the 7 hand-curated historical research-lesson graveyard entries.
+    4. Tags legacy `HISTORICAL_INGEST` experiments whose `end_date >= sealed_holdout_start` as
+       `LEGACY_PRE_EVO_SPANS_HOLDOUT` so pre-evolution exposure of `2026-07-01..2026-12-28` is 100% transparent.
+    5. Re-audits 100% of stored trades (BOTH entry & exit dates + PIT timestamps) and 100% of skips,
+       then regenerates fresh attributions & IS-only hypotheses exclusively from clean pre-holdout memory.
+    """
+    t0 = time.time()
+    now = datetime.now(timezone.utc)
+    trials_before = {
+        g.domain: (int(g.total_trials_logged), int(g.sealed_holdout_uses))
+        for g in session.scalars(select(EvoDomainGovernance)).all()
+    }
+
+    # 1. Sync strictly disjoint domain boundaries (`is_end < oos_start <= oos_end < sealed_holdout_start`)
+    synced_gov: dict[str, dict[str, str]] = {}
+    for dom, sp in DOMAIN_SPECS.items():
+        gov = session.get(EvoDomainGovernance, dom)
+        if gov is not None:
+            gov.is_start = sp["is_start"]
+            gov.is_end = sp["is_end"]
+            gov.oos_start = sp["oos_start"]
+            gov.oos_end = sp["oos_end"]
+            gov.sealed_holdout_start = sp["sealed_holdout_start"]
+            gov.sealed_holdout_end = sp["sealed_holdout_end"]
+            gov.updated_at = now
+            synced_gov[dom] = {
+                "is_start": gov.is_start.isoformat(),
+                "is_end": gov.is_end.isoformat(),
+                "oos_start": gov.oos_start.isoformat(),
+                "oos_end": gov.oos_end.isoformat(),
+                "sealed_holdout_start": gov.sealed_holdout_start.isoformat(),
+                "sealed_holdout_end": gov.sealed_holdout_end.isoformat(),
+            }
+
+    # 2. Quarantine any remaining entry_date >= holdout OR exit_date >= holdout rows from `evo_trade_memory`
+    #    AND any holdout skip rows (`session_date >= sealed_holdout_start`) from `evo_signal_skips_memory`
+    quarantined_boundary_trades: dict[str, list[dict[str, Any]]] = {}
+    quarantined_skips_count: dict[str, int] = {}
+    for dom, sp in DOMAIN_SPECS.items():
+        sh_start = sp["sealed_holdout_start"]
+        bad_skips = list(
+            session.scalars(
+                select(EvoSignalSkipMemory).where(
+                    EvoSignalSkipMemory.domain == dom,
+                    EvoSignalSkipMemory.session_date >= sh_start,
+                )
+            ).all()
+        )
+        if bad_skips:
+            quarantined_skips_count[dom] = len(bad_skips)
+            for bs in bad_skips:
+                session.delete(bs)
+            session.flush()
+
+        bad_rows = list(
+            session.scalars(
+                select(EvoTradeMemory).where(
+                    EvoTradeMemory.domain == dom,
+                    EvoTradeMemory.execution_mode == "HISTORICAL",
+                    (EvoTradeMemory.entry_date >= sh_start) | (EvoTradeMemory.exit_date >= sh_start),
+                )
+            ).all()
+        )
+        if not bad_rows:
+            continue
+        quarantined_boundary_trades[dom] = [
+            {
+                "memory_id": r.memory_id,
+                "source_trade_key": r.source_trade_key,
+                "strategy_key": r.strategy_key,
+                "symbol": r.symbol,
+                "entry_date": r.entry_date.isoformat() if r.entry_date else None,
+                "exit_date": r.exit_date.isoformat() if r.exit_date else None,
+            }
+            for r in bad_rows
+        ]
+        # Delete any holdout trades (syncing reconciliation exact counts to live table counts!)
+        for r in bad_rows:
+            session.delete(r)
+        session.flush()
+
+        # Re-sync reconciliation row counts strictly to match actual remaining ingested rows + exact conservation
+        for rec in session.scalars(
+            select(EvoIngestionReconciliation).where(
+                EvoIngestionReconciliation.domain == dom,
+                EvoIngestionReconciliation.record_kind == "TRADES",
+            )
+        ).all():
+            if dom == "INDEX_FNO" and rec.source_name == "option_backtest_trades":
+                live_ing = int(
+                    session.execute(
+                        text("SELECT COUNT(*) FROM evo_trade_memory WHERE domain = 'INDEX_FNO' AND source_trade_key LIKE 'opt:%'")
+                    ).scalar() or 0
+                )
+            elif dom == "INDEX_FNO" and rec.source_name == "backtest_trades":
+                live_ing = int(
+                    session.execute(
+                        text("SELECT COUNT(*) FROM evo_trade_memory WHERE domain = 'INDEX_FNO' AND source_trade_key LIKE 'bt:%'")
+                    ).scalar() or 0
+                )
+            else:
+                live_ing = int(
+                    session.execute(
+                        text("SELECT COUNT(*) FROM evo_trade_memory WHERE domain = :d"),
+                        {"d": dom},
+                    ).scalar() or 0
+                )
+            avail_dedup = int(rec.source_row_count) - int(rec.duplicate_count)
+            live_excl = max(0, avail_dedup - live_ing)
+            rec.ingested_count = live_ing
+            rec.explicitly_excluded_count = live_excl
+            rec.pending_count = 0
+            rec.skipped_count = live_excl
+            rec.exclusion_reason = (
+                f"SEALED_HOLDOUT_QUARANTINE_ENTRY_AND_EXIT: {live_excl} distinct trades "
+                f"with entry_date >= {sh_start.isoformat()} OR exit_date >= {sh_start.isoformat()} quarantined."
+            )
+            rec.checkpoint_cursor = f"complete_100pct_clean_entry_exit:{live_ing}/{live_ing}"
+            rec.last_successful_ingestion_utc = now
+            lhs = int(rec.source_row_count)
+            rhs = int(rec.duplicate_count) + int(rec.ingested_count) + int(rec.explicitly_excluded_count) + int(rec.pending_count)
+            if lhs != rhs:
+                raise ValueError(f"Post-quarantine reconciliation mismatch on {dom}/{rec.source_name}: {lhs} != {rhs}")
+
+    # 3. Invalidate ALL hypotheses, attributions, evolution challenger/optuna experiments, v2+ versions & linked graveyard rows
+    inv_hyp_cnt = 0
+    for h in session.scalars(
+        select(EvoHypothesis).where(
+            EvoHypothesis.status.notin_(("INVALIDATED_PRE_PIT_V2", "INVALIDATED_HOLDOUT_CLEANUP"))
+        )
+    ).all():
+        h.status = "INVALIDATED_HOLDOUT_CLEANUP"
+        h.updated_at = now
+        inv_hyp_cnt += 1
+
+    inv_exp_cnt = 0
+    tainted_exp_ids: set[str] = set()
+    for e in session.scalars(
+        select(EvoExperiment).where(EvoExperiment.run_kind.in_(("CHALLENGER_TEST", "OPTUNA_SEARCH")))
+    ).all():
+        tainted_exp_ids.add(e.experiment_id)
+        if e.verdict != "INVALIDATED_HOLDOUT_CLEANUP":
+            e.verdict = "INVALIDATED_HOLDOUT_CLEANUP"
+            inv_exp_cnt += 1
+
+    # Flag legacy pre-evolution backtest imports whose end_date spans sealed_holdout_start transparently
+    legacy_spanning_cnt = 0
+    for dom, sp in DOMAIN_SPECS.items():
+        sh_start = sp["sealed_holdout_start"]
+        for le in session.scalars(
+            select(EvoExperiment).where(
+                EvoExperiment.domain == dom,
+                EvoExperiment.run_kind == "HISTORICAL_INGEST",
+                EvoExperiment.end_date >= sh_start,
+            )
+        ).all():
+            if le.split_tag != "LEGACY_PRE_EVO_SPANS_HOLDOUT":
+                le.split_tag = "LEGACY_PRE_EVO_SPANS_HOLDOUT"
+                legacy_spanning_cnt += 1
+
+    inv_ver_cnt = 0
+    for v in session.scalars(select(EvoStrategyVersion).where(EvoStrategyVersion.version_num > 1)).all():
+        if v.status != "INVALIDATED_HOLDOUT_CLEANUP":
+            v.status = "INVALIDATED_HOLDOUT_CLEANUP"
+            inv_ver_cnt += 1
+
+    # Remove ONLY graveyard entries generated by tainted evolution challenger/optuna experiments (keep 7 historical lessons!)
+    purged_tainted_graveyard = 0
+    if tainted_exp_ids:
+        for g in session.scalars(
+            select(EvoRejectedGraveyard).where(EvoRejectedGraveyard.source_experiment_id.in_(list(tainted_exp_ids)))
+        ).all():
+            session.delete(g)
+            purged_tainted_graveyard += 1
+
+    # Wipe & reset ALL prior attributions so 100% are regenerated strictly from clean entry+exit-quarantined memory
+    prev_attr_cnt = int(session.execute(text("SELECT COUNT(*) FROM evo_failure_attributions")).scalar() or 0)
+    session.execute(delete(EvoFailureAttribution))
+    session.execute(text("UPDATE evo_trade_memory SET primary_attribution_code = NULL"))
+    session.commit()
+
+    # 4. Run 100% full row-by-row PIT + entry/exit holdout audit on BOTH trades AND skips
+    trade_audit = audit_every_stored_row_pit_integrity(session)
+    skip_audit = audit_every_skip_row_pit_integrity(session)
+
+    for dom, dstat in trade_audit["per_domain"].items():
+        for rec in session.scalars(
+            select(EvoIngestionReconciliation).where(
+                EvoIngestionReconciliation.domain == dom, EvoIngestionReconciliation.record_kind == "TRADES"
+            )
+        ).all():
+            rec.pit_leak_violations_count = int(dstat["leak_violations"])
+    for dom, dstat in skip_audit["per_domain"].items():
+        for rec in session.scalars(
+            select(EvoIngestionReconciliation).where(
+                EvoIngestionReconciliation.domain == dom, EvoIngestionReconciliation.record_kind == "SKIPS"
+            )
+        ).all():
+            rec.pit_leak_violations_count = int(dstat["leak_violations"])
+    session.commit()
+
+    # 5. Regenerate clean attributions & IS-only hypotheses across all 4 isolated domains
+    regen_by_domain: dict[str, Any] = {}
+    for dom in VALID_DOMAINS:
+        regen_by_domain[dom] = run_attribution_and_hypotheses(session, domain=dom, use_ollama=False)
+
+    trials_after = {
+        g.domain: (int(g.total_trials_logged), int(g.sealed_holdout_uses))
+        for g in session.scalars(select(EvoDomainGovernance)).all()
+    }
+
+    return {
+        "status": "DECONTAMINATED_AND_REGENERATED_CLEAN",
+        "elapsed_s": round(time.time() - t0, 1),
+        "synced_domain_boundaries": synced_gov,
+        "boundary_straddling_trades_quarantined": quarantined_boundary_trades,
+        "boundary_straddling_total_removed": sum(len(v) for v in quarantined_boundary_trades.values()),
+        "invalidated_hypotheses": inv_hyp_cnt,
+        "invalidated_evolution_experiments": inv_exp_cnt,
+        "invalidated_challenger_versions": inv_ver_cnt,
+        "purged_tainted_graveyard_rows": purged_tainted_graveyard,
+        "wiped_prior_attributions": prev_attr_cnt,
+        "legacy_pre_evo_experiments_tagged_spanning_holdout": legacy_spanning_cnt,
+        "trials_preserved_check": trials_before == trials_after,
+        "trials_after": trials_after,
+        "trade_pit_100pct_audit": trade_audit,
+        "skip_pit_100pct_audit": skip_audit,
+        "regenerated_intelligence": regen_by_domain,
     }

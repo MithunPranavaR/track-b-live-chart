@@ -854,8 +854,38 @@ def bootstrap_historical_memory(
     across all 4 domains into `evo_*`, enriched with strictly PIT cross-app intelligence!"""
     seed_domain_governance_and_baselines(session)
     target_domains = [d for d in (domains or list(VALID_DOMAINS)) if d in VALID_DOMAINS]
-    enricher = CrossAppPitContextEnricher(session).load()
+
+    # ARCHITECTURAL GUARD: Once a domain has completed exact 100%-eligible deduplicated reconciliation
+    # (`evo_ingestion_reconciliation` with `checkpoint_cursor LIKE 'complete_100pct%'` and `pending_count == 0`),
+    # DO NOT re-run legacy non-deduplicated trade/skip bootstrapper on nightly cycles (prevents duplicate or
+    # holdout-boundary re-injection; full historical refreshes go exclusively through `memory_rebuilder.py`).
+    from app.strategy_evolution.models import EvoIngestionReconciliation
+    reconciled_doms: set[str] = set()
+    for dom_c in list(target_domains):
+        recs = list(
+            session.scalars(
+                select(EvoIngestionReconciliation).where(
+                    EvoIngestionReconciliation.domain == dom_c,
+                    EvoIngestionReconciliation.record_kind == "TRADES",
+                )
+            ).all()
+        )
+        if recs and all((r.checkpoint_cursor or "").startswith("complete_100pct") and int(getattr(r, "pending_count", 0) or 0) == 0 for r in recs):
+            reconciled_doms.add(dom_c)
+
     summary: dict[str, Any] = {}
+    for dom_c in reconciled_doms:
+        summary[dom_c] = {
+            "status": "ALREADY_RECONCILED_100PCT_CLEAN",
+            "experiments_added": 0,
+            "trades_added": 0,
+            "skips_added": 0,
+        }
+    target_domains = [d for d in target_domains if d not in reconciled_doms]
+    if not target_domains:
+        return summary
+
+    enricher = CrossAppPitContextEnricher(session).load()
 
     ver_map: dict[tuple[str, str], str] = {
         (v.domain, v.strategy_key): v.version_id
@@ -974,7 +1004,8 @@ def bootstrap_historical_memory(
             existing_exp_src.add(("INDEX_FNO", f"opt:{rid}"))
             exp_added += 1
 
-        # Ingest diverse index trades (up to `max_trades_per_domain` from recent runs with trades!)
+        # Ingest diverse index trades STRICTLY pre-holdout (entry_date < sh_idx AND exit_date < sh_idx)
+        sh_idx = DOMAIN_SPECS["INDEX_FNO"]["sealed_holdout_start"]
         t_rows = session.execute(
             text("""
                 SELECT t.id, t.run_id, r.strategy_id, t.symbol, t.direction, r.timeframe,
@@ -996,6 +1027,8 @@ def bootstrap_historical_memory(
                 continue
             ed = _parse_date(sdate) or _parse_date(etime) or date(2025, 1, 1)
             xd = _parse_date(xtime) or ed
+            if ed >= sh_idx or xd >= sh_idx:
+                continue
             etime_dt = _parse_dt(etime)
             xtime_dt = _parse_dt(xtime)
             ctx, vec = enricher.build_context(symbol=sym or "NIFTY 50", entry_date=ed, direction=direc or "LONG", entry_time_utc=etime_dt)
@@ -1055,6 +1088,9 @@ def bootstrap_historical_memory(
             skey = f"skip:{did}"
             if ("INDEX_FNO", skey) in existing_skip_keys:
                 continue
+            sd_sk = _parse_date(sdate)
+            if sd_sk is None or sd_sk >= sh_idx:
+                continue
             session.add(
                 EvoSignalSkipMemory(
                     domain="INDEX_FNO",
@@ -1062,7 +1098,7 @@ def bootstrap_historical_memory(
                     strategy_key=sid,
                     source_skip_key=skey,
                     symbol=sym or "NIFTY 50",
-                    session_date=_parse_date(sdate) or date(2025, 1, 1),
+                    session_date=sd_sk,
                     direction=(direc or "LONG").upper(),
                     trigger_price=_safe_float(tpx),
                     skip_reason=str(reas or "SKIPPED")[:125],
@@ -1151,6 +1187,8 @@ def bootstrap_historical_memory(
                 sym = str(tr.get("symbol") or "UNKNOWN").upper()
                 ed_t = _parse_date(tr.get("entry_date") or tr.get("entry_time")) or _parse_date(sd) or date(2025, 1, 1)
                 xd_t = _parse_date(tr.get("exit_date") or tr.get("exit_time")) or ed_t
+                if ed_t >= DOMAIN_SPECS["EQUITY_SWING"]["sealed_holdout_start"] or xd_t >= DOMAIN_SPECS["EQUITY_SWING"]["sealed_holdout_start"]:
+                    continue
                 ctx, vec = enricher.build_context(symbol=sym, entry_date=ed_t, direction="LONG")
                 def _cost_inr(d: dict[str, Any]) -> float:
                     c = d.get("total_costs")
@@ -1286,6 +1324,8 @@ def bootstrap_historical_memory(
                 continue
             ed_d = _parse_date(ed) or date(2025, 1, 1)
             xd_d = _parse_date(xd) or ed_d
+            if ed_d >= DOMAIN_SPECS["NSE_SWING_ENGINE"]["sealed_holdout_start"] or xd_d >= DOMAIN_SPECS["NSE_SWING_ENGINE"]["sealed_holdout_start"]:
+                continue
             ctx, vec = enricher.build_context(symbol=sym, entry_date=ed_d, direction="LONG")
             npnl_f = float(npnl or 0.0)
             outcome = "WIN" if npnl_f > 1.0 else ("LOSS" if npnl_f < -1.0 else "BREAKEVEN")
@@ -1393,13 +1433,15 @@ def bootstrap_historical_memory(
                 else:
                     eid = session.scalar(select(EvoExperiment.experiment_id).where(EvoExperiment.domain == "MULTIBAGGER", EvoExperiment.source_run_id == src_id))
 
-                for ti, tr in enumerate(w.get("sample_trades", [])):
-                    skey = f"mbwf:{wid}:{tr.get('symbol')}:{tr.get('entry_date')}:{ti}"
-                    if ("MULTIBAGGER", skey) in existing_trade_keys:
-                        continue
+                for tr in w.get("sample_trades", []):
                     ed_d = _parse_date(tr.get("entry_date")) or date(2021, 1, 4)
                     xd_d = _parse_date(tr.get("exit_date")) or ed_d
                     sym = str(tr.get("symbol") or "UNKNOWN").upper()
+                    if ed_d >= DOMAIN_SPECS["MULTIBAGGER"]["sealed_holdout_start"] or xd_d >= DOMAIN_SPECS["MULTIBAGGER"]["sealed_holdout_start"]:
+                        continue
+                    skey = f"mbwf:{wid}:{sym}:{ed_d.isoformat()}:{xd_d.isoformat()}"
+                    if ("MULTIBAGGER", skey) in existing_trade_keys:
+                        continue
                     ctx, vec = enricher.build_context(symbol=sym, entry_date=ed_d, direction="LONG")
                     ctx["inflection_signals"] = tr.get("signals") or []
                     mult = float(tr.get("net_multiple") or 1.0)

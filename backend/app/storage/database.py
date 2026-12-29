@@ -1552,6 +1552,12 @@ def _run_schema_migrations(active_engine) -> None:
                     conn_v35.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col_name} {col_ddl}"))
         _record_migration_version(active_engine, 35, "035_strategy_evolution_phase21_exact_reconciliation")
 
+        # Migration v36: 24/7 Operations & Research Monitor (`evo_ops_events`, `evo_ops_reports`)
+        from app.strategy_evolution.models import EvoOpsEvent, EvoOpsReport
+        EvoOpsEvent.__table__.create(active_engine, checkfirst=True)
+        EvoOpsReport.__table__.create(active_engine, checkfirst=True)
+        _record_migration_version(active_engine, 36, "036_strategy_evolution_ops_monitor_and_reports")
+
     except Exception as exc:
         logger.warning("Schema migration warning: %s", exc)
 

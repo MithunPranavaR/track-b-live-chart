@@ -463,3 +463,60 @@ class EvoIngestionReconciliation(Base):
     checkpoint_cursor: Mapped[str | None] = mapped_column(String(160), nullable=True)
     source_provenance: Mapped[str] = mapped_column(String(240), nullable=False, default="")
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class EvoOpsEvent(Base):
+    """Immutable 24/7 Operations & Research Monitor event log (startups, restarts, gaps, WS duration, ticks, integrity)."""
+
+    __tablename__ = "evo_ops_events"
+    __table_args__ = (
+        Index("ix_evo_ops_ev_type_ts", "event_type", "event_time_utc"),
+        Index("ix_evo_ops_ev_sev_ts", "severity", "event_time_utc"),
+    )
+
+    event_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    # WORKER_STARTUP | WORKER_SHUTDOWN | WORKER_RESTART | LEASE_RECOVERY | HEARTBEAT_GAP_DETECTED
+    # WS_CONNECTED | WS_DISCONNECTED | WS_RECONNECT | GENUINE_TICK_RECEIVED | STALE_JOB_RECOVERED
+    # INTEGRITY_CHECK_PASS | INTEGRITY_VIOLATION | DAILY_REPORT_GENERATED | WEEKLY_REPORT_GENERATED
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="INFO")
+    # INFO | WARN | CRITICAL
+    component: Mapped[str] = mapped_column(String(64), nullable=False, default="evolution_worker")
+    worker_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    fencing_token: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    numeric_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    message: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    details_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    event_time_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+
+class EvoOpsReport(Base):
+    """Automated Daily Research Reports & Weekly Strategy-Evolution Reports (JSON + Markdown artifacts)."""
+
+    __tablename__ = "evo_ops_reports"
+    __table_args__ = (
+        UniqueConstraint("report_kind", "period_key", name="uq_evo_ops_report_kind_period"),
+        Index("ix_evo_ops_report_kind_gen", "report_kind", "generated_at_utc"),
+    )
+
+    report_id: Mapped[str] = mapped_column(String(64), primary_key=True, default=_uuid)
+    report_kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    # DAILY | WEEKLY
+    period_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    # YYYY-MM-DD (IST) for DAILY, YYYY-Www (ISO week) for WEEKLY
+    window_start_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    window_end_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    integrity_clean: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    uptime_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    restart_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    genuine_ticks_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    experiments_succeeded: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    experiments_failed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    summary_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    markdown_body: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    artifact_md_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    artifact_json_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    generated_by_worker: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    generated_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

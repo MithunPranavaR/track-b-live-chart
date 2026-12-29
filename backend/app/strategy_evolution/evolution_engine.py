@@ -15,12 +15,12 @@ from __future__ import annotations
 import json
 import math
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import numpy as np
 from scipy import stats as scipy_stats
-from sqlalchemy import desc, func, select, text
+from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.strategy_evolution.context_enricher import compute_fingerprint
@@ -351,7 +351,7 @@ def evaluate_challenger_walk_forward(
             "times_blocked": grave_hit.times_blocked,
         }
 
-    # Fetch trades STRICTLY outside Sealed Holdout (`entry_date < sealed_holdout_start`)!
+    # Fetch trades STRICTLY outside Sealed Holdout (BOTH entry_date AND exit_date < sealed_holdout_start)!
     all_trades = list(
         session.scalars(
             select(EvoTradeMemory)
@@ -359,6 +359,7 @@ def evaluate_challenger_walk_forward(
                 EvoTradeMemory.domain == domain,
                 EvoTradeMemory.strategy_key == strategy_key,
                 EvoTradeMemory.entry_date < gov.sealed_holdout_start,
+                or_(EvoTradeMemory.exit_date.is_(None), EvoTradeMemory.exit_date < gov.sealed_holdout_start),
             )
             .order_by(EvoTradeMemory.entry_date.asc())
         ).all()
@@ -371,13 +372,15 @@ def evaluate_challenger_walk_forward(
                 .where(
                     EvoTradeMemory.domain == domain,
                     EvoTradeMemory.entry_date < gov.sealed_holdout_start,
+                    or_(EvoTradeMemory.exit_date.is_(None), EvoTradeMemory.exit_date < gov.sealed_holdout_start),
                 )
                 .order_by(EvoTradeMemory.entry_date.asc())
             ).all()
         )
 
     is_base = [t for t in all_trades if t.entry_date <= gov.is_end]
-    oos_base = [t for t in all_trades if gov.oos_start <= t.entry_date <= gov.oos_end]
+    oos_floor = max(gov.oos_start, gov.is_end + timedelta(days=1))
+    oos_base = [t for t in all_trades if oos_floor <= t.entry_date <= gov.oos_end]
     # If OOS window is sparse due to data dates, use clean chronological 70% IS / 30% OOS split strictly before sealed holdout!
     if len(oos_base) < 15 and len(all_trades) >= 30:
         cut = int(len(all_trades) * 0.70)
@@ -607,6 +610,7 @@ def run_optuna_parameter_search(
                 EvoTradeMemory.domain == domain,
                 EvoTradeMemory.strategy_key == strategy_key,
                 EvoTradeMemory.entry_date <= gov.is_end,
+                or_(EvoTradeMemory.exit_date.is_(None), EvoTradeMemory.exit_date < gov.sealed_holdout_start),
             )
             .order_by(EvoTradeMemory.entry_date.asc())
         ).all()
@@ -615,7 +619,11 @@ def run_optuna_parameter_search(
         is_trades = list(
             session.scalars(
                 select(EvoTradeMemory)
-                .where(EvoTradeMemory.domain == domain, EvoTradeMemory.entry_date <= gov.is_end)
+                .where(
+                    EvoTradeMemory.domain == domain,
+                    EvoTradeMemory.entry_date <= gov.is_end,
+                    or_(EvoTradeMemory.exit_date.is_(None), EvoTradeMemory.exit_date < gov.sealed_holdout_start),
+                )
                 .order_by(EvoTradeMemory.entry_date.asc())
             ).all()
         )

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   24/7 Operational Control & Windows Task Scheduler Supervisor for Market Lab's
   Standalone Strategy Evolution Worker (independent of FastAPI :8000 and Vite :5173).
@@ -191,7 +191,7 @@ function Install-StartupTask {
         Write-Host "Run these TWO steps in an elevated (Run as Administrator) PowerShell:"
         Write-Host "  1) Verify environment & Upstox HTTPS/WebSocket access first:"
         Write-Host "       `$env:PYTHONPATH='$BackendDir'; & '$PythonExe' '$BackendDir\scripts\verify_worker_env.py'"
-        Write-Host "  2) Register unattended AtStartup task (Windows will securely prompt for account password — never hardcoded):"
+        Write-Host "  2) Register unattended AtStartup task (Windows will securely prompt for account password -- never hardcoded):"
         Write-Host "       schtasks /Create /TN `"$TaskName`" /XML `"$xmlPath`" /RU `"$ServiceAccount`" /RP * /F"
         exit 0
     }

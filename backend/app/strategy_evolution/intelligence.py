@@ -21,7 +21,7 @@ from typing import Any
 import httpx
 import numpy as np
 from scipy import stats as scipy_stats
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.strategy_evolution.context_enricher import compute_fingerprint
@@ -292,7 +292,10 @@ class PatternMemoryEngine:
         sealed_start = spec.get("sealed_holdout_start")
         stmt = select(EvoTradeMemory).where(EvoTradeMemory.domain == self.domain)
         if sealed_start is not None:
-            stmt = stmt.where(EvoTradeMemory.entry_date < sealed_start)
+            stmt = stmt.where(
+                EvoTradeMemory.entry_date < sealed_start,
+                or_(EvoTradeMemory.exit_date.is_(None), EvoTradeMemory.exit_date < sealed_start),
+            )
         rows = list(
             self.session.scalars(
                 stmt.order_by(desc(EvoTradeMemory.entry_date)).limit(max_records)
@@ -553,7 +556,12 @@ def run_attribution_and_hypotheses(
         for g in session.scalars(select(EvoRejectedGraveyard).where(EvoRejectedGraveyard.domain == domain)).all()
     }
     existing_hyp_fps: set[str] = set(
-        session.scalars(select(EvoHypothesis.fingerprint_hash).where(EvoHypothesis.domain == domain)).all()
+        session.scalars(
+            select(EvoHypothesis.fingerprint_hash).where(
+                EvoHypothesis.domain == domain,
+                EvoHypothesis.status.notin_(("INVALIDATED_PRE_PIT_V2", "INVALIDATED_HOLDOUT_CLEANUP")),
+            )
+        ).all()
     )
 
     # Slice IS trades by (strategy_key, condition_code)

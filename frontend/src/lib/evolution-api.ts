@@ -591,3 +591,194 @@ export async function createEvoShadowSignal(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export interface EvoOpsReportItem {
+  report_id: string;
+  report_kind: 'DAILY' | 'WEEKLY' | string;
+  period_key: string;
+  title: string;
+  window_start_utc?: string | null;
+  window_end_utc?: string | null;
+  integrity_clean: boolean;
+  uptime_pct: number | null;
+  restart_count: number;
+  genuine_ticks_count: number;
+  experiments_succeeded: number;
+  experiments_failed: number;
+  artifact_md_path: string | null;
+  artifact_json_path?: string | null;
+  generated_by_worker?: string | null;
+  generated_at_utc: string | null;
+  markdown_body?: string;
+}
+
+export interface EvoOpsMonitorResponse {
+  generated_at_utc: string;
+  generated_at_ist: string;
+  engine_version: string;
+  pit_feature_version: string;
+  attribution_rules_version: string;
+  paper_only_enforced: boolean;
+  live_broker_order_routes: number;
+  metrics: {
+    '1_worker_uptime_and_restarts': {
+      worker_alive: boolean;
+      execution_state: string;
+      worker_id: string | null;
+      pid: number | null;
+      hostname: string | null;
+      fencing_token: number | null;
+      lease_status: string;
+      heartbeat_age_seconds: number | null;
+      current_uptime_seconds: number;
+      current_uptime_hours: number;
+      restart_count_24h: number;
+      restart_count_7d: number;
+      total_restarts_logged: number;
+      heartbeat_gaps_24h: number;
+      heartbeat_gaps_7d: number;
+      downtime_seconds_24h: number;
+      estimated_uptime_pct_24h: number;
+      estimated_uptime_pct_7d: number;
+      consecutive_failures: number;
+      last_error: string | null;
+    };
+    '2_experiment_executions': {
+      total_experiments: number;
+      succeeded_total: number;
+      failed_total: number;
+      invalidated_total: number;
+      last_24h_succeeded: number;
+      last_24h_failed: number;
+      last_7d_succeeded: number;
+      last_7d_failed: number;
+      promotions_total: number;
+      scheduler_jobs_by_status: Record<string, number>;
+    };
+    '3_source_data_ingestion_coverage': {
+      total_sources: number;
+      exact_conservation_sources: number;
+      all_sources_exact: boolean;
+      ingested_trades_total: number;
+      ingested_skips_total: number;
+      excluded_holdout_total: number;
+      pending_eligible_total: number;
+      unrecoverable_legacy_runs: number;
+      empty_by_design_sources: Array<{
+        domain: string;
+        record_kind: string;
+        source_name: string;
+        excluded_holdout: number;
+        unrecoverable: number;
+        reason: string;
+      }>;
+    };
+    '4_last_genuine_market_tick': {
+      market_hours_ist_now: boolean;
+      honest_feed_status: string;
+      last_received_tick_utc: string | null;
+      last_market_data_utc: string | null;
+      tick_age_seconds: number | null;
+      genuine_ticks_24h: number;
+      genuine_ticks_7d: number;
+      genuine_ticks_total: number;
+    };
+    '5_websocket_connection_duration': {
+      ws_connection_state: string;
+      connected_seconds_24h: number;
+      connected_seconds_7d: number;
+      connected_seconds_total: number;
+      connected_minutes_7d: number;
+      disconnect_count_24h: number;
+      disconnect_count_7d: number;
+      reconnect_count_total: number;
+    };
+    '6_strategy_evaluation_frequency': {
+      signals_evaluated_24h: number;
+      signals_evaluated_7d: number;
+      shadow_sessions_7d: number;
+      nightly_cycles_completed_7d: number;
+      experiments_per_day_7d: number;
+      active_proposed_hypotheses: number;
+    };
+    '7_paper_trades_created_and_completed': {
+      paper_only_enforced: boolean;
+      live_broker_order_routes: number;
+      created_24h: number;
+      created_7d: number;
+      created_total: number;
+      open_now: number;
+      completed_24h: number;
+      completed_7d: number;
+      completed_total: number;
+      realized_net_pnl_inr: number;
+    };
+    '8_database_health': {
+      healthy: boolean;
+      dialect: string;
+      latency_ms: number;
+      max_schema_version: number | null;
+      db_size_mb: number | null;
+      active_connections: number | null;
+      error: string | null;
+    };
+    '9_stale_jobs_and_recovery_events': {
+      abandoned_recovered_total: number;
+      abandoned_recovered_7d: number;
+      dead_letter_total: number;
+      stale_lease_recoveries_total: number;
+      heartbeat_gaps_total: number;
+      recent_events: Array<{
+        event_id: string;
+        event_type: string;
+        severity: string;
+        component: string;
+        worker_id: string | null;
+        fencing_token: number | null;
+        duration_seconds: number | null;
+        numeric_value: number | null;
+        message: string;
+        event_time_utc: string | null;
+      }>;
+    };
+    '10_holdout_and_pit_integrity': {
+      integrity_clean: boolean;
+      total_violations: number;
+      trade_entry_in_holdout: number;
+      trade_exit_in_holdout: number;
+      skip_in_holdout: number;
+      reconciliation_pit_violations: number;
+      reconciliation_arithmetic_mismatches: number;
+      domain_sealed_holdout_uses_total: number;
+      rf_global_ledger_holdout_uses: number;
+      boundary_overlap_errors: number;
+    };
+  };
+  certification_progress: {
+    certified_24x7: boolean;
+    continuous_uptime_hours: number;
+    target_uptime_hours: number;
+    uptime_progress_pct: number;
+    reboot_recovery_verified: boolean;
+    live_nse_tick_capture_verified: boolean;
+    integrity_clean_verified: boolean;
+    honest_status_note: string;
+  };
+  recent_reports: EvoOpsReportItem[];
+}
+
+export const getEvoOpsMonitor = () =>
+  fetchJson<EvoOpsMonitorResponse>('/api/evolution/ops/monitor');
+
+export const getEvoOpsReports = (reportKind?: 'DAILY' | 'WEEKLY', includeMarkdown = true) => {
+  const qs = new URLSearchParams();
+  if (reportKind) qs.set('report_kind', reportKind);
+  if (includeMarkdown) qs.set('include_markdown', 'true');
+  return fetchJson<{ total: number; items: EvoOpsReportItem[] }>(`/api/evolution/ops/reports?${qs.toString()}`);
+};
+
+export const generateEvoOpsReport = (reportKind: 'DAILY' | 'WEEKLY', force = true) =>
+  fetchJson<EvoOpsReportItem & { status: string }>(
+    `/api/evolution/ops/reports/generate?report_kind=${encodeURIComponent(reportKind)}&force=${force ? 'true' : 'false'}`,
+    { method: 'POST' },
+  );

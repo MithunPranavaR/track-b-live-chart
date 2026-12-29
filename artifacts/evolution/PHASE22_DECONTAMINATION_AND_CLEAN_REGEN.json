@@ -1,0 +1,164 @@
+{
+  "status": "DECONTAMINATED_AND_REGENERATED_CLEAN",
+  "elapsed_s": 49.1,
+  "synced_domain_boundaries": {
+    "INDEX_FNO": {
+      "is_start": "2022-01-03",
+      "is_end": "2025-06-30",
+      "oos_start": "2025-07-01",
+      "oos_end": "2026-06-30",
+      "sealed_holdout_start": "2026-07-01",
+      "sealed_holdout_end": "2026-12-28"
+    },
+    "EQUITY_SWING": {
+      "is_start": "2022-01-03",
+      "is_end": "2025-06-30",
+      "oos_start": "2025-07-01",
+      "oos_end": "2026-06-30",
+      "sealed_holdout_start": "2026-07-01",
+      "sealed_holdout_end": "2026-12-28"
+    },
+    "NSE_SWING_ENGINE": {
+      "is_start": "2023-11-10",
+      "is_end": "2025-09-30",
+      "oos_start": "2025-10-01",
+      "oos_end": "2026-06-30",
+      "sealed_holdout_start": "2026-07-01",
+      "sealed_holdout_end": "2026-12-18"
+    },
+    "MULTIBAGGER": {
+      "is_start": "2016-01-01",
+      "is_end": "2021-01-01",
+      "oos_start": "2021-01-02",
+      "oos_end": "2026-12-22",
+      "sealed_holdout_start": "2026-12-24",
+      "sealed_holdout_end": "2031-12-24"
+    }
+  },
+  "boundary_straddling_trades_quarantined": {},
+  "boundary_straddling_total_removed": 0,
+  "invalidated_hypotheses": 59,
+  "invalidated_evolution_experiments": 3,
+  "invalidated_challenger_versions": 3,
+  "purged_tainted_graveyard_rows": 3,
+  "wiped_prior_attributions": 16178,
+  "legacy_pre_evo_experiments_tagged_spanning_holdout": 18,
+  "trials_preserved_check": true,
+  "trials_after": {
+    "EQUITY_SWING": [
+      26,
+      0
+    ],
+    "INDEX_FNO": [
+      1731,
+      0
+    ],
+    "MULTIBAGGER": [
+      372,
+      0
+    ],
+    "NSE_SWING_ENGINE": [
+      741,
+      0
+    ]
+  },
+  "trade_pit_100pct_audit": {
+    "pit_feature_version_required": "PIT_VEC_V2.0_STRICT_TS",
+    "total_rows_audited": 103409,
+    "total_pit_v2_rows": 103409,
+    "total_leak_violations": 0,
+    "total_holdout_violations": 0,
+    "zero_leaks_verified": true,
+    "per_domain": {
+      "INDEX_FNO": {
+        "rows_checked": 68521,
+        "pit_v2_rows": 68521,
+        "feature_checks": 740554,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2022-01-03",
+        "latest_date": "2026-06-30",
+        "latest_exit_date": "2026-06-30"
+      },
+      "NSE_SWING_ENGINE": {
+        "rows_checked": 34098,
+        "pit_v2_rows": 34098,
+        "feature_checks": 562642,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2023-12-13",
+        "latest_date": "2026-06-29",
+        "latest_exit_date": "2026-06-30"
+      },
+      "MULTIBAGGER": {
+        "rows_checked": 390,
+        "pit_v2_rows": 390,
+        "feature_checks": 5498,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2018-06-05",
+        "latest_date": "2026-12-01",
+        "latest_exit_date": "2026-12-22"
+      },
+      "EQUITY_SWING": {
+        "rows_checked": 400,
+        "pit_v2_rows": 400,
+        "feature_checks": 5963,
+        "leak_violations": 0,
+        "holdout_violations": 0,
+        "earliest_date": "2022-11-07",
+        "latest_date": "2026-06-09",
+        "latest_exit_date": "2026-06-09"
+      }
+    },
+    "leak_samples": []
+  },
+  "skip_pit_100pct_audit": {
+    "total_skip_rows_audited": 110134,
+    "total_skip_leak_violations": 0,
+    "zero_skip_leaks_verified": true,
+    "per_domain": {
+      "INDEX_FNO": {
+        "rows_checked": 110134,
+        "leak_violations": 0,
+        "earliest_date": "2022-01-03",
+        "latest_date": "2026-06-30"
+      }
+    },
+    "leak_samples": []
+  },
+  "regenerated_intelligence": {
+    "INDEX_FNO": {
+      "domain": "INDEX_FNO",
+      "trades_attributed": 4000,
+      "hypotheses_created": 25,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 18,
+      "ollama_used_calls": 0
+    },
+    "EQUITY_SWING": {
+      "domain": "EQUITY_SWING",
+      "trades_attributed": 400,
+      "hypotheses_created": 1,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 1,
+      "ollama_used_calls": 0
+    },
+    "NSE_SWING_ENGINE": {
+      "domain": "NSE_SWING_ENGINE",
+      "trades_attributed": 4000,
+      "hypotheses_created": 24,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 16,
+      "ollama_used_calls": 0
+    },
+    "MULTIBAGGER": {
+      "domain": "MULTIBAGGER",
+      "trades_attributed": 390,
+      "hypotheses_created": 2,
+      "blocked_by_graveyard": 0,
+      "blocked_small_sample": 1,
+      "ollama_used_calls": 0
+    }
+  }
+}

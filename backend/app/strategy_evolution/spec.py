@@ -132,7 +132,7 @@ DOMAIN_SPECS: dict[str, dict[str, Any]] = {
         "cost_model_label": "Zerodha CNC + Indian Post-Jul-2024 LTCG (12.5% >₹1.25L) / STCG (20%) Tax",
         "is_start": date(2016, 1, 1),
         "is_end": date(2021, 1, 1),
-        "oos_start": date(2018, 6, 5),
+        "oos_start": date(2021, 1, 2),
         "oos_end": date(2026, 12, 22),
         "sealed_holdout_start": date(2026, 12, 24),
         "sealed_holdout_end": date(2031, 12, 24),

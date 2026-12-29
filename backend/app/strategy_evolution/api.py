@@ -31,6 +31,8 @@ from app.strategy_evolution.models import (
     EvoFailureAttribution,
     EvoHypothesis,
     EvoIngestionReconciliation,
+    EvoOpsEvent,
+    EvoOpsReport,
     EvoRejectedGraveyard,
     EvoSchedulerJob,
     EvoShadowPosition,
@@ -40,6 +42,10 @@ from app.strategy_evolution.models import (
     EvoSystemHeartbeat,
     EvoTradeMemory,
     EvoWorkerLease,
+)
+from app.strategy_evolution.ops_monitor import (
+    collect_ops_monitor_snapshot,
+    generate_ops_report,
 )
 from app.strategy_evolution.spec import (
     ATTRIBUTION_RULES_VERSION,
@@ -817,3 +823,62 @@ def create_shadow_signal(req: ShadowSignalRequest) -> dict[str, Any]:
             version_id=req.version_id,
         )
         return {"status": "OPENED_PAPER_SHADOW", "position_id": pos.position_id, "simulated_fill_price": pos.simulated_fill_price}
+
+
+@router.get("/ops/monitor")
+def get_ops_research_monitor() -> dict[str, Any]:
+    """24/7 Operations & Research Monitor measuring all 10 operational & integrity dimensions."""
+    with SessionLocal() as s:
+        return collect_ops_monitor_snapshot(s)
+
+
+@router.get("/ops/reports")
+def list_ops_reports(
+    report_kind: str | None = Query(None),
+    limit: int = Query(20, ge=1, le=100),
+    include_markdown: bool = Query(False),
+) -> dict[str, Any]:
+    """List automated Daily Research Reports & Weekly Strategy-Evolution Reports."""
+    with SessionLocal() as s:
+        stmt = select(EvoOpsReport)
+        if report_kind and report_kind.upper() in ("DAILY", "WEEKLY"):
+            stmt = stmt.where(EvoOpsReport.report_kind == report_kind.upper())
+        rows = list(s.scalars(stmt.order_by(desc(EvoOpsReport.generated_at_utc)).limit(limit)).all())
+        return {
+            "total": len(rows),
+            "items": [
+                {
+                    "report_id": r.report_id,
+                    "report_kind": r.report_kind,
+                    "period_key": r.period_key,
+                    "title": r.title,
+                    "window_start_utc": r.window_start_utc.isoformat() if r.window_start_utc else None,
+                    "window_end_utc": r.window_end_utc.isoformat() if r.window_end_utc else None,
+                    "integrity_clean": r.integrity_clean,
+                    "uptime_pct": r.uptime_pct,
+                    "restart_count": r.restart_count,
+                    "genuine_ticks_count": r.genuine_ticks_count,
+                    "experiments_succeeded": r.experiments_succeeded,
+                    "experiments_failed": r.experiments_failed,
+                    "artifact_md_path": r.artifact_md_path,
+                    "artifact_json_path": r.artifact_json_path,
+                    "generated_by_worker": r.generated_by_worker,
+                    "generated_at_utc": r.generated_at_utc.isoformat() if r.generated_at_utc else None,
+                    **({"markdown_body": r.markdown_body} if include_markdown else {}),
+                }
+                for r in rows
+            ],
+        }
+
+
+@router.post("/ops/reports/generate")
+def trigger_ops_report_generation(
+    report_kind: str = Query("DAILY"),
+    force: bool = Query(True),
+) -> dict[str, Any]:
+    """Generate/refresh a Daily Research Report or Weekly Strategy-Evolution Report on demand."""
+    kind = report_kind.strip().upper()
+    if kind not in ("DAILY", "WEEKLY"):
+        raise HTTPException(status_code=400, detail="report_kind must be DAILY or WEEKLY")
+    with SessionLocal() as s:
+        return generate_ops_report(s, report_kind=kind, force=force, worker_id="api_on_demand")

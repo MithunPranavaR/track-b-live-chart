@@ -7,6 +7,8 @@ import {
   Clock,
   Cpu,
   Database,
+  Download,
+  FileText,
   FlaskConical,
   GitBranch,
   History,
@@ -21,11 +23,14 @@ import {
 } from 'lucide-react';
 import {
   createEvoShadowSignal,
+  generateEvoOpsReport,
   getEvoExperiments,
   getEvoFailureIntelligence,
   getEvoHealth,
   getEvoLineage,
   getEvoMemory,
+  getEvoOpsMonitor,
+  getEvoOpsReports,
   getEvoOverview,
   getEvoReconciliation,
   getEvoShadowState,
@@ -42,6 +47,8 @@ import {
   type EvoLineageResponse,
   type EvoMemoryResponse,
   type EvoOperationalHealthResponse,
+  type EvoOpsMonitorResponse,
+  type EvoOpsReportItem,
   type EvoOverviewResponse,
   type EvoReconciliationItem,
   type EvoShadowResponse,
@@ -51,6 +58,7 @@ import './strategy-evolution.css';
 
 type EvoSubTab =
   | 'overview'
+  | 'ops_monitor'
   | 'studio'
   | 'failure_intel'
   | 'memory'
@@ -66,6 +74,7 @@ const DOMAIN_ORDER: Array<{ id: EvoDomainId; label: string }> = [
 
 const SUB_TABS: Array<{ id: EvoSubTab; label: string; icon: React.FC<{ size?: number }> }> = [
   { id: 'overview', label: 'Evolution Overview', icon: Cpu },
+  { id: 'ops_monitor', label: '24/7 Ops & Reports', icon: Activity },
   { id: 'studio', label: 'Experiment Studio', icon: FlaskConical },
   { id: 'failure_intel', label: 'Failure Intelligence', icon: Brain },
   { id: 'memory', label: 'Strategy Memory & Graveyard', icon: Database },
@@ -121,6 +130,9 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
   const [memory, setMemory] = useState<EvoMemoryResponse | null>(null);
   const [shadow, setShadow] = useState<EvoShadowResponse | null>(null);
   const [lineage, setLineage] = useState<EvoLineageResponse | null>(null);
+  const [opsMonitor, setOpsMonitor] = useState<EvoOpsMonitorResponse | null>(null);
+  const [opsReports, setOpsReports] = useState<EvoOpsReportItem[]>([]);
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
@@ -199,6 +211,16 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
       } else if (subTab === 'shadow') {
         const res = await getEvoShadowState(domain);
         setShadow(res);
+      } else if (subTab === 'ops_monitor') {
+        const [mon, reps] = await Promise.all([
+          getEvoOpsMonitor(),
+          getEvoOpsReports(undefined, true),
+        ]);
+        setOpsMonitor(mon);
+        setOpsReports(reps.items || []);
+        if ((reps.items || []).length > 0) {
+          setSelectedReportId((prev) => prev || reps.items[0].report_id);
+        }
       } else if (subTab === 'lineage') {
         const res = await getEvoLineage(domain);
         setLineage(res);
@@ -236,6 +258,33 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
     } finally {
       setActionBusy(null);
     }
+  };
+
+  const handleGenerateOpsReport = async (kind: 'DAILY' | 'WEEKLY') => {
+    setActionBusy(`report_${kind}`);
+    setError(null);
+    setBanner(null);
+    try {
+      const rep = await generateEvoOpsReport(kind, true);
+      setBanner(`Generated ${kind} Ops & Research Report (${rep.period_key}) — integrity=${rep.integrity_clean ? 'CLEAN' : 'ALERT'}.`);
+      setSelectedReportId(rep.report_id);
+      await loadActiveView();
+    } catch (e: any) {
+      setError(e?.message || `Failed to generate ${kind} report.`);
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleDownloadReportMarkdown = (rep: EvoOpsReportItem) => {
+    const content = rep.markdown_body || `# ${rep.title}\n`;
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `marketlab_${rep.report_kind.toLowerCase()}_${rep.period_key}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleRunBootstrap = async () => {
@@ -768,6 +817,294 @@ export const StrategyEvolutionWorkspace: React.FC<StrategyEvolutionWorkspaceProp
           )}
         </>
       )}
+
+      {/* ================================================================= */}
+      {/* VIEW 1B: 24/7 OPERATIONS & RESEARCH MONITOR + DAILY/WEEKLY REPORTS */}
+      {/* ================================================================= */}
+      {subTab === 'ops_monitor' && opsMonitor && (() => {
+        const m = opsMonitor.metrics;
+        const w = m['1_worker_uptime_and_restarts'];
+        const ex = m['2_experiment_executions'];
+        const cov = m['3_source_data_ingestion_coverage'];
+        const tk = m['4_last_genuine_market_tick'];
+        const ws = m['5_websocket_connection_duration'];
+        const evf = m['6_strategy_evaluation_frequency'];
+        const pt = m['7_paper_trades_created_and_completed'];
+        const dbh = m['8_database_health'];
+        const rec = m['9_stale_jobs_and_recovery_events'];
+        const integ = m['10_holdout_and_pit_integrity'];
+        const cert = opsMonitor.certification_progress;
+        const activeRep = opsReports.find((r) => r.report_id === selectedReportId) || opsReports[0] || null;
+        return (
+          <>
+            <div className="evo-panel">
+              <div className="evo-panel-header">
+                <h3 className="evo-panel-title">
+                  <Activity size={13} />
+                  24/7 Operations &amp; Research Monitor — Honest Certification &amp; 10 Core Telemetry Dimensions
+                </h3>
+                <div className="evo-chip-wrap">
+                  <span className={integ.integrity_clean ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-rose'}>
+                    Integrity: {integ.integrity_clean ? 'CLEAN (0 violations)' : `${integ.total_violations} VIOLATION(S)`}
+                  </span>
+                  <span className={cert.certified_24x7 ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-amber'}>
+                    24/7 Cert: {cert.certified_24x7 ? 'CERTIFIED' : `PENDING (${cert.continuous_uptime_hours}h / 72h)`}
+                  </span>
+                  <span className="evo-badge evo-badge-sky">{opsMonitor.generated_at_ist}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: 10 }}>
+                <div className="evo-card">
+                  <div className="evo-card-label">1. Worker Uptime &amp; Restarts</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {w.execution_state} · {w.estimated_uptime_pct_24h}% (24h)
+                  </div>
+                  <div className="evo-card-sub">
+                    Alive: {w.worker_alive ? `YES (PID ${w.pid}, tok=${w.fencing_token})` : 'NO'} · Uptime: {w.current_uptime_hours}h · Restarts 24h/7d: {w.restart_count_24h}/{w.restart_count_7d} · Gaps 7d: {w.heartbeat_gaps_7d}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">2. Experiment Executions</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {ex.succeeded_total} OK / {ex.failed_total} Failed
+                  </div>
+                  <div className="evo-card-sub">
+                    24h: {ex.last_24h_succeeded} OK / {ex.last_24h_failed} Fail · Invalidated: {ex.invalidated_total} · Promotions: {ex.promotions_total}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">3. Source Ingestion Coverage</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {cov.exact_conservation_sources}/{cov.total_sources} Exact · Pending {cov.pending_eligible_total}
+                  </div>
+                  <div className="evo-card-sub">
+                    Trades: {cov.ingested_trades_total.toLocaleString()} · Skips: {cov.ingested_skips_total.toLocaleString()} · Holdout Excl: {cov.excluded_holdout_total.toLocaleString()}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">4. Last Genuine Market Tick</div>
+                  <div className="evo-card-value" style={{ fontSize: 15 }}>
+                    {tk.honest_feed_status}
+                  </div>
+                  <div className="evo-card-sub">
+                    Last Tick: {tk.last_received_tick_utc || 'NONE YET'} · 24h/7d/Tot: {tk.genuine_ticks_24h}/{tk.genuine_ticks_7d}/{tk.genuine_ticks_total}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">5. WebSocket Duration</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {ws.ws_connection_state} · {ws.connected_minutes_7d}m (7d)
+                  </div>
+                  <div className="evo-card-sub">
+                    24h: {ws.connected_seconds_24h}s · Disconnects 24h/7d: {ws.disconnect_count_24h}/{ws.disconnect_count_7d} · Reconnects: {ws.reconnect_count_total}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">6. Strategy Evaluation Freq</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {evf.nightly_cycles_completed_7d} Nightly · {evf.signals_evaluated_7d} Sigs (7d)
+                  </div>
+                  <div className="evo-card-sub">
+                    Exp/day (7d): {evf.experiments_per_day_7d} · Shadow Sessions 7d: {evf.shadow_sessions_7d} · Clean Proposed Hyps: {evf.active_proposed_hypotheses}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">7. Paper Trades (Paper-Only)</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {pt.created_total} Created · {pt.completed_total} Closed
+                  </div>
+                  <div className="evo-card-sub">
+                    Open: {pt.open_now} · Realized PnL: {fmtInr(pt.realized_net_pnl_inr)} · Live Orders: {pt.live_broker_order_routes}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">8. Database Health</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {dbh.healthy ? 'HEALTHY' : 'ERROR'} · {dbh.latency_ms}ms
+                  </div>
+                  <div className="evo-card-sub">
+                    {dbh.dialect} · Schema v{dbh.max_schema_version ?? '—'} · Size: {dbh.db_size_mb ?? '—'} MB · Conns: {dbh.active_connections ?? '—'}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">9. Stale Jobs &amp; Recoveries</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {rec.abandoned_recovered_total} Recovered · {rec.dead_letter_total} DLQ
+                  </div>
+                  <div className="evo-card-sub">
+                    Lease Recoveries: {rec.stale_lease_recoveries_total} · Total Heartbeat Gaps: {rec.heartbeat_gaps_total}
+                  </div>
+                </div>
+
+                <div className="evo-card">
+                  <div className="evo-card-label">10. Holdout &amp; PIT Guard</div>
+                  <div className="evo-card-value" style={{ fontSize: 16 }}>
+                    {integ.total_violations} Violations
+                  </div>
+                  <div className="evo-card-sub">
+                    Entry: {integ.trade_entry_in_holdout} · Exit: {integ.trade_exit_in_holdout} · Skips: {integ.skip_in_holdout} · Uses: {integ.domain_sealed_holdout_uses_total}+{integ.rf_global_ledger_holdout_uses} · Overlaps: {integ.boundary_overlap_errors}
+                  </div>
+                </div>
+              </div>
+
+              <div className="evo-banner" style={{ marginTop: 12, background: 'rgba(14,165,233,0.08)', borderColor: 'rgba(56,189,248,0.28)' }}>
+                <span>
+                  <strong>24/7 Certification Gate Checklist:</strong>{' '}
+                  Reboot Recovery: <strong>{cert.reboot_recovery_verified ? 'VERIFIED' : 'PENDING'}</strong> ·{' '}
+                  Live NSE Ticks (09:15–15:30 IST): <strong>{cert.live_nse_tick_capture_verified ? 'VERIFIED' : 'PENDING'}</strong> ·{' '}
+                  72h Continuous Uptime: <strong>{cert.continuous_uptime_hours}h / 72h ({cert.uptime_progress_pct}%)</strong> ·{' '}
+                  Holdout/PIT Clean: <strong>{cert.integrity_clean_verified ? 'VERIFIED' : 'FAILED'}</strong>
+                </span>
+              </div>
+
+              {cov.empty_by_design_sources.length > 0 && (
+                <div style={{ marginTop: 10, fontSize: 11.5, color: 'var(--evo-subtle)' }}>
+                  <strong>Empty-by-Design Discovery Sources (do not draw conclusions):</strong>{' '}
+                  {cov.empty_by_design_sources.map((eb) => `${eb.domain}/${eb.source_name} (${eb.record_kind}: 0 ingested, ${eb.excluded_holdout} holdout-quarantined)`).join(' · ')}
+                </div>
+              )}
+            </div>
+
+            <div className="evo-panel">
+              <div className="evo-panel-header">
+                <h3 className="evo-panel-title">
+                  <FileText size={13} />
+                  Automated Daily Research &amp; Weekly Strategy-Evolution Reports ({opsReports.length})
+                </h3>
+                <div className="evo-actions">
+                  <button
+                    type="button"
+                    className="evo-btn evo-btn-primary"
+                    disabled={actionBusy !== null}
+                    onClick={() => handleGenerateOpsReport('DAILY')}
+                  >
+                    <Sparkles size={12} />
+                    <span>{actionBusy === 'report_DAILY' ? 'Generating…' : 'Generate Daily Report'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="evo-btn evo-btn-violet"
+                    disabled={actionBusy !== null}
+                    onClick={() => handleGenerateOpsReport('WEEKLY')}
+                  >
+                    <Sparkles size={12} />
+                    <span>{actionBusy === 'report_WEEKLY' ? 'Generating…' : 'Generate Weekly Report'}</span>
+                  </button>
+                  {activeRep && (
+                    <button
+                      type="button"
+                      className="evo-btn"
+                      onClick={() => handleDownloadReportMarkdown(activeRep)}
+                    >
+                      <Download size={12} />
+                      <span>Download .md</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {opsReports.length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--evo-subtle)' }}>
+                  No reports generated yet. Click &quot;Generate Daily Report&quot; or wait for the automatic post-close 16:15 IST schedule.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 320px) 1fr', gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 380, overflowY: 'auto' }}>
+                    {opsReports.map((rep) => (
+                      <button
+                        key={rep.report_id}
+                        type="button"
+                        onClick={() => setSelectedReportId(rep.report_id)}
+                        className="evo-card"
+                        style={{
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          borderColor: activeRep?.report_id === rep.report_id ? 'rgba(56,189,248,0.65)' : undefined,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                          <span className={rep.report_kind === 'DAILY' ? 'evo-badge evo-badge-sky' : 'evo-badge evo-badge-amber'}>
+                            {rep.report_kind} · {rep.period_key}
+                          </span>
+                          <span className={rep.integrity_clean ? 'evo-badge evo-badge-emerald' : 'evo-badge evo-badge-rose'}>
+                            {rep.integrity_clean ? 'CLEAN' : 'ALERT'}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--evo-subtle)', marginTop: 4 }}>
+                          Uptime: {rep.uptime_pct ?? 0}% · Restarts: {rep.restart_count} · Ticks: {rep.genuine_ticks_count}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="evo-card" style={{ maxHeight: 380, overflowY: 'auto' }}>
+                    <pre className="evo-mono" style={{ fontSize: 11, whiteSpace: 'pre-wrap', margin: 0, lineHeight: 1.5 }}>
+                      {activeRep?.markdown_body || 'Select a report to preview.'}
+                    </pre>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="evo-panel">
+              <div className="evo-panel-header">
+                <h3 className="evo-panel-title">
+                  <History size={13} />
+                  Recent Operational, Restart, Gap &amp; Recovery Events ({rec.recent_events.length})
+                </h3>
+              </div>
+              <div className="evo-table-wrap">
+                <table className="evo-table">
+                  <thead>
+                    <tr>
+                      <th>Time (UTC)</th>
+                      <th>Event</th>
+                      <th>Severity</th>
+                      <th>Component</th>
+                      <th>Duration / Value</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rec.recent_events.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', color: 'var(--evo-subtle)' }}>
+                          No operational events logged yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      rec.recent_events.map((ev) => (
+                        <tr key={ev.event_id}>
+                          <td className="evo-mono" style={{ fontSize: 10.5 }}>{ev.event_time_utc?.slice(0, 19).replace('T', ' ')}</td>
+                          <td className="evo-mono" style={{ fontWeight: 700 }}>{ev.event_type}</td>
+                          <td>
+                            <span className={ev.severity === 'CRITICAL' ? 'evo-badge evo-badge-rose' : ev.severity === 'WARN' ? 'evo-badge evo-badge-amber' : 'evo-badge evo-badge-sky'}>
+                              {ev.severity}
+                            </span>
+                          </td>
+                          <td className="evo-mono">{ev.component}</td>
+                          <td className="evo-mono">
+                            {ev.duration_seconds != null ? `${ev.duration_seconds}s` : (ev.numeric_value != null ? ev.numeric_value : '—')}
+                          </td>
+                          <td style={{ fontSize: 11 }}>{ev.message}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        );
+      })()}
 
       {/* ================================================================= */}
       {/* VIEW 2: EXPERIMENT STUDIO (WALK-FORWARD + OPTUNA 5.1)             */}
