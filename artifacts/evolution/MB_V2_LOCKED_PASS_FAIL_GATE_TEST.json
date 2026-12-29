@@ -1,0 +1,855 @@
+{
+  "spec_version": "MULTIBAGGER_V2_PREREGISTERED_SPEC_V1.0",
+  "generated_utc": "2026-12-29T17:06:16.284964+00:00",
+  "pre_locked_pass_rule": "PASS only if in >= 4 of 5 windows: (1) MB_V2 beats >= 90% of 1,000 matched random portfolios (same eligible universe incl. delisted, same entry dates, position counts & holding periods, after costs & tax), (2) MB_V2 post-tax CAGR beats matching Midcap/Smallcap TRI, AND (3) MB_V2 max drawdown is no more than 5.0 percentage points worse than the index.",
+  "primary_verdict": "FAIL",
+  "verdicts_by_benchmark_lens": {
+    "PRIMARY_MIDSML400_TRI_POST_TAX_VS_PIT_ELIGIBLE": {
+      "windows_passed_of_5": 2,
+      "unseen_windows_passed_of_4": 2,
+      "directive_a_verdict": "FAIL"
+    },
+    "STRICT_MIDSML400_GROSS_TRI_VS_PIT_ELIGIBLE": {
+      "windows_passed_of_5": 2,
+      "unseen_windows_passed_of_4": 2,
+      "directive_a_verdict": "FAIL"
+    },
+    "SENSITIVITY_MIDSML400_TRI_VS_ALL_LIQUID_MAINBOARD": {
+      "windows_passed_of_5": 2,
+      "unseen_windows_passed_of_4": 2,
+      "directive_a_verdict": "FAIL"
+    },
+    "SENSITIVITY_MIDCAP150_TRI_POST_TAX": {
+      "windows_passed_of_5": 2,
+      "unseen_windows_passed_of_4": 2,
+      "directive_a_verdict": "FAIL"
+    },
+    "SENSITIVITY_SMALLCAP250_TRI_POST_TAX": {
+      "windows_passed_of_5": 2,
+      "unseen_windows_passed_of_4": 2,
+      "directive_a_verdict": "FAIL"
+    },
+    "REFERENCE_NIFTY500_TRI_POST_TAX": {
+      "windows_passed_of_5": 1,
+      "unseen_windows_passed_of_4": 1,
+      "directive_a_verdict": "FAIL"
+    }
+  },
+  "windows": [
+    {
+      "window_id": "WF1_2016_PRE_COVID",
+      "label": "2016-06-05 -> 2021-06-05 (Pre-COVID / Demonetization / NBFC / COVID Crash)",
+      "start_date": "2016-06-05",
+      "end_date": "2021-06-05",
+      "holding_years": 4.999,
+      "already_seen_warning": false,
+      "mb_v2_locked": {
+        "positions_entered": 44,
+        "delisted_exits": 0,
+        "avg_holding_years": 0.75,
+        "median_entry_mcap_cr": 955.1,
+        "post_tax_ending_inr": 1581955.0,
+        "post_tax_cagr_pct": 9.61,
+        "max_dd_pct": -43.25,
+        "charges_inr": 5831.0,
+        "tax_inr": 140677.0
+      },
+      "random_1000_same_pit_eligible": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 269,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 7.88,
+        "random_mean_cagr_pct": 10.69,
+        "random_p10_cagr_pct": 5.09,
+        "random_p90_cagr_pct": 11.89,
+        "random_p95_cagr_pct": 13.25,
+        "mb_v2_beats_pct_of_random": 73.1,
+        "empirical_p_value": 0.2697,
+        "beats_90pct_random": false
+      },
+      "random_1000_all_liquid_mainboard": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 778,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 8.23,
+        "random_mean_cagr_pct": 12.95,
+        "random_p10_cagr_pct": 5.13,
+        "random_p90_cagr_pct": 12.64,
+        "random_p95_cagr_pct": 14.58,
+        "mb_v2_beats_pct_of_random": 69.6,
+        "empirical_p_value": 0.3047,
+        "beats_90pct_random": false
+      },
+      "benchmarks": {
+        "NIFTY_MIDSML_400": {
+          "start_bar_date": "2016-06-06",
+          "end_bar_date": "2021-06-04",
+          "bars": 1238,
+          "price_multiple": 2.1349,
+          "price_cagr_pct": 16.38,
+          "price_max_dd_pct": -49.98,
+          "tri_gross_multiple": 2.2437,
+          "tri_gross_cagr_pct": 17.54,
+          "tri_gross_max_dd_pct": -48.87,
+          "tri_post_tax_no_ter_cagr_pct": 16.04,
+          "tri_post_tax_net_ter_ending_inr": 2079719.0,
+          "tri_post_tax_net_ter_multiple": 2.0797,
+          "tri_post_tax_net_ter_cagr_pct": 15.77,
+          "tri_post_tax_max_dd_pct": -49.15,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_MIDCAP_150": {
+          "start_bar_date": "2016-06-06",
+          "end_bar_date": "2021-06-04",
+          "bars": 1238,
+          "price_multiple": 2.2545,
+          "price_cagr_pct": 17.66,
+          "price_max_dd_pct": -44.23,
+          "tri_gross_multiple": 2.3693,
+          "tri_gross_cagr_pct": 18.83,
+          "tri_gross_max_dd_pct": -42.99,
+          "tri_post_tax_no_ter_cagr_pct": 17.23,
+          "tri_post_tax_net_ter_ending_inr": 2188285.0,
+          "tri_post_tax_net_ter_multiple": 2.1883,
+          "tri_post_tax_net_ter_cagr_pct": 16.96,
+          "tri_post_tax_max_dd_pct": -43.3,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_SMALLCAP_250": {
+          "start_bar_date": "2016-06-06",
+          "end_bar_date": "2021-06-04",
+          "bars": 1238,
+          "price_multiple": 1.9128,
+          "price_cagr_pct": 13.85,
+          "price_max_dd_pct": -60.79,
+          "tri_gross_multiple": 2.0052,
+          "tri_gross_cagr_pct": 14.93,
+          "tri_gross_max_dd_pct": -59.97,
+          "tri_post_tax_no_ter_cagr_pct": 13.64,
+          "tri_post_tax_net_ter_ending_inr": 1869321.0,
+          "tri_post_tax_net_ter_multiple": 1.8693,
+          "tri_post_tax_net_ter_cagr_pct": 13.33,
+          "tri_post_tax_max_dd_pct": -60.23,
+          "div_yield_pa_pct": 0.95,
+          "ter_pa_pct": 0.3
+        },
+        "NIFTY_500": {
+          "start_bar_date": "2016-06-06",
+          "end_bar_date": "2021-06-04",
+          "bars": 1237,
+          "price_multiple": 1.9604,
+          "price_cagr_pct": 14.41,
+          "price_max_dd_pct": -38.3,
+          "tri_gross_multiple": 2.0858,
+          "tri_gross_cagr_pct": 15.84,
+          "tri_gross_max_dd_pct": -38.16,
+          "tri_post_tax_no_ter_cagr_pct": 14.48,
+          "tri_post_tax_net_ter_ending_inr": 1947807.0,
+          "tri_post_tax_net_ter_multiple": 1.9478,
+          "tri_post_tax_net_ter_cagr_pct": 14.27,
+          "tri_post_tax_max_dd_pct": -38.19,
+          "div_yield_pa_pct": 1.25,
+          "ter_pa_pct": 0.2
+        }
+      },
+      "gate_evaluations": {
+        "PRIMARY_MIDSML400_TRI_POST_TAX_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": false,
+          "beats_index_cagr": false,
+          "dd_diff_vs_index_pp": 5.9,
+          "dd_within_5pp_of_index": true,
+          "window_pass": false
+        },
+        "STRICT_MIDSML400_GROSS_TRI_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": false,
+          "beats_index_cagr": false,
+          "dd_diff_vs_index_pp": 5.62,
+          "dd_within_5pp_of_index": true,
+          "window_pass": false
+        },
+        "SENSITIVITY_MIDSML400_TRI_VS_ALL_LIQUID_MAINBOARD": {
+          "beats_90pct_random": false,
+          "beats_index_cagr": false,
+          "dd_diff_vs_index_pp": 5.9,
+          "dd_within_5pp_of_index": true,
+          "window_pass": false
+        },
+        "SENSITIVITY_MIDCAP150_TRI_POST_TAX": {
+          "beats_90pct_random": false,
+          "beats_index_cagr": false,
+          "dd_diff_vs_index_pp": 0.05,
+          "dd_within_5pp_of_index": true,
+          "window_pass": false
+        },
+        "SENSITIVITY_SMALLCAP250_TRI_POST_TAX": {
+          "beats_90pct_random": false,
+          "beats_index_cagr": false,
+          "dd_diff_vs_index_pp": 16.98,
+          "dd_within_5pp_of_index": true,
+          "window_pass": false
+        },
+        "REFERENCE_NIFTY500_TRI_POST_TAX": {
+          "beats_90pct_random": false,
+          "beats_index_cagr": false,
+          "dd_diff_vs_index_pp": -5.06,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        }
+      }
+    },
+    {
+      "window_id": "WF2_2018_MIDCAP_BEAR",
+      "label": "2018-06-05 -> 2023-06-05 (2018-2020 Mid/Smallcap Bear -> COVID -> Recovery)",
+      "start_date": "2018-06-05",
+      "end_date": "2023-06-05",
+      "holding_years": 4.999,
+      "already_seen_warning": false,
+      "mb_v2_locked": {
+        "positions_entered": 77,
+        "delisted_exits": 0,
+        "avg_holding_years": 0.95,
+        "median_entry_mcap_cr": 1338.3,
+        "post_tax_ending_inr": 3438592.0,
+        "post_tax_cagr_pct": 28.03,
+        "max_dd_pct": -43.25,
+        "charges_inr": 17576.0,
+        "tax_inr": 521603.0
+      },
+      "random_1000_same_pit_eligible": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 673,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 13.85,
+        "random_mean_cagr_pct": 16.75,
+        "random_p10_cagr_pct": 9.16,
+        "random_p90_cagr_pct": 19.91,
+        "random_p95_cagr_pct": 21.97,
+        "mb_v2_beats_pct_of_random": 98.3,
+        "empirical_p_value": 0.018,
+        "beats_90pct_random": true
+      },
+      "random_1000_all_liquid_mainboard": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 916,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 13.58,
+        "random_mean_cagr_pct": 19.14,
+        "random_p10_cagr_pct": 8.87,
+        "random_p90_cagr_pct": 20.26,
+        "random_p95_cagr_pct": 23.18,
+        "mb_v2_beats_pct_of_random": 97.0,
+        "empirical_p_value": 0.031,
+        "beats_90pct_random": true
+      },
+      "benchmarks": {
+        "NIFTY_MIDSML_400": {
+          "start_bar_date": "2018-06-05",
+          "end_bar_date": "2023-06-05",
+          "bars": 1238,
+          "price_multiple": 1.8886,
+          "price_cagr_pct": 13.56,
+          "price_max_dd_pct": -44.33,
+          "tri_gross_multiple": 1.9849,
+          "tri_gross_cagr_pct": 14.7,
+          "tri_gross_max_dd_pct": -43.46,
+          "tri_post_tax_no_ter_cagr_pct": 13.43,
+          "tri_post_tax_net_ter_ending_inr": 1856038.0,
+          "tri_post_tax_net_ter_multiple": 1.856,
+          "tri_post_tax_net_ter_cagr_pct": 13.17,
+          "tri_post_tax_max_dd_pct": -43.68,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_MIDCAP_150": {
+          "start_bar_date": "2018-06-05",
+          "end_bar_date": "2023-06-05",
+          "bars": 1238,
+          "price_multiple": 1.978,
+          "price_cagr_pct": 14.62,
+          "price_max_dd_pct": -40.78,
+          "tri_gross_multiple": 2.0788,
+          "tri_gross_cagr_pct": 15.76,
+          "tri_gross_max_dd_pct": -39.85,
+          "tri_post_tax_no_ter_cagr_pct": 14.4,
+          "tri_post_tax_net_ter_ending_inr": 1937220.0,
+          "tri_post_tax_net_ter_multiple": 1.9372,
+          "tri_post_tax_net_ter_cagr_pct": 14.14,
+          "tri_post_tax_max_dd_pct": -40.09,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_SMALLCAP_250": {
+          "start_bar_date": "2018-06-05",
+          "end_bar_date": "2023-06-05",
+          "bars": 1238,
+          "price_multiple": 1.714,
+          "price_cagr_pct": 11.38,
+          "price_max_dd_pct": -52.18,
+          "tri_gross_multiple": 1.797,
+          "tri_gross_cagr_pct": 12.44,
+          "tri_gross_max_dd_pct": -51.37,
+          "tri_post_tax_no_ter_cagr_pct": 11.37,
+          "tri_post_tax_net_ter_ending_inr": 1689783.0,
+          "tri_post_tax_net_ter_multiple": 1.6898,
+          "tri_post_tax_net_ter_cagr_pct": 11.06,
+          "tri_post_tax_max_dd_pct": -51.63,
+          "div_yield_pa_pct": 0.95,
+          "ter_pa_pct": 0.3
+        },
+        "NIFTY_500": {
+          "start_bar_date": "2018-06-05",
+          "end_bar_date": "2023-06-05",
+          "bars": 1237,
+          "price_multiple": 1.7408,
+          "price_cagr_pct": 11.73,
+          "price_max_dd_pct": -38.3,
+          "tri_gross_multiple": 1.8523,
+          "tri_gross_cagr_pct": 13.12,
+          "tri_gross_max_dd_pct": -38.16,
+          "tri_post_tax_no_ter_cagr_pct": 11.99,
+          "tri_post_tax_net_ter_ending_inr": 1745473.0,
+          "tri_post_tax_net_ter_multiple": 1.7455,
+          "tri_post_tax_net_ter_cagr_pct": 11.79,
+          "tri_post_tax_max_dd_pct": -38.19,
+          "div_yield_pa_pct": 1.25,
+          "ter_pa_pct": 0.2
+        }
+      },
+      "gate_evaluations": {
+        "PRIMARY_MIDSML400_TRI_POST_TAX_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 0.43,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "STRICT_MIDSML400_GROSS_TRI_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 0.21,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "SENSITIVITY_MIDSML400_TRI_VS_ALL_LIQUID_MAINBOARD": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 0.43,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "SENSITIVITY_MIDCAP150_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -3.16,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "SENSITIVITY_SMALLCAP250_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 8.38,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "REFERENCE_NIFTY500_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -5.06,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        }
+      }
+    },
+    {
+      "window_id": "WF3_2019_PRE_CRASH_PEAK",
+      "label": "2019-12-02 -> 2024-12-02 (Pre-COVID Peak -> Crash -> Post-COVID Bull)",
+      "start_date": "2019-12-02",
+      "end_date": "2024-12-02",
+      "holding_years": 5.002,
+      "already_seen_warning": false,
+      "mb_v2_locked": {
+        "positions_entered": 94,
+        "delisted_exits": 0,
+        "avg_holding_years": 0.98,
+        "median_entry_mcap_cr": 1562.7,
+        "post_tax_ending_inr": 9117589.0,
+        "post_tax_cagr_pct": 55.56,
+        "max_dd_pct": -30.62,
+        "charges_inr": 40493.0,
+        "tax_inr": 1407757.0
+      },
+      "random_1000_same_pit_eligible": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 1012,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 28.13,
+        "random_mean_cagr_pct": 33.03,
+        "random_p10_cagr_pct": 21.47,
+        "random_p90_cagr_pct": 36.66,
+        "random_p95_cagr_pct": 40.75,
+        "mb_v2_beats_pct_of_random": 98.3,
+        "empirical_p_value": 0.018,
+        "beats_90pct_random": true
+      },
+      "random_1000_all_liquid_mainboard": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 1080,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 27.84,
+        "random_mean_cagr_pct": 32.91,
+        "random_p10_cagr_pct": 21.39,
+        "random_p90_cagr_pct": 36.48,
+        "random_p95_cagr_pct": 39.26,
+        "mb_v2_beats_pct_of_random": 98.2,
+        "empirical_p_value": 0.019,
+        "beats_90pct_random": true
+      },
+      "benchmarks": {
+        "NIFTY_MIDSML_400": {
+          "start_bar_date": "2019-12-02",
+          "end_bar_date": "2024-12-02",
+          "bars": 1244,
+          "price_multiple": 3.4751,
+          "price_cagr_pct": 28.28,
+          "price_max_dd_pct": -40.02,
+          "tri_gross_multiple": 3.6524,
+          "tri_gross_cagr_pct": 29.56,
+          "tri_gross_max_dd_pct": -39.95,
+          "tri_post_tax_no_ter_cagr_pct": 27.24,
+          "tri_post_tax_net_ter_ending_inr": 3297101.0,
+          "tri_post_tax_net_ter_multiple": 3.2971,
+          "tri_post_tax_net_ter_cagr_pct": 26.94,
+          "tri_post_tax_max_dd_pct": -39.97,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_MIDCAP_150": {
+          "start_bar_date": "2019-12-02",
+          "end_bar_date": "2024-12-02",
+          "bars": 1244,
+          "price_multiple": 3.3564,
+          "price_cagr_pct": 27.39,
+          "price_max_dd_pct": -38.67,
+          "tri_gross_multiple": 3.5277,
+          "tri_gross_cagr_pct": 28.66,
+          "tri_gross_max_dd_pct": -38.59,
+          "tri_post_tax_no_ter_cagr_pct": 26.39,
+          "tri_post_tax_net_ter_ending_inr": 3189352.0,
+          "tri_post_tax_net_ter_multiple": 3.1894,
+          "tri_post_tax_net_ter_cagr_pct": 26.1,
+          "tri_post_tax_max_dd_pct": -38.61,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_SMALLCAP_250": {
+          "start_bar_date": "2019-12-02",
+          "end_bar_date": "2024-12-02",
+          "bars": 1244,
+          "price_multiple": 3.7199,
+          "price_cagr_pct": 30.03,
+          "price_max_dd_pct": -43.8,
+          "tri_gross_multiple": 3.9001,
+          "tri_gross_cagr_pct": 31.27,
+          "tri_gross_max_dd_pct": -43.71,
+          "tri_post_tax_no_ter_cagr_pct": 28.85,
+          "tri_post_tax_net_ter_ending_inr": 3502754.0,
+          "tri_post_tax_net_ter_multiple": 3.5028,
+          "tri_post_tax_net_ter_cagr_pct": 28.48,
+          "tri_post_tax_max_dd_pct": -43.74,
+          "div_yield_pa_pct": 0.95,
+          "ter_pa_pct": 0.3
+        },
+        "NIFTY_500": {
+          "start_bar_date": "2019-12-02",
+          "end_bar_date": "2024-12-02",
+          "bars": 1243,
+          "price_multiple": 2.3307,
+          "price_cagr_pct": 18.43,
+          "price_max_dd_pct": -38.3,
+          "tri_gross_multiple": 2.4801,
+          "tri_gross_cagr_pct": 19.91,
+          "tri_gross_max_dd_pct": -38.16,
+          "tri_post_tax_no_ter_cagr_pct": 18.23,
+          "tri_post_tax_net_ter_ending_inr": 2289339.0,
+          "tri_post_tax_net_ter_multiple": 2.2893,
+          "tri_post_tax_net_ter_cagr_pct": 18.01,
+          "tri_post_tax_max_dd_pct": -38.19,
+          "div_yield_pa_pct": 1.25,
+          "ter_pa_pct": 0.2
+        }
+      },
+      "gate_evaluations": {
+        "PRIMARY_MIDSML400_TRI_POST_TAX_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 9.35,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "STRICT_MIDSML400_GROSS_TRI_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 9.33,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "SENSITIVITY_MIDSML400_TRI_VS_ALL_LIQUID_MAINBOARD": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 9.35,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "SENSITIVITY_MIDCAP150_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 7.99,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "SENSITIVITY_SMALLCAP250_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 13.12,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        },
+        "REFERENCE_NIFTY500_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": 7.57,
+          "dd_within_5pp_of_index": true,
+          "window_pass": true
+        }
+      }
+    },
+    {
+      "window_id": "WF4_2021_ALREADY_SEEN",
+      "label": "2021-01-04 -> 2026-01-05 (ALREADY SEEN IN V1 \u2014 Reference Only, NOT Fresh Proof!)",
+      "start_date": "2021-01-04",
+      "end_date": "2026-01-05",
+      "holding_years": 5.002,
+      "already_seen_warning": true,
+      "mb_v2_locked": {
+        "positions_entered": 95,
+        "delisted_exits": 0,
+        "avg_holding_years": 1.05,
+        "median_entry_mcap_cr": 1957.7,
+        "post_tax_ending_inr": 8932137.0,
+        "post_tax_cagr_pct": 54.92,
+        "max_dd_pct": -35.19,
+        "charges_inr": 49441.0,
+        "tax_inr": 1480052.0
+      },
+      "random_1000_same_pit_eligible": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 1096,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 20.24,
+        "random_mean_cagr_pct": 20.63,
+        "random_p10_cagr_pct": 14.39,
+        "random_p90_cagr_pct": 27.12,
+        "random_p95_cagr_pct": 29.77,
+        "mb_v2_beats_pct_of_random": 100.0,
+        "empirical_p_value": 0.001,
+        "beats_90pct_random": true
+      },
+      "random_1000_all_liquid_mainboard": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 1162,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 20.33,
+        "random_mean_cagr_pct": 20.78,
+        "random_p10_cagr_pct": 14.67,
+        "random_p90_cagr_pct": 27.7,
+        "random_p95_cagr_pct": 29.65,
+        "mb_v2_beats_pct_of_random": 100.0,
+        "empirical_p_value": 0.001,
+        "beats_90pct_random": true
+      },
+      "benchmarks": {
+        "NIFTY_MIDSML_400": {
+          "start_bar_date": "2021-01-04",
+          "end_bar_date": "2026-01-05",
+          "bars": 1242,
+          "price_multiple": 2.7598,
+          "price_cagr_pct": 22.5,
+          "price_max_dd_pct": -22.77,
+          "tri_gross_multiple": 2.9006,
+          "tri_gross_cagr_pct": 23.73,
+          "tri_gross_max_dd_pct": -22.44,
+          "tri_post_tax_no_ter_cagr_pct": 21.77,
+          "tri_post_tax_net_ter_ending_inr": 2647394.0,
+          "tri_post_tax_net_ter_multiple": 2.6474,
+          "tri_post_tax_net_ter_cagr_pct": 21.49,
+          "tri_post_tax_max_dd_pct": -22.52,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_MIDCAP_150": {
+          "start_bar_date": "2021-01-04",
+          "end_bar_date": "2026-01-05",
+          "bars": 1242,
+          "price_multiple": 2.7957,
+          "price_cagr_pct": 22.82,
+          "price_max_dd_pct": -21.59,
+          "tri_gross_multiple": 2.9383,
+          "tri_gross_cagr_pct": 24.05,
+          "tri_gross_max_dd_pct": -21.07,
+          "tri_post_tax_no_ter_cagr_pct": 22.07,
+          "tri_post_tax_net_ter_ending_inr": 2679977.0,
+          "tri_post_tax_net_ter_multiple": 2.68,
+          "tri_post_tax_net_ter_cagr_pct": 21.78,
+          "tri_post_tax_max_dd_pct": -21.2,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_SMALLCAP_250": {
+          "start_bar_date": "2021-01-04",
+          "end_bar_date": "2026-01-05",
+          "bars": 1242,
+          "price_multiple": 2.7051,
+          "price_cagr_pct": 22.01,
+          "price_max_dd_pct": -26.88,
+          "tri_gross_multiple": 2.8361,
+          "tri_gross_cagr_pct": 23.17,
+          "tri_gross_max_dd_pct": -26.59,
+          "tri_post_tax_no_ter_cagr_pct": 21.26,
+          "tri_post_tax_net_ter_ending_inr": 2585559.0,
+          "tri_post_tax_net_ter_multiple": 2.5856,
+          "tri_post_tax_net_ter_cagr_pct": 20.91,
+          "tri_post_tax_max_dd_pct": -26.68,
+          "div_yield_pa_pct": 0.95,
+          "ter_pa_pct": 0.3
+        },
+        "NIFTY_500": {
+          "start_bar_date": "2021-01-04",
+          "end_bar_date": "2026-01-05",
+          "bars": 1242,
+          "price_multiple": 2.0577,
+          "price_cagr_pct": 15.52,
+          "price_max_dd_pct": -18.84,
+          "tri_gross_multiple": 2.1896,
+          "tri_gross_cagr_pct": 16.96,
+          "tri_gross_max_dd_pct": -18.41,
+          "tri_post_tax_no_ter_cagr_pct": 15.51,
+          "tri_post_tax_net_ter_ending_inr": 2037703.0,
+          "tri_post_tax_net_ter_multiple": 2.0377,
+          "tri_post_tax_net_ter_cagr_pct": 15.29,
+          "tri_post_tax_max_dd_pct": -18.48,
+          "div_yield_pa_pct": 1.25,
+          "ter_pa_pct": 0.2
+        }
+      },
+      "gate_evaluations": {
+        "PRIMARY_MIDSML400_TRI_POST_TAX_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -12.67,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "STRICT_MIDSML400_GROSS_TRI_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -12.75,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "SENSITIVITY_MIDSML400_TRI_VS_ALL_LIQUID_MAINBOARD": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -12.67,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "SENSITIVITY_MIDCAP150_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -13.99,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "SENSITIVITY_SMALLCAP250_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -8.51,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "REFERENCE_NIFTY500_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -16.71,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        }
+      }
+    },
+    {
+      "window_id": "WF5_2022_RATE_HIKE_TRAIL",
+      "label": "2022-06-06 -> 2026-12-22 (4.55Y Global Rate-Hike / Sideways Entry -> Latest)",
+      "start_date": "2022-06-06",
+      "end_date": "2026-12-22",
+      "holding_years": 4.545,
+      "already_seen_warning": false,
+      "mb_v2_locked": {
+        "positions_entered": 80,
+        "delisted_exits": 0,
+        "avg_holding_years": 1.14,
+        "median_entry_mcap_cr": 3054.0,
+        "post_tax_ending_inr": 3827123.0,
+        "post_tax_cagr_pct": 34.35,
+        "max_dd_pct": -35.13,
+        "charges_inr": 22835.0,
+        "tax_inr": 519003.0
+      },
+      "random_1000_same_pit_eligible": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 1127,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 15.32,
+        "random_mean_cagr_pct": 15.84,
+        "random_p10_cagr_pct": 9.18,
+        "random_p90_cagr_pct": 22.8,
+        "random_p95_cagr_pct": 26.36,
+        "mb_v2_beats_pct_of_random": 99.2,
+        "empirical_p_value": 0.009,
+        "beats_90pct_random": true
+      },
+      "random_1000_all_liquid_mainboard": {
+        "n_portfolios": 1000,
+        "avg_eligible_universe_size": 1183,
+        "avg_delisted_exits_per_random_portfolio": 0.0,
+        "random_median_cagr_pct": 14.38,
+        "random_mean_cagr_pct": 14.95,
+        "random_p10_cagr_pct": 8.21,
+        "random_p90_cagr_pct": 21.73,
+        "random_p95_cagr_pct": 24.76,
+        "mb_v2_beats_pct_of_random": 99.3,
+        "empirical_p_value": 0.008,
+        "beats_90pct_random": true
+      },
+      "benchmarks": {
+        "NIFTY_MIDSML_400": {
+          "start_bar_date": "2022-06-06",
+          "end_bar_date": "2026-12-22",
+          "bars": 1129,
+          "price_multiple": 2.1074,
+          "price_cagr_pct": 17.82,
+          "price_max_dd_pct": -22.77,
+          "tri_gross_multiple": 2.2049,
+          "tri_gross_cagr_pct": 19.0,
+          "tri_gross_max_dd_pct": -22.44,
+          "tri_post_tax_no_ter_cagr_pct": 17.36,
+          "tri_post_tax_net_ter_ending_inr": 2048296.0,
+          "tri_post_tax_net_ter_multiple": 2.0483,
+          "tri_post_tax_net_ter_cagr_pct": 17.09,
+          "tri_post_tax_max_dd_pct": -22.52,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_MIDCAP_150": {
+          "start_bar_date": "2022-06-06",
+          "end_bar_date": "2026-12-22",
+          "bars": 1129,
+          "price_multiple": 2.1298,
+          "price_cagr_pct": 18.1,
+          "price_max_dd_pct": -21.09,
+          "tri_gross_multiple": 2.2283,
+          "tri_gross_cagr_pct": 19.28,
+          "tri_gross_max_dd_pct": -20.75,
+          "tri_post_tax_no_ter_cagr_pct": 17.61,
+          "tri_post_tax_net_ter_ending_inr": 2068575.0,
+          "tri_post_tax_net_ter_multiple": 2.0686,
+          "tri_post_tax_net_ter_cagr_pct": 17.34,
+          "tri_post_tax_max_dd_pct": -20.83,
+          "div_yield_pa_pct": 1.0,
+          "ter_pa_pct": 0.25
+        },
+        "NIFTY_SMALLCAP_250": {
+          "start_bar_date": "2022-06-06",
+          "end_bar_date": "2026-12-22",
+          "bars": 1129,
+          "price_multiple": 2.0618,
+          "price_cagr_pct": 17.26,
+          "price_max_dd_pct": -26.14,
+          "tri_gross_multiple": 2.1523,
+          "tri_gross_cagr_pct": 18.37,
+          "tri_gross_max_dd_pct": -25.83,
+          "tri_post_tax_no_ter_cagr_pct": 16.78,
+          "tri_post_tax_net_ter_ending_inr": 1998575.0,
+          "tri_post_tax_net_ter_multiple": 1.9986,
+          "tri_post_tax_net_ter_cagr_pct": 16.46,
+          "tri_post_tax_max_dd_pct": -25.92,
+          "div_yield_pa_pct": 0.95,
+          "ter_pa_pct": 0.3
+        },
+        "NIFTY_500": {
+          "start_bar_date": "2022-06-06",
+          "end_bar_date": "2026-12-22",
+          "bars": 1129,
+          "price_multiple": 1.6927,
+          "price_cagr_pct": 12.28,
+          "price_max_dd_pct": -18.84,
+          "tri_gross_multiple": 1.791,
+          "tri_gross_cagr_pct": 13.68,
+          "tri_gross_max_dd_pct": -18.41,
+          "tri_post_tax_no_ter_cagr_pct": 12.5,
+          "tri_post_tax_net_ter_ending_inr": 1693733.0,
+          "tri_post_tax_net_ter_multiple": 1.6937,
+          "tri_post_tax_net_ter_cagr_pct": 12.29,
+          "tri_post_tax_max_dd_pct": -18.48,
+          "div_yield_pa_pct": 1.25,
+          "ter_pa_pct": 0.2
+        }
+      },
+      "gate_evaluations": {
+        "PRIMARY_MIDSML400_TRI_POST_TAX_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -12.61,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "STRICT_MIDSML400_GROSS_TRI_VS_PIT_ELIGIBLE": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -12.69,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "SENSITIVITY_MIDSML400_TRI_VS_ALL_LIQUID_MAINBOARD": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -12.61,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "SENSITIVITY_MIDCAP150_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -14.3,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "SENSITIVITY_SMALLCAP250_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -9.21,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        },
+        "REFERENCE_NIFTY500_TRI_POST_TAX": {
+          "beats_90pct_random": true,
+          "beats_index_cagr": true,
+          "dd_diff_vs_index_pp": -16.65,
+          "dd_within_5pp_of_index": false,
+          "window_pass": false
+        }
+      }
+    }
+  ]
+}
