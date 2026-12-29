@@ -255,12 +255,20 @@ class SwingBacktester:
         apply_corporate_actions: bool = True,
         broker_profile: str | None = None,
         timeframe: str = "1d",
+        min_order_notional_inr: float | None = None,
+        max_round_trip_cost_pct: float = 1.5,
+        max_volume_participation_pct: float = 0.05,
     ) -> SwingBacktestResult:
         start_t = time.perf_counter()
         run_id = f"SWING_RUN_{uuid.uuid4().hex[:8]}"
 
         active_broker = broker_profile or self.broker_name
         cost_model = DeliveryCostModel(broker_name=active_broker)
+        eff_min_notional = (
+            float(min_order_notional_inr)
+            if min_order_notional_inr is not None
+            else min(10_000.0, max(1_000.0, float(initial_capital) * 0.05))
+        )
 
         if sizing_value is None or sizing_value <= 0:
             sizing_value = initial_capital if sizing_mode == "fixed_capital" else 1.0
@@ -335,6 +343,7 @@ class SwingBacktester:
         # Load all stock candles and precompute indicators
         stock_data: dict[str, dict[str, Any]] = {}
         all_dates_set = set()
+        ca_discontinuities_all: list[dict[str, Any]] = []
 
         for sym in target_symbols:
             stock = self.universe_mgr.get_stock(sym)
@@ -358,9 +367,19 @@ class SwingBacktester:
             if len(candles) < 20:
                 continue
 
-            # Corporate action point-in-time adjustment if enabled
+            # Corporate action point-in-time adjustment (auto-skips already provider-adjusted series!)
             if apply_corporate_actions:
                 candles, _ = self.ca_mgr.adjust_candle_series(sym, candles, as_of_date=end_date)
+
+            # Audit residual unexplained discontinuities (drops >=20% or upward seams >=35%)
+            sym_discs = self.ca_mgr.detect_unexplained_discontinuities(sym, candles)
+            if sym_discs:
+                ca_discontinuities_all.extend(sym_discs[:10])
+            severe_seam_dates = {
+                d["date"]
+                for d in sym_discs
+                if abs(float(d.get("drop_pct") or 0.0)) >= 35.0 or float(d.get("jump_pct") or 0.0) >= 35.0
+            }
 
             if timeframe.lower() in ("1w", "1week", "w"):
                 candles = self.data_service.aggregate_weekly_candles(candles)
@@ -381,6 +400,7 @@ class SwingBacktester:
                 "candles": candles,
                 "indicators": indicators,
                 "by_date": by_date,
+                "severe_seam_dates": severe_seam_dates,
             }
 
         sorted_dates = sorted(list(all_dates_set))
@@ -492,13 +512,37 @@ class SwingBacktester:
                         })
                         continue
 
+                # Never open duplicate overlapping position on an already-held symbol!
+                if any(p["symbol"] == sym for p in open_positions):
+                    if len(skipped_candidates) < 500:
+                        skipped_candidates.append({
+                            "symbol": sym,
+                            "session_date": cur_date,
+                            "direction": "LONG",
+                            "trigger_price": round(open_price, 2),
+                            "skip_reason": "DUPLICATE_OPEN_POSITION_BLOCKED",
+                        })
+                    continue
+
+                # Block entries directly on unadjusted >=35% corporate-action discontinuity seams
+                if cur_date in stock_data[sym].get("severe_seam_dates", set()):
+                    if len(skipped_candidates) < 500:
+                        skipped_candidates.append({
+                            "symbol": sym,
+                            "session_date": cur_date,
+                            "direction": "LONG",
+                            "trigger_price": round(open_price, 2),
+                            "skip_reason": "UNADJUSTED_CORPORATE_ACTION_SEAM",
+                        })
+                    continue
+
                 fill_price = round(open_price * (1.0 + slippage_pct), 2)
                 stock_info = stock_data[sym]["stock"]
                 sector = stock_info.sector or "UNCLASSIFIED"
 
                 # Dynamic Integer Share Quantity Calculation for NSE Cash Delivery
                 if sizing_mode == "compounded_equity":
-                    alloc_capital = min(portfolio_equity, cash)
+                    alloc_capital = min(portfolio_equity / max(1, max_open_positions), cash)
                     raw_qty = math.floor(alloc_capital / fill_price)
                 elif sizing_mode == "risk_pct":
                     r_pct = (sizing_value if sizing_value > 0 else (risk_per_trade_pct * 100.0)) / 100.0
@@ -513,18 +557,58 @@ class SwingBacktester:
                     alloc_capital = min(target_budget, cash)
                     raw_qty = math.floor(alloc_capital / fill_price)
 
+                # Partial-fill liquidity guard: cap at `max_volume_participation_pct` of session volume when volume > 0
+                bar_vol = int(candle.get("volume") or 0)
+                if bar_vol > 0 and max_volume_participation_pct > 0:
+                    liq_cap_qty = max(0, int(math.floor(bar_vol * max_volume_participation_pct)))
+                    raw_qty = min(raw_qty, liq_cap_qty)
+
                 # Ensure total purchase cost + statutory delivery fees <= available cash / budget
+                # Note: slippage_pct=0.0 passed to cost_model because fill_price already includes adverse slippage!
                 qty = max(0, int(raw_qty))
                 buy_cost = None
                 while qty > 0:
                     buy_cost = cost_model.calculate_delivery_cost(
-                        qty, fill_price, fill_price, is_exit=False, trade_date=cur_date
+                        qty, fill_price, fill_price, is_exit=False, trade_date=cur_date, slippage_pct=0.0
                     )
                     total_outlay = (qty * fill_price) + buy_cost.total_cost
                     cap_limit = cash if sizing_mode != "fixed_capital" else min(target_budget, cash)
                     if total_outlay <= cap_limit + 1e-4:
                         break
                     qty -= 1
+
+                # Enforce minimum executable order notional (eliminates 1-share residual-cash dust orders!)
+                order_notional = qty * fill_price
+                if qty <= 0 or order_notional < eff_min_notional:
+                    if len(skipped_candidates) < 500:
+                        skipped_candidates.append({
+                            "symbol": sym,
+                            "session_date": cur_date,
+                            "direction": "LONG",
+                            "trigger_price": round(fill_price, 2),
+                            "skip_reason": "DUST_ORDER_BELOW_MIN_NOTIONAL",
+                            "notional_inr": round(order_notional, 2),
+                            "min_notional_inr": round(eff_min_notional, 2),
+                        })
+                    continue
+
+                # Enforce economic round-trip cost ratio guard (rejects trades where brokerage+DP destroy returns!)
+                est_sell_cost = cost_model.calculate_delivery_cost(
+                    qty, fill_price, fill_price, is_exit=True, trade_date=cur_date, slippage_pct=0.0
+                )
+                est_rt_cost_pct = ((buy_cost.total_cost + est_sell_cost.total_cost) / max(1.0, order_notional)) * 100.0
+                if max_round_trip_cost_pct > 0 and est_rt_cost_pct > max_round_trip_cost_pct:
+                    if len(skipped_candidates) < 500:
+                        skipped_candidates.append({
+                            "symbol": sym,
+                            "session_date": cur_date,
+                            "direction": "LONG",
+                            "trigger_price": round(fill_price, 2),
+                            "skip_reason": "ECONOMIC_COST_RATIO_EXCEEDED",
+                            "est_rt_cost_pct": round(est_rt_cost_pct, 3),
+                            "max_rt_cost_pct": max_round_trip_cost_pct,
+                        })
+                    continue
 
                 if qty > 0 and buy_cost is not None and len(open_positions) < max_open_positions:
                     capital_needed = fill_price * qty
@@ -624,7 +708,7 @@ class SwingBacktester:
                     gross_pnl = (fill_exit_price - pos["entry_price"]) * pos["quantity"]
 
                     sell_cost = cost_model.calculate_delivery_cost(
-                        pos["quantity"], pos["entry_price"], fill_exit_price, is_exit=True, trade_date=cur_date
+                        pos["quantity"], pos["entry_price"], fill_exit_price, is_exit=True, trade_date=cur_date, slippage_pct=0.0
                     )
                     trade_costs = pos["buy_cost"].total_cost + sell_cost.total_cost
                     net_pnl = gross_pnl - trade_costs
@@ -894,6 +978,10 @@ class SwingBacktester:
                 "corporate_actions": CORPORATE_ACTION_DISCLOSURE,
                 "broker_profile": active_broker,
                 "cost_schedule": "Effective-dated NSE turnover fees (2022-2026)",
+                "min_order_notional_inr": round(eff_min_notional, 2),
+                "max_round_trip_cost_pct": max_round_trip_cost_pct,
+                "corporate_action_discontinuities_detected": len(ca_discontinuities_all),
+                "corporate_action_discontinuities_sample": ca_discontinuities_all[:10],
             },
         )
 

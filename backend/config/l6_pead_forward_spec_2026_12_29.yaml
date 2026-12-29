@@ -1,0 +1,78 @@
+# LOCKED PRE-REGISTERED PROSPECTIVE FORWARD-TEST SPECIFICATION
+# Strategy: L6_EARNINGS_DRIFT_PEAD (60-Session Fixed Hold, No Stop)
+# Committed Date: 2026-12-29 (Strictly BEFORE 2027-01-08 Q3 FY27 Results Season)
+# GOVERNANCE: ZERO TUNING. ANY PARAMETER CHANGE INVALIDATES THIS TEST AND STARTS A NEW TEST FROM ZERO.
+
+spec_id: "L6_EARNINGS_DRIFT_PEAD_FORWARD_V1_20261229"
+committed_date_ist: "2026-12-29"
+activation_deadline_ist: "2027-01-08"
+execution_mode: "PAPER_ONLY_ZERO_LIVE_ORDERS"
+modification_policy: "IMMUTABLE_LOCKED — any change to entry, exit, universe, costs, or sizing starts a brand new test from 0 trades."
+
+universe:
+  exchange: "NSE"
+  segment: "MAINBOARD_CASH_EQUITY"
+  series_allowed: ["EQ"]
+  dynamic_pit_filter:
+    top_n_by_60d_avg_rupee_turnover: 250
+    min_60d_avg_daily_turnover_cr: 5.0
+    min_close_price_inr: 20.0
+  survivorship_policy: "Prospective forward test logs every qualifying stock in real time; delisted/suspended/acquired stocks realized at actual exchange exit."
+
+entry_rules:
+  signal_evaluation_time_ist: "EOD post-filing (18:00 IST on broadcast day T)"
+  filing_source: "Official NSE/BSE quarterly financial results XBRL / corporate filing"
+  fundamental_surprise_conditions:
+    frequency: "QUARTERLY"
+    broadcast_recency_sessions: 2   # broadcast_date within [T-1, T]
+    min_revenue_yoy_pct: 12.0
+    min_pat_yoy_pct: 25.0
+    min_prior_year_revenue_cr: 5.0
+    min_prior_year_pat_cr: 2.0
+  market_reaction_filter:
+    min_day0_close_to_close_ret_pct: 2.0
+    max_day0_close_to_close_ret_pct: 12.0
+  ranking_tiebreaker: "Descending Day-0 return (top qualifying signals fill free portfolio slots)"
+  paper_fill_rule: "Next NSE trading session (T+1) Regular Open + 15 bps adverse slippage"
+
+exit_rules:
+  holding_horizon_trading_sessions: 60
+  stop_loss: null               # EXPLICITLY NO STOP-LOSS (Phase 2.4 proved -8% stop destroyed edge)
+  trailing_stop: null           # EXPLICITLY NO TRAILING STOP
+  target_cap: null              # EXPLICITLY NO PROFIT CAP
+  paper_exit_rule: "Close of trading session (entry_session + 60) - 15 bps adverse slippage (or actual last traded close if delisted/suspended)"
+
+portfolio_and_sizing:
+  initial_paper_capital_inr: 1000000.0
+  max_concurrent_positions: 10
+  slot_sizing: "Equal-weight 10% slot notional (integer shares, min_order_notional_inr = 10000, no duplicate open symbols)"
+  idle_cash_yield_pct: 0.0
+
+costs_and_tax:
+  broker_profile: "ZERODHA_CNC"
+  secondary_audit_broker: "UPSTOX_CNC"
+  slippage_bps_per_side: 15.0
+  statutory_charges: "Effective-dated NSE CNC (STT 0.1% each side, Stamp 0.015% buy, NSE txn + IPFT + SEBI + 18% GST, DP Rs 15.34 sell)"
+  tax_regime: "INDIA_FINANCE_ACT_POST_JUL2024_STCG_20_PCT"
+  stcg_rate: 0.20   # 60 trading sessions (~3 months) < 1 year -> 20% Short-Term Capital Gains tax on net positive gains
+
+benchmark:
+  primary_index: "NIFTY_MIDSMALLCAP_400_TRI"
+  upstox_price_key: "NSE_INDEX|NIFTY MIDSML 400"
+  div_yield_pa_if_tri_unavailable: 0.0100
+  ter_pa: 0.0025
+  matching_rule: "Every single trade is compared over its EXACT SAME entry_date and exit_date against Nifty MidSmallcap 400 TRI after costs and 20% STCG tax."
+
+logging_and_governance:
+  ledger_path: "artifacts/evolution/l6_pead_forward_ledger.jsonl"
+  append_only_hash_chain: true
+  allow_backfill: false
+  allow_delete: false
+  review_cadence: "QUARTERLY"
+
+pass_criteria_locked:
+  min_closed_trades: 40
+  require_ex_top_3_mean_excess_above_zero: true
+  max_portfolio_drawdown_worse_than_index_pp: 5.0
+  delisted_backfill_kill_switch: "STOP test immediately if survivorship-inclusive NSE BhavCopy delisted rerun erases L6 excess over matched random picks."
+  real_money_rule: "ZERO real capital until PASS is achieved on all 3 locked forward criteria."

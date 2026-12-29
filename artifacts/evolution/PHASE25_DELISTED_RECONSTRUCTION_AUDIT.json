@@ -1,0 +1,1849 @@
+{
+  "generated_utc": "2026-12-29T17:54:18.633185+00:00",
+  "date_window": "2016-01-01..2026-06-30",
+  "sealed_holdout_untouched": "2026-07-01..2026-12-28 (ZERO ACCESS)",
+  "zero_fabricated_candles": true,
+  "bhavcopy_download_summary": {
+    "calendar_sessions": 2597,
+    "sessions_parsed": 2597,
+    "download_counts": {
+      "CACHED": 2597,
+      "DOWNLOADED": 0,
+      "MISSING": 0
+    },
+    "missing_session_dates": [],
+    "total_bhavcopy_equity_rows_parsed": 4573682
+  },
+  "delisted_reconstruction_summary": {
+    "master_delisted_table_total": 1180,
+    "old_presplit_active_isins_deduplicated_out": 329,
+    "genuine_delisted_or_merged_ge_20_bars": 450,
+    "active_recent_ipo_or_uningested_ge_20_bars": 737,
+    "total_recovered_non_covered_isins_ge_20_bars": 1187,
+    "recovered_sparse_lt_20_bars": 243,
+    "matched_master_delisted_table_by_symbol": 378,
+    "unavailable_master_delisted_count_mostly_pre2016": 764,
+    "total_real_daily_bars_reconstructed": 764348,
+    "genuine_delisted_daily_bars": 413476,
+    "ca_adjustments_applied_total": 537,
+    "genuine_delisted_with_pit_financials_in_db": 25,
+    "genuine_delisted_with_pit_shareholding_in_db": 214,
+    "genuine_delisted_liquid_ge_5cr": 49
+  },
+  "coverage_by_year": {
+    "2016": {
+      "trading_days": 247,
+      "genuine_delisted_active_in_year": 343,
+      "genuine_delisted_bars_in_year": 75285,
+      "genuine_delisted_liquid_ge_5cr_in_year": 186,
+      "recent_active_ipo_or_uningested_in_year": 16
+    },
+    "2017": {
+      "trading_days": 248,
+      "genuine_delisted_active_in_year": 329,
+      "genuine_delisted_bars_in_year": 67430,
+      "genuine_delisted_liquid_ge_5cr_in_year": 185,
+      "recent_active_ipo_or_uningested_in_year": 19
+    },
+    "2018": {
+      "trading_days": 246,
+      "genuine_delisted_active_in_year": 292,
+      "genuine_delisted_bars_in_year": 61403,
+      "genuine_delisted_liquid_ge_5cr_in_year": 133,
+      "recent_active_ipo_or_uningested_in_year": 19
+    },
+    "2019": {
+      "trading_days": 245,
+      "genuine_delisted_active_in_year": 262,
+      "genuine_delisted_bars_in_year": 52367,
+      "genuine_delisted_liquid_ge_5cr_in_year": 82,
+      "recent_active_ipo_or_uningested_in_year": 25
+    },
+    "2020": {
+      "trading_days": 251,
+      "genuine_delisted_active_in_year": 215,
+      "genuine_delisted_bars_in_year": 44044,
+      "genuine_delisted_liquid_ge_5cr_in_year": 73,
+      "recent_active_ipo_or_uningested_in_year": 27
+    },
+    "2021": {
+      "trading_days": 248,
+      "genuine_delisted_active_in_year": 190,
+      "genuine_delisted_bars_in_year": 34538,
+      "genuine_delisted_liquid_ge_5cr_in_year": 91,
+      "recent_active_ipo_or_uningested_in_year": 29
+    },
+    "2022": {
+      "trading_days": 248,
+      "genuine_delisted_active_in_year": 172,
+      "genuine_delisted_bars_in_year": 30373,
+      "genuine_delisted_liquid_ge_5cr_in_year": 98,
+      "recent_active_ipo_or_uningested_in_year": 124
+    },
+    "2023": {
+      "trading_days": 246,
+      "genuine_delisted_active_in_year": 148,
+      "genuine_delisted_bars_in_year": 23835,
+      "genuine_delisted_liquid_ge_5cr_in_year": 86,
+      "recent_active_ipo_or_uningested_in_year": 248
+    },
+    "2024": {
+      "trading_days": 249,
+      "genuine_delisted_active_in_year": 93,
+      "genuine_delisted_bars_in_year": 15615,
+      "genuine_delisted_liquid_ge_5cr_in_year": 67,
+      "recent_active_ipo_or_uningested_in_year": 395
+    },
+    "2025": {
+      "trading_days": 249,
+      "genuine_delisted_active_in_year": 58,
+      "genuine_delisted_bars_in_year": 7752,
+      "genuine_delisted_liquid_ge_5cr_in_year": 40,
+      "recent_active_ipo_or_uningested_in_year": 576
+    },
+    "2026": {
+      "trading_days": 120,
+      "genuine_delisted_active_in_year": 15,
+      "genuine_delisted_bars_in_year": 834,
+      "genuine_delisted_liquid_ge_5cr_in_year": 11,
+      "recent_active_ipo_or_uningested_in_year": 737
+    }
+  },
+  "reliance_oct2024_official_bhavcopy_proof": [
+    {
+      "date": "2024-10-23",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 2675.0,
+      "high_raw": 2714.95,
+      "low_raw": 2670.0,
+      "close_raw": 2677.05,
+      "prev_close_exchange": 2686.7,
+      "qty": 8607371.0
+    },
+    {
+      "date": "2024-10-24",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 2670.55,
+      "high_raw": 2687.4,
+      "low_raw": 2646.25,
+      "close_raw": 2679.6,
+      "prev_close_exchange": 2677.05,
+      "qty": 11077967.0
+    },
+    {
+      "date": "2024-10-25",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 2687.0,
+      "high_raw": 2688.7,
+      "low_raw": 2644.0,
+      "close_raw": 2655.7,
+      "prev_close_exchange": 2679.6,
+      "qty": 9298748.0
+    },
+    {
+      "date": "2024-10-28",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 1337.0,
+      "high_raw": 1353.0,
+      "low_raw": 1322.1,
+      "close_raw": 1334.35,
+      "prev_close_exchange": 2655.7,
+      "qty": 10824350.0
+    },
+    {
+      "date": "2024-10-29",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 1328.1,
+      "high_raw": 1343.2,
+      "low_raw": 1320.3,
+      "close_raw": 1340.0,
+      "prev_close_exchange": 1334.35,
+      "qty": 12008361.0
+    },
+    {
+      "date": "2024-10-30",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 1335.0,
+      "high_raw": 1350.0,
+      "low_raw": 1325.35,
+      "close_raw": 1343.9,
+      "prev_close_exchange": 1340.0,
+      "qty": 11984423.0
+    },
+    {
+      "date": "2024-10-31",
+      "symbol": "RELIANCE",
+      "series": "EQ",
+      "open_raw": 1340.0,
+      "high_raw": 1343.0,
+      "low_raw": 1326.15,
+      "close_raw": 1332.05,
+      "prev_close_exchange": 1343.9,
+      "qty": 9331650.0
+    }
+  ],
+  "sample_ca_adjustments_verified": [
+    {
+      "isin": "INE005D01015",
+      "symbol": "RAMSARUP",
+      "ex_date": "2019-11-20",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE005D01015",
+      "symbol": "RAMSARUP",
+      "ex_date": "2019-10-29",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE00LM01011",
+      "symbol": "SONAMLTD",
+      "ex_date": "2022-07-14",
+      "prior_raw_close": 88.55,
+      "ex_day_open": 42.0,
+      "exchange_prev_close": 88.55,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE00Z501029",
+      "symbol": "KRITIKA",
+      "ex_date": "2023-12-19",
+      "prior_raw_close": 29.25,
+      "ex_day_open": 9.9,
+      "exchange_prev_close": 29.25,
+      "adjustment_factor": 0.333333,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE018I01017",
+      "symbol": "MINDTREE",
+      "ex_date": "2016-03-09",
+      "prior_raw_close": 1546.35,
+      "ex_day_open": 740.0,
+      "exchange_prev_close": 1546.35,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE01IU01018",
+      "symbol": "SKYGOLD",
+      "ex_date": "2024-12-16",
+      "prior_raw_close": 4431.45,
+      "ex_day_open": 465.3,
+      "exchange_prev_close": 4431.45,
+      "adjustment_factor": 0.1,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE069A01017",
+      "symbol": "ABIRLANUVO",
+      "ex_date": "2016-01-20",
+      "prior_raw_close": 2065.55,
+      "ex_day_open": 994.0,
+      "exchange_prev_close": 2065.55,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE06H201014",
+      "symbol": "GENSOL",
+      "ex_date": "2023-10-17",
+      "prior_raw_close": 2405.95,
+      "ex_day_open": 844.8,
+      "exchange_prev_close": 2405.95,
+      "adjustment_factor": 0.333333,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE070C01029",
+      "symbol": "COMPINFO",
+      "ex_date": "2017-02-16",
+      "prior_raw_close": 295.9,
+      "ex_day_open": 59.45,
+      "exchange_prev_close": 295.9,
+      "adjustment_factor": 0.2,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE096L01017",
+      "symbol": "KTIL",
+      "ex_date": "2016-08-11",
+      "prior_raw_close": 542.9,
+      "ex_day_open": 267.65,
+      "exchange_prev_close": 542.9,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE0B1K01014",
+      "symbol": "DJML",
+      "ex_date": "2024-08-09",
+      "prior_raw_close": 304.2,
+      "ex_day_open": 103.45,
+      "exchange_prev_close": 304.2,
+      "adjustment_factor": 0.333333,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE0BTI01029",
+      "symbol": "KAMOPAINTS",
+      "ex_date": "2024-06-14",
+      "prior_raw_close": 204.22,
+      "ex_day_open": 42.1,
+      "exchange_prev_close": 204.22,
+      "adjustment_factor": 0.2,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE0J0B01017",
+      "symbol": "KOTYARK",
+      "ex_date": "2026-06-24",
+      "prior_raw_close": 453.8,
+      "ex_day_open": 43.3,
+      "exchange_prev_close": 453.8,
+      "adjustment_factor": 0.1,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE0J1Y01017",
+      "symbol": "LICI",
+      "ex_date": "2026-05-29",
+      "prior_raw_close": 830.0,
+      "ex_day_open": 417.6,
+      "exchange_prev_close": 830.0,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE0LXT01019",
+      "symbol": "REDTAPE",
+      "ex_date": "2025-02-04",
+      "prior_raw_close": 726.5,
+      "ex_day_open": 185.95,
+      "exchange_prev_close": 726.5,
+      "adjustment_factor": 0.25,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE102B01014",
+      "symbol": "CHOICEIN",
+      "ex_date": "2024-02-20",
+      "prior_raw_close": 563.1,
+      "ex_day_open": 296.0,
+      "exchange_prev_close": 563.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE122R01018",
+      "symbol": "MANPASAND",
+      "ex_date": "2017-09-27",
+      "prior_raw_close": 952.15,
+      "ex_day_open": 475.0,
+      "exchange_prev_close": 952.15,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE141B01020",
+      "symbol": "NOESISIND",
+      "ex_date": "2017-07-20",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE149K01016",
+      "symbol": "SANDUMA",
+      "ex_date": "2025-09-22",
+      "prior_raw_close": 478.0,
+      "ex_day_open": 162.9,
+      "exchange_prev_close": 478.0,
+      "adjustment_factor": 0.333333,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE206F01022",
+      "symbol": "AIIL",
+      "ex_date": "2026-01-13",
+      "prior_raw_close": 3098.6,
+      "ex_day_open": 650.1,
+      "exchange_prev_close": 3098.6,
+      "adjustment_factor": 0.2,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE207E01023",
+      "symbol": "RAMRAT",
+      "ex_date": "2025-12-26",
+      "prior_raw_close": 638.1,
+      "ex_day_open": 320.4,
+      "exchange_prev_close": 638.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE207E01023",
+      "symbol": "RAMRAT",
+      "ex_date": "2022-09-28",
+      "prior_raw_close": 416.25,
+      "ex_day_open": 210.05,
+      "exchange_prev_close": 416.25,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-04-18",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-04-17",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-04-05",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-03-30",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-03-29",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-03-28",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-03-27",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-03-10",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-03-07",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-02-22",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-02-13",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-01-27",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-01-11",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-01-06",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2017-01-02",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-12-29",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-12-20",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-12-12",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-11-16",
+      "prior_raw_close": 0.15,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.15,
+      "adjustment_factor": 0.666667,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-11-08",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-10-25",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-10-14",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-10-06",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-09-12",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-09-02",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-08-26",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-08-25",
+      "prior_raw_close": 0.05,
+      "ex_day_open": 0.1,
+      "exchange_prev_close": 0.05,
+      "adjustment_factor": 2.0,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    },
+    {
+      "isin": "INE213M01024",
+      "symbol": "VKSPL",
+      "ex_date": "2016-08-23",
+      "prior_raw_close": 0.1,
+      "ex_day_open": 0.05,
+      "exchange_prev_close": 0.1,
+      "adjustment_factor": 0.5,
+      "method": "CANONICAL_SPLIT_BONUS_RATIO",
+      "in_mb_ca_table": false
+    }
+  ],
+  "top_40_most_liquid_genuine_delisted_recovered": [
+    {
+      "isin": "INE001A01036",
+      "symbols_history": [
+        "HDFC"
+      ],
+      "last_symbol": "HDFC",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1863,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2023-07-12",
+      "last_raw_close": 2724.3,
+      "median_daily_turnover_cr": 600.87,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 6
+    },
+    {
+      "isin": "INE140A01024",
+      "symbols_history": [
+        "PEL"
+      ],
+      "last_symbol": "PEL",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 2409,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2025-09-22",
+      "last_raw_close": 1124.2,
+      "median_daily_turnover_cr": 96.831,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 8
+    },
+    {
+      "isin": "INE180K01011",
+      "symbols_history": [
+        "SKSMICRO",
+        "BHARATFIN"
+      ],
+      "last_symbol": "BHARATFIN",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 865,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2019-07-02",
+      "last_raw_close": 898.0,
+      "median_daily_turnover_cr": 95.542,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE018I01017",
+      "symbols_history": [
+        "MINDTREE"
+      ],
+      "last_symbol": "MINDTREE",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1705,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2022-11-22",
+      "last_raw_close": 3433.85,
+      "median_daily_turnover_cr": 90.102,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE239A01016",
+      "symbols_history": [
+        "NESTLEIND"
+      ],
+      "last_symbol": "NESTLEIND",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1983,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2024-01-04",
+      "last_raw_close": 27116.4,
+      "median_daily_turnover_cr": 80.721,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE202B01012",
+      "symbols_history": [
+        "DHFL"
+      ],
+      "last_symbol": "DHFL",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1346,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2021-06-11",
+      "last_raw_close": 16.7,
+      "median_daily_turnover_cr": 63.74,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE013A01015",
+      "symbols_history": [
+        "RELCAPITAL"
+      ],
+      "last_symbol": "RELCAPITAL",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 1825,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2024-02-26",
+      "last_raw_close": 12.35,
+      "median_daily_turnover_cr": 55.499,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE531F01015",
+      "symbols_history": [
+        "NUVAMA"
+      ],
+      "last_symbol": "NUVAMA",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 559,
+      "first_trade_date": "2023-09-26",
+      "last_trade_date": "2025-12-24",
+      "last_raw_close": 7615.0,
+      "median_daily_turnover_cr": 49.561,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE910H01017",
+      "symbols_history": [
+        "CAIRN"
+      ],
+      "last_symbol": "CAIRN",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 324,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2017-04-25",
+      "last_raw_close": 285.35,
+      "median_daily_turnover_cr": 49.013,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE483S01012",
+      "symbols_history": [
+        "INFIBEAM"
+      ],
+      "last_symbol": "INFIBEAM",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 350,
+      "first_trade_date": "2016-04-04",
+      "last_trade_date": "2017-08-31",
+      "last_raw_close": 149.65,
+      "median_daily_turnover_cr": 45.129,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE069A01017",
+      "symbols_history": [
+        "ABIRLANUVO"
+      ],
+      "last_symbol": "ABIRLANUVO",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 372,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2017-07-04",
+      "last_raw_close": 1887.05,
+      "median_daily_turnover_cr": 37.566,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE334L01012",
+      "symbols_history": [
+        "UJJIVAN"
+      ],
+      "last_symbol": "UJJIVAN",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1977,
+      "first_trade_date": "2016-05-10",
+      "last_trade_date": "2024-05-02",
+      "last_raw_close": 589.5,
+      "median_daily_turnover_cr": 31.352,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE141A01014",
+      "symbols_history": [
+        "ORIENTBANK"
+      ],
+      "last_symbol": "ORIENTBANK",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1042,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2020-03-20",
+      "last_raw_close": 43.45,
+      "median_daily_turnover_cr": 30.076,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 2
+    },
+    {
+      "isin": "INE043D01016",
+      "symbols_history": [
+        "IDFC"
+      ],
+      "last_symbol": "IDFC",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 2172,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2024-10-09",
+      "last_raw_close": 107.97,
+      "median_daily_turnover_cr": 29.084,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE602W01019",
+      "symbols_history": [
+        "SENCO"
+      ],
+      "last_symbol": "SENCO",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 386,
+      "first_trade_date": "2023-07-14",
+      "last_trade_date": "2025-01-30",
+      "last_raw_close": 901.3,
+      "median_daily_turnover_cr": 26.409,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE093A01033",
+      "symbols_history": [
+        "HEXAWARE"
+      ],
+      "last_symbol": "HEXAWARE",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1195,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2020-10-30",
+      "last_raw_close": 470.8,
+      "median_daily_turnover_cr": 26.166,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": null,
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE688I01017",
+      "symbols_history": [
+        "CAPF"
+      ],
+      "last_symbol": "CAPF",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 739,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2018-12-27",
+      "last_raw_close": 587.2,
+      "median_daily_turnover_cr": 20.966,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE886H01027",
+      "symbols_history": [
+        "TV18BRDCST"
+      ],
+      "last_symbol": "TV18BRDCST",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 2176,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2024-10-15",
+      "last_raw_close": 45.27,
+      "median_daily_turnover_cr": 20.222,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE353G01020",
+      "symbols_history": [
+        "DISHMAN"
+      ],
+      "last_symbol": "DISHMAN",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 347,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2017-05-29",
+      "last_raw_close": 301.2,
+      "median_daily_turnover_cr": 20.016,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE988K01017",
+      "symbols_history": [
+        "EQUITAS"
+      ],
+      "last_symbol": "EQUITAS",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1684,
+      "first_trade_date": "2016-04-21",
+      "last_trade_date": "2023-02-02",
+      "last_raw_close": 120.3,
+      "median_daily_turnover_cr": 19.273,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE428A01015",
+      "symbols_history": [
+        "ALBK"
+      ],
+      "last_symbol": "ALBK",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1041,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2020-03-19",
+      "last_raw_close": 7.6,
+      "median_daily_turnover_cr": 17.846,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 3
+    },
+    {
+      "isin": "INE274G01010",
+      "symbols_history": [
+        "IBVENTURES",
+        "DHANI"
+      ],
+      "last_symbol": "DHANI",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 2432,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2025-10-27",
+      "last_raw_close": 51.06,
+      "median_daily_turnover_cr": 17.436,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 12
+    },
+    {
+      "isin": "INE439L01019",
+      "symbols_history": [
+        "DALMIABHA"
+      ],
+      "last_symbol": "DALMIABHA",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 719,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2018-11-28",
+      "last_raw_close": 2372.9,
+      "median_daily_turnover_cr": 16.652,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE667A01018",
+      "symbols_history": [
+        "SYNDIBANK"
+      ],
+      "last_symbol": "SYNDIBANK",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1041,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2020-03-19",
+      "last_raw_close": 15.15,
+      "median_daily_turnover_cr": 15.661,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 2
+    },
+    {
+      "isin": "INE285B01017",
+      "symbols_history": [
+        "SPICEJET"
+      ],
+      "last_symbol": "SPICEJET",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 916,
+      "first_trade_date": "2019-08-19",
+      "last_trade_date": "2023-04-28",
+      "last_raw_close": 31.7,
+      "median_daily_turnover_cr": 15.486,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE763G01038",
+      "symbols_history": [
+        "ISEC"
+      ],
+      "last_symbol": "ISEC",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1728,
+      "first_trade_date": "2018-04-04",
+      "last_trade_date": "2025-03-21",
+      "last_raw_close": 896.2,
+      "median_daily_turnover_cr": 14.907,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE246F01010",
+      "symbols_history": [
+        "GSPL"
+      ],
+      "last_symbol": "GSPL",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 2563,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2026-05-11",
+      "last_raw_close": 268.35,
+      "median_daily_turnover_cr": 13.897,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 10
+    },
+    {
+      "isin": "INE752P01024",
+      "symbols_history": [
+        "FRETAIL"
+      ],
+      "last_symbol": "FRETAIL",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "BZ",
+        "EQ"
+      ],
+      "bars": 1745,
+      "first_trade_date": "2016-08-29",
+      "last_trade_date": "2024-08-01",
+      "last_raw_close": 2.28,
+      "median_daily_turnover_cr": 12.289,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 7
+    },
+    {
+      "isin": "INE455F01025",
+      "symbols_history": [
+        "JPASSOCIAT"
+      ],
+      "last_symbol": "JPASSOCIAT",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 2302,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2026-03-17",
+      "last_raw_close": 2.42,
+      "median_daily_turnover_cr": 10.196,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 10
+    },
+    {
+      "isin": "INE580B01029",
+      "symbols_history": [
+        "GRUH"
+      ],
+      "last_symbol": "GRUH",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 934,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2019-10-15",
+      "last_raw_close": 317.7,
+      "median_daily_turnover_cr": 9.94,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE434A01013",
+      "symbols_history": [
+        "ANDHRABANK"
+      ],
+      "last_symbol": "ANDHRABANK",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1041,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2020-03-19",
+      "last_raw_close": 9.1,
+      "median_daily_turnover_cr": 9.64,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 3
+    },
+    {
+      "isin": "INE391J01024",
+      "symbols_history": [
+        "JTLINFRA",
+        "JTLIND"
+      ],
+      "last_symbol": "JTLIND",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 719,
+      "first_trade_date": "2021-12-23",
+      "last_trade_date": "2024-11-13",
+      "last_raw_close": 183.79,
+      "median_daily_turnover_cr": 9.356,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE976R01025",
+      "symbols_history": [
+        "AGIIL"
+      ],
+      "last_symbol": "AGIIL",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 165,
+      "first_trade_date": "2025-02-07",
+      "last_trade_date": "2025-10-09",
+      "last_raw_close": 1245.1,
+      "median_daily_turnover_cr": 9.044,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE185E01013",
+      "symbols_history": [
+        "FILATFASH"
+      ],
+      "last_symbol": "FILATFASH",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 67,
+      "first_trade_date": "2024-05-06",
+      "last_trade_date": "2024-08-08",
+      "last_raw_close": 6.92,
+      "median_daily_turnover_cr": 8.914,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE0FRK01012",
+      "symbols_history": [
+        "MOTISONS"
+      ],
+      "last_symbol": "MOTISONS",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 218,
+      "first_trade_date": "2023-12-26",
+      "last_trade_date": "2024-11-07",
+      "last_raw_close": 307.75,
+      "median_daily_turnover_cr": 8.324,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE264A01014",
+      "symbols_history": [
+        "GSKCONS"
+      ],
+      "last_symbol": "GSKCONS",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1056,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2020-04-15",
+      "last_raw_close": 10732.6,
+      "median_daily_turnover_cr": 7.731,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 2
+    },
+    {
+      "isin": "INE493A01027",
+      "symbols_history": [
+        "TATACOFFEE"
+      ],
+      "last_symbol": "TATACOFFEE",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1989,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2024-01-12",
+      "last_raw_close": 344.8,
+      "median_daily_turnover_cr": 7.452,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    },
+    {
+      "isin": "INE0BTI01029",
+      "symbols_history": [
+        "KAMOPAINTS"
+      ],
+      "last_symbol": "KAMOPAINTS",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "BE",
+        "EQ"
+      ],
+      "bars": 344,
+      "first_trade_date": "2023-01-24",
+      "last_trade_date": "2024-06-14",
+      "last_raw_close": 42.99,
+      "median_daily_turnover_cr": 7.436,
+      "ca_adjustments_applied": 1,
+      "in_master_delisted_table": false,
+      "master_delisting_type": "MERGED_OR_DELISTED_IN_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 0
+    },
+    {
+      "isin": "INE312H01016",
+      "symbols_history": [
+        "INOXLEISUR"
+      ],
+      "last_symbol": "INOXLEISUR",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1766,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2023-02-16",
+      "last_raw_close": 508.85,
+      "median_daily_turnover_cr": 6.952,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 6
+    },
+    {
+      "isin": "INE974H01013",
+      "symbols_history": [
+        "MEGH"
+      ],
+      "last_symbol": "MEGH",
+      "category": "GENUINE_DELISTED_OR_MERGED",
+      "series_seen": [
+        "EQ"
+      ],
+      "bars": 1327,
+      "first_trade_date": "2016-01-01",
+      "last_trade_date": "2021-05-17",
+      "last_raw_close": 138.25,
+      "median_daily_turnover_cr": 6.505,
+      "ca_adjustments_applied": 0,
+      "in_master_delisted_table": true,
+      "master_delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "master_delisting_date": null,
+      "pit_financial_rows": 0,
+      "pit_shareholding_rows": 5
+    }
+  ],
+  "unavailable_master_delisted_sample_30": [
+    {
+      "company_id": "DL:ABGHEAVY",
+      "symbol": "ABGHEAVY",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABGSEC",
+      "symbol": "ABGSEC",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABSL10BANK",
+      "symbol": "ABSL10BANK",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABSLBANETF",
+      "symbol": "ABSLBANETF",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABSLLIQUID",
+      "symbol": "ABSLLIQUID",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABSLMSCIN",
+      "symbol": "ABSLMSCIN",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABSLNN50ET",
+      "symbol": "ABSLNN50ET",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ABSLPSE",
+      "symbol": "ABSLPSE",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ADITYAINTL",
+      "symbol": "ADITYAINTL",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AFTEK",
+      "symbol": "AFTEK",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ALFALAVAL",
+      "symbol": "ALFALAVAL",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ALPHA",
+      "symbol": "ALPHA",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ALPHAETF",
+      "symbol": "ALPHAETF",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ALPICFIN",
+      "symbol": "ALPICFIN",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ALPL30IETF",
+      "symbol": "ALPL30IETF",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AMAR",
+      "symbol": "AMAR",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ANIKSHIP",
+      "symbol": "ANIKSHIP",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ANKURDRUGS",
+      "symbol": "ANKURDRUGS",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AONEGOLD",
+      "symbol": "AONEGOLD",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AONELIQUID",
+      "symbol": "AONELIQUID",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AONENIFTY",
+      "symbol": "AONENIFTY",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AONESILVER",
+      "symbol": "AONESILVER",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AONETMMQ50",
+      "symbol": "AONETMMQ50",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AONETOTAL",
+      "symbol": "AONETOTAL",
+      "delisting_date": null,
+      "delisting_type": "HISTORICAL_DELISTED_OR_MERGED_BHAVCOPY",
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:APOWERTOOL",
+      "symbol": "APOWERTOOL",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:AQUA",
+      "symbol": "AQUA",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ARAVALIIND",
+      "symbol": "ARAVALIIND",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ARIHANTCOT",
+      "symbol": "ARIHANTCOT",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ARIHANTIND",
+      "symbol": "ARIHANTIND",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    },
+    {
+      "company_id": "DL:ARIHANTRED",
+      "symbol": "ARIHANTRED",
+      "delisting_date": null,
+      "delisting_type": null,
+      "reason": "Delisted prior to 2016-01-01, suspended/non-EQ series, or untraded in 2016-2026 NSE EQ/BE/BZ BhavCopy."
+    }
+  ]
+}
