@@ -191,7 +191,9 @@ def fetch_live_nse_quarterly_filings(
             # 2. Secondary coverage: Legacy corporates-financial-results endpoint
             url_leg = f"https://www.nseindia.com/api/corporates-financial-results?index=equities&from_date={f_str}&to_date={t_str}&period=Quarterly"
             r_leg = c.get(url_leg)
-            if r_leg.status_code == 200 and r_leg.text.strip().startswith("["):
+            if r_leg.status_code != 200:
+                errors.append(f"NSE corporates-financial-results HTTP {r_leg.status_code}")
+            elif r_leg.text.strip().startswith("["):
                 for x in r_leg.json():
                     fid = f"LEG:{x.get('seqNumber') or ''}"
                     if fid in seen_ids:
@@ -218,6 +220,139 @@ def fetch_live_nse_quarterly_filings(
         errors.append(f"NSE filings fetch error: {exc}")
 
     return filings, errors
+
+
+def _fetch_prior_year_quarter_live_nse(
+    symbol: str,
+    target_period_end: date,
+    *,
+    timeout_sec: float = 12.0,
+) -> tuple[date, float, float] | None:
+    """Live NSE fallback to resolve a Top-250 company's comparable prior-year quarter (320..410d earlier)
+    when missing from PostgreSQL `mb_pit_financials`, preventing silent signal drops in 2027+.
+    """
+    from urllib.parse import quote
+    enc = quote(symbol.upper())
+    headers = {
+        "User-Agent": _UA,
+        "Accept": "application/json, text/plain, */*",
+        "Referer": "https://www.nseindia.com/companies-listing/corporate-filings-financial-results",
+    }
+    candidates: list[tuple[date, str, date]] = []
+    try:
+        with httpx.Client(headers=headers, timeout=timeout_sec, follow_redirects=True) as c:
+            c.get("https://www.nseindia.com/")
+            # 1. Integrated filings (2025-2026+)
+            r1 = c.get(f"https://www.nseindia.com/api/integrated-filing-results?index=equities&symbol={enc}&size=100")
+            if r1.status_code == 200:
+                obj = r1.json()
+                for x in (obj.get("data", []) if isinstance(obj, dict) else []):
+                    if "FINANCIAL" not in str(x.get("type") or "").upper():
+                        continue
+                    pe = _parse_qe_date(str(x.get("qe_Date") or ""))
+                    xurl = str(x.get("xbrl") or "").strip()
+                    bdt = parse_nse_timestamp_ist(x.get("creation_Date") or x.get("broadcast_Date"))
+                    if pe and xurl.endswith(".xml") and 320 <= (target_period_end - pe).days <= 410:
+                        candidates.append((pe, xurl, bdt.date() if bdt else pe))
+            # 2. Legacy quarterly filings
+            r2 = c.get(f"https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol={enc}&period=Quarterly")
+            if r2.status_code == 200 and r2.text.strip().startswith("["):
+                for x in r2.json():
+                    pe = _parse_qe_date(str(x.get("toDate") or ""))
+                    xurl = str(x.get("xbrl") or "").strip()
+                    bdt = parse_nse_timestamp_ist(x.get("exchdisstime") or x.get("broadCastDate"))
+                    if pe and xurl.endswith(".xml") and 320 <= (target_period_end - pe).days <= 410:
+                        candidates.append((pe, xurl, bdt.date() if bdt else pe))
+    except Exception:
+        return None
+
+    for pe, xurl, bdate in candidates:
+        raw_xml = _download_xbrl_cached(xurl)
+        if not raw_xml:
+            continue
+        rows = parse_indas_financial_xbrl_bytes(
+            raw_xml, company_id=symbol.upper(), symbol=symbol.upper(), broadcast_date=bdate, source_url=xurl
+        )
+        q_row = next((r for r in rows if r.get("frequency") == "QUARTERLY" and r.get("revenue_cr") is not None and r.get("pat_cr") is not None), None)
+        if q_row:
+            return pe, float(q_row["revenue_cr"]), float(q_row["pat_cr"])
+    return None
+
+
+def build_self_sufficient_tv60(
+    target_date: date,
+    *,
+    today_bhav_bars: dict[str, dict[str, Any]],
+) -> tuple[dict[str, float], dict[str, Any]]:
+    """Compute trailing 60-session average rupee turnover (Cr) self-sufficiently across 2027+.
+
+    Combines PostgreSQL `mb_daily_prices` AND official NSE Equity BhavCopy archives for the
+    exact last 60 NSE trading sessions (auto-fetching any missing BhavCopies) so the runner
+    NEVER silently decays if `mb_daily_prices` stops updating.
+    """
+    # Exact last 60 NSE trading sessions ending at `target_date`
+    sessions: list[date] = []
+    cur = target_date
+    while len(sessions) < 60:
+        if L6_NSE_CALENDAR.is_trading_day(cur):
+            sessions.append(cur)
+        cur -= timedelta(days=1)
+    sessions.reverse()
+    min_sess = sessions[0]
+
+    sym_date_tv: dict[str, dict[date, float]] = defaultdict(dict)
+    db_dates_covered: set[date] = set()
+    with SessionLocal() as s:
+        rows = s.execute(
+            text("""
+                SELECT m.current_symbol, p.trade_date, (p.close * p.volume) / 1e7 AS tv_cr
+                FROM mb_daily_prices p
+                JOIN mb_company_master m ON m.company_id = p.company_id
+                WHERE m.listing_segment = 'MAINBOARD'
+                  AND p.trade_date >= :min_d
+                  AND p.trade_date <= :max_d
+                  AND p.close > 0
+            """),
+            {"min_d": min_sess, "max_d": target_date},
+        ).fetchall()
+        for sym, td, tv_cr in rows:
+            sym_date_tv[str(sym).upper()][td] = float(tv_cr or 0.0)
+            db_dates_covered.add(td)
+
+    # Fill today + any trailing 60D session not covered in DB from official NSE BhavCopy ZIPs!
+    bhav_filled_days = 0
+    bhav_missing_days: list[str] = []
+    for d in sessions:
+        if d == target_date:
+            for sym, bar in today_bhav_bars.items():
+                sym_date_tv[sym][d] = float(bar.get("turnover_cr") or 0.0)
+            bhav_filled_days += 1
+            continue
+        if d in db_dates_covered:
+            continue
+        bars_d, st_d = fetch_official_nse_bhavcopy_day(d)
+        if bars_d:
+            for sym, bar in bars_d.items():
+                sym_date_tv[sym][d] = float(bar.get("turnover_cr") or 0.0)
+            bhav_filled_days += 1
+        else:
+            bhav_missing_days.append(f"{d.isoformat()}:{st_d}")
+
+    sessions_covered = len(sessions) - len(bhav_missing_days)
+    tv60_by_sym: dict[str, float] = {}
+    for sym, dmap in sym_date_tv.items():
+        if len(dmap) >= 45:
+            tv60_by_sym[sym] = float(np.mean(list(dmap.values())))
+
+    meta = {
+        "trailing_sessions_requested": 60,
+        "trailing_sessions_covered": sessions_covered,
+        "db_sessions_used": len(db_dates_covered),
+        "bhavcopy_sessions_used": bhav_filled_days,
+        "missing_sessions": bhav_missing_days,
+        "symbols_with_valid_tv60": len(tv60_by_sym),
+    }
+    return tv60_by_sym, meta
 
 
 def fetch_official_nse_bhavcopy_day(
@@ -672,35 +807,10 @@ def run_live_eod_session(
             )
             exits_deferred_or_unrealizable += 1
 
-    # 4. Compute Dynamic PIT Top-250 Liquid Universe from DB trailing 59D + today's BhavCopy!
-    tv60_by_sym: dict[str, float] = {}
+    # 4. Compute Self-Sufficient Dynamic PIT Top-250 Liquid Universe (DB + Official NSE BhavCopy ZIPs!)
+    tv60_by_sym, tv60_meta = build_self_sufficient_tv60(target_date, today_bhav_bars=bhav_bars)
     prior_q_by_sym: dict[str, list[tuple[date, float | None, float | None]]] = defaultdict(list)
     with SessionLocal() as s:
-        # Trailing 60-session average rupee turnover (Cr) for active mainboard stocks
-        rows_tv = s.execute(
-            text("""
-                WITH ranked AS (
-                    SELECT m.current_symbol AS sym,
-                           (p.close * p.volume) / 1e7 AS tv_cr,
-                           ROW_NUMBER() OVER (PARTITION BY p.company_id ORDER BY p.trade_date DESC) AS rn
-                    FROM mb_daily_prices p
-                    JOIN mb_company_master m ON m.company_id = p.company_id
-                    WHERE m.listing_segment = 'MAINBOARD'
-                      AND p.trade_date <= :td
-                      AND p.trade_date >= :start_td
-                      AND p.close > 0
-                )
-                SELECT sym, AVG(tv_cr) AS avg_tv_cr, COUNT(*) AS cnt
-                FROM ranked
-                WHERE rn <= 60
-                GROUP BY sym
-                HAVING COUNT(*) >= 45
-            """),
-            {"td": target_date, "start_td": target_date - timedelta(days=120)},
-        ).fetchall()
-        for sym, avg_tv, _ in rows_tv:
-            tv60_by_sym[str(sym).upper()] = float(avg_tv or 0.0)
-
         # Prior quarterly financials strictly broadcast before today for YoY comparison
         rows_f = s.execute(
             text("""
@@ -728,9 +838,39 @@ def run_live_eod_session(
     elig_tv.sort(key=lambda x: (-x[1], x[0]))
     top250_rank = {sym: r for r, (sym, _) in enumerate(elig_tv[:250], start=1)}
 
+    # HARD FAIL-SAFE DATA COMPLETENESS GATE: NEVER report an OK 0-signal run if Top-250 or trailing 60D history is incomplete!
+    if tv60_meta["trailing_sessions_covered"] < 55 or len(top250_rank) < 200 or len(bhav_bars) < 1000:
+        alerts_raised.append(emit_l6_alert(
+            severity="ERROR",
+            code="INCOMPLETE_UNIVERSE_OR_TV60_HISTORY",
+            message=(
+                f"Fail-safe abort on {target_date}: covered {tv60_meta['trailing_sessions_covered']}/60 trailing sessions, "
+                f"top250_count={len(top250_rank)}, eq_bhav_bars={len(bhav_bars)}. Refusing to log false OK 0-signal day."
+            ),
+            session_date=target_date,
+            details=tv60_meta,
+            alerts_path=alerts_path,
+        ))
+        summary = {
+            "run_at_ist": now_ist.isoformat(),
+            "session_date": target_date.isoformat(),
+            "status": "FAILED_DATA_INCOMPLETE",
+            "spec_sha256": spec_sha,
+            "bhavcopy_status": bhav_st,
+            "eq_stocks_parsed": len(bhav_bars),
+            "top250_count": len(top250_rank),
+            "tv60_meta": tv60_meta,
+            "alerts": alerts_raised,
+            "ledger_records": rec_before,
+            "ledger_chain_head": head_before,
+        }
+        append_daily_run_log(summary, run_log_path=run_log_path)
+        return summary, 1
+
     # 5. Evaluate ALL filings whose PIT Signal Session resolves to `target_date`!
     qualifying_candidates: list[dict[str, Any]] = []
     amendments_logged = 0
+    missing_prior_q_symbols: list[str] = []
     for f in filings:
         sym = f["symbol"]
         if not sym or sym not in top250_rank:
@@ -759,10 +899,23 @@ def run_live_eod_session(
         rev_cur = float(q_row["revenue_cr"])
         pat_cur = float(q_row["pat_cr"])
 
-        # Match comparable prior-year quarter (320..410 days earlier)
+        # Match comparable prior-year quarter (320..410 days earlier): DB first, then live NSE XBRL fallback!
         prev = next((p for p in prior_q_by_sym.get(sym, []) if 320 <= (pe - p[0]).days <= 410), None)
         if not prev or prev[1] is None or prev[2] is None:
-            continue
+            live_prev = _fetch_prior_year_quarter_live_nse(sym, pe)
+            if live_prev is not None:
+                prev = live_prev
+            else:
+                missing_prior_q_symbols.append(sym)
+                alerts_raised.append(emit_l6_alert(
+                    severity="WARNING",
+                    code="MISSING_PRIOR_YEAR_QUARTER",
+                    message=f"Top-250 symbol {sym} filed {pe} quarterly XBRL but comparable prior-year quarter unavailable in DB and live NSE.",
+                    session_date=target_date,
+                    details={"symbol": sym, "period_end_date": pe.isoformat(), "filing_id": f["filing_id"]},
+                    alerts_path=alerts_path,
+                ))
+                continue
         _, prev_rev, prev_pat = prev
         if prev_rev <= 5.0 or prev_pat <= 2.0:
             continue

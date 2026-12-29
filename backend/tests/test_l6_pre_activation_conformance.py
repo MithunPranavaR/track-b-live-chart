@@ -22,8 +22,10 @@ from app.strategy_evolution.l6_pead_engine import (
     L6_NSE_CALENDAR,
     LOCKED_SPEC_EXPECTED_SHA256,
     FilingPitRecord,
+    assert_no_unrealizable_in_closed_trades,
     build_holding_session_sequence,
     compute_benchmark_return_non_mixing,
+    compute_portfolio_nav_and_drawdown_with_unrealizable_sensitivity,
     compute_zerodha_cnc_itemized_round_trip,
     detect_filing_amendment_status,
     evaluate_paper_entry_fill,
@@ -39,6 +41,7 @@ from scripts.log_l6_pead_forward_signal import (
     SPEC_PATH,
     append_forward_event,
     evaluate_forward_pass_criteria,
+    export_external_anchor_bundle,
     load_locked_spec,
     verify_anchors_against_ledger,
     verify_ledger_hash_chain,
@@ -353,3 +356,98 @@ def test_items6_and_7_ledger_future_block_3day_window_idempotency_anchors_and_di
     assert diag["independent_market_episodes"] is not None
     assert diag["effective_sample_size_kish_neff"] is not None
     assert "NOT automatically 40 independent" in diag["independence_warning"]
+
+
+# ---------------------------------------------------------------------------
+# CLOSURE TASKS 3, 4 & 5: CHAINED ANCHORS, UNREALIZABLE NAV/DD & RUNNER FAIL-SAFES
+# ---------------------------------------------------------------------------
+
+def test_task3_chained_local_anchors_and_external_bundle_export(tmp_path: Path):
+    ledger = tmp_path / "l6_anc_ledger.jsonl"
+    anchor = tmp_path / "l6_anc_chain.jsonl"
+    now1 = datetime(2027, 1, 15, 18, 30, tzinfo=IST)
+    now2 = datetime(2027, 1, 16, 18, 30, tzinfo=IST)
+
+    # Day 1: GENESIS anchor -> Day 2: post-signal anchor (chained via prev_anchor_sha256!)
+    a1 = write_chain_head_anchor(session_date=date(2027, 1, 15), ledger_path=ledger, anchor_paths=[anchor], now_ist=now1)
+    assert a1["anchor_seq"] == 1
+    assert a1["prev_anchor_sha256"] == "ANCHOR_GENESIS"
+    assert a1["anchor_scope"] == "LOCAL_TAMPER_EVIDENCE_ONLY_NOT_EXTERNAL_IMMUTABLE"
+
+    append_forward_event(
+        event_type="SIGNAL_LOGGED", symbol="TCS", signal_date=date(2027, 1, 16),
+        payload={"filing_id": "INT:700"}, ledger_path=ledger, now_ist=now2,
+    )
+    a2 = write_chain_head_anchor(session_date=date(2027, 1, 16), ledger_path=ledger, anchor_paths=[anchor], now_ist=now2)
+    assert a2["anchor_seq"] == 2
+    assert a2["prev_anchor_sha256"] == a1["anchor_sha256"]
+    assert verify_anchors_against_ledger(ledger_path=ledger, anchor_path=anchor)["valid"] is True
+
+    # Deleting anchor line 1 breaks prev_anchor_sha256 chain on line 2!
+    lines = anchor.read_text(encoding="utf-8").splitlines()
+    anchor.write_text(lines[1] + "\n", encoding="utf-8")
+    chk_del = verify_anchors_against_ledger(ledger_path=ledger, anchor_path=anchor)
+    assert chk_del["valid"] is False and "BROKEN_ANCHOR_CHAIN" in chk_del["reason"]
+
+    # External attestation bundle contains spec SHA-256, locking commit, ledger head & self-hash
+    bundle = export_external_anchor_bundle(ledger_path=ledger, now_ist=now2)
+    assert bundle["spec_sha256"] == LOCKED_SPEC_EXPECTED_SHA256
+    assert bundle["locking_commit_sha"] == "2907ed49036cadbc92825a2c68180d4a1994eb21"
+    assert bundle["ledger_records"] == 1
+    assert len(bundle["bundle_sha256"]) == 64
+
+
+def test_task4_unrealizable_position_nav_drawdown_sensitivity_and_contamination_guard():
+    # 1. Hard guard: UNREALIZABLE_POSITION MUST NEVER enter completed-trade PASS metrics!
+    with pytest.raises(ValueError, match="UNREALIZABLE_POSITION_CONTAMINATION"):
+        evaluate_forward_pass_criteria(
+            [{"symbol": "SUSPCO", "outcome_type": "UNREALIZABLE_POSITION", "post_tax_excess_vs_midsml400_pct": 0.0}],
+            portfolio_max_dd_pct=-5.0,
+            index_max_dd_pct=-5.0,
+        )
+
+    # 2. NAV & Drawdown sensitivity prevents stale prices from disguising impairment!
+    d1, d2, d3 = date(2027, 2, 1), date(2027, 3, 1), date(2027, 4, 1)
+    sens = compute_portfolio_nav_and_drawdown_with_unrealizable_sensitivity(
+        initial_capital_inr=1_000_000.0,
+        realized_cumulative_pnl_by_date={d1: 0.0, d2: 20_000.0, d3: 20_000.0},
+        active_tradable_mtm_by_date={d1: 0.0, d2: 0.0, d3: 0.0},
+        unresolved_positions=[
+            {
+                "symbol": "SUSPCO",
+                "quantity": 1000,
+                "entry_cost_inr": 100_000.0,
+                "last_recorded_close": 100.0,  # stale last trade equals cost!
+                "marked_unrealizable_date": d3,
+            }
+        ],
+    )
+    assert sens["unresolved_position_count"] == 1
+    assert sens["uncertainty_interval_unresolved_value_inr"] == [0.0, 100_000.0]
+    # Under stale upper bound: NAV=10.20L, DD=0.0%; under conservative Rs 0 mark: NAV=9.20L, DD=-9.80%!
+    assert sens["sensitivity_scenarios"]["stale_upper_bound_non_executable"]["max_drawdown_pct"] == 0.0
+    assert sens["sensitivity_scenarios"]["conservative_mark_zero"]["ending_nav_inr"] == 920_000.0
+    assert sens["sensitivity_scenarios"]["conservative_mark_zero"]["max_drawdown_pct"] == -9.8
+    assert sens["sensitivity_scenarios"]["midpoint_50pct_haircut"]["ending_nav_inr"] == 970_000.0
+
+
+def test_task5_runner_skips_holiday_cleanly_without_writing_production_ledger(tmp_path: Path):
+    from scripts.run_l6_pead_daily_runner import run_live_eod_session
+
+    tmp_ledger = tmp_path / "l6_holiday_ledger.jsonl"
+    tmp_run_log = tmp_path / "l6_holiday_run_log.jsonl"
+    tmp_alerts = tmp_path / "l6_holiday_alerts.jsonl"
+
+    # Republic Day 2027-01-26 is an official NSE holiday -> skipped cleanly with exit code 0!
+    summary, code = run_live_eod_session(
+        session_date=date(2027, 1, 26),
+        ledger_path=tmp_ledger,
+        run_log_path=tmp_run_log,
+        alerts_path=tmp_alerts,
+    )
+    assert code == 0
+    assert summary["status"] == "NON_TRADING_DAY_SKIPPED"
+    assert summary["session_type"] == "HOLIDAY"
+    assert not tmp_ledger.exists()  # zero ledger writes on holiday!
+    assert tmp_run_log.exists()     # run log recorded cleanly!
+

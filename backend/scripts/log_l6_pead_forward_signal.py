@@ -34,8 +34,12 @@ from app.strategy_evolution.l6_pead_engine import (
     LOCKED_SPEC_EXPECTED_SHA256,
     MACHINE_STRATEGY_ID,
     TAX_LEGAL_PROVISION_LABEL,
+    assert_no_unrealizable_in_closed_trades,
+    compute_portfolio_nav_and_drawdown_with_unrealizable_sensitivity,
 )
 from app.strategy_evolution.scorecard_audit import audit_independent_episodes
+
+LOCKING_COMMIT_SHA = "2907ed49036cadbc92825a2c68180d4a1994eb21"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = REPO_ROOT / "backend" / "config" / "l6_pead_forward_spec_2026_12_29.yaml"
@@ -220,7 +224,11 @@ def write_chain_head_anchor(
     anchor_paths: list[Path] | None = None,
     now_ist: datetime | None = None,
 ) -> dict[str, Any]:
-    """Write an independent signed daily chain-head anchor outside the mutable ledger (including 0-signal days)."""
+    """Write a hash-chained local daily chain-head anchor outside the mutable ledger (including 0-signal days).
+
+    IMPORTANT DISCLOSURE: Anchors stored on the same machine provide LOCAL tamper evidence only,
+    NOT independent external immutability. Use `--export-external-anchor-bundle` to anchor externally.
+    """
     ok, cnt, head = verify_ledger_hash_chain(ledger_path)
     if not ok:
         raise RuntimeError(f"Cannot anchor broken ledger chain: {head}")
@@ -228,29 +236,72 @@ def write_chain_head_anchor(
     ts_ist = now_ist or datetime.now(IST)
     targets = anchor_paths if anchor_paths is not None else [DEFAULT_REPO_ANCHOR_PATH, DEFAULT_EXTERNAL_ANCHOR_PATH]
 
-    anchor_core = {
-        "anchor_date_ist": session_date.isoformat(),
-        "anchored_at_ist": ts_ist.isoformat(),
+    written_to: list[str] = []
+    last_anchor_written: dict[str, Any] = {}
+    ledger_file_hash = hashlib.sha256(ledger_path.read_bytes()).hexdigest() if ledger_path.exists() else "EMPTY_GENESIS"
+
+    for ap in targets:
+        try:
+            ap.parent.mkdir(parents=True, exist_ok=True)
+            prev_anc_hash = "ANCHOR_GENESIS"
+            anc_seq = 1
+            if ap.exists():
+                lines = [ln for ln in ap.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                if lines:
+                    last_rec = json.loads(lines[-1])
+                    prev_anc_hash = str(last_rec.get("anchor_sha256") or "ANCHOR_GENESIS")
+                    anc_seq = len(lines) + 1
+            anchor_core = {
+                "anchor_seq": anc_seq,
+                "anchor_scope": "LOCAL_TAMPER_EVIDENCE_ONLY_NOT_EXTERNAL_IMMUTABLE",
+                "anchor_date_ist": session_date.isoformat(),
+                "anchored_at_ist": ts_ist.isoformat(),
+                "spec_id": spec["spec_id"],
+                "spec_sha256": spec_hash,
+                "locking_commit_sha": LOCKING_COMMIT_SHA,
+                "ledger_records": cnt,
+                "ledger_chain_head": head,
+                "ledger_file_sha256": ledger_file_hash,
+                "prev_anchor_sha256": prev_anc_hash,
+            }
+            anchor_core["anchor_sha256"] = hashlib.sha256(
+                json.dumps(anchor_core, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
+            with ap.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(anchor_core, sort_keys=True) + "\n")
+            written_to.append(str(ap))
+            last_anchor_written = anchor_core
+        except OSError:
+            continue
+    return {**last_anchor_written, "written_anchor_paths": written_to}
+
+
+def export_external_anchor_bundle(
+    *,
+    ledger_path: Path = DEFAULT_LEDGER_PATH,
+    spec_path: Path = SPEC_PATH,
+    now_ist: datetime | None = None,
+) -> dict[str, Any]:
+    """Produce a compact read-only attestation bundle for user-configured external timestamping (Git/WORM/TSA)."""
+    ok, cnt, head = verify_ledger_hash_chain(ledger_path)
+    if not ok:
+        raise RuntimeError(f"Cannot export anchor bundle for broken ledger chain: {head}")
+    spec, spec_hash = load_locked_spec(spec_path)
+    ts_ist = now_ist or datetime.now(IST)
+    bundle = {
+        "attestation_version": "L6_EXTERNAL_ANCHOR_V1",
+        "exported_at_ist": ts_ist.isoformat(),
         "spec_id": spec["spec_id"],
         "spec_sha256": spec_hash,
+        "locking_commit_sha": LOCKING_COMMIT_SHA,
         "ledger_records": cnt,
         "ledger_chain_head": head,
         "ledger_file_sha256": hashlib.sha256(ledger_path.read_bytes()).hexdigest() if ledger_path.exists() else "EMPTY_GENESIS",
     }
-    anchor_core["anchor_sha256"] = hashlib.sha256(
-        json.dumps(anchor_core, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    bundle["bundle_sha256"] = hashlib.sha256(
+        json.dumps(bundle, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
-
-    written_to: list[str] = []
-    for ap in targets:
-        try:
-            ap.parent.mkdir(parents=True, exist_ok=True)
-            with ap.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(anchor_core, sort_keys=True) + "\n")
-            written_to.append(str(ap))
-        except OSError:
-            continue
-    return {**anchor_core, "written_anchor_paths": written_to}
+    return bundle
 
 
 def verify_anchors_against_ledger(
@@ -258,7 +309,7 @@ def verify_anchors_against_ledger(
     ledger_path: Path = DEFAULT_LEDGER_PATH,
     anchor_path: Path = DEFAULT_REPO_ANCHOR_PATH,
 ) -> dict[str, Any]:
-    """Verify that the current ledger is strictly consistent with every historical anchored chain head."""
+    """Verify anchor chain continuity AND strict consistency of current ledger against every anchored chain head."""
     ok, cnt, head = verify_ledger_hash_chain(ledger_path)
     if not ok:
         return {"valid": False, "reason": f"LEDGER_CHAIN_BROKEN:{head}", "anchors_checked": 0}
@@ -268,12 +319,17 @@ def verify_anchors_against_ledger(
     ledger_recs = read_ledger_records(ledger_path)
     seq_to_hash = {int(r["seq"]): str(r["record_sha256"]) for r in ledger_recs}
     anchors = [json.loads(ln) for ln in anchor_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    expected_prev_anc = "ANCHOR_GENESIS"
     for idx, anc in enumerate(anchors, 1):
         # Verify anchor self-hash
         core = {k: v for k, v in anc.items() if k != "anchor_sha256"}
         exp = hashlib.sha256(json.dumps(core, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
         if anc.get("anchor_sha256") != exp:
             return {"valid": False, "reason": f"TAMPERED_ANCHOR_LINE_{idx}", "anchors_checked": idx}
+        if "prev_anchor_sha256" in anc and anc["prev_anchor_sha256"] != expected_prev_anc:
+            return {"valid": False, "reason": f"BROKEN_ANCHOR_CHAIN_LINE_{idx}", "anchors_checked": idx}
+        expected_prev_anc = str(anc["anchor_sha256"])
+
         a_cnt = int(anc["ledger_records"])
         a_head = str(anc["ledger_chain_head"])
         if a_cnt == 0:
@@ -294,6 +350,8 @@ def evaluate_forward_pass_criteria(
     portfolio_max_dd_pct: float,
     index_max_dd_pct: float,
     all_signals_evaluated: list[dict[str, Any]] | None = None,
+    unresolved_positions: list[dict[str, Any]] | None = None,
+    unrealizable_sensitivity_report: dict[str, Any] | None = None,
     cumulative_portfolio_return_pct: float | None = None,
     cumulative_ms400_tri_return_pct: float | None = None,
     spec_path: Path = SPEC_PATH,
@@ -301,10 +359,11 @@ def evaluate_forward_pass_criteria(
     """Evaluate EXACT locked 3-condition PASS criteria PLUS non-gating statistical diagnostics.
 
     Locked PASS criteria (NEVER modified):
-      1. >= 40 closed trades
+      1. >= 40 closed trades (strictly excludes UNREALIZABLE_POSITION records!)
       2. Average post-cost/tax excess return vs MidSmallcap 400 TRI > 0 AFTER removing the best 3 trades
       3. Portfolio max drawdown no more than 5.0 pp worse than index max drawdown
     """
+    assert_no_unrealizable_in_closed_trades(closed_trades)
     spec, spec_hash = load_locked_spec(spec_path)
     pc = spec["pass_criteria_locked"]
     n = len(closed_trades)
@@ -381,6 +440,8 @@ def evaluate_forward_pass_criteria(
         "signal_rejection_rate_due_to_capacity_pct": cap_rej_rate,
         "cumulative_portfolio_return_pct": cumulative_portfolio_return_pct,
         "cumulative_ms400_tri_return_pct": cumulative_ms400_tri_return_pct,
+        "unresolved_unrealizable_positions_count": len(unresolved_positions or []),
+        "unrealizable_valuation_sensitivity": unrealizable_sensitivity_report,
         "tax_methodology_label": TAX_LEGAL_PROVISION_LABEL,
     }
 
@@ -407,8 +468,12 @@ def evaluate_forward_pass_criteria(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Locked L6_EARNINGS_DRIFT_PEAD Append-Only Forward Signal Logger")
-    ap.add_argument("--verify", action="store_true", help="Verify spec SHA-256, ledger hash chain, and independent anchors")
+    ap.add_argument("--verify", action="store_true", help="Verify spec SHA-256, ledger hash chain, and local anchors")
+    ap.add_argument("--export-external-anchor-bundle", action="store_true", help="Export compact JSON attestation bundle for external user-configured timestamping")
     args = ap.parse_args()
+    if args.export_external_anchor_bundle:
+        print(json.dumps(export_external_anchor_bundle(), indent=2))
+        return
     spec, sha = load_locked_spec()
     ok, cnt, head = verify_ledger_hash_chain()
     anc = verify_anchors_against_ledger()
@@ -417,11 +482,13 @@ def main() -> None:
         "display_name": DISPLAY_STRATEGY_NAME,
         "spec_sha256": sha,
         "spec_matches_expected_locked_hash": sha == LOCKED_SPEC_EXPECTED_SHA256,
+        "locking_commit_sha": LOCKING_COMMIT_SHA,
         "ledger_path": str(DEFAULT_LEDGER_PATH),
         "chain_valid": ok,
         "records_logged": cnt,
         "chain_head": head,
-        "anchor_verification": anc,
+        "local_anchor_verification": anc,
+        "external_anchoring_note": "Local anchor files detect local ledger rewrites only; run --export-external-anchor-bundle and push to your external Git/WORM destination for independent timestamping.",
     }, indent=2))
 
 

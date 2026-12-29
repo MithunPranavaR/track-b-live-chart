@@ -771,3 +771,118 @@ def rank_and_select_l6_candidates(
             "existing_position_conflict": dup_open,
         })
     return audited
+
+
+# ---------------------------------------------------------------------------
+# 7. DAILY PORTFOLIO NAV & DRAWDOWN SENSITIVITY FOR UNREALIZABLE POSITIONS
+# ---------------------------------------------------------------------------
+
+def assert_no_unrealizable_in_closed_trades(closed_trades: list[dict[str, Any]]) -> None:
+    """Hard guard ensuring unresolved/suspended positions NEVER enter completed-trade PASS metrics."""
+    for idx, tr in enumerate(closed_trades):
+        ot = str(tr.get("outcome_type") or "").upper()
+        vs = str(tr.get("valuation_status") or "").upper()
+        if ot == "UNREALIZABLE_POSITION" or vs == "STALE_UNREALIZABLE" or tr.get("unrealizable") is True:
+            raise ValueError(
+                f"UNREALIZABLE_POSITION_CONTAMINATION at closed_trades[{idx}] ({tr.get('symbol')}): "
+                "Unresolved suspended/delisted positions must NEVER be counted as completed trades."
+            )
+
+
+def compute_portfolio_nav_and_drawdown_with_unrealizable_sensitivity(
+    *,
+    initial_capital_inr: float,
+    realized_cumulative_pnl_by_date: dict[date, float],
+    active_tradable_mtm_by_date: dict[date, float],
+    unresolved_positions: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Compute daily portfolio NAV and Max Drawdown with explicit valuation sensitivity for UNREALIZABLE positions.
+
+    NEVER lets stale last-traded prices disguise drawdown! Reports THREE explicit daily curves:
+      1. `conservative_mark_zero`: unresolved positions marked to Rs 0.00 (100% impairment until settled)
+      2. `midpoint_50pct_haircut`: unresolved positions marked to 50% of last recorded close
+      3. `stale_upper_bound_non_executable`: unresolved positions marked to last recorded close (explicitly labelled STALE)
+
+    Each entry in `unresolved_positions` must provide:
+      `symbol`, `quantity`, `entry_cost_inr`, `last_recorded_close`, `marked_unrealizable_date` (date or ISO str).
+    """
+    all_dates = sorted(set(realized_cumulative_pnl_by_date.keys()) | set(active_tradable_mtm_by_date.keys()))
+    for u in unresolved_positions:
+        d_raw = u.get("marked_unrealizable_date")
+        if d_raw:
+            all_dates.append(d_raw if isinstance(d_raw, date) else date.fromisoformat(str(d_raw)[:10]))
+    all_dates = sorted(set(all_dates))
+
+    def _run_dd(haircut_mult: float) -> tuple[float, float]:
+        """Return (ending_nav_inr, max_drawdown_pct) under a given valuation multiple of last_recorded_close."""
+        if not all_dates:
+            return round(initial_capital_inr, 2), 0.0
+        peak = initial_capital_inr
+        max_dd = 0.0
+        last_nav = initial_capital_inr
+        for d in all_dates:
+            realized = float(realized_cumulative_pnl_by_date.get(d, 0.0))
+            tradable_mtm = float(active_tradable_mtm_by_date.get(d, 0.0))
+            unres_pnl = 0.0
+            for u in unresolved_positions:
+                ud = u.get("marked_unrealizable_date")
+                u_date = ud if isinstance(ud, date) else (date.fromisoformat(str(ud)[:10]) if ud else all_dates[0])
+                if d >= u_date:
+                    cost = float(u.get("entry_cost_inr") or 0.0)
+                    qty = int(u.get("quantity") or 0)
+                    lrc = float(u.get("last_recorded_close") or 0.0)
+                    val = qty * lrc * haircut_mult
+                    unres_pnl += (val - cost)
+            nav = initial_capital_inr + realized + tradable_mtm + unres_pnl
+            last_nav = nav
+            if nav > peak:
+                peak = nav
+            if peak > 0:
+                dd = ((nav - peak) / peak) * 100.0
+                if dd < max_dd:
+                    max_dd = dd
+        return round(last_nav, 2), round(max_dd, 2)
+
+    nav_zero, dd_zero = _run_dd(0.0)
+    nav_half, dd_half = _run_dd(0.5)
+    nav_stale, dd_stale = _run_dd(1.0)
+
+    capital_at_risk = round(sum(float(u.get("entry_cost_inr") or 0.0) for u in unresolved_positions), 2)
+    stale_val_total = round(sum(int(u.get("quantity") or 0) * float(u.get("last_recorded_close") or 0.0) for u in unresolved_positions), 2)
+
+    return {
+        "unresolved_position_count": len(unresolved_positions),
+        "unresolved_entry_cost_at_risk_inr": capital_at_risk,
+        "uncertainty_interval_unresolved_value_inr": [0.0, stale_val_total],
+        "nav_uncertainty_interval_inr": [nav_zero, nav_stale],
+        "max_drawdown_uncertainty_interval_pct": [dd_zero, dd_stale],
+        "sensitivity_scenarios": {
+            "conservative_mark_zero": {
+                "ending_nav_inr": nav_zero,
+                "max_drawdown_pct": dd_zero,
+                "description": "Unresolved suspended/delisted positions valued at Rs 0.00 (100% impairment until verified settlement).",
+            },
+            "midpoint_50pct_haircut": {
+                "ending_nav_inr": nav_half,
+                "max_drawdown_pct": dd_half,
+                "description": "Unresolved positions valued at 50% of stale last recorded close.",
+            },
+            "stale_upper_bound_non_executable": {
+                "ending_nav_inr": nav_stale,
+                "max_drawdown_pct": dd_stale,
+                "description": "STALE_UNREALIZABLE upper bound only (NOT an executable liquidation value; never reported standalone).",
+            },
+        },
+        "unresolved_positions_disclosed": [
+            {
+                "symbol": str(u.get("symbol") or "").upper(),
+                "quantity": int(u.get("quantity") or 0),
+                "entry_cost_inr": round(float(u.get("entry_cost_inr") or 0.0), 2),
+                "valuation_status": "STALE_UNREALIZABLE",
+                "uncertainty_range_inr": [0.0, round(int(u.get("quantity") or 0) * float(u.get("last_recorded_close") or 0.0), 2)],
+                "marked_unrealizable_date": str(u.get("marked_unrealizable_date") or ""),
+            }
+            for u in unresolved_positions
+        ],
+    }
+
