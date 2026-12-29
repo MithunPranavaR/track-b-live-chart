@@ -1,0 +1,66 @@
+{
+  "mode": "probe-live-read-only",
+  "probed_at_ist": "2026-12-30T00:19:19.618433+05:30",
+  "production_ledger_untouched": true,
+  "spec_id": "L6_EARNINGS_DRIFT_PEAD_FORWARD_V1_20261229",
+  "display_name": "L6 \u2014 Earnings Growth and Post-Announcement Drift (PEAD-inspired)",
+  "spec_sha256": "4ed19c26a1d8ad696879752535192d05041c960ba1d5b94f06d9572dc58f9936",
+  "spec_sha256_matches_locked": true,
+  "production_ledger_state": {
+    "chain_valid": true,
+    "records_logged": 0,
+    "chain_head": "GENESIS",
+    "anchor_check": {
+      "valid": true,
+      "reason": "NO_ANCHORS_YET",
+      "anchors_checked": 0,
+      "current_head": "GENESIS"
+    }
+  },
+  "nse_filings_probe": {
+    "window": "2026-10-31..2026-12-30",
+    "filings_retrieved": 1782,
+    "errors": [],
+    "live_xbrl_parsed_sample": {
+      "filing_id": "INT:222626",
+      "symbol": "LIBAS",
+      "filing_sub_type": "Revision",
+      "received_ts_ist": "2026-12-29T16:24:21+05:30",
+      "dissemination_ts_ist": "2026-12-29T16:24:22+05:30",
+      "resolved_signal_session": "2026-12-30",
+      "timing_classification": "AT_OR_AFTER_CLOSE_ROLLED_NEXT_SESSION",
+      "xbrl_url": "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_INDAS_1769912_29122026042421_WEB.xml",
+      "document_sha256": "c623beeae30df9093bb337f7f7d206f409f591e16e687e9f2b18c59160cc7d3e",
+      "parsed_period_end": "2026-09-30",
+      "parsed_revenue_cr": 10.0607,
+      "parsed_pat_cr": 0.5163
+    }
+  },
+  "official_midsml400_tri_probe": {
+    "series_type": "OFFICIAL_NSE_MIDSML400_TRI",
+    "observations": 14,
+    "min_date": "2026-12-09",
+    "max_date": "2026-12-29",
+    "latest_value": 26479.93,
+    "errors": []
+  },
+  "nse_bhavcopy_probe": {
+    "session_date": "2026-12-29",
+    "status": "DOWNLOADED",
+    "eq_stocks_parsed": 2833,
+    "sample_tcs": {
+      "symbol": "TCS",
+      "isin": "INE467B01029",
+      "series": "EQ",
+      "trade_date": "2026-12-29",
+      "open": 2475.0,
+      "high": 2496.0,
+      "low": 2444.9,
+      "close": 2470.7,
+      "prev_close": 2492.4,
+      "volume": 2253976.0,
+      "turnover_cr": 557.279
+    }
+  },
+  "overall_live_readiness": "PASS"
+}

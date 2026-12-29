@@ -1,0 +1,209 @@
+{
+  "mode": "scratch-dry-run",
+  "generated_at_ist": "2026-12-30T00:23:04.607575+05:30",
+  "elapsed_sec": 228.49,
+  "spec_id": "L6_EARNINGS_DRIFT_PEAD_FORWARD_V1_20261229",
+  "display_name": "L6 \u2014 Earnings Growth and Post-Announcement Drift (PEAD-inspired)",
+  "spec_sha256": "4ed19c26a1d8ad696879752535192d05041c960ba1d5b94f06d9572dc58f9936",
+  "production_ledger_untouched_verified": true,
+  "scratch_ledger_path": "D:\\Repository\\track-b-live-chart\\backend\\.cache\\l6_scratch_dry_run_ledger.jsonl",
+  "scratch_ledger_chain_valid": true,
+  "scratch_ledger_total_records": 355,
+  "restart_idempotency_passed": true,
+  "benchmark_series_used": "OFFICIAL_NSE_MIDSML400_TRI",
+  "official_tri_observations_retrieved": 1340,
+  "phase24_parity_comparison": {
+    "window": "2021-02-01..2026-06-30",
+    "phase24_backtest_expected_trades": 98,
+    "phase24_reproduced_in_dry_run": 98,
+    "phase24_exact_match_98_of_98": true,
+    "runner_all_qualifying_candidates_logged": 166,
+    "runner_selected_signals": 104,
+    "runner_overlap_with_phase24_signals": 97,
+    "runner_overlap_pct": 98.98,
+    "runner_unfilled_due_to_circuit_or_ohlc_range": 9,
+    "runner_strict_closed_trades": 85,
+    "unfilled_samples": [
+      {
+        "trade_id": "DRY-2022-11-09-TVSMOTOR",
+        "symbol": "TVSMOTOR",
+        "entry_date": "2022-11-10",
+        "status": "UNFILLED_SLIPPAGE_OUT_OF_RANGE",
+        "reason": "Adverse slipped entry fill Rs 1146.45 outside T+1 tradable range [Rs 1098.05, Rs 1144.70]"
+      },
+      {
+        "trade_id": "DRY-2023-02-15-SIEMENS",
+        "symbol": "SIEMENS",
+        "entry_date": "2023-02-16",
+        "status": "UNFILLED_SLIPPAGE_OUT_OF_RANGE",
+        "reason": "Adverse slipped entry fill Rs 3251.85 outside T+1 tradable range [Rs 3213.10, Rs 3250.00]"
+      },
+      {
+        "trade_id": "DRY-2023-07-21-INDIAMART",
+        "symbol": "INDIAMART",
+        "entry_date": "2023-07-24",
+        "status": "UNFILLED_SLIPPAGE_OUT_OF_RANGE",
+        "reason": "Adverse slipped entry fill Rs 3174.65 outside T+1 tradable range [Rs 3032.70, Rs 3169.85]"
+      },
+      {
+        "trade_id": "DRY-2025-01-29-SUZLON",
+        "symbol": "SUZLON",
+        "entry_date": "2025-01-30",
+        "status": "UNFILLED_UPPER_CIRCUIT",
+        "reason": "Locked at upper circuit (O=H=L=C, move >= +4.8%); entry not executable"
+      },
+      {
+        "trade_id": "DRY-2025-05-19-ZENTEC",
+        "symbol": "ZENTEC",
+        "entry_date": "2025-05-20",
+        "status": "UNFILLED_SLIPPAGE_OUT_OF_RANGE",
+        "reason": "Adverse slipped entry fill Rs 1981.60 outside T+1 tradable range [Rs 1820.10, Rs 1978.70]"
+      },
+      {
+        "trade_id": "DRY-2025-07-28-APOLLO",
+        "symbol": "APOLLO",
+        "entry_date": "2025-07-29",
+        "status": "UNFILLED_SLIPPAGE_OUT_OF_RANGE",
+        "reason": "Adverse slipped entry fill Rs 181.73 outside T+1 tradable range [Rs 173.60, Rs 181.64]"
+      },
+      {
+        "trade_id": "DRY-2025-07-29-GVT&D",
+        "symbol": "GVT&D",
+        "entry_date": "2025-07-30",
+        "status": "UNFILLED_UPPER_CIRCUIT",
+        "reason": "Locked at upper circuit (O=H=L=C, move >= +4.8%); entry not executable"
+      },
+      {
+        "trade_id": "DRY-2025-07-30-GVT&D",
+        "symbol": "GVT&D",
+        "entry_date": "2025-07-31",
+        "status": "UNFILLED_UPPER_CIRCUIT",
+        "reason": "Locked at upper circuit (O=H=L=C, move >= +4.8%); entry not executable"
+      },
+      {
+        "trade_id": "DRY-2025-08-07-BSE",
+        "symbol": "BSE",
+        "entry_date": "2025-08-08",
+        "status": "UNFILLED_SLIPPAGE_OUT_OF_RANGE",
+        "reason": "Adverse slipped entry fill Rs 2503.75 outside T+1 tradable range [Rs 2382.30, Rs 2503.60]"
+      }
+    ],
+    "holding_index_note": "Phase 2.4 used `entry_di + 60` (61 open-to-close sessions); runner strictly enforces exact 60 holding sessions (`Holding Day 1 Open -> Holding Day 60 Close = entry_di + 59`) PLUS strict OHLC-range & circuit-lock entry/exit checks, explaining any minor slot-release differences."
+  },
+  "itemized_zerodha_cost_demonstration": {
+    "broker_profile": "ZERODHA",
+    "symbol": "TVSMOTOR",
+    "isin": "INE494B01023",
+    "quantity": 171,
+    "entry_date": "2021-02-02",
+    "exit_date": "2021-05-03",
+    "entry_raw_open": 582.75,
+    "entry_fill_price": 583.65,
+    "exit_raw_close": 616.0999755859375,
+    "exit_fill_price": 615.15,
+    "buy_turnover_inr": 99804.15,
+    "sell_turnover_inr": 105190.65,
+    "buy_leg": {
+      "brokerage_inr": 0.0,
+      "stt_inr": 99.8,
+      "stamp_duty_inr": 14.97,
+      "nse_txn_inr": 3.4432,
+      "ipft_inr": 0.099804,
+      "sebi_fee_inr": 0.0998,
+      "gst_18pct_inr": 0.6557,
+      "leg_total_charges_inr": 119.07
+    },
+    "sell_leg": {
+      "brokerage_inr": 0.0,
+      "stt_inr": 105.19,
+      "stamp_duty_inr": 0.0,
+      "nse_txn_inr": 3.6291,
+      "ipft_inr": 0.105191,
+      "sebi_fee_inr": 0.1052,
+      "gst_18pct_inr": 0.6911,
+      "dp_charge_inr": 15.34,
+      "dp_deduplicated_same_scrip_day": false,
+      "leg_total_charges_inr": 125.06
+    },
+    "totals": {
+      "brokerage_inr": 0.0,
+      "stt_inr": 204.99,
+      "stamp_duty_inr": 14.97,
+      "nse_txn_inr": 7.0723,
+      "ipft_inr": 0.204995,
+      "sebi_fee_inr": 0.205,
+      "gst_inr": 1.35,
+      "dp_charge_inr": 15.34,
+      "statutory_and_broker_charges_inr": 244.13,
+      "statutory_and_broker_charges_pct": 0.2446,
+      "entry_slippage_inr": 153.9,
+      "exit_slippage_inr": 162.45,
+      "total_slippage_inr": 316.35,
+      "all_in_friction_inr": 560.48,
+      "all_in_friction_pct_of_raw": 0.5624
+    },
+    "pnl": {
+      "gross_pnl_raw_inr": 5702.85,
+      "pre_tax_net_pnl_inr": 5142.37,
+      "pre_tax_net_ret_pct": 5.1525,
+      "paper_tax_reserve_rate": 0.2,
+      "paper_tax_reserve_inr": 1028.47,
+      "tax_methodology_label": "CONSERVATIVE_PER_POSITIVE_TRADE_PAPER_TAX_RESERVE (20% STCG under Income-tax Act, 2025, Section 196 effective 1 Apr 2026; simplified paper-trading reserve assumption, NOT a statutory annual personal tax calculation with loss set-off)",
+      "post_tax_net_pnl_inr": 4113.9,
+      "post_tax_net_ret_pct": 4.122
+    }
+  },
+  "scratch_evaluation_with_non_gating_diagnostics": {
+    "spec_id": "L6_EARNINGS_DRIFT_PEAD_FORWARD_V1_20261229",
+    "spec_sha256": "4ed19c26a1d8ad696879752535192d05041c960ba1d5b94f06d9572dc58f9936",
+    "display_name": "L6 \u2014 Earnings Growth and Post-Announcement Drift (PEAD-inspired)",
+    "closed_trades": 85,
+    "min_closed_trades_required": 40,
+    "mean_post_tax_excess_vs_midsml400_pct": 5.3927,
+    "ex_top3_mean_excess_pct": 2.6333,
+    "portfolio_max_dd_pct": -3.67,
+    "index_max_dd_pct": -22.52,
+    "dd_diff_vs_index_pp": 18.85,
+    "checks": {
+      "min_40_trades": true,
+      "ex_top3_excess_gt_0": true,
+      "dd_within_5pp_of_index": true
+    },
+    "verdict": "PASS_PROSPECTIVE_FORWARD_GATE",
+    "non_gating_diagnostics": {
+      "display_strategy_name": "L6 \u2014 Earnings Growth and Post-Announcement Drift (PEAD-inspired)",
+      "independence_warning": "40 closed trade records are NOT automatically 40 independent statistical observations because earnings-season entries cluster in time and market regime. Always inspect Kish N_eff and independent 60-session market episodes alongside the locked 3-condition PASS gate.",
+      "unique_companies": 56,
+      "unique_fiscal_quarters": 20,
+      "unique_earnings_seasons": 20,
+      "independent_market_episodes": 17,
+      "effective_sample_size_kish_neff": 10.55,
+      "top_3_contribution_pct_of_total_excess": 52.89,
+      "max_single_stock_trade_share_pct": 8.24,
+      "sector_exposure_pct": {
+        "Capital Goods": 24.71,
+        "Financial Services": 21.18,
+        "Automobile and Auto Components": 9.41,
+        "Consumer Durables": 5.88,
+        "Consumer Services": 5.88,
+        "Metals & Mining": 4.71,
+        "Oil Gas & Consumable Fuels": 4.71,
+        "Power": 4.71,
+        "Healthcare": 3.53,
+        "Information Technology": 3.53,
+        "Chemicals": 2.35,
+        "Construction": 2.35,
+        "Construction Materials": 2.35,
+        "Fast Moving Consumer Goods": 2.35,
+        "Realty": 1.18,
+        "Services": 1.18
+      },
+      "total_qualifying_signals_logged": 166,
+      "capacity_rejected_signals": 27,
+      "signal_rejection_rate_due_to_capacity_pct": 16.27,
+      "cumulative_portfolio_return_pct": 79.72,
+      "cumulative_ms400_tri_return_pct": 191.95,
+      "tax_methodology_label": "CONSERVATIVE_PER_POSITIVE_TRADE_PAPER_TAX_RESERVE (20% STCG under Income-tax Act, 2025, Section 196 effective 1 Apr 2026; simplified paper-trading reserve assumption, NOT a statutory annual personal tax calculation with loss set-off)"
+    }
+  }
+}
